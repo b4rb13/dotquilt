@@ -127,6 +127,20 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Compare',
+          items: [
+            {
+              label: 'react-loading-skeleton',
+              slug: 'docs/compare/react-loading-skeleton',
+            },
+            {
+              label: 'ngx-skeleton-loader',
+              slug: 'docs/compare/ngx-skeleton-loader',
+            },
+            { label: 'boneyard', slug: 'docs/compare/boneyard' },
+          ],
+        },
+        {
           label: 'Reference',
           // Generated from the element descriptions (src/lib/api-reference.ts).
           items: [

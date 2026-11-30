@@ -134,6 +134,21 @@ test('titles name what people search for, while headings stay short', async ({
       'Playground',
     ],
     [
+      '/docs/compare/react-loading-skeleton/',
+      'react-loading-skeleton alternative: how Dotquilt compares | Dotquilt',
+      'Dotquilt and react-loading-skeleton',
+    ],
+    [
+      '/docs/compare/ngx-skeleton-loader/',
+      'ngx-skeleton-loader alternative: how Dotquilt compares | Dotquilt',
+      'Dotquilt and ngx-skeleton-loader',
+    ],
+    [
+      '/docs/compare/boneyard/',
+      'boneyard alternative: how Dotquilt compares | Dotquilt',
+      'Dotquilt and boneyard',
+    ],
+    [
       '/docs/api/',
       'Dotquilt API reference: elements, attributes, events and CSS properties | Dotquilt',
       'Dotquilt API reference',

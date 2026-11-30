@@ -64,6 +64,7 @@ export const GET: APIRoute = async ({ site }) => {
       ),
       ...section('Components', prefix('docs/components/')),
       ...section('Guides', prefix('docs/guides/')),
+      ...section('Comparisons', prefix('docs/compare/')),
       ...section('Reference', (id) => reference.includes(id)),
       '## Optional',
       '',

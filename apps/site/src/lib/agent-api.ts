@@ -31,6 +31,7 @@ function markdownPages(ids: readonly string[]) {
     docs: names(/^\/docs\/([^/]+)\.md$/),
     components: names(/^\/docs\/components\/([^/]+)\.md$/),
     guides: names(/^\/docs\/guides\/([^/]+)\.md$/),
+    compare: names(/^\/docs\/compare\/([^/]+)\.md$/),
   };
 }
 
@@ -194,10 +195,19 @@ export function openApi(ids: readonly string[], version: string) {
         operationId: 'getGuidePageMarkdown',
         summary: 'Get a guide as Markdown',
         description:
-          'A guide: one per framework (react, vue, svelte, angular), and guides on server rendering, Content Security Policy, motion and accessibility, custom animations and choosing a skeleton or a spinner.',
+          'A guide: one per framework (react, vue, svelte, angular, and html for the native elements), and guides on server rendering, Content Security Policy, motion and accessibility, custom animations and choosing a skeleton or a spinner.',
         parameter: 'guide',
         parameterDescription: 'The guide’s name, as in its address.',
         names: pages.guides,
+      }),
+      '/docs/compare/{library}.md': markdownOperation({
+        operationId: 'getComparisonPageMarkdown',
+        summary: 'Get a comparison with another skeleton library as Markdown',
+        description:
+          'How Dotquilt compares with another skeleton library (react-loading-skeleton, ngx-skeleton-loader or boneyard): adoption, size, accessibility, server rendering, CSP and how loading ends, with sources and the date they were checked.',
+        parameter: 'library',
+        parameterDescription: 'The other library’s name, as in the address.',
+        names: pages.compare,
       }),
       '/custom-elements.json': {
         get: {
