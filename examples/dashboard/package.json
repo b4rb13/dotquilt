@@ -1,0 +1,28 @@
+{
+  "name": "dotquilt-example-dashboard",
+  "private": true,
+  "type": "module",
+  "description": "A shadcn/ui dashboard built from Dotquilt's registry blocks: cards, a chart, a table and a chat reply that hand over as their data arrives.",
+  "scripts": {
+    "dev": "next dev --port 4364",
+    "build": "next build",
+    "start": "next start --port 4364"
+  },
+  "dependencies": {
+    "@dotquilt/react": "workspace:*",
+    "cn": "0.5.2",
+    "dotquilt": "workspace:*",
+    "geist": "1.9.2",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.0.2"
+  }
+}

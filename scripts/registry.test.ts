@@ -10,7 +10,7 @@ import {
 } from '../apps/site/src/lib/registry';
 
 // Dotquilt's shadcn registry (apps/site/src/lib/registry.ts, served at
-// dotquilt.dev/r/). Its blocks are tested in examples/next (tests/next);
+// dotquilt.dev/r/). Its blocks are tested in examples/dashboard (tests/dashboard);
 // this checks that what `npx shadcn add` installs will work in someone
 // else's project.
 

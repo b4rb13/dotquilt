@@ -11,6 +11,7 @@
     "packages/*",
     "apps/site",
     "examples/next",
+    "examples/dashboard",
     "examples/nuxt",
     "examples/sveltekit",
     "examples/angular"

@@ -123,37 +123,3 @@ test.describe('without JavaScript', () => {
     );
   });
 });
-
-// The shadcn registry blocks (examples/next/registry/dotquilt, served from
-// dotquilt.dev/r/): server-rendered pending, then handing over.
-test('the registry blocks render pending on the server and hand over when their data arrives', async ({
-  page,
-  request,
-}) => {
-  const html = await (await request.get('/blocks')).text();
-  expect(html.match(/<dotquilt-region[^>]*state="pending"/g)?.length).toBe(4);
-  expect(html).toMatch(/<dotquilt-text-loader[^>]*state="pending"/);
-  const errors = watchErrors(page);
-  await page.goto('/blocks');
-  const regions = [
-    page.getByRole('group', { name: 'Revenue', exact: true }),
-    page.getByRole('group', { name: 'Team member' }),
-    page.getByRole('group', { name: 'Invoices' }),
-    page.getByRole('group', { name: 'Assistant reply' }),
-  ];
-  for (const region of regions)
-    await expect(region).toHaveAttribute('data-presentation', 'pending');
-  await page.getByRole('button', { name: 'Load' }).click();
-  for (const region of regions)
-    await expect(region).toHaveAttribute('data-presentation', 'ready', {
-      timeout: 5000,
-    });
-  await expect(page.getByLabel('Revenue this month')).toContainText('$48,120');
-  await expect(page.getByRole('cell', { name: 'Globex' })).toBeVisible();
-  await expect(page.getByText('Your report is ready.')).toBeVisible();
-  // Reset goes back to the placeholders.
-  await page.getByRole('button', { name: 'Reset' }).click();
-  for (const region of regions)
-    await expect(region).toHaveAttribute('data-presentation', 'pending');
-  expect(errors).toEqual([]);
-});

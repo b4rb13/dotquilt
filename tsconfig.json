@@ -25,6 +25,7 @@
   "exclude": [
     "tests/types",
     "examples/next",
+    "examples/dashboard",
     "examples/nuxt",
     "examples/sveltekit"
   ]

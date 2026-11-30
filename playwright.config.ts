@@ -33,6 +33,8 @@ const suites: {
 // Example apps built by `bun run build`, each tested in tests/<name>.
 const apps = [
   { name: 'next', port: 4360 },
+  // The shadcn/ui dashboard built from the registry blocks (apps/site/src/lib/registry.ts).
+  { name: 'dashboard', port: 4364 },
   { name: 'nuxt', port: 4361 },
   { name: 'sveltekit', port: 4362 },
   { name: 'angular', port: 4363 },

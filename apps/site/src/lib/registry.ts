@@ -5,9 +5,9 @@
  * `npx shadcn add @dotquilt/<name>` once the `@dotquilt` namespace is listed
  * in shadcn's registry directory.
  *
- * The block sources live in examples/next/registry/dotquilt, next to
+ * The block sources live in examples/dashboard/registry/dotquilt, next to
  * shadcn's own Card and Table, where they are type-checked, built and tested
- * (tests/next). src/pages/r/ turns them into the registry's JSON.
+ * (tests/dashboard). src/pages/r/ turns them into the registry's JSON.
  *
  * This module imports nothing from Astro, so scripts/registry.test.ts can
  * check it.
@@ -18,7 +18,7 @@ import reactPackage from '../../../../packages/react/package.json';
 export const site = 'https://dotquilt.dev';
 
 /** Where each item's source sits, relative to the repository root. */
-export const sourceDir = 'examples/next/registry/dotquilt';
+export const sourceDir = 'examples/dashboard/registry/dotquilt';
 
 /** The packages every item installs, from the version released with the site. */
 const dependencies = [

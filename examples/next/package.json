@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@dotquilt/react": "workspace:*",
-    "cn": "0.5.2",
     "dotquilt": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.1",

@@ -6,9 +6,9 @@ import {
   sourceDir,
 } from '../../lib/registry';
 
-// The block sources, from the Next.js example that tests them.
+// The block sources, from the dashboard example that tests them.
 const sources = import.meta.glob<string>(
-  '../../../../../examples/next/registry/dotquilt/*.tsx',
+  '../../../../../examples/dashboard/registry/dotquilt/*.tsx',
   { query: '?raw', import: 'default', eager: true },
 );
 
