@@ -12,7 +12,7 @@
 **Loading states that hand over.**<br>
 Skeleton loaders that hold the shape of your content, then become it.
 
-[Website](https://dotquilt.dev) · [Docs](https://dotquilt.dev/docs/) · [Components](https://dotquilt.dev/docs/components/skeleton/) · [Examples](https://dotquilt.dev/examples/) · [Playground](https://dotquilt.dev/playground/) · [Sponsor](https://github.com/sponsors/b4rb13)
+[Website](https://dotquilt.dev) · [Docs](https://dotquilt.dev/docs/) · [Components](https://dotquilt.dev/docs/components/skeleton/) · [Examples](https://dotquilt.dev/examples/) · [Playground](https://dotquilt.dev/playground/) · [Demo](https://demo.dotquilt.dev) · [Sponsor](https://github.com/sponsors/b4rb13)
 
 [![npm: dotquilt](https://img.shields.io/npm/v/dotquilt?label=dotquilt&color=2f6f74)](https://www.npmjs.com/package/dotquilt)
 [![npm: @dotquilt/react](https://img.shields.io/npm/v/@dotquilt/react?label=@dotquilt/react&color=2f6f74)](https://www.npmjs.com/package/@dotquilt/react)
