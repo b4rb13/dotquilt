@@ -19,7 +19,7 @@ Skeleton loaders that hold the shape of your content, then become it.
 [![npm: @dotquilt/vue](https://img.shields.io/npm/v/@dotquilt/vue?label=@dotquilt/vue&color=2f6f74)](https://www.npmjs.com/package/@dotquilt/vue)
 [![npm: @dotquilt/svelte](https://img.shields.io/npm/v/@dotquilt/svelte?label=@dotquilt/svelte&color=2f6f74)](https://www.npmjs.com/package/@dotquilt/svelte)
 [![npm: @dotquilt/angular](https://img.shields.io/npm/v/@dotquilt/angular?label=@dotquilt/angular&color=2f6f74)](https://www.npmjs.com/package/@dotquilt/angular)
-[![Quality](https://github.com/b4rb13/dot-loaders/actions/workflows/quality.yml/badge.svg)](https://github.com/b4rb13/dot-loaders/actions/workflows/quality.yml)
+[![Quality](https://github.com/b4rb13/dotquilt/actions/workflows/quality.yml/badge.svg)](https://github.com/b4rb13/dotquilt/actions/workflows/quality.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2f6f74)](LICENSE)
 ![Web Components](https://img.shields.io/badge/web_components-native-1b2230)
 ![React 19](https://img.shields.io/badge/React-19-1b2230)

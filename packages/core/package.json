@@ -1,7 +1,7 @@
 {
   "name": "dotquilt",
   "version": "0.2.1",
-  "description": "Loading placeholders that hold the shape of your content, then hand over to it. Native Web Components.",
+  "description": "Skeleton loaders as native Web Components: placeholders that hold the shape of your content while it loads, then hand over to it. For plain HTML and any framework.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://dotquilt.dev",
@@ -16,7 +16,10 @@
     "skeleton-loader",
     "skeleton loader",
     "loading placeholder",
-    "custom-elements"
+    "custom-elements",
+    "skeleton screen",
+    "loading state",
+    "web component"
   ],
   "sideEffects": [
     "**/*.css"
@@ -99,11 +102,11 @@
   "author": "Derenik Khachatryan",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/b4rb13/dot-loaders.git",
+    "url": "git+https://github.com/b4rb13/dotquilt.git",
     "directory": "packages/core"
   },
   "bugs": {
-    "url": "https://github.com/b4rb13/dot-loaders/issues"
+    "url": "https://github.com/b4rb13/dotquilt/issues"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",

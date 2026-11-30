@@ -86,14 +86,14 @@ test('the header and footer link to the repository on GitHub', async ({
   const github = page.locator('.site-header [data-github]');
   await expect(github).toHaveAttribute(
     'href',
-    'https://github.com/b4rb13/dot-loaders',
+    'https://github.com/b4rb13/dotquilt',
   );
   // The star count is read at build time; without it, the link still names
   // GitHub.
   await expect(github).toHaveAccessibleName(/^GitHub( [\d.]+k? stars?)?$/);
   await expect(
     page.locator('.site-footer').getByRole('link', { name: 'GitHub' }),
-  ).toHaveAttribute('href', 'https://github.com/b4rb13/dot-loaders');
+  ).toHaveAttribute('href', 'https://github.com/b4rb13/dotquilt');
   // On a phone the mark and the count stay in the header.
   await page.setViewportSize({ width: 375, height: 700 });
   await expect(github).toBeVisible();

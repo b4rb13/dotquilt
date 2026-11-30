@@ -1,7 +1,7 @@
 {
   "name": "@dotquilt/svelte",
   "version": "0.2.1",
-  "description": "Svelte components for Dotquilt: loading placeholders that hold the shape of your content, then hand over to it.",
+  "description": "Svelte skeleton loaders: placeholders that hold the shape of your content while it loads, then hand over to it. Server rendering for SvelteKit included.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://dotquilt.dev",
@@ -14,7 +14,12 @@
     "placeholder",
     "loader",
     "accessibility",
-    "ssr"
+    "ssr",
+    "svelte-skeleton",
+    "svelte skeleton loader",
+    "skeleton-loader",
+    "skeleton screen",
+    "loading state"
   ],
   "sideEffects": [
     "**/*.css"
@@ -75,8 +80,11 @@
   "author": "Derenik Khachatryan",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/b4rb13/dot-loaders.git",
+    "url": "git+https://github.com/b4rb13/dotquilt.git",
     "directory": "packages/svelte"
+  },
+  "bugs": {
+    "url": "https://github.com/b4rb13/dotquilt/issues"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",

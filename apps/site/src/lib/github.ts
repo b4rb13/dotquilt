@@ -6,7 +6,7 @@
  * to GitHub. If GitHub can't be reached or limits the request, pages show
  * the link without a count.
  */
-export const repository = 'https://github.com/b4rb13/dot-loaders';
+export const repository = 'https://github.com/b4rb13/dotquilt';
 
 let stars: Promise<number | undefined> | undefined;
 
@@ -16,7 +16,7 @@ export function starCount(): Promise<number | undefined> {
     try {
       const token = process.env.GITHUB_TOKEN;
       const response = await fetch(
-        'https://api.github.com/repos/b4rb13/dot-loaders',
+        'https://api.github.com/repos/b4rb13/dotquilt',
         {
           headers: {
             accept: 'application/vnd.github+json',
