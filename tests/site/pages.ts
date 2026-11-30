@@ -7,6 +7,11 @@ export const components = [
   'typing-dots',
   'loading-region',
 ];
+export const comparisons = [
+  'react-loading-skeleton',
+  'ngx-skeleton-loader',
+  'boneyard',
+];
 const guides = [
   'react',
   'vue',
@@ -37,4 +42,5 @@ export const pages = [
   '/playground/',
   ...components.map((name) => `/docs/components/${name}/`),
   ...guides.map((name) => `/docs/guides/${name}/`),
+  ...comparisons.map((name) => `/docs/compare/${name}/`),
 ];
