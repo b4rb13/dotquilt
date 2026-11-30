@@ -1,4 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { type BrowserContext, expect, test } from '@playwright/test';
+
+const version = (
+  JSON.parse(
+    readFileSync(
+      resolve(import.meta.dirname, '../../packages/react/package.json'),
+      'utf8',
+    ),
+  ) as { version: string }
+).version;
 
 // Docs for AI assistants and agents: /llms.txt, each docs page as Markdown,
 // /llms-full.txt, a "Copy page" button on every docs page, and the setup
@@ -162,4 +173,25 @@ test('the setup prompt is served as Markdown, linked for agents, and copied in o
   await expect(
     page.getByRole('link', { name: 'What it does' }),
   ).toHaveAttribute('href', '/docs/ai-setup/');
+});
+
+// The shadcn registry (src/lib/registry.ts): what `npx shadcn add` fetches.
+test('the shadcn registry serves its index, and every item with its file', async ({
+  request,
+}) => {
+  const index = await (await request.get('/r/registry.json')).json();
+  expect(index.name).toBe('dotquilt');
+  expect(index.homepage).toBe('https://dotquilt.dev');
+  expect(index.items.length).toBeGreaterThan(4);
+  for (const { name, files } of index.items) {
+    for (const file of files) expect(file.content).toBeUndefined();
+    const response = await request.get(`/r/${name}.json`);
+    expect(response.ok(), name).toBe(true);
+    expect(response.headers()['content-type']).toContain('application/json');
+    const item = await response.json();
+    expect(item.name).toBe(name);
+    expect(item.dependencies).toContain(`@dotquilt/react@^${version}`);
+    for (const file of item.files)
+      expect(file.content.length, name).toBeGreaterThan(100);
+  }
 });
