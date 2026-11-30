@@ -33,3 +33,24 @@ test('the header row of marks stays inside the header', async ({ page }) => {
   });
   expect(box.seam).toBeLessThanOrEqual(box.header + 0.5);
 });
+
+test('pricing links to GitHub Sponsors without loading anything from GitHub', async ({
+  page,
+}) => {
+  const fromGitHub: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname.endsWith('github.com'))
+      fromGitHub.push(request.url());
+  });
+  await page.goto('/pricing/');
+  const sponsor = page.getByRole('region', { name: 'Help keep it free.' });
+  await expect(sponsor.getByRole('listitem')).toHaveCount(4);
+  await expect(sponsor).toContainText('Founding sponsor');
+  await expect(
+    sponsor.getByRole('link', { name: 'Sponsor on GitHub' }),
+  ).toHaveAttribute('href', 'https://github.com/sponsors/b4rb13');
+  // The privacy page promises no request to GitHub until a visitor follows
+  // a link, so no embedded GitHub button.
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(fromGitHub).toEqual([]);
+});
