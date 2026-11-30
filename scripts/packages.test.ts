@@ -10,6 +10,11 @@ const root = resolve(import.meta.dir, '..');
 interface Manifest {
   name: string;
   private?: boolean;
+  description?: string;
+  keywords?: string[];
+  homepage?: string;
+  repository?: unknown;
+  bugs?: unknown;
   dependencies?: Record<string, string>;
 }
 const manifestOf = async (dir: string): Promise<Manifest> =>
@@ -61,4 +66,33 @@ test('the release workflow follows the release order', async () => {
   expect(workflow).toContain('- packages/*/package.json');
   expect(workflow).toContain("from './scripts/packages.ts'");
   expect(workflow).not.toMatch(/for dir in packages\//);
+});
+
+// A staged release's provenance names the repository that built it, and npm
+// rejects the release when package.json's repository.url names another one
+// (as it would after a rename). The trusted publishers name it too.
+test('each package names this repository, its issues and the website', async () => {
+  const repository = 'b4rb13/dotquilt';
+  for (const dir of releaseOrder) {
+    const manifest = await manifestOf(dir);
+    expect(manifest.repository, dir).toEqual({
+      type: 'git',
+      url: `git+https://github.com/${repository}.git`,
+      directory: dir,
+    });
+    expect(manifest.bugs, dir).toEqual({
+      url: `https://github.com/${repository}/issues`,
+    });
+    expect(manifest.homepage, dir).toBe('https://dotquilt.dev');
+  }
+});
+
+// npm search matches the name, description and keywords, so each package
+// says "skeleton loaders", the words people search for.
+test('each package describes itself as skeleton loaders', async () => {
+  for (const dir of releaseOrder) {
+    const manifest = await manifestOf(dir);
+    expect(manifest.description, dir).toMatch(/\bskeleton loaders\b/i);
+    expect(manifest.keywords, dir).toContain('skeleton loader');
+  }
 });

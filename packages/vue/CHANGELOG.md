@@ -1,5 +1,15 @@
 # @dotquilt/vue
 
+## 0.2.2
+
+Released: 2026-11-30
+
+### Patch Changes
+
+- 2ceb996: The repository moved to [github.com/b4rb13/dotquilt](https://github.com/b4rb13/dotquilt); the old address redirects. The package descriptions and READMEs now open with what Dotquilt is: skeleton loaders that hold the shape of your content while it loads, then hand over to it. No code changes.
+- Updated dependencies [2ceb996]
+  - dotquilt@0.2.2
+
 ## 0.2.1
 
 Released: 2026-11-26

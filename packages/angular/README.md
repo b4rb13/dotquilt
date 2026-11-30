@@ -1,8 +1,8 @@
 # Dotquilt for Angular
 
-Angular components for [Dotquilt](https://dotquilt.dev): loading placeholders that hold the shape of your content, then hand over to it. They are thin wrappers over the native Web Components in `dotquilt`: each component's host is the native element itself. Server rendering is included: with Angular SSR, placeholders are in the first HTML at your content's size, and hydration keeps them.
+Skeleton loaders for Angular, from [Dotquilt](https://dotquilt.dev): placeholders that hold the shape of your content while it loads, then hand over to it. They are thin wrappers over the native Web Components in `dotquilt`: each component's host is the native element itself. Server rendering is included: with Angular SSR, placeholders are in the first HTML at your content's size, and hydration keeps them.
 
-<a href="https://dotquilt.dev"><img src="https://raw.githubusercontent.com/b4rb13/dot-loaders/main/.github/assets/hero-light.gif" alt="A revenue screen loading: its figures take shape in square marks, a chart line draws from a field of dots, and the table rows settle, then everything hands over to the real content." width="100%"></a>
+<a href="https://dotquilt.dev"><img src="https://raw.githubusercontent.com/b4rb13/dotquilt/main/.github/assets/hero-light.gif" alt="A revenue screen loading: its figures take shape in square marks, a chart line draws from a field of dots, and the table rows settle, then everything hands over to the real content." width="100%"></a>
 
 > **Status:** alpha (0.x). The API may still change before 1.0.
 

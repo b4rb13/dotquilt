@@ -72,5 +72,5 @@ Without a framework package (see the [plain HTML guide](https://dotquilt.dev/doc
 
 - To add Dotquilt to a project, follow the setup prompt: https://dotquilt.dev/setup-prompt.md
 - Every docs page as Markdown: https://dotquilt.dev/llms.txt (index) and https://dotquilt.dev/llms-full.txt (all in one file)
-- Source and issues: https://github.com/b4rb13/dot-loaders
+- Source and issues: https://github.com/b4rb13/dotquilt
 - Packages: https://www.npmjs.com/package/dotquilt, https://www.npmjs.com/package/@dotquilt/react, https://www.npmjs.com/package/@dotquilt/vue, https://www.npmjs.com/package/@dotquilt/svelte and https://www.npmjs.com/package/@dotquilt/angular

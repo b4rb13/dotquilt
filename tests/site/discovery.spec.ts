@@ -39,9 +39,9 @@ test('the home page describes the site and Dotquilt in JSON-LD, with the version
     softwareVersion: version,
     offers: { '@type': 'Offer', price: '0' },
   });
-  expect(nodes[1]?.sameAs).toContain('https://github.com/b4rb13/dot-loaders');
+  expect(nodes[1]?.sameAs).toContain('https://github.com/b4rb13/dotquilt');
   expect(nodes[2]).toMatchObject({
-    codeRepository: 'https://github.com/b4rb13/dot-loaders',
+    codeRepository: 'https://github.com/b4rb13/dotquilt',
     targetProduct: { '@id': 'https://dotquilt.dev/#software' },
   });
   // Nothing made up: no ratings, reviews or contact details.
@@ -447,7 +447,7 @@ test('the home page has a Markdown copy written for agents', async ({
     'npm install dotquilt',
     'https://dotquilt.dev/setup-prompt.md',
     'https://dotquilt.dev/llms.txt',
-    'https://github.com/b4rb13/dot-loaders',
+    'https://github.com/b4rb13/dotquilt',
   ])
     expect(home).toContain(text);
   // Interactive pages say where to open them.

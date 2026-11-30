@@ -15,7 +15,7 @@ import { packResults } from './npm-pack.js';
 const skeletonClosureLimit = 6144;
 const regionClosureLimit = 8192;
 const skeletonBudgetDecision =
-  'https://github.com/b4rb13/dot-loaders/issues/9#issuecomment-6226666680';
+  'https://github.com/b4rb13/dotquilt/issues/9#issuecomment-6226666680';
 
 const root = resolve(import.meta.dir, '..');
 const artifacts = resolve(root, '.artifacts');
@@ -230,7 +230,7 @@ const report = {
     regionClosureLimit,
     previousRegionClosureLimit: 6144,
     regionDecision:
-      'https://github.com/b4rb13/dot-loaders/issues/9#issuecomment-6295086603',
+      'https://github.com/b4rb13/dotquilt/issues/9#issuecomment-6295086603',
     decision: skeletonBudgetDecision,
     scope:
       'Block and Region family/named-root consumers; every CSS mode; full approved API. Other M4 faces use the separately enforced catalog gate.',

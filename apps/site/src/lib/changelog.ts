@@ -97,7 +97,7 @@ export function changelogPage(read: (path: string) => string) {
   const body = [
     'Every Dotquilt release, newest first. The five packages share one version number: install the same version of `dotquilt` and of your framework package. [Versions and breaking changes](/docs/stability/#versions-and-breaking-changes) explains what each kind of release may contain.',
     '',
-    'This page is generated from the packages’ changelogs. Releases are also on [GitHub](https://github.com/b4rb13/dot-loaders/releases) and [npm](https://www.npmjs.com/package/dotquilt?activeTab=versions).',
+    'This page is generated from the packages’ changelogs. Releases are also on [GitHub](https://github.com/b4rb13/dotquilt/releases) and [npm](https://www.npmjs.com/package/dotquilt?activeTab=versions).',
     '',
     ...releases.flat(),
   ]
