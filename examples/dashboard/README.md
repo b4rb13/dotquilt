@@ -10,6 +10,8 @@ npx shadcn@latest add https://dotquilt.dev/r/stat-card.json
 
 The data in `lib/data.ts` arrives after a delay, as if from an API. **Reload** loads it again; the theme button switches shadcn's light and dark themes.
 
+`/chat` is an assistant whose replies come from a script (`lib/chat.ts`), so it needs no model or API key: typing dots unroll into a reply that streams in word by word, and the chart and table a "tool" returns hold their shape in marks until they arrive.
+
 ```sh
 bun install
 bun run --cwd examples/dashboard dev   # http://localhost:4364

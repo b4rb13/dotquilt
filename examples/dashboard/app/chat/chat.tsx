@@ -1,0 +1,197 @@
+'use client';
+import Link from 'next/link';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  fallback,
+  runTool,
+  scripts,
+  stream,
+  type ToolResult,
+} from '@/lib/chat';
+import { ChartCard } from '@/registry/dotquilt/chart-card';
+import { ChatReply } from '@/registry/dotquilt/chat-reply';
+import { DataTable } from '@/registry/dotquilt/data-table';
+import { buttonClass, ThemeToggle } from '../theme-toggle';
+
+type Message =
+  | { id: number; role: 'user'; text: string }
+  | { id: number; role: 'assistant'; text?: string; tool?: ToolResult };
+
+function Tool({ tool, cycle }: { tool: ToolResult; cycle: string }) {
+  if (tool.kind === 'chart')
+    return (
+      <ChartCard
+        title={tool.title}
+        description="Thousands of dollars"
+        values={tool.values}
+        cycle={cycle}
+      />
+    );
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{tool.title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <DataTable
+          label={tool.title}
+          rowKey="id"
+          placeholderRows={2}
+          columns={[
+            { key: 'customer', header: 'Customer', kind: 'text', width: 2 },
+            { key: 'status', header: 'Status', kind: 'badge' },
+            { key: 'amount', header: 'Amount', kind: 'number' },
+          ]}
+          rows={tool.rows}
+          cycle={cycle}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+export function Chat() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const next = useRef(1);
+  const pending = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  // Keep the newest message in view as it streams in.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change to the conversation
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' });
+  }, [messages]);
+
+  const update = (id: number, patch: Partial<Message>) =>
+    setMessages((all) =>
+      all.map((message) =>
+        message.id === id ? ({ ...message, ...patch } as Message) : message,
+      ),
+    );
+
+  async function ask(prompt: string) {
+    const text = prompt.trim();
+    if (!text || busy) return;
+    const script = scripts.find((s) => s.prompt === text);
+    const request = new AbortController();
+    pending.current = request;
+    const reply = next.current + 1;
+    next.current += 2;
+    setBusy(true);
+    setDraft('');
+    setMessages((all) => [
+      ...all,
+      { id: reply - 1, role: 'user', text },
+      { id: reply, role: 'assistant' },
+    ]);
+    try {
+      await stream(
+        script?.reply ?? fallback,
+        (sofar) => update(reply, { text: sofar }),
+        request.signal,
+      );
+      if (script?.tool) {
+        const { tool } = script;
+        update(reply, {
+          tool:
+            tool.kind === 'chart'
+              ? { kind: 'chart', title: tool.title }
+              : { kind: 'table', title: tool.title },
+        });
+        await runTool(request.signal);
+        update(reply, { tool });
+      }
+    } catch {
+      // Left the page: nothing to finish.
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void ask(draft);
+  };
+
+  return (
+    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Assistant</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Replies come from a script, streamed word by word. Built with{' '}
+            <code className="font-mono text-xs">@dotquilt/chat-reply</code>.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/" className={buttonClass}>
+            Dashboard
+          </Link>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <ol aria-label="Conversation" className="grid flex-1 content-start gap-4">
+        {messages.map((message) =>
+          message.role === 'user' ? (
+            <li
+              key={message.id}
+              className="ml-auto w-fit max-w-prose rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground"
+            >
+              {message.text}
+            </li>
+          ) : (
+            <li key={message.id} className="grid gap-3">
+              <ChatReply reply={message.text} cycle={String(message.id)} />
+              {message.tool ? (
+                <Tool tool={message.tool} cycle={String(message.id)} />
+              ) : null}
+            </li>
+          ),
+        )}
+      </ol>
+      <div ref={end} />
+
+      <div className="mt-6 grid gap-3">
+        <div className="flex flex-wrap gap-2">
+          {scripts.map(({ prompt }) => (
+            <button
+              key={prompt}
+              type="button"
+              className={buttonClass}
+              disabled={busy}
+              onClick={() => void ask(prompt)}
+            >
+              {prompt}
+            </button>
+          ))}
+        </div>
+        <form onSubmit={submit} className="flex gap-2">
+          <label htmlFor="message" className="sr-only">
+            Message
+          </label>
+          <input
+            id="message"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Ask about this month"
+            autoComplete="off"
+            className="h-9 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+          <button
+            type="submit"
+            disabled={busy || !draft.trim()}
+            className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+}

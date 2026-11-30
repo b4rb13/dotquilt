@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   Card,
@@ -23,6 +24,7 @@ import { ChatReply } from '@/registry/dotquilt/chat-reply';
 import { DataTable } from '@/registry/dotquilt/data-table';
 import { type Member, MemberCard } from '@/registry/dotquilt/member-card';
 import { StatCard } from '@/registry/dotquilt/stat-card';
+import { buttonClass, ThemeToggle } from './theme-toggle';
 
 interface Data {
   stats: (string | undefined)[];
@@ -34,20 +36,11 @@ interface Data {
 
 const empty: Data = { stats: [], team: [] };
 
-const button =
-  'inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none';
-
 export function Dashboard() {
   // Each load is a cycle: Reload starts a new one, and a stale answer from
   // an older cycle can't settle a newer one.
   const [cycle, setCycle] = useState(1);
   const [data, setData] = useState<Data>(empty);
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains('dark'));
-  }, []);
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reload changes `cycle` to load everything again
   useEffect(() => {
     const request = new AbortController();
@@ -81,12 +74,6 @@ export function Dashboard() {
     return () => request.abort();
   }, [cycle]);
 
-  const toggleTheme = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle('dark', next);
-    setDark(next);
-  };
-
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -102,14 +89,15 @@ export function Dashboard() {
         <div className="flex gap-2">
           <button
             type="button"
-            className={button}
+            className={buttonClass}
             onClick={() => setCycle((n) => n + 1)}
           >
             Reload
           </button>
-          <button type="button" className={button} onClick={toggleTheme}>
-            {dark ? 'Light theme' : 'Dark theme'}
-          </button>
+          <Link href="/chat" className={buttonClass}>
+            Chat
+          </Link>
+          <ThemeToggle />
         </div>
       </header>
 

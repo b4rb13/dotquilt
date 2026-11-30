@@ -1,7 +1,8 @@
 // Records the launch clips: the shadcn dashboard (examples/dashboard) loading
-// and handing over, in the light and dark themes, as MP4 (X, LinkedIn,
-// creators) and GIF (READMEs, dev.to), plus a close-up of the assistant's
-// reply arriving. Rerun it whenever the components change.
+// and handing over, and its assistant page answering with streamed replies
+// and tool results, in the light and dark themes, as MP4 (X, LinkedIn,
+// creators) and GIF (READMEs, dev.to), plus a close-up of the dashboard's
+// assistant card. Rerun it whenever the components change.
 //
 //   bun run build            # builds examples/dashboard
 //   bun run scripts/clips.ts # needs ffmpeg on the PATH
@@ -88,6 +89,62 @@ async function record(
   };
 }
 
+/**
+ * The assistant page: each suggestion in turn, so the take shows the typing
+ * dots unrolling into a streamed reply, then a chart and a table that hold
+ * their shape until the "tool" returns.
+ */
+async function recordAssistant(
+  browser: Browser,
+  theme: 'light' | 'dark',
+): Promise<string> {
+  const dir = join(out, `raw-assistant-${theme}`);
+  rmSync(dir, { recursive: true, force: true });
+  const viewport = { width: 820, height: 940 };
+  const context = await browser.newContext({
+    viewport,
+    colorScheme: theme,
+    reducedMotion: 'no-preference',
+    recordVideo: { dir, size: viewport },
+  });
+  const page = await context.newPage();
+  await page.goto(`${url}chat`);
+  await pause(page, 800);
+  for (const prompt of [
+    'How did revenue do this month?',
+    'Chart revenue for the last ten months',
+    'Which invoices still need attention?',
+  ]) {
+    const button = page.getByRole('button', { name: prompt });
+    await button.click();
+    // Done when the suggestions come back and every block has handed over.
+    await page.waitForFunction(
+      (name) => {
+        const buttons = [...document.querySelectorAll('button')];
+        const again = buttons.find((b) => b.textContent === name);
+        return (
+          again &&
+          !(again as HTMLButtonElement).disabled &&
+          [...document.querySelectorAll('dotquilt-region')].every(
+            (region) => region.getAttribute('data-presentation') === 'ready',
+          )
+        );
+      },
+      prompt,
+      { timeout: 15_000 },
+    );
+    await pause(page, 1200);
+  }
+  await pause(page, 800);
+  await context.close();
+  const [file] = readdirSync(dir).filter((name) => name.endsWith('.webm'));
+  if (!file) throw new Error(`No video recorded for the assistant, ${theme}`);
+  const video = join(out, `assistant-${theme}.webm`);
+  renameSync(join(dir, file), video);
+  rmSync(dir, { recursive: true, force: true });
+  return video;
+}
+
 function ffmpeg(...args: string[]) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args]);
 }
@@ -171,6 +228,9 @@ async function main() {
           `crop=${chat.width}:${chat.height}:${chat.x}:${chat.y}`,
         );
         rmSync(video);
+        const assistant = await recordAssistant(browser, theme);
+        encode(assistant, `assistant-${theme}`);
+        rmSync(assistant);
       }
     } finally {
       await browser.close();
