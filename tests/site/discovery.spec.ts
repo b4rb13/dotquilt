@@ -99,6 +99,41 @@ test('titles name what people search for, while headings stay short', async ({
       'Skeleton loader or spinner?',
     ],
     [
+      '/docs/guides/html/',
+      'HTML and Web Component skeleton loaders | Dotquilt',
+      'Plain HTML and Web Components',
+    ],
+    [
+      '/docs/guides/server-rendering/',
+      'Server-rendered skeleton loaders (SSR) | Dotquilt',
+      'Server rendering',
+    ],
+    [
+      '/docs/guides/csp/',
+      'Skeleton loaders with a strict Content Security Policy | Dotquilt',
+      'Content Security Policy',
+    ],
+    [
+      '/docs/guides/custom-animations/',
+      'Custom skeleton loader animations | Dotquilt',
+      'Custom animations',
+    ],
+    [
+      '/docs/theming/',
+      'Theming skeleton loaders: colours, size and dark mode | Dotquilt',
+      'Theming',
+    ],
+    [
+      '/examples/',
+      'Skeleton loader examples: cards, charts, tables and chat | Dotquilt',
+      'Examples',
+    ],
+    [
+      '/playground/',
+      'Skeleton loader playground: try options and copy code | Dotquilt',
+      'Playground',
+    ],
+    [
       '/docs/api/',
       'Dotquilt API reference: elements, attributes, events and CSS properties | Dotquilt',
       'Dotquilt API reference',
@@ -117,6 +152,37 @@ test('titles name what people search for, while headings stay short', async ({
       .locator('meta[name="description"]')
       .getAttribute('content');
     expect(description?.length, path).toBeGreaterThan(90);
+  }
+});
+
+// Search engines fold pages that share a title into one result, and show a
+// page's description under its title: every page in the sitemap has its own
+// title and a description.
+test('every page in the sitemap has its own title and a description', async ({
+  request,
+}) => {
+  const locations = (xml: string) =>
+    [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      ([, url]) => new URL(url ?? '').pathname,
+    );
+  const paths: string[] = [];
+  for (const sitemap of locations(
+    await (await request.get('/sitemap-index.xml')).text(),
+  ))
+    paths.push(...locations(await (await request.get(sitemap)).text()));
+  expect(paths.length).toBeGreaterThan(25);
+  const seen = new Map<string, string>();
+  for (const path of paths) {
+    const html = await (await request.get(path)).text();
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+    const description =
+      html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '';
+    expect(title, path).not.toBe('');
+    expect(description.length, path).toBeGreaterThan(50);
+    expect(seen.get(title), `${path} has the title of another page`).toBe(
+      undefined,
+    );
+    seen.set(title, path);
   }
 });
 

@@ -12,6 +12,7 @@ const guides = [
   'vue',
   'svelte',
   'angular',
+  'html',
   'server-rendering',
   'csp',
   'custom-animations',

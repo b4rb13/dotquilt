@@ -107,6 +107,7 @@ export default defineConfig({
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
+            { label: 'Plain HTML', slug: 'docs/guides/html' },
           ],
         },
         {
