@@ -15,6 +15,7 @@ interface Manifest {
   homepage?: string;
   repository?: unknown;
   bugs?: unknown;
+  funding?: unknown;
   dependencies?: Record<string, string>;
 }
 const manifestOf = async (dir: string): Promise<Manifest> =>
@@ -71,7 +72,7 @@ test('the release workflow follows the release order', async () => {
 // A staged release's provenance names the repository that built it, and npm
 // rejects the release when package.json's repository.url names another one
 // (as it would after a rename). The trusted publishers name it too.
-test('each package names this repository, its issues and the website', async () => {
+test('each package names this repository, its issues, the website and its funding', async () => {
   const repository = 'b4rb13/dotquilt';
   for (const dir of releaseOrder) {
     const manifest = await manifestOf(dir);
@@ -84,6 +85,11 @@ test('each package names this repository, its issues and the website', async () 
       url: `https://github.com/${repository}/issues`,
     });
     expect(manifest.homepage, dir).toBe('https://dotquilt.dev');
+    // `npm fund` and the package page link to the maintainer's Sponsors.
+    expect(manifest.funding, dir).toEqual({
+      type: 'github',
+      url: 'https://github.com/sponsors/b4rb13',
+    });
   }
 });
 
