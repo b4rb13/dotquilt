@@ -1,0 +1,38 @@
+name: IndexNow
+# After each production deploy of dotquilt.dev, tells the IndexNow search
+# engines (Bing, which also serves DuckDuckGo and Yahoo, plus Yandex, Seznam,
+# Naver and Yep) which pages changed; scripts/indexnow.ts decides which.
+#
+# Vercel sends `vercel.deployment.success` for every deployment, preview or
+# production, as a repository_dispatch event; GitHub runs this file from the
+# default branch. Run it by hand to submit every page in the sitemap.
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit Vercel deployed, and its parent for the diff.
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Submit the changed pages
+        if: github.event_name == 'repository_dispatch'
+        run: bun run scripts/indexnow.ts
+      - name: Submit every page
+        if: github.event_name == 'workflow_dispatch'
+        run: bun run scripts/indexnow.ts --all

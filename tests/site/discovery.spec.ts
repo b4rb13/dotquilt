@@ -435,3 +435,12 @@ test('robots.txt lets every crawler in and names the sitemap', async ({
   );
   expect(urls).not.toContain('404');
 });
+
+// IndexNow engines check the key a submission names against this file
+// (scripts/indexnow.ts submits the changed pages after each deploy).
+test('the IndexNow key file is served as plain text', async ({ request }) => {
+  const { key } = await import('../../scripts/indexnow');
+  const response = await request.get(`/${key}.txt`);
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toBe(key);
+});
