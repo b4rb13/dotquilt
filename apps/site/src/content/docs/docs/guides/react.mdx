@@ -85,7 +85,7 @@ npx shadcn@latest add https://dotquilt.dev/r/stat-card.json
 | `chat-reply` | An assistant's chat bubble with typing dots |
 | `setup` | No block: just the packages and the theme below |
 
-Each block takes its data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [dashboard example](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard) puts them all on one page. The CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
+Each block takes its data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [live demo](https://demo.dotquilt.dev) puts them all on one dashboard, and its [assistant page](https://demo.dotquilt.dev/chat) streams replies and tool results ([source](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard)). The CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
 
 ```css
 :root {

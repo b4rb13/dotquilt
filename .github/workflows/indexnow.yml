@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   submit:
-    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production'
+    # Only the docs site's project (`dotquilt`), not the demo (`dotquilt-demo`).
+    if: github.event_name == 'workflow_dispatch' || (github.event.client_payload.environment == 'production' && github.event.client_payload.project.name == 'dotquilt')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

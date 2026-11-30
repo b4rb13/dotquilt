@@ -1,5 +1,7 @@
 # Dotquilt dashboard
 
+Live at **https://demo.dotquilt.dev** (and the assistant at [/chat](https://demo.dotquilt.dev/chat)), deployed from `main` as the Vercel project `dotquilt-demo`.
+
 A shadcn/ui dashboard built from Dotquilt's [shadcn registry](https://dotquilt.dev/docs/guides/react/#shadcnui): stat cards, a chart, team cards, an invoice table and an assistant reply, each holding its shape in marks while its data loads, then handing over to it.
 
 The blocks in `registry/dotquilt/` are the registry's sources: `dotquilt.dev/r/<name>.json` serves them, and this app is where they are built and tested (`tests/dashboard`). In your own app, add them with the shadcn CLI:
