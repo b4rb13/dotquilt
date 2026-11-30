@@ -1,0 +1,85 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// The shadcn/ui dashboard (examples/dashboard), built from Dotquilt's
+// registry blocks (examples/dashboard/registry/dotquilt, served at
+// dotquilt.dev/r/): server-rendered pending, then handing over as each
+// block's data arrives.
+
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // React reports hydration mismatches as console errors.
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+const regions = (page: Page) => [
+  page.getByRole('group', { name: 'Revenue', exact: true }),
+  page.getByRole('group', { name: 'Team member' }).first(),
+  page.getByRole('group', { name: 'Invoices' }),
+  page.getByRole('group', { name: 'Assistant reply' }),
+];
+
+test('every block is pending in the server HTML, before any JavaScript', async ({
+  request,
+}) => {
+  const html = await (await request.get('/')).text();
+  // The chart, two members, the invoices and the reply.
+  expect(html.match(/<dotquilt-region[^>]*state="pending"/g)?.length).toBe(5);
+  expect(html.match(/<dotquilt-text-loader[^>]*state="pending"/g)?.length).toBe(
+    4,
+  );
+});
+
+test('the blocks hydrate without errors and hand over as their data arrives', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  for (const region of regions(page))
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 8000,
+    });
+  await expect(page.getByLabel('Revenue this month')).toContainText('$48,120');
+  await expect(page.getByRole('cell', { name: 'Globex' })).toBeVisible();
+  await expect(page.getByText('Ana Kovač')).toBeVisible();
+  await expect(page.getByText(/Revenue reached \$48,120/)).toBeVisible();
+  // Reload starts a new cycle: back to the placeholders, then handing over.
+  await page.getByRole('button', { name: 'Reload' }).click();
+  for (const region of regions(page))
+    await expect(region).toHaveAttribute('data-presentation', 'pending');
+  for (const region of regions(page))
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 8000,
+    });
+  expect(errors).toEqual([]);
+});
+
+test('the theme follows the system, and the button switches it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+  // The loaders take their colours from the shadcn theme, in both themes.
+  const colours = () =>
+    page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      const value = (name: string) => style.getPropertyValue(name).trim();
+      return [
+        [value('--dotquilt-color'), value('--muted-foreground')],
+        [value('--dotquilt-accent-color'), value('--ring')],
+      ];
+    });
+  const light = await colours();
+  for (const [dotquilt, shadcn] of light) expect(dotquilt).toBe(shadcn);
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  const dark = await colours();
+  for (const [dotquilt, shadcn] of dark) expect(dotquilt).toBe(shadcn);
+  expect(dark[0]?.[0]).not.toBe(light[0]?.[0]);
+});
