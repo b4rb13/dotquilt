@@ -16,6 +16,7 @@ const guides = [
   'csp',
   'custom-animations',
   'motion',
+  'skeleton-or-spinner',
 ];
 export const pages = [
   '/',
