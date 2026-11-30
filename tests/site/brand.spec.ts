@@ -124,3 +124,10 @@ test('the footer and the stability page link to GitHub Sponsors', async ({
     page.locator('main').getByRole('link', { name: 'GitHub Sponsors' }),
   ).toHaveAttribute('href', sponsors);
 });
+
+test('the about page links to GitHub Sponsors', async ({ page }) => {
+  await page.goto('/about/');
+  await expect(
+    page.locator('main').getByRole('link', { name: 'GitHub Sponsors' }),
+  ).toHaveAttribute('href', 'https://github.com/sponsors/b4rb13');
+});

@@ -108,6 +108,10 @@
   "bugs": {
     "url": "https://github.com/b4rb13/dotquilt/issues"
   },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/b4rb13"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
