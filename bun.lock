@@ -70,6 +70,7 @@
       "name": "dotquilt-example-next",
       "dependencies": {
         "@dotquilt/react": "workspace:*",
+        "cn": "0.5.2",
         "dotquilt": "workspace:*",
         "next": "16.4.6",
         "react": "19.3.1",
@@ -113,7 +114,7 @@
     },
     "packages/angular": {
       "name": "@dotquilt/angular",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "dotquilt": "0.1.2",
       },
@@ -131,13 +132,13 @@
     },
     "packages/core": {
       "name": "dotquilt",
-      "version": "0.2.1",
+      "version": "0.2.2",
     },
     "packages/react": {
       "name": "@dotquilt/react",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
-        "dotquilt": "0.0.0",
+        "dotquilt": "0.2.2",
       },
       "peerDependencies": {
         "react": "^19.0.0",
@@ -146,7 +147,7 @@
     },
     "packages/svelte": {
       "name": "@dotquilt/svelte",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "dotquilt": "0.1.2",
       },
@@ -162,7 +163,7 @@
     },
     "packages/vue": {
       "name": "@dotquilt/vue",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "dotquilt": "0.1.2",
       },
@@ -1308,6 +1309,8 @@
     "clsx": ["clsx@2.1.1", "", {}, "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA=="],
 
     "cluster-key-slot": ["cluster-key-slot@1.1.1", "", {}, "sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw=="],
+
+    "cn": ["cn@0.5.2", "", { "bin": { "cn": "bin/cn.mjs" } }, "sha512-wm10E6iuJ37rALOw3D+3cfaXXZSLNMh2uxpQn3dNICqfJM59yXqgbA9/9Iiz155j5kYNLdK6WreNdW3NQtx3OQ=="],
 
     "color-name": ["color-name@1.1.4", "", {}, "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA=="],
 

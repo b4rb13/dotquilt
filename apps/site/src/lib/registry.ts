@@ -1,0 +1,166 @@
+/**
+ * Dotquilt's shadcn registry, served at dotquilt.dev/r/ (see
+ * https://ui.shadcn.com/docs/registry). Install an item with
+ * `npx shadcn add https://dotquilt.dev/r/<name>.json`, or
+ * `npx shadcn add @dotquilt/<name>` once the `@dotquilt` namespace is listed
+ * in shadcn's registry directory.
+ *
+ * The block sources live in examples/next/registry/dotquilt, next to
+ * shadcn's own Card and Table, where they are type-checked, built and tested
+ * (tests/next). src/pages/r/ turns them into the registry's JSON.
+ *
+ * This module imports nothing from Astro, so scripts/registry.test.ts can
+ * check it.
+ */
+
+import reactPackage from '../../../../packages/react/package.json';
+
+export const site = 'https://dotquilt.dev';
+
+/** Where each item's source sits, relative to the repository root. */
+export const sourceDir = 'examples/next/registry/dotquilt';
+
+/** The packages every item installs, from the version released with the site. */
+const dependencies = [
+  `@dotquilt/react@^${reactPackage.version}`,
+  `dotquilt@^${reactPackage.version}`,
+];
+
+/**
+ * Dotquilt's colours from the shadcn theme, so the loaders follow its light,
+ * dark and custom themes: the marks in the muted text colour, the glow in
+ * the focus ring's colour.
+ */
+export const themeCss = {
+  '@layer base': {
+    ':root': {
+      '--dotquilt-color': 'var(--muted-foreground)',
+      '--dotquilt-accent-color': 'var(--ring)',
+    },
+  },
+};
+
+export interface RegistryItemSource {
+  name: string;
+  type: 'registry:block' | 'registry:component';
+  title: string;
+  description: string;
+  /** shadcn/ui items it builds on, such as `card`. */
+  registryDependencies?: string[];
+  /** Its source file in `sourceDir`, if it has one. */
+  file?: string;
+  /** The docs page it comes from. */
+  docs: string;
+}
+
+export const registryItems: readonly RegistryItemSource[] = [
+  {
+    name: 'setup',
+    type: 'registry:component',
+    title: 'Dotquilt setup',
+    description:
+      "Installs Dotquilt's React components and takes its colours from your shadcn theme.",
+    docs: '/docs/guides/react/',
+  },
+  {
+    name: 'stat-card',
+    type: 'registry:block',
+    title: 'Stat card',
+    description:
+      'A KPI card whose figure takes shape in marks while it loads, then hands over to the real number.',
+    registryDependencies: ['card'],
+    file: 'stat-card.tsx',
+    docs: '/docs/components/text-loader/',
+  },
+  {
+    name: 'chart-card',
+    type: 'registry:block',
+    title: 'Chart card',
+    description:
+      'A line chart card whose marks glide onto the real line when the data arrives.',
+    registryDependencies: ['card'],
+    file: 'chart-card.tsx',
+    docs: '/docs/components/chart-loader/',
+  },
+  {
+    name: 'member-card',
+    type: 'registry:block',
+    title: 'Member card',
+    description:
+      "A profile card: an avatar and lines of marks that take the real text's shape and hand over.",
+    registryDependencies: ['card'],
+    file: 'member-card.tsx',
+    docs: '/docs/components/skeleton/',
+  },
+  {
+    name: 'data-table',
+    type: 'registry:block',
+    title: 'Data table',
+    description:
+      'A table whose rows are drawn in marks, column by column, until the real rows hand over.',
+    registryDependencies: ['table'],
+    file: 'data-table.tsx',
+    docs: '/docs/components/table-loader/',
+  },
+  {
+    name: 'chat-reply',
+    type: 'registry:block',
+    title: 'Chat reply',
+    description:
+      "An assistant's chat bubble: typing dots while it thinks, which unroll into the message.",
+    file: 'chat-reply.tsx',
+    docs: '/docs/components/typing-dots/',
+  },
+];
+
+function common(item: RegistryItemSource) {
+  return {
+    name: item.name,
+    type: item.type,
+    title: item.title,
+    description: item.description,
+    dependencies,
+    ...(item.registryDependencies
+      ? { registryDependencies: item.registryDependencies }
+      : {}),
+    css: themeCss,
+    docs: `Docs: ${site}${item.docs}`,
+  };
+}
+
+const filePath = (file: string) => `${sourceDir}/${file}`;
+
+/** `/r/registry.json`: every item, with its files' paths but not their contents. */
+export function registryIndex() {
+  return {
+    $schema: 'https://ui.shadcn.com/schema/registry.json',
+    name: 'dotquilt',
+    homepage: site,
+    items: registryItems.map((item) => ({
+      ...common(item),
+      files: item.file
+        ? [{ path: filePath(item.file), type: 'registry:component' }]
+        : [],
+    })),
+  };
+}
+
+/** `/r/<name>.json`: one item, with its file's contents. */
+export function registryItem(
+  item: RegistryItemSource,
+  read: (path: string) => string,
+) {
+  return {
+    $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+    ...common(item),
+    files: item.file
+      ? [
+          {
+            path: filePath(item.file),
+            type: 'registry:component',
+            content: read(filePath(item.file)),
+          },
+        ]
+      : [],
+  };
+}

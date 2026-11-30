@@ -67,3 +67,39 @@ To let the view transition alone reveal the content, pass `timing={{ duration: 0
 ## Styles and CSP
 
 By default each component adds its styles inline, once per page. If your site has a Content Security Policy, pass a `stylePolicy` to every component: a nonce, or an external stylesheet. See [Content Security Policy](/docs/guides/csp/).
+
+## shadcn/ui
+
+Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry) of ready-made blocks built on shadcn's Card and Table. Add one with the shadcn CLI:
+
+```sh
+npx shadcn@latest add https://dotquilt.dev/r/stat-card.json
+```
+
+| Block | What it is |
+| --- | --- |
+| `stat-card` | A KPI card whose figure takes shape in marks, then hands over to the number |
+| `chart-card` | A line chart card whose marks glide onto the real line |
+| `member-card` | A profile card with an avatar and lines of marks |
+| `data-table` | A table whose rows are drawn in marks until the real rows hand over |
+| `chat-reply` | An assistant's chat bubble with typing dots |
+| `setup` | No block: just the packages and the theme below |
+
+Each block takes its data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
+
+```css
+:root {
+  --dotquilt-color: var(--muted-foreground);
+  --dotquilt-accent-color: var(--ring);
+}
+```
+
+To write `@dotquilt/stat-card` instead of the address, add the registry to your `components.json`:
+
+```json title="components.json"
+{
+  "registries": {
+    "@dotquilt": "https://dotquilt.dev/r/{name}.json"
+  }
+}
+```

@@ -1,0 +1,56 @@
+import { TextLoader } from '@dotquilt/react';
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+
+export interface StatCardProps {
+  /** What the figure is, such as "Revenue this month". */
+  label: string;
+  /** The figure, formatted. Leave it out while it loads. */
+  value?: string;
+  /** The shape of a typical figure while it loads, such as "$00,000". */
+  mask?: string;
+  /** A line under the figure, such as "+12% from last month". */
+  hint?: string;
+  /** Names the current request, so a stale answer can't settle a newer one. */
+  cycle?: string;
+}
+
+/**
+ * A KPI card whose figure takes shape in marks while it loads, then hands
+ * over to the real number. https://dotquilt.dev/docs/components/text-loader/
+ */
+export function StatCard({
+  label,
+  value,
+  mask = '$00,000',
+  hint,
+  cycle,
+}: StatCardProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-3xl font-semibold tabular-nums">
+          <TextLoader
+            aria-label={label}
+            mask={mask}
+            state={value === undefined ? 'pending' : 'ready'}
+            cycle={cycle}
+          >
+            {value ?? ''}
+          </TextLoader>
+        </CardTitle>
+      </CardHeader>
+      {hint ? (
+        <CardFooter className="text-sm text-muted-foreground">
+          {hint}
+        </CardFooter>
+      ) : null}
+    </Card>
+  );
+}
