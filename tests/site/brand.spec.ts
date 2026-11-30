@@ -111,3 +111,16 @@ test('every page loads Vercel Web Analytics from the site itself', async ({
     await script;
   }
 });
+
+test('the footer and the stability page link to GitHub Sponsors', async ({
+  page,
+}) => {
+  const sponsors = 'https://github.com/sponsors/b4rb13';
+  await page.goto('/docs/stability/');
+  await expect(
+    page.locator('.site-footer').getByRole('link', { name: 'Sponsor' }),
+  ).toHaveAttribute('href', sponsors);
+  await expect(
+    page.locator('main').getByRole('link', { name: 'GitHub Sponsors' }),
+  ).toHaveAttribute('href', sponsors);
+});

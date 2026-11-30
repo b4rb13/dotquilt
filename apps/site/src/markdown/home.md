@@ -35,7 +35,7 @@ export function Summary({ data }: { data: Revenue | null }) {
 }
 ```
 
-Without a framework package (the guides cover [Vue](https://dotquilt.dev/docs/guides/vue.md), [Svelte](https://dotquilt.dev/docs/guides/svelte.md) and [Angular](https://dotquilt.dev/docs/guides/angular.md)):
+Without a framework package (see the [plain HTML guide](https://dotquilt.dev/docs/guides/html.md); [Vue](https://dotquilt.dev/docs/guides/vue.md), [Svelte](https://dotquilt.dev/docs/guides/svelte.md) and [Angular](https://dotquilt.dev/docs/guides/angular.md) have guides of their own):
 
 ```html
 <dotquilt-region state="pending" aria-label="Revenue">

@@ -47,10 +47,10 @@ test('llms.txt links every docs page as clean Markdown', async ({
     ...index.matchAll(/\]\((https:\/\/dotquilt\.dev(\/[^)]+\.md))\)/g),
   ].map((match) => match[2] as string);
   // The setup prompt; introduction, installation, AI assistant setup,
-  // theming, and stability and support; six components; nine guides (four of
-  // them frameworks); the API reference and the changelog; about, contact and
-  // privacy.
-  expect(links.length).toBe(26);
+  // theming, and stability and support; six components; ten guides (five of
+  // them frameworks); three comparisons; the API reference and the changelog;
+  // about, contact and privacy.
+  expect(links.length).toBe(30);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);
@@ -88,9 +88,9 @@ test('llms-full.txt holds every docs page', async ({ request }) => {
     '# Server rendering',
   ])
     expect(full).toContain(`${title}\n`);
-  // Five getting-started pages, six components, nine guides, the API
-  // reference and the changelog.
-  expect(full.split('\n---\n').length).toBe(22);
+  // Five getting-started pages, six components, ten guides, three
+  // comparisons, the API reference and the changelog.
+  expect(full.split('\n---\n').length).toBe(26);
 });
 
 test('Copy page copies the page as Markdown', async ({

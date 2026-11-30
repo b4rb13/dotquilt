@@ -1,0 +1,79 @@
+---
+title: Plain HTML and Web Components
+description: Skeleton loaders as native Web Components, for plain HTML, server templates and any framework. Register the elements, set the state from your data, and they hand over.
+head:
+  - tag: title
+    content: HTML and Web Component skeleton loaders | Dotquilt
+---
+
+import { Code } from '@astrojs/starlight/components';
+import memberHtml from '../../../../../../../examples/site/native/member.html?raw';
+import memberTs from '../../../../../../../examples/site/native/member.ts?raw';
+
+To show a skeleton loader in plain HTML, wrap the part of the page that loads in `<dotquilt-region>`, put a loader such as `<dotquilt-skeleton-text>` inside it with `slot="placeholder"`, and set the region's `state` from your data: `pending`, `refreshing` or `ready`.
+
+`dotquilt` is the native Web Components themselves, with no runtime dependencies. The React, Vue, Svelte and Angular packages are thin wrappers over these same elements, so everything on this page also works in a framework without its own Dotquilt package, wherever custom elements render.
+
+## Install and register
+
+```sh
+npm install dotquilt
+```
+
+Register each element once, before it appears on the page. Each component has its own entry point, so a page ships only what it uses:
+
+```ts
+import { registerLoadingRegion } from 'dotquilt/region';
+import { registerSkeletonText } from 'dotquilt/skeleton';
+
+registerLoadingRegion();
+registerSkeletonText();
+```
+
+| Entry point | Registers |
+| --- | --- |
+| `dotquilt/region` | `registerLoadingRegion()`: `<dotquilt-region>` |
+| `dotquilt/skeleton` | `registerSkeletonBlock()`, `registerSkeletonLine()`, `registerSkeletonCircle()`, `registerSkeletonText()` |
+| `dotquilt/text` | `registerTextLoader()`: `<dotquilt-text-loader>` |
+| `dotquilt/chart` | `registerChartLoader()`: `<dotquilt-chart-loader>` |
+| `dotquilt/table` | `registerTableLoader()`: `<dotquilt-table-loader>` |
+| `dotquilt/typing` | `registerTypingDots()`: `<dotquilt-typing-dots>` |
+| `dotquilt/register-all` | `registerAll()`: every element at once |
+
+Bundlers such as Vite and webpack resolve these imports for you.
+
+## A complete example
+
+A team member's card that loads from an API. The placeholder holds the card's shape, a stale answer can't settle a newer request, and an error replaces the placeholder at once:
+
+<Code code={memberHtml} lang="html" title="member.html" />
+
+<Code code={memberTs} lang="ts" title="member.ts" />
+
+- **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
+- **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
+- **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
+
+## Attributes and properties
+
+Strings and numbers can be written as attributes in your HTML: `state`, `aria-label`, a skeleton's `lines`, a region's `delay`. Objects, such as a table's `columns` or a region's `timing`, are properties: set them on the element, or several at once with `update()`. `document.querySelector('dotquilt-region')` is typed as the element, so TypeScript checks what you pass.
+
+The [API reference](/docs/api/) lists every element's attributes, properties, events, slots, CSS parts and custom properties.
+
+## Server-rendered pages
+
+With a JavaScript server (Node, Bun, Deno or an edge function), `renderStatic` from `dotquilt/server` writes a loader's markup into the first HTML, so the placeholder is there before any script runs. See [Server rendering](/docs/guides/server-rendering/#native).
+
+From any other server, such as a Rails, Django, Laravel or Go template, write the elements into the HTML as above. The placeholder draws once the elements register in the browser, so reserve the region's space with `min-height`.
+
+## Events
+
+Listen with `addEventListener`. A region, and a TextLoader, dispatch `dotquilt-handoff-start`, `dotquilt-handoff-end` (its `detail.reason` says how the handoff ended) and `dotquilt-handoff-cancel`. Every element dispatches `dotquilt-error` when an option is invalid or an animation fails; its `detail.code` says which. The [LoadingRegion](/docs/components/loading-region/#events) page says when each one fires.
+
+## Styles and CSP
+
+By default each element adds its own styles. If your site has a Content Security Policy, give each element a `stylePolicy` before it connects: a nonce, or an external stylesheet from `dotquilt/styles/`. See [Content Security Policy](/docs/guides/csp/).
+
+## Editor support
+
+The package describes every element in `custom-elements.json` (the Custom Elements Manifest) and `web-types.json`. JetBrains IDEs read `web-types.json` and complete the tags and attributes in your HTML; tools that read the Custom Elements Manifest find the other.

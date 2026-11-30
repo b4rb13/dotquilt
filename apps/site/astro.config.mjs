@@ -107,6 +107,7 @@ export default defineConfig({
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
+            { label: 'Plain HTML', slug: 'docs/guides/html' },
           ],
         },
         {
@@ -123,6 +124,20 @@ export default defineConfig({
               label: 'Skeleton loader or spinner?',
               slug: 'docs/guides/skeleton-or-spinner',
             },
+          ],
+        },
+        {
+          label: 'Compare',
+          items: [
+            {
+              label: 'react-loading-skeleton',
+              slug: 'docs/compare/react-loading-skeleton',
+            },
+            {
+              label: 'ngx-skeleton-loader',
+              slug: 'docs/compare/ngx-skeleton-loader',
+            },
+            { label: 'boneyard', slug: 'docs/compare/boneyard' },
           ],
         },
         {

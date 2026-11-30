@@ -15,6 +15,7 @@ function section(id: string): string | undefined {
   if (id === 'index') return 'React · Vue · Svelte · Angular';
   if (id.startsWith('docs/components/')) return 'Components';
   if (id.startsWith('docs/guides/')) return 'Guides';
+  if (id.startsWith('docs/compare/')) return 'Compare';
   if (id === 'docs' || id.startsWith('docs/')) return 'Docs';
   if (id === 'examples' || id === 'playground' || id === 'pricing')
     return undefined;
