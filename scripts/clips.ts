@@ -8,7 +8,9 @@
 //   bun run scripts/clips.ts # needs ffmpeg on the PATH
 //
 // The files go to .artifacts/clips/, which git ignores: never commit them.
-import { execFileSync, spawn } from 'node:child_process';
+// The one exception is readme-<theme>.gif (under 1 MB), which replaces
+// .github/assets/hero-<theme>.gif when the README's demo should change.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type Browser, chromium, type Page } from '@playwright/test';
@@ -63,6 +65,9 @@ async function record(
   await pause(page, 1500);
   for (let take = 0; take < 2; take++) {
     await page.getByRole('button', { name: 'Reload' }).click();
+    // Off the button, so it isn't left hovered: the README GIF loops from
+    // before one click to before the next, and both ends must match.
+    await page.mouse.move(0, 0);
     await pause(page, 300);
     await settled(page);
     await pause(page, 1500);
@@ -202,6 +207,45 @@ function encode(input: string, name: string, filter = '') {
   rmSync(palette);
 }
 
+/**
+ * The README's demo GIF: one reload cycle, cut from just before Reload to
+ * just before the next one, so it loops without a jump. It's small enough
+ * to commit: copy it over .github/assets/hero-<theme>.gif.
+ */
+function readmeGif(input: string, theme: 'light' | 'dark') {
+  // After the first load, the two reloads are the take's only big changes.
+  const { stderr } = spawnSync(
+    'ffmpeg',
+    ['-i', input, '-vf', "select='gt(scene,0.02)',showinfo", '-f', 'null', '-'],
+    { encoding: 'utf8' },
+  );
+  const [first, second] = [...stderr.matchAll(/pts_time:([\d.]+)/g)]
+    .map((match) => Number(match[1]))
+    .filter((time) => time > 2);
+  if (first === undefined || second === undefined)
+    throw new Error(`Couldn't find the two reloads in the ${theme} take`);
+  const cut = ['-ss', `${first - 0.3}`, '-to', `${second - 0.1}`, '-i', input];
+  const frames = 'fps=15,scale=720:-1:flags=lanczos';
+  const palette = join(out, `readme-${theme}-palette.png`);
+  ffmpeg(
+    ...cut,
+    '-vf',
+    `${frames},palettegen=max_colors=64:stats_mode=diff`,
+    palette,
+  );
+  ffmpeg(
+    ...cut,
+    '-i',
+    palette,
+    '-lavfi',
+    `${frames}[v];[v][1:v]paletteuse=dither=none:diff_mode=rectangle`,
+    '-loop',
+    '0',
+    join(out, `readme-${theme}.gif`),
+  );
+  rmSync(palette);
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
   const server = spawn('bun', ['run', '--cwd', 'examples/dashboard', 'start'], {
@@ -222,6 +266,7 @@ async function main() {
       for (const theme of ['light', 'dark'] as const) {
         const { video, chat } = await record(browser, theme, viewport);
         encode(video, `dashboard-${theme}`);
+        readmeGif(video, theme);
         encode(
           video,
           `chat-${theme}`,
