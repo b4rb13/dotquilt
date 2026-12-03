@@ -60,8 +60,8 @@ test('llms.txt links every docs page as clean Markdown', async ({
   // The setup prompt; introduction, installation, AI assistant setup,
   // theming, and stability and support; six components; ten guides (five of
   // them frameworks); three comparisons; the API reference and the changelog;
-  // about, contact and privacy.
-  expect(links.length).toBe(30);
+  // one article; about, contact and privacy.
+  expect(links.length).toBe(31);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);

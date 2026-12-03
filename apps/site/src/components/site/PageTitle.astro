@@ -2,13 +2,26 @@
 /**
  * The page title, and on docs pages a "Copy page" button that copies the
  * page as Markdown (the same text as /docs/….md and /llms-full.txt), for
- * pasting into an AI assistant.
+ * pasting into an AI assistant. Under an article's title: its author, date
+ * and reading time.
  */
+import { getCollection } from 'astro:content';
 import Default from '@astrojs/starlight/components/PageTitle.astro';
+import {
+  author,
+  isArticle,
+  isoDate,
+  longDate,
+  readingMinutes,
+} from '../../lib/articles';
 import { markdownPath } from '../../lib/markdown';
 
 const { id } = Astro.locals.starlightRoute.entry;
 const docs = id === 'docs' || id.startsWith('docs/');
+const article = isArticle(id)
+  ? (await getCollection('docs', (entry) => entry.id === id))[0]
+  : undefined;
+const published = article?.data.published;
 ---
 
 {
@@ -21,6 +34,17 @@ const docs = id === 'docs' || id.startsWith('docs/');
     </div>
   ) : (
     <Default />
+  )
+}
+{
+  article && published && (
+    <p class="byline">
+      By <a href={author.url}>{author.name}</a>
+      <span aria-hidden="true"> · </span>
+      <time datetime={isoDate(published)}>{longDate(published)}</time>
+      <span aria-hidden="true"> · </span>
+      {readingMinutes(article.body)} min read
+    </p>
   )
 }
 
@@ -45,6 +69,18 @@ const docs = id === 'docs' || id.startsWith('docs/');
     transition:
       color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .byline {
+    margin: 0.625rem 0 0;
+    font-size: var(--sl-text-sm);
+    color: var(--dq-muted, var(--sl-color-gray-3));
+  }
+  .byline a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+  .byline a:hover {
+    color: var(--dq-ink, var(--sl-color-white));
   }
   .copy-page:hover,
   .copy-page:focus-visible {

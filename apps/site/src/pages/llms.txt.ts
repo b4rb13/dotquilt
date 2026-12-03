@@ -1,12 +1,15 @@
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
+import { articles } from '../lib/articles';
 import { markdownPath } from '../lib/markdown';
 import { docsInOrder } from '../lib/order';
 
 /** An index for AI assistants and agents (https://llmstxt.org). */
 export const GET: APIRoute = async ({ site }) => {
   const url = (path: string) => new URL(path, site).href;
-  const docs = docsInOrder(await getCollection('docs'));
+  const pages = await getCollection('docs');
+  const docs = docsInOrder(pages);
+  const posts = articles(pages);
   const section = (title: string, match: (id: string) => boolean) => [
     `## ${title}`,
     '',
@@ -66,6 +69,13 @@ export const GET: APIRoute = async ({ site }) => {
       ...section('Guides', prefix('docs/guides/')),
       ...section('Comparisons', prefix('docs/compare/')),
       ...section('Reference', (id) => reference.includes(id)),
+      '## Articles',
+      '',
+      ...posts.map(
+        (entry) =>
+          `- [${entry.data.title}](${url(markdownPath(entry.id))})${entry.data.description ? `: ${entry.data.description}` : ''}`,
+      ),
+      '',
       '## Optional',
       '',
       `- [Examples](${url('/examples/')}): every loader in the place it lives, with its code`,

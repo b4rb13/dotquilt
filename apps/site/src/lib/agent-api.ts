@@ -32,6 +32,7 @@ function markdownPages(ids: readonly string[]) {
     components: names(/^\/docs\/components\/([^/]+)\.md$/),
     guides: names(/^\/docs\/guides\/([^/]+)\.md$/),
     compare: names(/^\/docs\/compare\/([^/]+)\.md$/),
+    articles: names(/^\/articles\/([^/]+)\.md$/),
   };
 }
 
@@ -167,7 +168,7 @@ export function openApi(ids: readonly string[], version: string) {
         operationId: 'getSitePageMarkdown',
         summary: 'Get a top-level page as Markdown',
         description:
-          'The home page, the docs introduction (`docs`), and the about, contact, privacy, examples, playground and pricing pages. An interactive page returns a short summary and its address.',
+          'The home page, the docs introduction (`docs`), the list of articles (`articles`), and the about, contact, privacy, examples, playground and pricing pages. An interactive page returns a short summary and its address.',
         parameter: 'page',
         parameterDescription: 'The page’s name, as in its address.',
         names: pages.site,
@@ -208,6 +209,15 @@ export function openApi(ids: readonly string[], version: string) {
         parameter: 'library',
         parameterDescription: 'The other library’s name, as in the address.',
         names: pages.compare,
+      }),
+      '/articles/{article}.md': markdownOperation({
+        operationId: 'getArticleMarkdown',
+        summary: 'Get an article as Markdown',
+        description:
+          'An article about how Dotquilt is built, such as how the handoff measures the real content (`placeholders-that-hand-over`).',
+        parameter: 'article',
+        parameterDescription: 'The article’s name, as in its address.',
+        names: pages.articles,
       }),
       '/custom-elements.json': {
         get: {

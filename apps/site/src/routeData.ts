@@ -4,6 +4,7 @@ import {
   type StarlightRouteData,
 } from '@astrojs/starlight/route-data';
 import core from '../../../packages/core/package.json';
+import { author, isArticle, isoDate } from './lib/articles';
 import { cardAlt, cardUrl, hasCard } from './lib/cards';
 import { repository } from './lib/github';
 import { markdownPath, pagePath } from './lib/markdown';
@@ -17,6 +18,8 @@ import { card } from './lib/og';
  * - the home page: `og:type` website (Starlight says article), and JSON-LD
  *   describing the site and Dotquilt, with the version that is on npm;
  * - docs pages: JSON-LD breadcrumbs and a TechArticle;
+ * - articles: breadcrumbs, a BlogPosting with its date and author, and
+ *   `article:published_time`; the articles page: breadcrumbs;
  * - the 404 page: noindex, and no canonical (there's no page to point to).
  */
 const site = 'https://dotquilt.dev';
@@ -191,6 +194,61 @@ export const onRequest = defineRouteMiddleware(async (context) => {
     );
     if (type?.attrs) type.attrs.content = 'website';
     json({ '@graph': [website, software, source] });
+    return;
+  }
+
+  if (id === 'articles' || isArticle(id)) {
+    const { data } = own;
+    const url = `${site}${pagePath(id)}`;
+    const crumbs = [
+      { name: 'Home', item: `${site}/` },
+      ...(id === 'articles'
+        ? [{ name: 'Articles' }]
+        : [
+            { name: 'Articles', item: `${site}/articles/` },
+            { name: data.title },
+          ]),
+    ];
+    const breadcrumbs = {
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs.map((crumb, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        ...crumb,
+      })),
+    };
+    if (id === 'articles' || !data.published) {
+      json(breadcrumbs);
+      return;
+    }
+    const published = isoDate(data.published);
+    meta('property', 'article:published_time', published);
+    json({
+      '@graph': [
+        breadcrumbs,
+        {
+          '@type': 'BlogPosting',
+          headline: data.title,
+          ...(data.description ? { description: data.description } : {}),
+          url,
+          mainEntityOfPage: url,
+          image: cardUrl(own),
+          datePublished: published,
+          author: { '@type': 'Person', ...author },
+          inLanguage: 'en',
+          isPartOf: {
+            '@id': ids.website,
+            '@type': 'WebSite',
+            name: 'Dotquilt',
+          },
+          about: {
+            '@id': ids.software,
+            '@type': 'SoftwareApplication',
+            name: 'Dotquilt',
+          },
+        },
+      ],
+    });
     return;
   }
 

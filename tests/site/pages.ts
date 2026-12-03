@@ -40,6 +40,8 @@ export const pages = [
   '/pricing/',
   '/examples/',
   '/playground/',
+  '/articles/',
+  '/articles/placeholders-that-hand-over/',
   ...components.map((name) => `/docs/components/${name}/`),
   ...guides.map((name) => `/docs/guides/${name}/`),
   ...comparisons.map((name) => `/docs/compare/${name}/`),
