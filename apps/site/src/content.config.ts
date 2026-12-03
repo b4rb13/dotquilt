@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 import type { Loader } from 'astro/loaders';
+import { z } from 'astro/zod';
 import { apiReference } from './lib/api-reference';
 import { changelogPage } from './lib/changelog';
 
@@ -44,5 +45,13 @@ function docsPages(): Loader {
 }
 
 export const collections = {
-  docs: defineCollection({ loader: docsPages(), schema: docsSchema() }),
+  docs: defineCollection({
+    loader: docsPages(),
+    schema: docsSchema({
+      extend: z.object({
+        /** An article's publication date (src/content/docs/articles/). */
+        published: z.coerce.date().optional(),
+      }),
+    }),
+  }),
 };

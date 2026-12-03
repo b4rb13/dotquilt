@@ -1,0 +1,139 @@
+---
+title: How I built placeholders that hand over to the real content
+description: 'Skeleton loaders that turn into your content instead of vanishing: how the handoff measures the real layout, moves marks onto a chart, and stays accessible.'
+published: 2026-12-03
+head:
+  - tag: title
+    content: How I built skeleton loaders that hand over to the content | Dotquilt
+---
+
+import Preview from '../../../components/Preview.astro';
+import ChartDemo from '../../../components/demos/ChartDemo.astro';
+import SwapDemo from '../../../components/articles/SwapDemo.astro';
+
+Dotquilt is a set of skeleton loaders that turn into your content instead of disappearing. This is how the handoff works, and what it took to make it accessible, server-rendered and safe under a strict Content Security Policy.
+
+## The swap is the problem
+
+Skeleton screens are a good idea. Grey bars hold the shape of the page while the data loads, so people know what's coming. Then the data arrives, the bars vanish, and the content appears in their place in one frame. At best, it fades in.
+
+That swap is the moment people notice. The skeleton promised a shape, and the real content never quite matches it: the title is longer, the paragraph has two lines instead of three, the chart rises where the bars were flat. The eye has to find everything again.
+
+<SwapDemo />
+
+## The idea: the placeholder becomes the content
+
+Dotquilt draws its placeholders out of small marks instead of solid bars. When the data arrives, the marks don't disappear. First they take the content's shape: each line of marks grows or shrinks to the length of a real line of text, a block reshapes to the real image, typing dots unroll into the message. Then the content wipes in along a soft front, and the marks leave where the front passes them.
+
+The placeholder isn't replaced by the content; it turns into it. The whole handoff takes about a second.
+
+The API stays small. Your code owns the request, and the region only needs a state:
+
+```html
+<dotquilt-region state="pending" aria-label="Revenue">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <div id="revenue"></div>
+</dotquilt-region>
+
+<script type="module">
+  import { registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+
+  registerLoadingRegion();
+  registerSkeletonText();
+
+  const region = document.querySelector('dotquilt-region');
+  const data = await fetch('/api/revenue').then((response) => response.json());
+  document.querySelector('#revenue').textContent = data.summary;
+  region.update({ state: 'ready' });
+</script>
+```
+
+`pending` shows the placeholder, `refreshing` keeps your content visible and usable while new data loads, and `ready` plays the handoff. For fast responses, two options stop the flicker: a load shorter than `delay` never shows the placeholder, and once one shows, it stays for at least `min-display`.
+
+## Measuring at the last moment
+
+The obvious way to build this is to describe the content's shape up front: three lines, at 80%, 95% and 60%. I didn't want that. A description like that goes stale as soon as someone changes a font size, a translation or the data.
+
+So nothing is measured in advance. The handoff reads the real content at the moment it becomes ready.
+
+That works because the content is already laid out while it's pending. The placeholder and the content share one grid cell, and the content is `visibility: hidden`, so the browser lays it out without painting it. The region is as tall as the taller of the two. When the state flips to `ready`, the content's lines and boxes are already there to read.
+
+For text, a `Range` does the measuring. Select a text node's contents, and `getClientRects()` returns a rectangle for each line the text occupies:
+
+```ts
+const range = document.createRange();
+range.selectNodeContents(textNode);
+for (const rect of range.getClientRects()) {
+  // one rectangle per line this text node sits on
+}
+```
+
+Sort the rectangles in reading order, join the ones that sit side by side on the same line, and you have the real runs of text with their real lengths. Each line of marks travels to one of them.
+
+There's one trap: `getClientRects()` ignores clipping. A visually hidden table header, a 1 px box with `overflow: hidden`, still reports full-size rectangles and would get its own row of marks. So each rectangle is cut down by the clip of every ancestor up to the region, and anything smaller than 2 px is dropped. Only what shows takes part.
+
+Because the handoff measures, the placeholder doesn't have to match. If it has more lines than the content, the leftover marks fold into the content and fade. If it has fewer, new marks appear where the content has more. The only cost of a mismatch is movement, as the region grows or shrinks to the content's height. Give the placeholder about as many lines as the content usually has, and the page stays still. The docs describe [the handoff](/docs/components/loading-region/#the-handoff) in full.
+
+## Charts: marks that glide onto the data
+
+Text has line boxes the browser will tell you about. A chart doesn't: its line might be one SVG path, or pixels on a canvas. So the [chart loader](/docs/components/chart-loader/) asks you where the data will land. You give it a target provider, a function that receives the loader's size and returns the real points in the same pixels:
+
+```ts
+chart.targetProvider = ({ width, height }) => ({
+  kind: 'line',
+  points: linePoints(series, width, height),
+  baseline: height,
+});
+region.update({ state: 'ready' });
+```
+
+While loading, the chart loader is a faint field of marks with a slow ridge and a drifting glow. On `ready`, the marks glide onto the real line, turning teal, and then the chart draws in. Bar charts and scatter plots work the same way, with `kind: 'bar'` and rectangles, or `kind: 'scatter'` and points. Without a provider, or if it returns `null`, the chart fades in over the marks, so a missing target never breaks anything.
+
+<Preview label="A chart loading">
+  <ChartDemo />
+</Preview>
+
+## Doing it accessibly
+
+Motion that moves content around is exactly what goes wrong for keyboard and screen reader users, so this part had rules from the start:
+
+- **The marks are silent.** Every loader has `aria-hidden`, and so does the placeholder layer.
+- **Pending content is out of reach.** It's `inert` and hidden with `aria-hidden`, and the region is `aria-busy="true"`, so screen readers don't read half-loaded content and nobody can tab into it.
+- **Refreshing content stays usable,** marked `aria-busy="true"` until it's ready.
+- **Focus is kept.** If focus is inside content that becomes pending, it moves to the region. When the content is ready, focus isn't moved back: your page decides. A handoff with focus inside the content swaps at once, so nothing moves under the keyboard.
+- **Reduced motion means still.** Loaders show a still picture, and the handoff swaps at once: no travel, no fade.
+- **Motion stops after four seconds.** A long load rests instead of animating forever. The handoff still plays when the content arrives.
+- **Forced colours keep the marks visible.** In Windows high-contrast mode, they become a dotted outline in the system text colour.
+
+The one thing it deliberately doesn't do is announce. Loaders are decoration. "Loading" and "That failed" are messages your app should write in its own words, in a `role="status"` element outside the region. [Motion and accessibility](/docs/guides/motion/) has the details.
+
+## Server rendering and CSP: the boring parts that matter
+
+A skeleton that appears only after JavaScript loads arrives too late: the page has already jumped. So the placeholders render on the server and are in the first HTML. With the framework packages that happens on its own in Next.js, Nuxt, SvelteKit and Angular SSR. The elements register only after hydration, so they never change the markup the framework is checking. Without a framework, `renderStatic` from `dotquilt/server` returns a loader's HTML as a string, in Node, Bun, Deno or an edge function. See [Server rendering](/docs/guides/server-rendering/).
+
+If the scripts never load, a pending region keeps its still placeholder, and the server-rendered content stays visible and usable below it. That's on purpose: a page whose bundle fails still works.
+
+The other boring part is the Content Security Policy. Dotquilt draws everything with CSS and never uses inline `style` attributes, so it runs under a strict `style-src` without `'unsafe-inline'`. You choose how its stylesheets are allowed: a nonce generated for each request, hashes of the exact stylesheets, or external stylesheet files. The [Content Security Policy guide](/docs/guides/csp/) shows each, and which one fits your framework.
+
+## One core, five packages
+
+The loaders are native Web Components: custom elements with shadow DOM. The core package, `dotquilt`, has no runtime dependencies, and everything hard lives there: the measuring, the handoff, the accessibility rules, the four-second limit.
+
+The React, Vue, Svelte and Angular packages are thin. They pass props to the element, turn its events into each framework's idiom, and render the placeholder markup on the server. Each one depends only on `dotquilt`.
+
+I built it this way for two reasons. First, there's one implementation to test. Every change runs the same browser tests in Chromium, Firefox and WebKit, plus a real Next.js, Nuxt, SvelteKit and Angular app, each checked for the placeholder in the server HTML, hydration without errors, and a handoff after a client-side navigation. Second, the core doesn't depend on any framework's internals, so a framework's next major version can't break the part that matters. [Stability and support](/docs/stability/) lists exactly what each change is tested on.
+
+## Try it
+
+```sh
+npm install @dotquilt/react dotquilt
+```
+
+Swap `@dotquilt/react` for `@dotquilt/vue`, `@dotquilt/svelte` or `@dotquilt/angular`, or install `dotquilt` alone for plain HTML.
+
+- [Live demo](https://demo.dotquilt.dev): a shadcn/ui dashboard and an AI chat.
+- [Playground](/playground/) and [examples](/examples/).
+- [Docs](/docs/) and [code](https://github.com/b4rb13/dotquilt), MIT-licensed.
+
+Dotquilt is at version 0.2, with one maintainer, so the API can still change before 1.0. What I'd most like to hear is whether the handoff feels right, and where it breaks.
