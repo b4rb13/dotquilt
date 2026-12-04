@@ -77,6 +77,8 @@ Unchanged: a name that isn't defined draws dots and reports `mark` as invalid (`
 ## Cost
 
 - Apps without custom marks pay for a name lookup in the elements and a few generic rules in each stylesheet. The drawing code is only in `dotquilt/marks`. `bun run size` measures both; any budget raise is explained in the PR.
+- As built, gzip, against main: about 260–690 B per native entry and 410–1,000 B per React entry (`bun run size`). Every entry stays within its existing budget.
+- The generic rules stay in each element's own stylesheet. A separate sheet, added only when a custom mark is drawn, would save another 75–275 B. But it would need a second way to install styles, new strings for CSP hashes, and new rules in the external and adapter stylesheets. That is the kind of change that breaks a strict-CSP setup, so it isn't worth those bytes.
 - Each surface on the page carries the path once (368 bytes for the rim).
 
 ## Tests in the build PR

@@ -121,6 +121,8 @@ function create(name: string, definition: MarkDefinition): CustomMark {
     centreY = minY + height / 2;
   const transform = (x: number, y: number, scale: number, angle = 0) =>
     `translate(${n(x)} ${n(y)})${angle ? ` rotate(${n((angle * 180) / Math.PI)})` : ''} scale(${n(scale * fit)}) translate(${n(-centreX)} ${n(-centreY)})`;
+  const tileTransform = transform(pitch / 2, pitch / 2, 1),
+    singleTransform = transform(size / 2, size / 2, 1);
   const shape = (transform: string): Tree => [
     'path',
     { d: path, 'fill-rule': fillRule, transform },
@@ -150,7 +152,7 @@ function create(name: string, definition: MarkDefinition): CustomMark {
                 width: n(pitch),
                 height: n(pitch),
               },
-              [shape(transform(pitch / 2, pitch / 2, 1))],
+              [shape(tileTransform)],
             ],
           ],
         ],
@@ -168,7 +170,7 @@ function create(name: string, definition: MarkDefinition): CustomMark {
       height: n(size),
       viewBox: `0 0 ${n(size)} ${n(size)}`,
     },
-    [shape(transform(size / 2, size / 2, 1))],
+    [shape(singleTransform)],
   ];
   let canvasPath: Path2D | undefined;
   return Object.freeze({
@@ -179,6 +181,8 @@ function create(name: string, definition: MarkDefinition): CustomMark {
     path,
     fillRule,
     transform,
+    tileTransform,
+    singleTransform,
     paint(context, x, y, scale, angle) {
       canvasPath ??= new Path2D(path);
       const k = scale * fit;

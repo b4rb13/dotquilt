@@ -126,15 +126,20 @@ export abstract class ManagedElement<
   protected markChanged(): void {
     this.requestRender();
   }
-  /** Adds or removes a custom state, for rules that can't read the DOM. */
-  protected toggleState(state: string, on: boolean): void {
-    if (!on && !this.#internals) return;
+  /**
+   * Adds or removes a custom state, for rules that can't read the DOM.
+   * Returns false where the browser has no custom states: the rules then
+   * fall back to what they do without one.
+   */
+  protected toggleState(state: string, on: boolean): boolean {
+    if (!on && !this.#internals) return true;
     try {
       this.#internals ??= this.attachInternals();
       if (on) this.#internals.states.add(state);
       else this.#internals.states.delete(state);
+      return true;
     } catch {
-      // Without custom states the rules fall back to the default layout.
+      return false;
     }
   }
   /** Forgets values cached between environment changes. */
@@ -210,13 +215,8 @@ export abstract class ManagedElement<
     const link = root.lastElementChild;
     if (this.policy.mode !== 'external' || !link || Reflect.get(link, 'sheet'))
       return root;
-    try {
-      this.#internals ??= this.attachInternals();
-      this.#internals.states.add('unstyled');
-    } catch {
-      // Without custom states the static rules cannot follow the element.
-      return root;
-    }
+    // Without custom states the static rules cannot follow the element.
+    if (!this.toggleState('unstyled', true)) return root;
     const hold: Hold = {
       link,
       slot: undefined,
@@ -279,7 +279,7 @@ export abstract class ManagedElement<
     hold.observer?.disconnect();
     hold.slot?.remove();
     for (const child of hold.hidden) child.removeAttribute('hidden');
-    this.#internals?.states.delete('unstyled');
+    this.toggleState('unstyled', false);
     for (const work of hold.deferred) work();
     this.forget();
     this.requestRender();

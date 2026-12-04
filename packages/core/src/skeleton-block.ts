@@ -1,5 +1,6 @@
 import type { Animations } from './animations.js';
 import { definitionOf, validateBindings } from './internal/binding.js';
+import { customMark } from './internal/custom-marks.js';
 import { paintSurfaces } from './internal/custom-surface.js';
 import {
   ancestors,
@@ -12,7 +13,7 @@ import {
   ManagedElement,
   remaining,
 } from './internal/element.js';
-import { handoff, markOf } from './internal/marks.js';
+import { handoff } from './internal/marks.js';
 import type { Preset } from './internal/preset.js';
 import { skeletonPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -303,8 +304,7 @@ export class SkeletonBlock extends ManagedElement {
    * row of it tall, which the `custom-mark` state tells its rules.
    */
   #paintMark(): void {
-    const mark = markOf(this);
-    const custom = typeof mark === 'string' ? undefined : mark;
+    const custom = customMark(this.getAttribute('mark'));
     this.toggleState('custom-mark', custom !== undefined);
     paintSurfaces(this.shadowRoot?.querySelectorAll('.surface') ?? [], custom);
   }

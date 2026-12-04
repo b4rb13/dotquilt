@@ -4,10 +4,10 @@
  * region's code (skeleton-source.ts): a skeleton on its own never loads it.
  */
 
-import { customMark } from './custom-marks.js';
+import { customMark, markShapeOf } from './custom-marks.js';
 import { media } from './dom.js';
 import { lease } from './ledger.js';
-import { curves, markOf, shapes as markShapes, restOpacity } from './marks.js';
+import { curves, shapes as markShapes, restOpacity } from './marks.js';
 import type { Departure } from './skeleton-handoff.js';
 
 /** Each band of marks takes this share of the handoff; later bands start later. */
@@ -152,7 +152,7 @@ export function dissolveSkeleton(
   );
   const bounds = host.getBoundingClientRect();
   // Squares and dashes have a fixed spec size; dots follow --dotquilt-dot-size.
-  const mark = markOf(host);
+  const mark = markShapeOf(host);
   const measure = (surface: HTMLElement, bounds: DOMRect) =>
     measureSurface(win, surface, bounds);
   const shapes = surfaces.map((surface) => measure(surface, bounds));

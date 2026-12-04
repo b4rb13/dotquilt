@@ -1,4 +1,5 @@
 import type { Dot } from '../animations.js';
+import { markShapeOf } from './custom-marks.js';
 import { measureSurface } from './dissolve.js';
 import {
   dotRadius,
@@ -6,7 +7,6 @@ import {
   type MarkShape,
   markBox,
   markColor,
-  markOf,
 } from './marks.js';
 import { clamp } from './math.js';
 
@@ -96,7 +96,7 @@ export function colours(host: Element, css: CSSStyleDeclaration) {
   return {
     fill: own || markColor,
     accent: accent || glowColor,
-    mark: markOf(host),
+    mark: markShapeOf(host),
   };
 }
 

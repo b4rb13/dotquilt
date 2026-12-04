@@ -20,6 +20,7 @@
  */
 
 import { customMark } from './internal/custom-marks.js';
+import { beforeDefinition } from './internal/wrapper-scope.js';
 import {
   staticCircleMarkStyles,
   staticCircleStyles,
@@ -53,18 +54,12 @@ import {
 export const wrapperStyleSlot = 'dotquilt-wrapper-style';
 /** Marks the wrapper-owned node that holds a loader's static drawing. */
 export const wrapperStatic = 'data-dotquilt-wrapper-static';
-/** Marks the wrapper-owned element filling a region slot. */
-export const wrapperSlot = 'data-dotquilt-wrapper-slot';
-/** On a region host that has no placeholder to show. */
-export const wrapperEmpty = 'data-dotquilt-wrapper-empty';
+export {
+  wrapperEmpty,
+  wrapperRegionStyles,
+  wrapperSlot,
+} from './wrapper-region.js';
 
-/**
- * The element while it's undefined or waiting for its stylesheet, at zero
- * specificity: the page's own classes win over these rules, as they do over
- * the element's shadow styles once it's defined.
- */
-const beforeDefinition = (tag: string) =>
-  `:where(${tag}:is(:not(:defined),:state(unstyled)))`;
 /** Lowers every element selector in rules core already scopes. */
 const lowered = (css: readonly string[]) =>
   Object.freeze(
@@ -204,17 +199,6 @@ export function wrapperTypingMarkStyles(): readonly string[] {
   );
 }
 
-const region = beforeDefinition('dotquilt-region');
-/**
- * A region's slots. While pending, the placeholder is in flow, with any
- * content below it, so the first HTML reserves its space (and without
- * JavaScript the content stays visible under it). The refresh cue lies over
- * the content.
- */
-export const wrapperRegionStyles: readonly string[] = [
-  `${region}{display:flow-root;position:relative}${region}[hidden]{display:none}${region}>[${wrapperSlot}]{position:absolute;inset:0;pointer-events:none}${region}[state=pending]>[slot=placeholder]{position:relative}${region}:not([state=pending])>[slot=placeholder],${region}:not([state=refreshing])>[slot=refresh-indicator]{display:none}${region}[state=pending][${wrapperEmpty}]::before{content:"";position:absolute;inset:0;min-height:1em;border:1px dotted currentColor}`,
-];
-
 /** Checks a style policy the way the elements do, before any markup uses it. */
 export function wrapperPolicy(value: StylePolicy | undefined): StylePolicy {
   const policy = value ?? { mode: 'inline' };
@@ -294,30 +278,12 @@ export interface WrapperMark {
   patternMarkup(id: string): string;
   singleMarkup(): string;
 }
-const wrapperMarks = new WeakMap<object, WrapperMark>();
-/** The custom mark `mark` names, if one is defined under that name. */
+/**
+ * The custom mark `mark` names, if one is defined under that name: the
+ * definition itself, which only dotquilt/marks builds.
+ */
 export function wrapperCustomMark(mark: unknown): WrapperMark | undefined {
-  const custom = typeof mark === 'string' ? customMark(mark) : undefined;
-  if (!custom) return undefined;
-  let wrapped = wrapperMarks.get(custom);
-  if (!wrapped) {
-    const { name, size, gap, pitch, path, fillRule } = custom;
-    wrapped = Object.freeze({
-      name,
-      size,
-      gap,
-      pitch,
-      path,
-      fillRule,
-      tileTransform: custom.transform(pitch / 2, pitch / 2, 1),
-      singleTransform: custom.transform(size / 2, size / 2, 1),
-      tilesMarkup: (id: string) => custom.tilesMarkup(id),
-      patternMarkup: (id: string) => custom.patternMarkup(id),
-      singleMarkup: () => custom.singleMarkup(),
-    });
-    wrapperMarks.set(custom, wrapped);
-  }
-  return wrapped;
+  return typeof mark === 'string' ? customMark(mark) : undefined;
 }
 /** A pattern id from a framework's server-stable id, as a plain token. */
 export const wrapperMarkId = (id: string): string =>

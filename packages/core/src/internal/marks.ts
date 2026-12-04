@@ -9,7 +9,10 @@
  * mark is #A3AFC2, which at 37% on the dark surface matches the spec's #8E99AB
  * at 44%.
  */
-import { type CustomMark, customMark } from './custom-marks.js';
+// Type imports only: a value import here would stop bundlers folding the
+// constants below into plain strings, and every loader would then carry the
+// ones it doesn't use.
+import type { CustomMark } from './custom-marks.js';
 
 export const markSize = 'var(--dotquilt-dot-size,4.4px)';
 export const markGap = 'var(--dotquilt-dot-gap,4.6px)';
@@ -215,21 +218,16 @@ export function markPitches(
  */
 export type Mark = 'dot' | keyof typeof shapes;
 
-/** What a loader draws: a built-in mark, or one an app defined (dotquilt/marks). */
+/**
+ * What a loader draws: a built-in mark, or one an app defined (dotquilt/marks).
+ * `markShapeOf` in custom-marks.ts reads it from a host.
+ */
 export type MarkShape = Mark | CustomMark;
 
-/** The host's mark; a missing or undefined name draws dots. */
-export function markOf(host: Element): MarkShape {
+/** The host's built-in mark; any other value, a custom mark's name included, draws dots. */
+export function markOf(host: Element): Mark {
   const value = host.getAttribute('mark');
-  return value === 'dash' || value === 'square'
-    ? value
-    : (customMark(value) ?? 'dot');
-}
-
-/** The host's built-in mark, for drawing that keeps to them: a custom one draws dots. */
-export function builtInMarkOf(host: Element): Mark {
-  const mark = markOf(host);
-  return typeof mark === 'string' ? mark : 'dot';
+  return value === 'dash' || value === 'square' ? value : 'dot';
 }
 
 /** The default dot's radius. Painter commands give a radius; other marks scale from it. */

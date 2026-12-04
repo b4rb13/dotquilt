@@ -1,8 +1,8 @@
 import type { Dot } from '../animations.js';
+import { markShapeOf } from './custom-marks.js';
 import { paintLayer } from './dom.js';
 import { lease } from './ledger.js';
 import {
-  builtInMarkOf,
   dotRadius,
   glowColor,
   type MarkShape,
@@ -132,7 +132,7 @@ export function createPainter(
         | { x: number; y: number }
         | undefined;
       // Glyphs keep to the built-in marks: an icon doesn't fit their matrix.
-      const mark = glyphs ? builtInMarkOf(host) : markOf(host);
+      const mark = glyphs ? markOf(host) : markShapeOf(host);
       if (mark !== shape) {
         for (const entry of dots.splice(0)) entry.remove();
         budget.set('dots', 0);

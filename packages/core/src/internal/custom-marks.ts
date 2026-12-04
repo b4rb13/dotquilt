@@ -4,6 +4,8 @@
  * drawing code loads with dotquilt/marks and never with an app that doesn't
  * define a mark.
  */
+import { type MarkShape, markOf } from './marks.js';
+
 export interface CustomMark {
   readonly name: string;
   /** The square box one mark is fitted into, in px. */
@@ -20,6 +22,10 @@ export interface CustomMark {
    * its size and turned by `angle` radians.
    */
   transform(x: number, y: number, scale: number, angle?: number): string;
+  /** The path's `transform` in one tile, centred in it. */
+  readonly tileTransform: string;
+  /** The path's `transform` in one mark's `size` square, centred in it. */
+  readonly singleTransform: string;
   /**
    * Fills the mark on a canvas, centred on (x, y), `scale` times its size and
    * turned by `angle` radians. It changes the context's transform; the caller
@@ -63,6 +69,11 @@ export function customMark(
   name: string | null | undefined,
 ): CustomMark | undefined {
   return name ? defined.get(name) : undefined;
+}
+
+/** The host's mark: a defined custom one, or a built-in one (a missing or unknown name draws dots). */
+export function markShapeOf(host: Element): MarkShape {
+  return customMark(host.getAttribute('mark')) ?? markOf(host);
 }
 
 /** Adds a definition and tells loaders already using its name. */
