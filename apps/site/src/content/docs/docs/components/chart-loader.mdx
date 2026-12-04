@@ -70,7 +70,7 @@ The provider receives the loader's `width` and `height` and returns one of these
 | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. |
 | | `targetProvider` | function | | Where the real chart is, for the handoff. |
-| `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | The shape of each mark. |
+| `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. A custom mark leaves out marks an edge would cut. |
 | `speed` | `speed` | number | `1` | How fast the ridge and glow move. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` | `none` | `lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |

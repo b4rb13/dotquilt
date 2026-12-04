@@ -34,7 +34,7 @@ Then reply with:
 - **Questions:** only what the code didn't answer, each with your recommended default. Typical ones:
   1. Which places: all of them, or the highest-priority few first?
   2. Replace an existing skeleton library, or leave it where it is?
-  3. Marks: `dot` (the default), `dash` (suits text lines and table rows) or `square` (crisp at small sizes)?
+  3. Marks: `dot` (the default), `dash` (suits text lines and table rows), `square` (crisp at small sizes), or a custom mark drawn from the app's own icon or logo (every loader but TextLoader)?
   4. Colours: Dotquilt's neutral slate with a teal glow, or the app's own tokens (name the ones you'd use)?
   5. Fast responses: skip the placeholder for answers under about 150 ms (`delay`), and keep a shown one for at least about 500 ms (`minDisplay`)? (`delay` applies to loads in the browser: a placeholder already in the server HTML stays.)
   6. The nonce source, if a Content Security Policy needs one.
@@ -44,11 +44,12 @@ Then reply with:
 
 ## Phase 3: Implement, in this order
 
-1. **Install** with the project's package manager: `dotquilt`, plus the framework's package (`@dotquilt/react` for React 19, `@dotquilt/vue` for Vue 3.5, `@dotquilt/svelte` for Svelte 5, `@dotquilt/angular` for Angular 22), version 0.2.0 or later (upgrade an older install). Check the installed versions and peer dependencies.
+1. **Install** with the project's package manager: `dotquilt`, plus the framework's package (`@dotquilt/react` for React 19, `@dotquilt/vue` for Vue 3.5, `@dotquilt/svelte` for Svelte 5, `@dotquilt/angular` for Angular 22), version 0.2.0 or later, or 0.3.0 or later for a custom mark (upgrade an older install). Check the installed versions and peer dependencies.
 2. **Set up once, globally.**
    - **Theme**, if the user wants the app's colours: set `--dotquilt-color` (the resting marks) and `--dotquilt-accent-color` (the glow and the chart's handoff) in global CSS from the app's tokens. If the tokens already switch for dark mode, `--dotquilt-color: var(--app-muted)` once on `:root` follows them; otherwise set both for light and dark under the app's own dark-mode selector.
    - **Dark mode:** Dotquilt's default colours use `light-dark()`, which follows the page's `color-scheme`. If the app has a dark mode but never sets `color-scheme` (common when dark mode is only a media query or a class), set it to match (`color-scheme: light dark`, or `dark` under the app's dark selector), or set both colour properties for each mode as above. Otherwise the marks stay light in dark mode. If the theme switches with a class while the page is open, call `refreshStyles(document)` from `dotquilt` after the switch: ChartLoader and TableLoader draw on a canvas and read their colours once.
    - **Content Security Policy**, if styles need a nonce or hashes: pass the same `stylePolicy` to every Dotquilt component (`{ mode: 'inline', nonce }`, or `{ mode: 'external', href }` with the stylesheets the package ships). A small wrapper that supplies it is fine.
+   - **Custom mark**, if the user chose one: define it once with `defineMark` from `dotquilt/marks`, in a module that both the server and the browser import, before any loader renders (in the Next.js App Router, a `'use client'` module). It takes SVG path data and the icon's `viewBox`, and draws in one colour: an icon drawn with strokes needs converting to a filled outline first. Use the name `defineMark` returns as `mark`.
    - **Native elements only:** call each `register…()` once in the client entry, before the elements are used. The framework packages' components register themselves.
 3. **Convert the highest-priority place first,** end to end, and check it in the browser before repeating the pattern.
 4. **Convert the rest, one place at a time,** in priority order. For each:
@@ -87,7 +88,7 @@ Then reply with:
      - `update()` keeps every option until you change it: start each load with `update({ state: 'pending', cycle, timing: undefined })`, so an earlier error's `{ duration: 0 }` doesn't skip this load's handoff, and before settling, return if `region.cycle !== cycle`.
      - Elements in static HTML show nothing until they register. Render their placeholders on the server or at build time with `renderStatic` from `dotquilt/server`, or reserve their size in CSS.
    - **React below 19:** `@dotquilt/react` needs React 19. Use the native elements through refs, or upgrade if the user chose to.
-   - **Import only what a page uses:** a framework package (or a single entry such as `@dotquilt/vue/region`; Angular has one entry, and its build keeps only what you use); for native elements, `dotquilt/region`, `dotquilt/skeleton`, `dotquilt/text`, `dotquilt/chart`, `dotquilt/table` and `dotquilt/typing`.
+   - **Import only what a page uses:** a framework package (or a single entry such as `@dotquilt/vue/region`; Angular has one entry, and its build keeps only what you use); for native elements, `dotquilt/region`, `dotquilt/skeleton`, `dotquilt/text`, `dotquilt/chart`, `dotquilt/table` and `dotquilt/typing`. `dotquilt/marks` holds `defineMark`, for a custom mark only.
 6. **Keep it accessible.** Every region has an `aria-label`. Keep the app's own messages: errors in `role="alert"`, and a `role="status"` line outside the region where the wait matters. Don't add `aria-busy` or your own reduced-motion checks around Dotquilt: the region already keeps pending content out of reach and follows the visitor's motion settings.
 
 ## Phase 4: Verify, then report
@@ -121,5 +122,6 @@ Use this only if you can't read the docs.
 - **TypingDots:** `<TypingDots />`.
 - **Native:** `<dotquilt-region state="pending" aria-label="…"><dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>…content…</dotquilt-region>`, then `region.update({ state: 'ready', cycle })`.
 - **States:** `pending` shows the placeholder and keeps the content hidden and inert; `refreshing` keeps the content visible with a thin row of marks above it; `ready` hands over in about a second.
-- **Every component:** `motion` (`system` or `paused`) and `stylePolicy`; every loader (not the region) also `mark` (`dot`, `dash`, `square`).
+- **Every component:** `motion` (`system` or `paused`) and `stylePolicy`; every loader (not the region) also `mark` (`dot`, `dash`, `square`, or a custom mark's name).
+- **Custom mark:** `import { defineMark } from 'dotquilt/marks'; export const logo = defineMark('logo', { path: 'M…Z', viewBox: '0 0 24 24' });`, then `mark={logo}`. Optional: `size` (default 12 px), `gap` (6 px), `fillRule` (`'evenodd'` for holes). TextLoader keeps the built-in marks: a custom name draws dots there.
 - **Theme properties:** `--dotquilt-color`, `--dotquilt-accent-color`, `--dotquilt-dot-size`, `--dotquilt-dot-gap`, `--dotquilt-radius`, `--dotquilt-refresh-gap`. The defaults use `light-dark()`, so the page's `color-scheme` decides light or dark.

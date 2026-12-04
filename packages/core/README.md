@@ -48,6 +48,8 @@ Register only what a page uses to keep it small. Each component has its own entr
 
 Animations live in `/animations/<family>` (for example `scan`, `cycle` and `morphWipe` for charts). Server rendering is in `/server` (`renderStatic`), and stylesheets are at `/styles/*.css` for strict CSP setups.
 
+Besides dots, dashes and squares, the loaders can draw a mark of your own, such as your product's icon: define it once from SVG path data with `defineMark` from `/marks`, then name it in `mark`. TextLoader keeps the built-in marks. See [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/).
+
 ## What it takes care of
 
 - **Accessibility.** Pending content is inert and hidden from assistive technology. Focus is kept. Reduced motion stills every loader, and forced-colours mode shows a clear outline.

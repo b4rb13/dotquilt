@@ -68,7 +68,7 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 ### Matching your text's line height
 
-SkeletonText draws each line two rows of marks tall and spaces the lines `0.5em` apart. A line is 18 px tall with the default dots (twice the dot size plus the gap), 17 px with squares and 19 px with dashes. That holds a paragraph's shape without knowing your text's line height. To put each line where a line of text sits, so the placeholder is as tall as the same number of lines of text, set its gap and margins from `1lh`, the line height it inherits:
+SkeletonText draws each line two rows of marks tall and spaces the lines `0.5em` apart. A line is 18 px tall with the default dots (twice the dot size plus the gap), 17 px with squares and 19 px with dashes. With a [custom mark](/docs/guides/custom-marks/), a line is one row of it tall: its `size + gap`, 18 px with the defaults. That holds a paragraph's shape without knowing your text's line height. To put each line where a line of text sits, so the placeholder is as tall as the same number of lines of text, set its gap and margins from `1lh`, the line height it inherits:
 
 ```css
 .excerpt dotquilt-skeleton-text {
@@ -93,7 +93,7 @@ Use margins rather than padding: the idle glow's copy of the lines spans the pad
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mark` | `dot` \| `dash` \| `square` | `dot` | The shape of each mark. Dashes suit text lines; squares stay crisp at small sizes. |
+| `mark` | `dot` \| `dash` \| `square` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. Dashes suit text lines; squares stay crisp at small sizes. |
 | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the marks. |
 | `speed` | number | `1` | How fast the idle glow moves, from above 0 up to 4. |
 | `pointer-response` | `none` \| `lift` | `none` | `lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer. |
