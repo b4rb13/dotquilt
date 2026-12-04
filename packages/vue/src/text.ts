@@ -18,7 +18,14 @@ import {
   Text,
   type VNode,
 } from 'vue';
-import { hostProps, loaderEmits, markSheet, sheet, useHost } from './host.js';
+import {
+  hostProps,
+  loaderEmits,
+  markProp,
+  markSheet,
+  sheet,
+  useHost,
+} from './host.js';
 
 /** The plain text of slot content, for the placeholder's first shape. */
 function textOf(nodes: readonly unknown[] | undefined): string {
@@ -44,7 +51,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     ...hostProps,
-    mark: String as PropType<'dot' | 'dash' | 'square'>,
+    mark: markProp,
     mask: String,
     state: {
       type: String as PropType<LoadingState>,

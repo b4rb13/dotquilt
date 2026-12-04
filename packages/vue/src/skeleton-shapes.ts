@@ -19,11 +19,13 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  lineMark,
   loaderEmits,
   markSheet,
   sheet,
   staticDrawing,
   useHost,
+  useStaticMark,
 } from './host.js';
 import { shape, shapeProps } from './shape.js';
 
@@ -77,8 +79,10 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
       emit,
     );
     expose({ element: host });
-    return () =>
-      h(
+    const staticMark = useStaticMark();
+    return () => {
+      const drawn = staticMark(props.mark);
+      return h(
         'dotquilt-skeleton-text',
         {
           ...attrs,
@@ -102,15 +106,17 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
             props.mark,
           ),
           staticDrawing(
-            initial.widths.map((width) =>
+            initial.widths.map((width, index) =>
               h('svg', {
                 'data-dotquilt-static-line': '',
                 width: `${width * 100}%`,
                 height: 14,
+                ...lineMark(drawn, index),
               }),
             ),
           ),
         ],
       );
+    };
   },
 });

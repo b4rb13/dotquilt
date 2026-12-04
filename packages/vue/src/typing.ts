@@ -11,12 +11,15 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  dotMark,
   hostProps,
   loaderEmits,
+  markProp,
   markSheet,
   sheet,
   staticDrawing,
   useHost,
+  useStaticMark,
 } from './host.js';
 
 /** A row of dots in a slow wave, for a reply being written. */
@@ -25,7 +28,7 @@ export const TypingDots = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     ...hostProps,
-    mark: String as PropType<'dot' | 'dash' | 'square'>,
+    mark: markProp,
     count: Number,
     speed: Number,
     preset: Object as PropType<TypingPreset>,
@@ -50,8 +53,10 @@ export const TypingDots = /* @__PURE__ */ defineComponent({
       emit,
     );
     expose({ element: host });
-    return () =>
-      h(
+    const staticMark = useStaticMark();
+    return () => {
+      const drawn = staticMark(props.mark);
+      return h(
         'dotquilt-typing-dots',
         {
           ...attrs,
@@ -70,10 +75,11 @@ export const TypingDots = /* @__PURE__ */ defineComponent({
           markSheet(wrapperTypingMarkStyles, policy, 'TypingDots', props.mark),
           staticDrawing(
             Array.from({ length: initial.count }, () =>
-              h('i', { class: 'dot' }),
+              h('i', { class: 'dot', ...dotMark(drawn) }),
             ),
           ),
         ],
       );
+    };
   },
 });

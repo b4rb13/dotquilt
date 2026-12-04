@@ -9,6 +9,11 @@ export interface Appearance {
   readonly rows: number;
   /** Radius of each painter command. */
   readonly scale: number;
-  /** The loader's mark; with dashes, the built-in recipes follow the line. */
+  /** The loader's built-in mark; with dashes, the built-in recipes follow the line. */
   readonly mark?: import('../types.js').Mark | undefined;
+  /**
+   * A custom mark (dotquilt/marks): the fields draw only marks no edge cuts,
+   * and table bars are one row of them, as line placeholders are.
+   */
+  readonly custom?: boolean | undefined;
 }

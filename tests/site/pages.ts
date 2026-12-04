@@ -21,6 +21,7 @@ const guides = [
   'server-rendering',
   'csp',
   'custom-animations',
+  'custom-marks',
   'motion',
   'skeleton-or-spinner',
 ];

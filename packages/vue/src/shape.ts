@@ -6,15 +6,17 @@ import {
   type Host,
   hostProps,
   loaderEmits,
+  markProp,
   markSheet,
   sheet,
   staticDrawing,
   useHost,
+  useStaticMark,
 } from './host.js';
 
 export const shapeProps = {
   ...hostProps,
-  mark: String as PropType<'dot' | 'dash' | 'square'>,
+  mark: markProp,
   speed: Number,
   pointerResponse: String as PropType<'none' | 'lift'>,
   animations: Object as PropType<Animations<'skeleton'>>,
@@ -53,6 +55,7 @@ export function shape<E extends Host>(
         emit,
       );
       expose({ element: host });
+      const staticMark = useStaticMark();
       return () =>
         h(
           tag,
@@ -71,7 +74,7 @@ export function shape<E extends Host>(
           [
             sheet(css(), policy, name),
             markSheet(markCss, policy, name, props.mark),
-            staticDrawing(),
+            staticDrawing(undefined, staticMark(props.mark)),
           ],
         );
     },

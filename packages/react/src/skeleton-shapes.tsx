@@ -26,9 +26,12 @@ import {
 } from './server.js';
 import {
   initialPolicy,
+  lineProps,
   markSheet,
   policyAttributes,
   sheet,
+  surfaceProps,
+  useStaticMark,
   useStyleNonce,
 } from './static.js';
 import type { HostProps } from './types.js';
@@ -103,6 +106,7 @@ function component<
       };
     });
     const nonce = useStyleNonce(initial.policy, name);
+    const drawn = useStaticMark(attributes.mark);
     const host = useHost(
       ref,
       register,
@@ -134,19 +138,26 @@ function component<
           ref={host}
         >
           <span data-dotquilt-react-static="" aria-hidden>
-            <span data-dotquilt-static="">
-              {multiline
-                ? initial.widths.map((width, index) => (
-                    <svg
-                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed decorative lines that never reorder
-                      key={index}
-                      data-dotquilt-static-line=""
-                      width={`${width * 100}%`}
-                      height={14}
-                    />
-                  ))
-                : null}
-            </span>
+            {multiline ? (
+              <span data-dotquilt-static="">
+                {initial.widths.map((width, index) => (
+                  <svg
+                    // biome-ignore lint/suspicious/noArrayIndexKey: fixed decorative lines that never reorder
+                    key={`${index}${drawn?.mark.name ?? ''}`}
+                    data-dotquilt-static-line=""
+                    width={`${width * 100}%`}
+                    height={14}
+                    {...lineProps(drawn, index)}
+                  />
+                ))}
+              </span>
+            ) : (
+              <span
+                key={drawn?.mark.name}
+                data-dotquilt-static=""
+                {...surfaceProps(drawn)}
+              />
+            )}
           </span>
         </Host>
       </>

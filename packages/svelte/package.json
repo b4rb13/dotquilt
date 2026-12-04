@@ -64,7 +64,7 @@
     "dotquilt": "0.2.2"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/package": "3.0.3",

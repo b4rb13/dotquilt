@@ -8,10 +8,12 @@ import { forwardRef, useState } from 'react';
 import { useHost } from './host.js';
 import { reactTypingMarkStyles, reactTypingStyles } from './server.js';
 import {
+  dotProps,
   initialPolicy,
   markSheet,
   policyAttributes,
   sheet,
+  useStaticMark,
   useStyleNonce,
 } from './static.js';
 import type { HostProps } from './types.js';
@@ -49,6 +51,7 @@ export const TypingDots = /* @__PURE__ */ forwardRef<
     speed: speed ?? preset?.speed ?? 1,
   }));
   const nonce = useStyleNonce(initial.policy, 'typing');
+  const drawn = useStaticMark(attributes.mark);
   const host = useHost(
     ref,
     registerTypingDots,
@@ -84,8 +87,12 @@ export const TypingDots = /* @__PURE__ */ forwardRef<
         <span data-dotquilt-react-static="" aria-hidden>
           <span data-dotquilt-static="">
             {Array.from({ length: initial.count }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed decorative dots that never reorder
-              <i key={index} className="dot" />
+              <i
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed decorative dots that never reorder
+                key={`${index}${drawn?.mark.name ?? ''}`}
+                className="dot"
+                {...dotProps(drawn)}
+              />
             ))}
           </span>
         </span>

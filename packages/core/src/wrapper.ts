@@ -18,6 +18,8 @@
  * Every rule here applies only while the element is undefined or waiting for
  * an external stylesheet (`:state(unstyled)`). Pure and DOM-free.
  */
+
+import { customMark } from './internal/custom-marks.js';
 import {
   staticCircleMarkStyles,
   staticCircleStyles,
@@ -243,12 +245,83 @@ export function wrapperPolicyAttributes(
   return policy.nonce === undefined ? {} : { nonce: policy.nonce };
 }
 
-/** Whether a mark needs its extra static rules (the default dot doesn't). */
+/**
+ * Whether a mark needs its extra static rules: squares, dashes and defined
+ * custom marks do, the default dot doesn't. An external stylesheet already
+ * carries them all.
+ */
 export const wrapperNeedsMarkStyles = (
   policy: StylePolicy,
   mark: unknown,
 ): boolean =>
-  policy.mode !== 'external' && (mark === 'dash' || mark === 'square');
+  policy.mode !== 'external' &&
+  (mark === 'dash' ||
+    mark === 'square' ||
+    (typeof mark === 'string' && customMark(mark) !== undefined));
+
+/**
+ * A custom mark's static drawing (dotquilt/marks, design/custom-marks.md),
+ * as markup a component puts inside its static nodes:
+ *   - a surface (`<span data-dotquilt-static>`) gets `data-mark="<name>"`
+ *     and holds `tilesMarkup(id)`;
+ *   - a SkeletonText line (`<svg data-dotquilt-static-line>`) gets
+ *     `data-mark`, `font-size="<pitch>"` and holds `patternMarkup(id)`;
+ *   - a TypingDots dot (`<i class="dot">`) gets `data-mark` and holds
+ *     `singleMarkup()`.
+ * Each id must be unique on the page: use `wrapperMarkId` with the
+ * framework's server-stable id. The markup is built from the checked
+ * definition only, so it is safe to insert as HTML.
+ *
+ * A framework that can't insert SVG markup (Angular sanitizes it) builds the
+ * same nodes from the plain fields: see `tilesMarkup` for their shape.
+ */
+export interface WrapperMark {
+  readonly name: string;
+  /** The square box each mark is fitted into, in px. */
+  readonly size: number;
+  /** The space between marks, in px. */
+  readonly gap: number;
+  /** The distance between mark centres, in px: `size + gap`. */
+  readonly pitch: number;
+  /** SVG path data. */
+  readonly path: string;
+  readonly fillRule: 'nonzero' | 'evenodd';
+  /** The path's `transform` in a tile, centred in it. */
+  readonly tileTransform: string;
+  /** The path's `transform` in a single mark's `size` square. */
+  readonly singleTransform: string;
+  tilesMarkup(id: string): string;
+  patternMarkup(id: string): string;
+  singleMarkup(): string;
+}
+const wrapperMarks = new WeakMap<object, WrapperMark>();
+/** The custom mark `mark` names, if one is defined under that name. */
+export function wrapperCustomMark(mark: unknown): WrapperMark | undefined {
+  const custom = typeof mark === 'string' ? customMark(mark) : undefined;
+  if (!custom) return undefined;
+  let wrapped = wrapperMarks.get(custom);
+  if (!wrapped) {
+    const { name, size, gap, pitch, path, fillRule } = custom;
+    wrapped = Object.freeze({
+      name,
+      size,
+      gap,
+      pitch,
+      path,
+      fillRule,
+      tileTransform: custom.transform(pitch / 2, pitch / 2, 1),
+      singleTransform: custom.transform(size / 2, size / 2, 1),
+      tilesMarkup: (id: string) => custom.tilesMarkup(id),
+      patternMarkup: (id: string) => custom.patternMarkup(id),
+      singleMarkup: () => custom.singleMarkup(),
+    });
+    wrapperMarks.set(custom, wrapped);
+  }
+  return wrapped;
+}
+/** A pattern id from a framework's server-stable id, as a plain token. */
+export const wrapperMarkId = (id: string): string =>
+  `dotquilt-mark-${id.replace(/[^\w-]/g, '_')}`;
 
 /** SkeletonText's line count and widths, normalized as the element does. */
 export function wrapperSkeletonLines(

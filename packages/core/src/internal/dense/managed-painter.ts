@@ -7,7 +7,7 @@ import {
   styleRefresh,
 } from '../dom.js';
 import { available, lease } from '../ledger.js';
-import { glowColor, markBox, markColor, markOf } from '../marks.js';
+import { dotRadius, glowColor, markBox, markColor, markOf } from '../marks.js';
 import { createPainter, liftAt, type Painter, pointer } from '../painter.js';
 
 type Capture = (limit?: number) => readonly Dot[];
@@ -404,9 +404,16 @@ function createDensePainter(
           }
           if (!r || !opacity) continue;
           ctx.globalAlpha = opacity;
-          ctx.beginPath();
           const x = data[at] ?? 0,
             y = data[at + 1] ?? 0;
+          if (typeof mark !== 'string') {
+            // A custom mark fills its own path under a transform, its own
+            // size at the default radius; then the page's transform returns.
+            mark.paint(ctx, x, y, r / dotRadius, angle);
+            ctx.setTransform(page);
+            continue;
+          }
+          ctx.beginPath();
           if (mark === 'dot') ctx.arc(x, y, r, 0, Math.PI * 2);
           else {
             const box = markBox(mark, r);

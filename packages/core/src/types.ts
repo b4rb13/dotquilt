@@ -3,6 +3,11 @@ export type Motion = 'system' | 'paused';
 /** The shape loaders draw: round dots (default), dashes or squares (design/SPEC.md). */
 export type Mark = 'dot' | 'dash' | 'square';
 export const marks: readonly Mark[] = Object.freeze(['dot', 'dash', 'square']);
+/**
+ * A built-in mark, or the name of one an app made with `defineMark`
+ * (dotquilt/marks). An undefined name draws dots.
+ */
+export type MarkName = Mark | (string & {});
 export type StylePolicy =
   | Readonly<{ mode: 'inline'; nonce?: string }>
   | Readonly<{ mode: 'external'; href: string }>;

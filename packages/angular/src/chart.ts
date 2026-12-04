@@ -12,14 +12,13 @@ import {
   registerChartLoader,
   type TargetProvider,
 } from 'dotquilt/chart';
-import { first, MarkLoader } from './host';
+import { drawingTemplate, first, MarkLoader } from './host';
 import { chartCss } from './styles.generated';
 
 /** A field of marks that takes the shape of a chart, then hands over to it. */
 @Component({
   selector: 'dotquilt-chart-loader',
-  template:
-    '<span data-dotquilt-wrapper-static aria-hidden="true"><span data-dotquilt-static></span></span>',
+  template: drawingTemplate,
   styles: [chartCss],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,

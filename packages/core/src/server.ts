@@ -10,6 +10,8 @@ import {
   staticChartStyles,
 } from './chart-styles.js';
 import { boundedCount, lineWidths } from './internal/count.js';
+import { type CustomMark, customMark } from './internal/custom-marks.js';
+import { patternId } from './internal/custom-surface.js';
 import { capturePreset, type Preset } from './internal/preset.js';
 import {
   tableColumns,
@@ -43,6 +45,7 @@ import {
   LoaderConfigurationError,
   type LoadingState,
   type Mark,
+  type MarkName,
   marks,
   type StylePolicy,
 } from './types.js';
@@ -78,21 +81,21 @@ export type DecorativeDescription =
       rows?: number;
       rowHeight?: number;
       columns?: readonly import('./table.js').TableColumn[];
-      mark?: Mark;
+      mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
   | Readonly<{
       kind: 'chart-loader';
       preset?: Preset<'chart'>;
       variant?: import('./chart.js').ChartVariant;
-      mark?: Mark;
+      mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
   | {
       [K in 'skeleton-block' | 'skeleton-line' | 'skeleton-circle']: Readonly<{
         kind: K;
         preset?: Preset<'skeleton'>;
-        mark?: Mark;
+        mark?: MarkName;
         stylePolicy?: StylePolicy;
       }>;
     }['skeleton-block' | 'skeleton-line' | 'skeleton-circle']
@@ -101,14 +104,14 @@ export type DecorativeDescription =
       preset?: Preset<'skeleton'>;
       lines?: number;
       widths?: readonly number[];
-      mark?: Mark;
+      mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
   | Readonly<{
       kind: 'typing-dots';
       preset?: Preset<'typing'>;
       count?: number;
-      mark?: Mark;
+      mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>;
 
@@ -121,7 +124,7 @@ export type StaticDescription =
       text?: string | number;
       mask?: string;
       state?: LoadingState;
-      mark?: Mark;
+      mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
   | Readonly<{
@@ -174,7 +177,11 @@ function style(
     )
     .join('');
 }
-/** Renders only library decoration. Applications render real content using their own templates. */
+/**
+ * Renders only library decoration. Applications render real content using
+ * their own templates. A custom mark must be defined (dotquilt/marks) before
+ * markup that names it is rendered.
+ */
 export function renderStatic(description: StaticDescription): string {
   // The shape the static marks use; the default dot needs no attribute.
   const html = renderDescription(description);
@@ -183,14 +190,34 @@ export function renderStatic(description: StaticDescription): string {
     ? html.replace(/^<dotquilt-[a-z-]+/, (tag) => `${tag} mark="${mark}"`)
     : html;
 }
-/** A square or dash this markup draws, or undefined for the default dot. */
-function shapeOf(description: StaticDescription): Mark | undefined {
+/**
+ * A square, dash or defined custom mark this markup draws, or undefined for
+ * the default dot. A name that isn't defined throws, like any invalid mark.
+ */
+function shapeOf(description: StaticDescription): MarkName | undefined {
   const mark = (description as { mark?: unknown } | undefined)?.mark;
   if (mark === undefined || mark === 'dot' || description.kind === 'region')
     return undefined;
-  if (!marks.includes(mark as Mark))
+  if (
+    !marks.includes(mark as Mark) &&
+    !(typeof mark === 'string' && customMark(mark))
+  )
     throw new LoaderConfigurationError('invalid-option', 'Invalid mark');
-  return mark as Mark;
+  return mark as MarkName;
+}
+/** The custom mark this markup draws, if any. */
+function customOf(description: StaticDescription): CustomMark | undefined {
+  return customMark(shapeOf(description));
+}
+/**
+ * A static surface: empty for dots, squares and dashes, whose stylesheet
+ * draws them, and holding the tiles of a custom mark. Each piece of markup
+ * gets its own pattern id.
+ */
+function staticSurface(custom: CustomMark | undefined): string {
+  return custom
+    ? `<span data-dotquilt-static data-mark="${custom.name}">${custom.tilesMarkup(patternId('dotquilt-mark-s'))}</span>`
+    : '<span data-dotquilt-static></span>';
 }
 /** A mark's rules ship only with markup that uses it, keeping default output small. */
 function marked(
@@ -199,6 +226,14 @@ function marked(
   description: StaticDescription,
 ): readonly string[] {
   return shapeOf(description) ? [...css, ...markCss] : css;
+}
+/** TypingDots' static dots, each holding one custom mark if it names one. */
+function staticDots(count: number, custom: CustomMark | undefined): string {
+  return (
+    custom
+      ? `<i class="dot" data-mark="${custom.name}">${custom.singleMarkup()}</i>`
+      : '<i class="dot"></i>'
+  ).repeat(count);
 }
 function renderDescription(description: StaticDescription): string {
   if (
@@ -257,7 +292,7 @@ function renderDescription(description: StaticDescription): string {
         'invalid-static-description',
         'Invalid chart variant',
       );
-    return `<dotquilt-chart-loader variant="${variant}"${description.variant === undefined && preset?.variant !== undefined ? ` data-dotquilt-preset-variant="${variant}"` : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticChartStyles, staticChartMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static></span></dotquilt-chart-loader>`;
+    return `<dotquilt-chart-loader variant="${variant}"${description.variant === undefined && preset?.variant !== undefined ? ` data-dotquilt-preset-variant="${variant}"` : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticChartStyles, staticChartMarkStyles, description), description.stylePolicy)}${staticSurface(customOf(description))}</dotquilt-chart-loader>`;
   }
   if (description.kind === 'text-loader') {
     const state = description.state ?? 'ready';
@@ -280,7 +315,7 @@ function renderDescription(description: StaticDescription): string {
     return `<dotquilt-text-loader state="${state}" mask="${escapeHTML(mask)}">${style(marked(staticTextLoaderStyles, staticTextLoaderMarkStyles, description), description.stylePolicy)}<span slot="placeholder" data-dotquilt-text-placeholder aria-hidden="true" inert>${escapeHTML(mask)}</span><span data-dotquilt-text-content${state === 'pending' ? ' aria-hidden="true" inert' : ''}>${escapeHTML(value)}</span></dotquilt-text-loader>`;
   }
   if (description.kind === 'skeleton-block')
-    return `<dotquilt-skeleton-block aria-hidden="true" data-dotquilt-surface>${style(marked(staticSkeletonStyles, staticSkeletonMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static></span></dotquilt-skeleton-block>`;
+    return `<dotquilt-skeleton-block aria-hidden="true" data-dotquilt-surface>${style(marked(staticSkeletonStyles, staticSkeletonMarkStyles, description), description.stylePolicy)}${staticSurface(customOf(description))}</dotquilt-skeleton-block>`;
   if (
     description.kind === 'skeleton-line' ||
     description.kind === 'skeleton-circle'
@@ -289,7 +324,7 @@ function renderDescription(description: StaticDescription): string {
       description.kind === 'skeleton-line'
         ? marked(staticLineStyles, staticLineMarkStyles, description)
         : marked(staticCircleStyles, staticCircleMarkStyles, description);
-    return `<dotquilt-${description.kind} aria-hidden="true" data-dotquilt-surface>${style(css, description.stylePolicy)}<span data-dotquilt-static></span></dotquilt-${description.kind}>`;
+    return `<dotquilt-${description.kind} aria-hidden="true" data-dotquilt-surface>${style(css, description.stylePolicy)}${staticSurface(customOf(description))}</dotquilt-${description.kind}>`;
   }
   if (description.kind === 'skeleton-text') {
     const lines = boundedCount(description.lines ?? 3, 3, 50);
@@ -297,16 +332,19 @@ function renderDescription(description: StaticDescription): string {
       lines,
       Array.isArray(description.widths) ? description.widths : [],
     );
-    // SVG geometry attributes are data, not inline style; strict CSP needs no per-instance CSS.
+    // SVG geometry attributes are data, not inline style; strict CSP needs no
+    // per-instance CSS. A line drawing a custom mark holds its tiles and
+    // carries its pitch as its font size.
+    const custom = customOf(description);
     const content = widths.map(
       (width) =>
-        `<svg data-dotquilt-static-line aria-hidden="true" width="${width * 100}%" height="14"></svg>`,
+        `<svg data-dotquilt-static-line aria-hidden="true" width="${width * 100}%" height="14"${custom ? ` data-mark="${custom.name}" font-size="${custom.pitch}">${custom.patternMarkup(patternId('dotquilt-mark-s'))}` : '>'}</svg>`,
     );
     return `<dotquilt-skeleton-text lines="${lines}" aria-hidden="true" data-dotquilt-surface>${style(marked(staticTextStyles, staticTextMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static>${content.join('')}</span></dotquilt-skeleton-text>`;
   }
   if (description.kind === 'typing-dots') {
     const count = boundedCount(description.count ?? preset?.count ?? 3, 3, 8);
-    return `<dotquilt-typing-dots count="${count}"${description.count === undefined && preset?.count !== undefined ? ` data-dotquilt-preset-count="${count}"` : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticTypingStyles, staticTypingMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static>${'<i class="dot"></i>'.repeat(count)}</span></dotquilt-typing-dots>`;
+    return `<dotquilt-typing-dots count="${count}"${description.count === undefined && preset?.count !== undefined ? ` data-dotquilt-preset-count="${count}"` : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticTypingStyles, staticTypingMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static>${staticDots(count, customOf(description))}</span></dotquilt-typing-dots>`;
   }
   if (description.label !== undefined && typeof description.label !== 'string')
     throw new LoaderConfigurationError(

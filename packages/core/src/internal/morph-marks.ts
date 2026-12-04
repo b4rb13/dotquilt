@@ -3,7 +3,7 @@ import { measureSurface } from './dissolve.js';
 import {
   dotRadius,
   glowColor,
-  type Mark,
+  type MarkShape,
   markBox,
   markColor,
   markOf,
@@ -36,7 +36,8 @@ export interface Seed {
   readonly y: number;
   readonly r: number;
   readonly o: number;
-  readonly mark: Mark;
+  /** A built-in mark, or a custom one, which travels as its own shape. */
+  readonly mark: MarkShape;
   readonly fill: string;
   readonly accent: string;
 }

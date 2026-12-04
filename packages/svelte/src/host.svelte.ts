@@ -1,11 +1,14 @@
 import type {
   HandoffDetail,
   LoaderErrorDetail,
-  Mark,
+  MarkName,
   Motion,
   StylePolicy,
 } from 'dotquilt';
 import {
+  type WrapperMark,
+  wrapperCustomMark,
+  wrapperMarkId,
   wrapperNeedsMarkStyles,
   wrapperPolicyAttributes,
   wrapperStyleSlot,
@@ -31,8 +34,11 @@ export interface HostProps<E extends HTMLElement = HTMLElement>
   element?: E | undefined;
 }
 export interface MarkProps {
-  /** The shape the loader draws. */
-  mark?: Mark | undefined;
+  /**
+   * The shape the loader draws: a built-in mark or the name of one defined
+   * with `defineMark` from `dotquilt/marks`.
+   */
+  mark?: MarkName | undefined;
 }
 
 const names = {
@@ -145,7 +151,7 @@ export function sheet(
   return `<style${nonce === undefined ? '' : ` nonce="${escapeHtml(nonce)}"`} ${tag}>${css.join('\n')}</style>`;
 }
 
-/** The extra static rules for a square or dash mark; nothing for dots. */
+/** The extra static rules for a square, dash or custom mark; nothing for dots. */
 export function markSheet(
   css: () => readonly string[],
   policy: StylePolicy,
@@ -155,4 +161,45 @@ export function markSheet(
   return wrapperNeedsMarkStyles(policy, mark)
     ? sheet(css(), policy, `${family}-marks`)
     : '';
+}
+
+/** A custom mark's static drawing, with pattern ids from the component's `$props.id()`. */
+export interface StaticMark {
+  readonly mark: WrapperMark;
+  /** The pattern id of the `index`th surface. */
+  id(index: number): string;
+}
+/**
+ * The custom mark a loader draws before it upgrades, if `mark` names one
+ * (dotquilt/marks). `uid` is the component's `$props.id()`, so server and
+ * client markup match.
+ */
+export function staticMark(mark: unknown, uid: string): StaticMark | undefined {
+  const custom = wrapperCustomMark(mark);
+  return (
+    custom && {
+      mark: custom,
+      id: (index) => wrapperMarkId(`${uid}-${index}`),
+    }
+  );
+}
+/** A static surface holding a custom mark's tiles, as HTML for `{@html}`. */
+export function surfaceHtml(drawn: StaticMark): string {
+  return `<span data-dotquilt-static data-mark="${drawn.mark.name}">${drawn.mark.tilesMarkup(drawn.id(0))}</span>`;
+}
+/** SkeletonText's static lines drawing a custom mark, as HTML for `{@html}`. */
+export function linesHtml(
+  drawn: StaticMark,
+  widths: readonly number[],
+): string {
+  const lines = widths.map(
+    (width, index) =>
+      `<svg data-dotquilt-static-line="" width="${width * 100}%" height="14" data-mark="${drawn.mark.name}" font-size="${drawn.mark.pitch}">${drawn.mark.patternMarkup(drawn.id(index))}</svg>`,
+  );
+  return `<span data-dotquilt-static>${lines.join('')}</span>`;
+}
+/** TypingDots' static dots drawing a custom mark, as HTML for `{@html}`. */
+export function dotsHtml(drawn: StaticMark, count: number): string {
+  const dot = `<i class="dot" data-mark="${drawn.mark.name}">${drawn.mark.singleMarkup()}</i>`;
+  return `<span data-dotquilt-static>${dot.repeat(count)}</span>`;
 }

@@ -1,3 +1,4 @@
+import { paintDots } from './internal/custom-surface.js';
 import {
   ancestors,
   node,
@@ -9,7 +10,7 @@ import {
   ManagedElement,
   remaining,
 } from './internal/element.js';
-import { curves } from './internal/marks.js';
+import { curves, markOf } from './internal/marks.js';
 import type { Preset } from './internal/preset.js';
 import { typingPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -153,6 +154,11 @@ export class TypingDots extends ManagedElement<'typing'> {
         );
       this.#count = count;
     }
+    const mark = markOf(this);
+    paintDots(
+      root.querySelectorAll('.dot'),
+      typeof mark === 'string' ? undefined : mark,
+    );
     const owner = this.owner;
     const activity = owner?.activity ?? this.ownActivity;
     const moving =

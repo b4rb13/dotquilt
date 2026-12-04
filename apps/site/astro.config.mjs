@@ -119,6 +119,7 @@ export default defineConfig({
               label: 'Custom animations',
               slug: 'docs/guides/custom-animations',
             },
+            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
             { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
             {
               label: 'Skeleton loader or spinner?',

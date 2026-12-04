@@ -15,9 +15,11 @@ import {
 import { untrack } from 'svelte';
 import {
   type HostProps,
+  linesHtml,
   type MarkProps,
   markSheet,
   sheet,
+  staticMark,
   useHost,
 } from './host.svelte.js';
 
@@ -48,6 +50,9 @@ let {
   element = $bindable(),
   ...attributes
 }: Props = $props();
+// Pattern ids for a custom mark's static drawing, the same on server and client.
+const uid = $props.id();
+const drawn = $derived(staticMark(mark, uid));
 
 const initial = untrack(() => ({
   policy: wrapperPolicy(stylePolicy),
@@ -89,12 +94,13 @@ useHost(
     'SkeletonText',
     mark,
   )}<span data-dotquilt-wrapper-static aria-hidden="true"
-    ><span data-dotquilt-static
-      >{#each initial.widths as width, index (index)}<svg
-          data-dotquilt-static-line=""
-          width="{width * 100}%"
-          height="14"
-        ></svg>{/each}</span
-    ></span
+    >{#if drawn}{@html linesHtml(drawn, initial.widths)}{:else}<span
+        data-dotquilt-static
+        >{#each initial.widths as width, index (index)}<svg
+            data-dotquilt-static-line=""
+            width="{width * 100}%"
+            height="14"
+          ></svg>{/each}</span
+      >{/if}</span
   ></dotquilt-skeleton-text
 >

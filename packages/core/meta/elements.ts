@@ -94,10 +94,10 @@ const motion: PropertySpec = {
 const mark: PropertySpec = {
   name: 'mark',
   attribute: 'mark',
-  type: "'dot' | 'dash' | 'square'",
+  type: "'dot' | 'dash' | 'square' | string",
   default: "'dot'",
   description:
-    'The shape of each mark. Dashes suit text lines and table rows; squares stay crisp at small sizes.',
+    'The shape of each mark. Dashes suit text lines and table rows; squares stay crisp at small sizes. Or the name of a mark defined with `defineMark` from `dotquilt/marks`.',
 };
 const speed: PropertySpec = {
   name: 'speed',

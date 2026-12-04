@@ -14,7 +14,7 @@ import {
   wrapperTableStyles,
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
-import { hostProps, loaderEmits, sheet, useHost } from './host.js';
+import { hostProps, loaderEmits, markProp, sheet, useHost } from './host.js';
 
 /** Rows of marks shaped like your columns. */
 export const TableLoader = /* @__PURE__ */ defineComponent({
@@ -22,7 +22,7 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     ...hostProps,
-    mark: String as PropType<'dot' | 'dash' | 'square'>,
+    mark: markProp,
     rows: Number,
     rowHeight: Number,
     columns: Array as PropType<readonly TableColumn[]>,

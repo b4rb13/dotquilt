@@ -52,6 +52,10 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   protected defaultHandoff() {
     return defaultMorphWipe;
   }
+  /** Its static field shows a custom mark, as it shows dots. */
+  protected override markSurfaces(): Iterable<Element> {
+    return this.shadowRoot?.querySelectorAll('.surface') ?? [];
+  }
   protected createSurface(document: Document): Node {
     return node(document, 'div', {
       class: 'surface',

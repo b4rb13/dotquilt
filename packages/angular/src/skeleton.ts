@@ -18,17 +18,13 @@ import {
   type SkeletonPreset,
 } from 'dotquilt/skeleton';
 import { wrapperSkeletonLines } from 'dotquilt/wrapper';
-import { first, MarkLoader } from './host';
+import { drawingTemplate, first, MarkLoader, patternTemplate } from './host';
 import {
   skeletonBlockCss,
   skeletonCircleCss,
   skeletonLineCss,
   skeletonTextCss,
 } from './styles.generated';
-
-/** The static drawing the server renders before the element is defined. */
-const drawing =
-  '<span data-dotquilt-wrapper-static aria-hidden="true"><span data-dotquilt-static></span></span>';
 
 @Directive()
 abstract class Shape<E extends HTMLElement> extends MarkLoader<E> {
@@ -56,7 +52,7 @@ abstract class Shape<E extends HTMLElement> extends MarkLoader<E> {
 /** A rectangle of marks for images, charts and other blocks. */
 @Component({
   selector: 'dotquilt-skeleton-block',
-  template: drawing,
+  template: drawingTemplate,
   styles: [skeletonBlockCss],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,7 +78,7 @@ export class SkeletonBlock extends Shape<NativeSkeletonBlock> {
 /** One line of text, drawn in marks. */
 @Component({
   selector: 'dotquilt-skeleton-line',
-  template: drawing,
+  template: drawingTemplate,
   styles: [skeletonLineCss],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,7 +104,7 @@ export class SkeletonLine extends Shape<NativeSkeletonLine> {
 /** A circle of marks for avatars and icons. */
 @Component({
   selector: 'dotquilt-skeleton-circle',
-  template: drawing,
+  template: drawingTemplate,
   styles: [skeletonCircleCss],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,13 +130,17 @@ export class SkeletonCircle extends Shape<NativeSkeletonCircle> {
 /** A paragraph of lines, drawn in marks. */
 @Component({
   selector: 'dotquilt-skeleton-text',
+  // A line drawing a custom mark holds its tiles and carries its pitch as
+  // its font size.
   template: `<span data-dotquilt-wrapper-static aria-hidden="true"
     ><span data-dotquilt-static
       >@for (width of lines().widths; track $index) {<svg
           data-dotquilt-static-line=""
           [attr.width]="width * 100 + '%'"
           height="14"
-        ></svg>}</span
+          [attr.data-mark]="drawn()?.mark.name ?? null"
+          [attr.font-size]="drawn()?.mark.pitch ?? null"
+        >@if (drawn(); as d) {@let n = $index;${patternTemplate}}</svg>}</span
     ></span
   >`,
   styles: [skeletonTextCss],

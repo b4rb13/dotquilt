@@ -1,5 +1,6 @@
 import type { Animations } from './animations.js';
 import { definitionOf, validateBindings } from './internal/binding.js';
+import { paintSurfaces } from './internal/custom-surface.js';
 import {
   ancestors,
   node,
@@ -11,7 +12,7 @@ import {
   ManagedElement,
   remaining,
 } from './internal/element.js';
-import { handoff } from './internal/marks.js';
+import { handoff, markOf } from './internal/marks.js';
 import type { Preset } from './internal/preset.js';
 import { skeletonPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -286,6 +287,7 @@ export class SkeletonBlock extends ManagedElement {
         (!owner || owner.presentation === 'pending') &&
         this.pointerResponse === 'lift',
     );
+    this.#paintMark();
     if (moving && (activity.started === undefined || !this.deadline))
       this.arm(activity);
     if (owner && owner.presentation !== 'pending') {
@@ -294,6 +296,17 @@ export class SkeletonBlock extends ManagedElement {
       return;
     }
     this.#draw(!moving, remaining(this, activity));
+  }
+  /**
+   * Draws a custom mark, if the loader names one, in every surface: the
+   * lines, the glow's copy and the pointer layer's. A line drawing one is a
+   * row of it tall, which the `custom-mark` state tells its rules.
+   */
+  #paintMark(): void {
+    const mark = markOf(this);
+    const custom = typeof mark === 'string' ? undefined : mark;
+    this.toggleState('custom-mark', custom !== undefined);
+    paintSurfaces(this.shadowRoot?.querySelectorAll('.surface') ?? [], custom);
   }
   #draw(still: boolean, duration: number): void {
     const binding = this.#bindings.idle ?? this.preset?.animations?.idle;

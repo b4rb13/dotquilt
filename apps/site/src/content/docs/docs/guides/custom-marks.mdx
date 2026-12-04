@@ -1,0 +1,126 @@
+---
+title: Custom marks
+description: Draw Dotquilt's skeleton loaders with a mark of your own, a small single-colour shape from SVG path data such as your product's icon, wherever they would draw dots.
+head:
+  - tag: title
+    content: 'Custom skeleton loader marks from SVG paths | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import CustomMarks from '../../../../components/CustomMarks.astro';
+import Preview from '../../../../components/Preview.astro';
+// A real file, type-checked with the repository, and the one the preview runs.
+import markTs from '../../../../../../../examples/site/custom-mark.ts?raw';
+
+Besides dots, squares and dashes, a loader can draw a mark of your own: a small, single-colour shape from SVG path data, such as your product's icon. Define it once with `defineMark`, then name it in `mark` like a built-in mark. Positions, motion and the handoff stay the same; only the shape and spacing change.
+
+<CustomMarks />
+
+<Preview label="A wheel listing loading with rim marks">
+  <dotquilt-region state="pending" aria-label="Wheel listing">
+    <div slot="placeholder" class="mark-demo">
+      <dotquilt-skeleton-block data-mark-rim style="height: 108px"></dotquilt-skeleton-block>
+      <dotquilt-skeleton-line data-mark-rim></dotquilt-skeleton-line>
+      <dotquilt-skeleton-line data-mark-rim style="width: 50%"></dotquilt-skeleton-line>
+    </div>
+    <div class="mark-demo">
+      <div class="mark-demo-photo">18 × 8.5 alloy, 5 spokes</div>
+      <strong>Sport alloy wheel</strong>
+      <span>In stock, ships in two days</span>
+    </div>
+  </dotquilt-region>
+</Preview>
+
+<style>{`
+  .mark-demo { display: grid; gap: 10px; min-height: 160px; align-content: start; }
+  .mark-demo-photo { display: grid; place-items: center; height: 108px; border-radius: .375rem; background: var(--dq-accent-soft); color: var(--dq-accent); }
+`}</style>
+
+## Define a mark
+
+<Code code={markTs} lang="ts" title="marks.ts" />
+
+`defineMark` returns the name, so TypeScript checks it where you use it:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { rim } from './marks';
+
+    <SkeletonBlock mark={rim} />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { rim } from './marks';
+    </script>
+
+    <template>
+      <SkeletonBlock :mark="rim" />
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { rim } from './marks';
+    </script>
+
+    <SkeletonBlock mark={rim} />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```ts
+    // In the component class:
+    protected readonly rim = rim;
+    ```
+    ```html
+    <dotquilt-skeleton-block [mark]="rim" />
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-skeleton-block mark="rim"></dotquilt-skeleton-block>
+    ```
+  </TabItem>
+</Tabs>
+
+| Option | Default | |
+| --- | --- | --- |
+| `path` | required | SVG path data: commands, numbers and separators, starting with `M`, up to 4,096 characters |
+| `viewBox` | required | the path's coordinate box, `'0 0 24 24'` or four numbers |
+| `size` | `12` | the square each mark is fitted into, in px, from 4 to 32; the path keeps its proportions, centred |
+| `gap` | `6` | the space between marks, in px, from 2 to 32 |
+| `fillRule` | `'nonzero'` | `'evenodd'` makes overlapping parts holes, such as a ring's middle |
+
+A name is lowercase letters, digits and hyphens, starting with a letter, up to 32 characters, and can't be `dot`, `dash` or `square`. Defining a name again with the same definition does nothing; a different one throws, as `customElements.define` does. A definition that isn't valid throws a `LoaderConfigurationError` with the code `invalid-mark`.
+
+### Icons drawn with strokes
+
+A mark is a filled silhouette in one colour, with no strokes, gradients or images. Most outline icon sets draw with strokes, so turn the icon into a filled outline first: "Outline stroke" in Figma, or "Stroke to Path" in Inkscape. Then copy the path's `d` and the icon's `viewBox`.
+
+## Size and spacing
+
+Marks sit on a grid of `size + gap`: 18 px with the defaults. Loaders draw whole marks only, so none is cut by an edge:
+
+- Blocks and circles fill their box with whole marks, centred. A box smaller than one mark still shows one.
+- A line is one row of marks tall, and text lines end on their last whole mark.
+- A chart's field leaves out marks an edge would cut, and each table row has one row of marks.
+- TypingDots draws its dots `size` px across, `gap` px apart.
+
+A mark's size and gap replace `--dotquilt-dot-size` and `--dotquilt-dot-gap` for the loaders that draw it. Where a mark needs to be smaller, such as in an avatar or a dense table, define a second one from the same path, as `rimSmall` above.
+
+## What stays the same
+
+A custom mark takes the loader's colours: `--dotquilt-color` at rest and `--dotquilt-accent-color` where the glow or the pointer passes, in light and dark. Reduced motion holds it still, and in forced colours it behaves as dots do: blocks, lines, circles and text show their dotted outline, and TypingDots keep their marks in the system text colour.
+
+The marks are inline SVG, filled from a pattern, with no style attributes, images or URLs, so they work under a [strict Content Security Policy](/docs/guides/csp/).
+
+TextLoader draws your text out of marks, so it keeps dots, squares and dashes: given a custom name, it draws dots.
+
+## Server rendering
+
+Define the mark before you render: `renderStatic` and the framework packages then draw it into the server HTML, so the first paint shows it. Define it in a module that also runs in the browser, so the loaders keep drawing it when they start. In the Next.js App Router, that is a client module, one marked `'use client'` or imported by one: a Server Component's module runs on the server only.
+
+A loader given a name that nothing has defined reports `invalid-option` for `mark` and draws dots. If the definition arrives later, such as from a module that loads after the page, the loader switches to the mark.

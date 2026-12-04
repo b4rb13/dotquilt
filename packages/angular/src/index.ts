@@ -3,6 +3,7 @@ export type {
   LoaderErrorDetail,
   LoadingState,
   Mark,
+  MarkName,
   Motion,
   StylePolicy,
   Timing,

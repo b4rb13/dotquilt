@@ -35,5 +35,7 @@ h(TextLoader, { state: 'ready', mask: '$00,000' }, () => '$12,400');
 h(LoadingRegion, { state: 'loading' });
 // @ts-expect-error: not a column kind
 h(TableLoader, { columns: [{ kind: 'image' }] });
-// @ts-expect-error: not a mark
-h(TypingDots, { mark: 'star' });
+// A custom mark is named by any string (defineMark, dotquilt/marks).
+h(TypingDots, { mark: 'rim' });
+// @ts-expect-error: a mark is a name
+h(TypingDots, { mark: 3 });

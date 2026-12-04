@@ -3,6 +3,8 @@
  * grid draws them. Only a region hands a skeleton over, so this is the
  * region's code (skeleton-source.ts): a skeleton on its own never loads it.
  */
+
+import { customMark } from './custom-marks.js';
 import { media } from './dom.js';
 import { lease } from './ledger.js';
 import { curves, markOf, shapes as markShapes, restOpacity } from './marks.js';
@@ -49,11 +51,9 @@ function gridAxis(repeat: string, position: string, box: number, tile: number) {
  * Where a CSS-painted surface draws its marks, relative to `bounds`: its box,
  * the mark size and pitch, and the grid offsets that reproduce the pattern.
  */
-export function measureSurface(
-  win: Window,
-  surface: HTMLElement,
-  bounds: DOMRect,
-) {
+export function measureSurface(win: Window, surface: Element, bounds: DOMRect) {
+  const custom = customMark(surface.getAttribute('data-mark'));
+  if (custom) return measureTiles(surface, bounds, custom.pitch, custom.size);
   const box = surface.getBoundingClientRect();
   const css = win.getComputedStyle(surface);
   // The tile is the pitch across and down; dashes have different ones.
@@ -88,6 +88,44 @@ export function measureSurface(
         down,
       ),
     ),
+  };
+}
+
+/**
+ * Where a surface drawing a custom mark puts it: whole tiles of `pitch` from
+ * the top left of its tiles svg (custom-surface.ts). A SkeletonText line is
+ * that svg itself, and its mask ends it on its last whole mark (or its
+ * first, when it is shorter than one).
+ */
+function measureTiles(
+  surface: Element,
+  bounds: DOMRect,
+  pitch: number,
+  size: number,
+) {
+  const tiles =
+    surface.localName === 'svg'
+      ? surface
+      : surface.querySelector(':scope > svg[data-dotquilt-mark]');
+  const box = (tiles ?? surface).getBoundingClientRect();
+  const trimmed =
+    tiles === surface &&
+    surface.ownerDocument.defaultView?.CSS?.supports?.(
+      'width',
+      'round(down, 1px, 1px)',
+    )
+      ? Math.max(1, Math.floor(box.width / pitch + 1e-6)) * pitch
+      : box.width;
+  return {
+    size,
+    x: box.left - bounds.left,
+    y: box.top - bounds.top,
+    width: trimmed,
+    height: box.height,
+    across: pitch,
+    down: pitch,
+    ...flat('column', { step: pitch, offset: 0 }),
+    ...flat('row', { step: pitch, offset: 0 }),
   };
 }
 
@@ -214,21 +252,36 @@ export function dissolveSkeleton(
           width: shape.columnStep,
           height: shape.rowStep,
         });
-        // A dot's radius comes from the stylesheet; squares and dashes shrink
-        // about their own centre.
+        // A dot's radius comes from the stylesheet; squares, dashes and
+        // custom marks shrink about their own centre. A custom mark's path is
+        // placed by its transform, so a group around it does the shrinking.
         const glyph =
-          mark === 'dot'
-            ? node('circle', {
-                cx: shape.columnStep / 2,
-                cy: shape.rowStep / 2,
-              })
-            : node('rect', {
-                x: (shape.columnStep - markShapes[mark].width) / 2,
-                y: (shape.rowStep - markShapes[mark].height) / 2,
-                width: markShapes[mark].width,
-                height: markShapes[mark].height,
-                rx: markShapes[mark].radius,
-              });
+          typeof mark !== 'string'
+            ? node('g', {})
+            : mark === 'dot'
+              ? node('circle', {
+                  cx: shape.columnStep / 2,
+                  cy: shape.rowStep / 2,
+                })
+              : node('rect', {
+                  x: (shape.columnStep - markShapes[mark].width) / 2,
+                  y: (shape.rowStep - markShapes[mark].height) / 2,
+                  width: markShapes[mark].width,
+                  height: markShapes[mark].height,
+                  rx: markShapes[mark].radius,
+                });
+        if (typeof mark !== 'string')
+          glyph.append(
+            node('path', {
+              d: mark.path,
+              'fill-rule': mark.fillRule,
+              transform: mark.transform(
+                shape.columnStep / 2,
+                shape.rowStep / 2,
+                1,
+              ),
+            }),
+          );
         pattern.append(glyph);
         const rect = node('rect', {
           x: band * width,

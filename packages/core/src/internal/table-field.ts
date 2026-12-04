@@ -27,7 +27,8 @@ export function tableField(
       | undefined,
     pitch = appearance?.pitch ?? 9,
     rows = appearance?.rows ?? pitch,
-    scale = appearance?.scale ?? 2.2;
+    scale = appearance?.scale ?? 2.2,
+    custom = appearance?.custom ?? false;
   const cells = surface.input.cells;
   const area = cells.reduce(
     (n, c) =>
@@ -57,15 +58,19 @@ export function tableField(
     const available = Math.max(0, b.width - 12),
       barWidth = available * run,
       kind = options.cellStyle === 'auto' ? cell.kind : options.cellStyle;
-    // Two rows of marks centred on the cell, like a line placeholder.
+    // Two rows of marks centred on the cell, like a line placeholder; one
+    // row of a custom mark, as a line drawing one is.
     const middle = b.y + b.height / 2;
+    const bandRows = custom
+      ? [middle]
+      : [middle - rowStep / 2, middle + rowStep / 2];
     const band = (start: number, w: number) => {
       for (
         let x = start + step / 2;
         x < Math.min(b.x + b.width, start + w);
         x += step
       )
-        for (const y of [middle - rowStep / 2, middle + rowStep / 2]) {
+        for (const y of bandRows) {
           if (++count > 4096) return;
           const caret =
             shimmer || still ? 0 : Math.exp(-(((x - start - w) / 9) ** 2));

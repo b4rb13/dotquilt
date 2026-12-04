@@ -4,11 +4,17 @@
 //   &hostDisplay=block  simulate app CSS that sets `display:block` on the hosts
 //   &motion=paused      pause motion on the page so screenshots are stable
 //   &mark=dash|square   draw the decoration with another mark
+//   &mark=rim           draw it with the custom rim mark (kinds.ts), defined
+//                       before the page builds; with &define=late it isn't,
+//                       and a spec defines it with e2eMarks.defineRim()
+//   &mark=<other name>  a name nothing defines
 import { defineAnimation } from 'dotquilt/animations';
 import { bars, ridge } from 'dotquilt/animations/chart';
+import { dissolve } from 'dotquilt/animations/skeleton';
 import { tableShimmer, typeOn } from 'dotquilt/animations/table';
+import { defineMark } from 'dotquilt/marks';
 import { registerAll } from 'dotquilt/register-all';
-import { type Fixture, type Kind, kinds, type Owner } from './kinds';
+import { type Fixture, type Kind, kinds, type Owner, rim } from './kinds';
 
 const params = new URLSearchParams(location.search);
 const kind = (params.get('component') ?? 'region') as Kind;
@@ -23,6 +29,29 @@ if (params.get('hostDisplay') === 'block')
   );
 
 const events: Fixture['events'] = [];
+// The strict-CSP page (server.ts, &csp=strict) reports anything it blocks.
+document.addEventListener('securitypolicyviolation', (event) =>
+  events.push({
+    type: event.type,
+    detail: { directive: event.violatedDirective, sample: event.sample },
+  }),
+);
+// That page also requires Trusted Types for HTML sinks. The fixture's own
+// chart and table markup goes through this policy; the loaders need none.
+type HtmlPolicy = { createHTML(html: string): unknown };
+const htmlPolicy = (
+  Reflect.get(window, 'trustedTypes') as
+    | {
+        createPolicy(
+          name: string,
+          rules: { createHTML(html: string): string },
+        ): HtmlPolicy;
+      }
+    | undefined
+)?.createPolicy('e2e-fixture', { createHTML: (html) => html });
+function setHTML(element: Element, html: string) {
+  element.innerHTML = (htmlPolicy?.createHTML(html) ?? html) as string;
+}
 for (const type of [
   'dotquilt-handoff-start',
   'dotquilt-handoff-end',
@@ -62,8 +91,10 @@ function article(): HTMLElement {
 
 function chartContent(): HTMLElement {
   const wrapper = el('figure', { class: 'chart' });
-  wrapper.innerHTML =
-    '<svg viewBox="0 0 320 160" role="img" aria-label="Revenue increased"><path d="M0 120 L80 100 L160 110 L240 60 L320 40" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  setHTML(
+    wrapper,
+    '<svg viewBox="0 0 320 160" role="img" aria-label="Revenue increased"><path d="M0 120 L80 100 L160 110 L240 60 L320 40" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  );
   return wrapper;
 }
 
@@ -75,11 +106,15 @@ function tableContent(): HTMLElement {
     ['Chart', '12', 'Pending'],
     ['Table', '16', 'Ready'],
   ];
-  table.innerHTML = `<thead><tr><th>Project</th><th>Items</th><th>Status</th></tr></thead><tbody>${rows
-    .map(
-      (cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`,
-    )
-    .join('')}</tbody>`;
+  setHTML(
+    table,
+    `<thead><tr><th>Project</th><th>Items</th><th>Status</th></tr></thead><tbody>${rows
+      .map(
+        (cells) =>
+          `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`,
+      )
+      .join('')}</tbody>`,
+  );
   return table;
 }
 
@@ -158,15 +193,19 @@ function build(): Fixture {
   }
 }
 
-window.e2e = build();
 const mark = params.get('mark');
+const defineRim = () => defineMark('rim', rim);
+if (mark === 'rim' && params.get('define') !== 'late') defineRim();
+window.e2e = build();
 if (mark) window.e2e.decoration.setAttribute('mark', mark);
 // Animation factories some specs switch between.
 Object.assign(window, {
   e2eAnimations: {
     chart: { ridge, bars },
     table: { typeOn, tableShimmer },
+    skeleton: { dissolve },
     defineAnimation,
   },
+  e2eMarks: { defineRim },
 });
 document.body.dataset.ready = 'true';
