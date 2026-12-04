@@ -1,11 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 import { paintCount } from '../paint-output';
 
 async function open(page: Page, framework: string, extra = '') {
   await page.clock.install();
   await page.goto(`/${framework}?family=region${extra}`);
   await page.waitForFunction(() => Boolean(window.shared));
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  // Each handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'owner');
   await page.clock.runFor(80);
 }
 test.afterEach(async ({ page }) => {
@@ -34,6 +37,9 @@ for (const framework of ['native', 'react']) {
       test(`${framework}/${variant}/${idle}: all seven treatments compose with chart silhouettes`, async ({
         page,
       }, info) => {
+        // Seven whole handoffs, each drawn frame by frame on the page clock:
+        // on a busy machine that takes longer than the default 20 s.
+        test.slow();
         const rows = [];
         await open(page, framework);
         for (const [index, cellStyle] of treatments.entries()) {
