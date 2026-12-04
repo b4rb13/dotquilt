@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 
 interface Shared {
   events: { type: string; reason?: string; animation?: string }[];
@@ -84,6 +85,9 @@ async function open(page: Page, framework: string, family: string) {
   await page.clock.install();
   await page.goto(`/${framework}?family=${family}`);
   await page.waitForFunction(() => !!window.shared);
+  // Each handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'owner');
   await page.clock.runFor(80);
 }
 async function ready(page: Page) {

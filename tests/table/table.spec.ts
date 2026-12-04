@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { LoadingRegion } from 'dotquilt/region';
 import type { TableLoader } from 'dotquilt/table';
 import { capture } from '../capture';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 import { expectPaint, paintCount } from '../paint-output';
 import type {} from './api.js';
 
@@ -192,6 +193,9 @@ test('after the motion window the idle stops and the rows still hand off', async
   await page.clock.install();
   await page.goto('/table');
   await expectPaint(page.locator('#table'));
+  // The handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'table-region');
   await page.clock.runFor(4100);
   await expect(page.locator('#table')).not.toHaveAttribute('data-moving', '');
   await page.evaluate(() => window.tableTest.ready());
