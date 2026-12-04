@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 
 interface Coordination {
   events: { id: string; type: string; reason?: string }[];
@@ -61,33 +62,6 @@ test.afterEach(async ({ page }, info) => {
 
 const presentation = (page: Page, id: string, value: string) =>
   expect(page.locator(`#${id}`)).toHaveAttribute('data-presentation', value);
-// A handoff runs on two clocks: its frame loop reads the page clock, and its
-// layer effects run on the real animation timeline. clock.install() lets the
-// page clock follow real time between runFor calls, so on a busy runner a
-// 900 ms handoff can end on either clock while the test has moved it a few
-// frames. pauseClock stops the page clock, so only runFor moves it (pauseAt
-// can't go back, so it lands a second ahead of where the clock was read).
-async function pauseClock(page: Page) {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-}
-// holdHandoff pauses a region's layer effects as its handoff starts, before
-// any real time passes: a rich handoff then ends on the page clock through its
-// frame loop, or by what the test does to it.
-async function holdHandoff(page: Page, id: string) {
-  await page.evaluate((id) => {
-    const host = document.getElementById(id) as HTMLElement;
-    host.addEventListener('dotquilt-handoff-start', (event) => {
-      if (event.target !== host) return;
-      // The effects are created right after the start event.
-      queueMicrotask(() => {
-        for (const layer of host.shadowRoot?.querySelectorAll(
-          '[part=content],[part=placeholder]',
-        ) ?? [])
-          for (const animation of layer.getAnimations()) animation.pause();
-      });
-    });
-  }, id);
-}
 for (const framework of ['native', 'react']) {
   test(`${framework}: independent nested rich regions do not form a readiness barrier`, async ({
     page,
