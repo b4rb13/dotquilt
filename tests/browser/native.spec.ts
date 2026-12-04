@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { LoadingRegion } from '../../packages/core/dist/region';
 import type { SkeletonBlock } from '../../packages/core/dist/skeleton';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 
 declare global {
   interface Window {
@@ -317,6 +318,9 @@ test('a load longer than the motion window still animates the reveal', async ({
 }) => {
   await page.clock.install();
   await boot(page);
+  // The handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'region');
   await page.clock.runFor(6000);
   await page.evaluate(() =>
     (document.getElementById('region') as LoadingRegion).update({

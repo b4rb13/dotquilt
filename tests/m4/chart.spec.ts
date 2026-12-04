@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { ChartLoader } from 'dotquilt/chart';
 import type { LoadingRegion } from 'dotquilt/region';
 import { capture } from '../capture';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 import { expectPaint, paintCount, readPaint } from '../paint-output';
 
 declare global {
@@ -502,6 +503,9 @@ test('ready on mount and zero duration never delay the outcome; a long load stil
   ).toEqual(['dotquilt-handoff-start', 'dotquilt-handoff-end']);
   await page.clock.install();
   await page.goto('/chart');
+  // The handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'chart-region');
   await page.clock.runFor(3500);
   await page.evaluate(() => window.m4Chart.ready());
   // Decision 3: the morph plays however long the load took.

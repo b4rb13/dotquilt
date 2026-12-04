@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { holdHandoff, pauseClock } from '../handoff-clock';
 import { paintCount } from '../paint-output';
 
 const pageErrors = new WeakMap<Page, string[]>();
@@ -33,6 +34,9 @@ async function open(page: Page, framework: string, extra = '') {
   await page.clock.install();
   await page.goto(`/${framework}?family=region${extra}`);
   await page.waitForFunction(() => !!window.shared);
+  // Each handoff then runs on the page clock alone (see handoff-clock.ts).
+  await pauseClock(page);
+  await holdHandoff(page, 'owner');
   await page.clock.runFor(80);
 }
 async function ready(page: Page, duration?: number) {
@@ -146,6 +150,8 @@ for (const framework of ['native', 'react']) {
     await page.clock.install();
     await page.goto(`/${framework}?family=region`);
     await page.waitForFunction(() => !!window.shared);
+    await pauseClock(page);
+    await holdHandoff(page, 'owner');
     await page.clock.runFor(80);
     await page.evaluate(() =>
       window.shared.patch('owner', { state: 'ready', timing: undefined }),
@@ -193,8 +199,6 @@ for (const framework of ['native', 'react']) {
     page,
   }) => {
     await open(page, framework, '&second=1');
-    // RPCs that inspect four row effects must not consume the asserted timeline.
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await ready(page);
     expect(
       await page.evaluate(() => ({
@@ -218,7 +222,8 @@ for (const framework of ['native', 'react']) {
       'data-presentation',
       'handoff',
     );
-    await page.clock.runFor(300);
+    // The shared handoff runs as long as its longest source: 1100 ms.
+    await page.clock.runFor(500);
     await expect(page.locator('#owner')).toHaveAttribute(
       'data-presentation',
       'ready',
@@ -478,7 +483,7 @@ for (const framework of ['native', 'react']) {
     expect(
       await page.locator('#row-a').evaluate((el) => el.getAnimations().length),
     ).toBe(1);
-    await page.clock.runFor(650);
+    await page.clock.runFor(1200);
     await expect(page.locator('#owner')).toHaveAttribute(
       'data-presentation',
       'ready',
