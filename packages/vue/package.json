@@ -1,6 +1,6 @@
 {
   "name": "@dotquilt/vue",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Vue skeleton loaders: placeholders that hold the shape of your content while it loads, then hand over to it. Server rendering for Nuxt included.",
   "type": "module",
   "license": "MIT",
@@ -61,7 +61,7 @@
     "./styles/*.css": "./dist/*.css"
   },
   "dependencies": {
-    "dotquilt": "0.2.2"
+    "dotquilt": "0.3.0"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

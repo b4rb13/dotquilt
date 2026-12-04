@@ -1,6 +1,6 @@
 {
   "name": "dotquilt",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Skeleton loaders as native Web Components: placeholders that hold the shape of your content while it loads, then hand over to it. For plain HTML and any framework.",
   "type": "module",
   "license": "MIT",
