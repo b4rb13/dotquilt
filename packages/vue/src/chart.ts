@@ -16,10 +16,12 @@ import { defineComponent, h, type PropType } from 'vue';
 import {
   hostProps,
   loaderEmits,
+  markProp,
   markSheet,
   sheet,
   staticDrawing,
   useHost,
+  useStaticMark,
 } from './host.js';
 
 /** A field of marks that takes the shape of a chart, then hands over to it. */
@@ -28,7 +30,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
   inheritAttrs: false,
   props: {
     ...hostProps,
-    mark: String as PropType<'dot' | 'dash' | 'square'>,
+    mark: markProp,
     variant: String as PropType<ChartVariant>,
     speed: Number,
     pointerResponse: String as PropType<'none' | 'lift'>,
@@ -55,6 +57,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
       emit,
     );
     expose({ element: host });
+    const staticMark = useStaticMark();
     return () =>
       h(
         'dotquilt-chart-loader',
@@ -72,7 +75,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
         [
           sheet(wrapperChartStyles(), policy, 'ChartLoader'),
           markSheet(wrapperChartMarkStyles, policy, 'ChartLoader', props.mark),
-          staticDrawing(),
+          staticDrawing(undefined, staticMark(props.mark)),
         ],
       );
   },

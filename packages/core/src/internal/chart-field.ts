@@ -50,7 +50,12 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
       rows = pitch,
       scale = 2.2,
       mark,
+      custom = false,
     } = (Reflect.get(surface, chartAppearance) as Appearance | undefined) ?? {};
+    // A custom mark is drawn whole or not at all: the last column and row
+    // end on a whole tile. Dots, squares and dashes may run off the edge.
+    const fits = (at: number, step: number, end: number) =>
+      custom ? at + step / 2 <= end + 0.01 : at < end;
     if (Math.ceil(w / pitch) * Math.ceil(full / rows) > 4096)
       throw new TypeError();
     const shader = configure?.(options, timeMs, still, w, h, t);
@@ -66,14 +71,14 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
     let count = 0;
     const crest = (x: number) =>
       shader ? shader[0](x) : ridgeHeight(x / Math.max(1, w), h, t, amplitude);
-    for (let x = pitch / 2; x < w; x += pitch) {
+    for (let x = pitch / 2; fits(x, pitch, w); x += pitch) {
       const u = x / Math.max(1, w),
         ridge = crest(x),
         // The line's direction here, over one pitch.
         slope = follow
           ? Math.atan2(crest(x + pitch / 2) - crest(x - pitch / 2), pitch)
           : 0;
-      for (let y = rows / 2; y < full; y += rows) {
+      for (let y = rows / 2; fits(y, rows, full); y += rows) {
         const distance = y - ridge,
           c = Math.exp(-((distance / band) ** 2)),
           area = distance > 0 && y < h ? 0.26 : 0,

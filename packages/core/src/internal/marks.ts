@@ -9,6 +9,11 @@
  * mark is #A3AFC2, which at 37% on the dark surface matches the spec's #8E99AB
  * at 44%.
  */
+// Type imports only: a value import here would stop bundlers folding the
+// constants below into plain strings, and every loader would then carry the
+// ones it doesn't use.
+import type { CustomMark } from './custom-marks.js';
+
 export const markSize = 'var(--dotquilt-dot-size,4.4px)';
 export const markGap = 'var(--dotquilt-dot-gap,4.6px)';
 export const markColor = 'var(--dotquilt-color,light-dark(#6e7889,#a3afc2))';
@@ -213,7 +218,13 @@ export function markPitches(
  */
 export type Mark = 'dot' | keyof typeof shapes;
 
-/** The host's mark; a missing or unknown value draws dots. */
+/**
+ * What a loader draws: a built-in mark, or one an app defined (dotquilt/marks).
+ * `markShapeOf` in custom-marks.ts reads it from a host.
+ */
+export type MarkShape = Mark | CustomMark;
+
+/** The host's built-in mark; any other value, a custom mark's name included, draws dots. */
 export function markOf(host: Element): Mark {
   const value = host.getAttribute('mark');
   return value === 'dash' || value === 'square' ? value : 'dot';
@@ -228,10 +239,15 @@ export const dotRadius = 2.2;
  * default dot, so the default radius draws them at their spec size.
  */
 export function markBox(
-  mark: Mark,
+  mark: MarkShape,
   r: number,
 ): { width: number; height: number; radius: number } {
   if (mark === 'dot') return { width: 2 * r, height: 2 * r, radius: r };
+  if (typeof mark !== 'string') {
+    // A custom mark is drawn at its own size at the default radius.
+    const side = (mark.size * r) / dotRadius;
+    return { width: side, height: side, radius: 0 };
+  }
   const shape = shapes[mark];
   const scale = r / dotRadius;
   return {
@@ -259,6 +275,74 @@ export function markLineHeights(
   return (['square', 'dash'] as const)
     .map((mark) => `${host(mark)}{height:${2 * shapes[mark].down}px}`)
     .join('');
+}
+
+/**
+ * Custom marks (dotquilt/marks, design/custom-marks.md) draw as an inline svg
+ * in each surface, whose pattern holds the path (custom-surface.ts). The svg
+ * carries its pitch as its font size, a presentation attribute that a strict
+ * CSP allows, so these shared rules fit it to whole tiles, `1em` being one
+ * pitch, with no rule for any one mark. A surface smaller than one tile
+ * still shows one, which its host clips: a 16 px block (1em, the default)
+ * shows its 12 px marks whole in their 18 px tiles. Without CSS round() the
+ * svg fills the surface. A surface drawing one is marked `data-mark`; its
+ * own dots go.
+ *
+ * The tiles are centred (blocks, circles); `customStart` lays them from the
+ * top left instead. In forced colours the svg goes, as the dots do.
+ */
+export function customTiles(surface: string): string {
+  const svg = `${surface}>svg[data-dotquilt-mark]`;
+  const whole = 'max(1em,round(down,100%,1em))';
+  return `${surface}[data-mark]{background:none;mask:none}${svg}{position:absolute;left:50%;top:50%;translate:-50% -50%;overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
+}
+
+/**
+ * A circle drawing a custom mark: its whole tiles fill the square inside it,
+ * and marks that reach past that square's inscribed circle fade out over a
+ * third of a pitch, so the circle's edge never shows a cut mark as a sliver.
+ */
+export function customCircle(surface: string): string {
+  return `${surface}>svg[data-dotquilt-mark]{mask:radial-gradient(closest-side,#000 100%,#0000 calc(100% + .35em))}`;
+}
+
+/** Custom-mark tiles laid from the surface's top left, as lines and fields lay their marks. */
+export function customStart(surface: string): string {
+  return `${surface}>svg[data-dotquilt-mark]{left:0;top:0;translate:none}`;
+}
+
+/**
+ * A SkeletonLine drawing a custom mark is one row of it tall: its surface
+ * holds the row in flow, so the host takes the row's height (design/
+ * custom-marks.md). `host` matches a line drawing a custom mark. Its ends
+ * are square: its marks are whole, and a round end would only clip them.
+ * In forced colours the row keeps its height but hides its marks, so the
+ * line shows only its outline, as a dot line does.
+ */
+export function customLine(host: string, surface: string): string {
+  const row = `${host} ${surface}>svg[data-dotquilt-mark]`;
+  return `${host}{height:auto;border-radius:0}${host} ${surface}[data-mark]{position:relative;inset:auto}${row}{position:relative;display:block;height:1em}@media(forced-colors:active){${row}{visibility:hidden}}`;
+}
+
+/**
+ * A SkeletonText line drawing a custom mark: the line is itself an svg, with
+ * the mark's pitch as its font size and the tiles inside. It is one row tall
+ * and ends on its last whole mark, showing at least one. In forced colours it keeps only the
+ * outline, as dot lines do.
+ */
+export function customTextLines(line: string): string {
+  return `${line}[data-mark]{height:1em;border-radius:0;background:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}@media(forced-colors:active){${line}[data-mark]>*{display:none}}`;
+}
+
+/**
+ * TypingDots drawing a custom mark: each dot holds one mark at its own size.
+ * The mark's svg carries the definition's gap as its font size, so `1em`
+ * spaces the dots by it. Forced colours keep them, in the system colour.
+ */
+export function customTypingDots(host: string, dot: string): string {
+  const one = `${host} ${dot}[data-mark]`,
+    next = `${one}+${dot}[data-mark]`;
+  return `${one}{width:auto;height:auto;background:none;border-radius:0}${next}{margin-inline-start:0}${one}>svg{display:block;fill:${markColor}}${next}>svg{margin-inline-start:1em}@media(forced-colors:active){${one}>svg{fill:CanvasText}}`;
 }
 
 /**

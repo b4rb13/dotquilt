@@ -1,6 +1,7 @@
 import {
   afterRenderEffect,
   CSP_NONCE,
+  computed,
   DestroyRef,
   Directive,
   ElementRef,
@@ -8,16 +9,23 @@ import {
   input,
   type OutputEmitterRef,
   output,
+  PLATFORM_ID,
   untracked,
 } from '@angular/core';
 import type {
   HandoffDetail,
   LoaderErrorDetail,
-  Mark,
+  MarkName,
   Motion,
   StylePolicy,
 } from 'dotquilt';
-import { wrapperPolicy, wrapperPolicyAttributes } from 'dotquilt/wrapper';
+import {
+  type WrapperMark,
+  wrapperCustomMark,
+  wrapperMarkId,
+  wrapperPolicy,
+  wrapperPolicyAttributes,
+} from 'dotquilt/wrapper';
 
 const names = {
   'dotquilt-handoff-start': 'handoffStart',
@@ -133,14 +141,54 @@ export abstract class Loader<E extends HTMLElement = HTMLElement> {
   }
 }
 
+/** A custom mark's static drawing, with its pattern ids. */
+export interface StaticMark {
+  readonly mark: WrapperMark;
+  /** The pattern id of the `index`th surface. */
+  id(index: number): string;
+  /** The fill that shows the `index`th surface's pattern. */
+  fill(index: number): string;
+}
+
+let serial = 0;
+
 /** For loaders that draw marks. */
 @Directive()
 export abstract class MarkLoader<
   E extends HTMLElement = HTMLElement,
 > extends Loader<E> {
-  /** The shape of each mark. */
-  readonly mark = input<Mark>();
+  /**
+   * The shape of each mark: a built-in mark or the name of one defined with
+   * `defineMark` from `dotquilt/marks`.
+   */
+  readonly mark = input<MarkName>();
+  // Angular has no server-stable id; the server's and the browser's differ,
+  // so markup the server rendered never shares a pattern id with markup the
+  // browser renders before hydrating it.
+  readonly #uid = `${inject(PLATFORM_ID) === 'server' ? 's' : 'b'}${++serial}`;
+  /** The custom mark drawn before the element is defined, if `mark` names one. */
+  protected readonly drawn = computed((): StaticMark | undefined => {
+    const custom = wrapperCustomMark(this.mark());
+    if (!custom) return undefined;
+    const id = (index: number) => wrapperMarkId(`${this.#uid}-${index}`);
+    return { mark: custom, id, fill: (index) => `url(#${id(index)})` };
+  });
 }
+
+/**
+ * A custom mark's tiles, as template nodes: the same nodes `tilesMarkup`
+ * writes, since Angular sanitizes inserted SVG. Plain strings, so the
+ * compiler can read them: they expect a StaticMark `d` and the surface's
+ * index `n` in the template's scope.
+ */
+export const patternTemplate = `<svg:defs><svg:pattern [attr.id]="d.id(n)" patternUnits="userSpaceOnUse" [attr.width]="d.mark.pitch" [attr.height]="d.mark.pitch"><svg:path [attr.d]="d.mark.path" [attr.fill-rule]="d.mark.fillRule" [attr.transform]="d.mark.tileTransform"></svg:path></svg:pattern></svg:defs><svg:rect width="100%" height="100%" [attr.fill]="d.fill(n)"></svg:rect>`;
+/** One custom mark, for a TypingDots dot: expects a StaticMark `d`. */
+export const singleTemplate = `<svg:svg data-dotquilt-mark="" aria-hidden="true" [attr.font-size]="d.mark.gap" [attr.width]="d.mark.size" [attr.height]="d.mark.size" [attr.viewBox]="'0 0 ' + d.mark.size + ' ' + d.mark.size"><svg:path [attr.d]="d.mark.path" [attr.fill-rule]="d.mark.fillRule" [attr.transform]="d.mark.singleTransform"></svg:path></svg:svg>`;
+/**
+ * The static drawing the server renders before the element is defined: an
+ * empty surface its styles draw, or a custom mark's tiles.
+ */
+export const drawingTemplate = `<span data-dotquilt-wrapper-static aria-hidden="true">@if (drawn(); as d) {@let n = 0;<span data-dotquilt-static [attr.data-mark]="d.mark.name"><svg:svg data-dotquilt-mark="" aria-hidden="true" [attr.font-size]="d.mark.pitch">${patternTemplate}</svg:svg></span>} @else {<span data-dotquilt-static></span>}</span>`;
 
 /** Remembers the first value: the first render's attributes stay put. */
 export function first<T>(make: () => T): () => T {

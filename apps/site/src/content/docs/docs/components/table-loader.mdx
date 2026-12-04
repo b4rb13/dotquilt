@@ -61,7 +61,7 @@ With a `targetProvider`, the table uses the `rows` handoff instead: each cell's 
 | `rows` | `rows` | number | `5` | How many rows to show, up to 100. |
 | `row-height` | `rowHeight` | number | `32` | Row height in pixels. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
-| `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | Dashes suit table rows well. |
+| `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` | `none` | `lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |

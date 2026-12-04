@@ -2,10 +2,21 @@
 // Run `bun run build` first; no packing or temp installs are involved.
 import { resolve } from 'node:path';
 import { LoadingRegion } from '@dotquilt/react/region';
-import { SkeletonText } from '@dotquilt/react/skeleton';
+import {
+  SkeletonBlock,
+  SkeletonCircle,
+  SkeletonLine,
+  SkeletonText,
+} from '@dotquilt/react/skeleton';
+import { TypingDots } from '@dotquilt/react/typing';
+import { defineMark } from 'dotquilt/marks';
 import { renderStatic } from 'dotquilt/server';
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
+import { rim } from './kinds';
+
+// Server rendering draws a custom mark only once it is defined, as an app does.
+defineMark('rim', rim);
 
 const port = Number(process.env.E2E_PORT ?? 4310);
 // Bundled per request so a reused server always serves the current build.
@@ -20,6 +31,21 @@ async function fixtureScript() {
   return build.outputs[0].text();
 }
 await fixtureScript();
+
+// The placeholders a static page can show (&placeholder=…).
+const placeholders = {
+  'skeleton-block': SkeletonBlock,
+  'skeleton-line': SkeletonLine,
+  'skeleton-circle': SkeletonCircle,
+  'skeleton-text': SkeletonText,
+  'typing-dots': TypingDots,
+} as const;
+type Placeholder = keyof typeof placeholders;
+
+// &csp=strict: no style attributes, no images and Trusted Types, as a locked
+// down app would send. Inline <style> stays allowed for the page's own CSS.
+const strictPolicy =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-attr 'none'; img-src 'none'; require-trusted-types-for 'script'; base-uri 'none'; object-src 'none'";
 
 const css = `
 :root { color-scheme: light; --bg: #ffffff; --fg: #18181b; }
@@ -55,8 +81,12 @@ Bun.serve({
     if (staticPage) {
       const query = new URL(request.url).searchParams;
       const state = query.get('state') ?? 'pending';
-      const mark = query.get('mark') as 'dash' | 'square' | null;
+      const mark = query.get('mark');
       const shape = mark ? { mark } : {};
+      const placeholder = (query.get('placeholder') ??
+        'skeleton-text') as Placeholder;
+      if (!(placeholder in placeholders))
+        return new Response('unknown placeholder', { status: 400 });
       const content =
         '<article class="card"><h2>Quarterly revenue</h2><p>Revenue grew 12%.</p><button type="button">Open report</button></article>';
       const markup =
@@ -65,7 +95,7 @@ Bun.serve({
               kind: 'region',
               state: state as 'pending' | 'ready',
               label: 'Example content',
-              placeholder: { kind: 'skeleton-text', ...shape },
+              placeholder: { kind: placeholder, ...shape },
             }).replace('</dotquilt-region>', `${content}</dotquilt-region>`)
           : renderToString(
               h(
@@ -74,7 +104,11 @@ Bun.serve({
                   state: state as 'pending' | 'ready',
                   'aria-label': 'Example content',
                   className: 'owner',
-                  placeholder: h(SkeletonText, shape),
+                  // Each of them takes `mark`; TypeScript can't call a union.
+                  placeholder: h(
+                    placeholders[placeholder] as typeof SkeletonBlock,
+                    shape,
+                  ),
                 },
                 h(
                   'article',
@@ -87,14 +121,29 @@ Bun.serve({
             );
       return new Response(
         `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Static region</title><style>${css}</style></head><body><button type="button">Before</button><main id="stage">${markup}</main><button type="button">After</button></body></html>`,
-        { headers: { 'content-type': 'text/html' } },
+        {
+          headers: {
+            'content-type': 'text/html',
+            ...(query.get('csp') === 'strict'
+              ? { 'content-security-policy': strictPolicy }
+              : {}),
+          },
+        },
       );
     }
-    if (pathname === '/')
+    if (pathname === '/') {
+      const strict = new URL(request.url).searchParams.get('csp') === 'strict';
+      // The strict page has no data: icon, which img-src 'none' would block.
       return new Response(
-        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Dotquilt e2e fixture</title><link rel="icon" href="data:,"><style>${css}</style></head><body><main id="stage"></main><div id="unrelated" class="unrelated"></div><script type="module" src="/fixture.js"></script></body></html>`,
-        { headers: { 'content-type': 'text/html' } },
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Dotquilt e2e fixture</title>${strict ? '' : '<link rel="icon" href="data:,">'}<style>${css}</style></head><body><main id="stage"></main><div id="unrelated" class="unrelated"></div><script type="module" src="/fixture.js"></script></body></html>`,
+        {
+          headers: {
+            'content-type': 'text/html',
+            ...(strict ? { 'content-security-policy': strictPolicy } : {}),
+          },
+        },
       );
+    }
     return new Response('not found', { status: 404 });
   },
 });

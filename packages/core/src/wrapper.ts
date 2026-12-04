@@ -18,6 +18,9 @@
  * Every rule here applies only while the element is undefined or waiting for
  * an external stylesheet (`:state(unstyled)`). Pure and DOM-free.
  */
+
+import { customMark } from './internal/custom-marks.js';
+import { beforeDefinition } from './internal/wrapper-scope.js';
 import {
   staticCircleMarkStyles,
   staticCircleStyles,
@@ -51,18 +54,12 @@ import {
 export const wrapperStyleSlot = 'dotquilt-wrapper-style';
 /** Marks the wrapper-owned node that holds a loader's static drawing. */
 export const wrapperStatic = 'data-dotquilt-wrapper-static';
-/** Marks the wrapper-owned element filling a region slot. */
-export const wrapperSlot = 'data-dotquilt-wrapper-slot';
-/** On a region host that has no placeholder to show. */
-export const wrapperEmpty = 'data-dotquilt-wrapper-empty';
+export {
+  wrapperEmpty,
+  wrapperRegionStyles,
+  wrapperSlot,
+} from './wrapper-region.js';
 
-/**
- * The element while it's undefined or waiting for its stylesheet, at zero
- * specificity: the page's own classes win over these rules, as they do over
- * the element's shadow styles once it's defined.
- */
-const beforeDefinition = (tag: string) =>
-  `:where(${tag}:is(:not(:defined),:state(unstyled)))`;
 /** Lowers every element selector in rules core already scopes. */
 const lowered = (css: readonly string[]) =>
   Object.freeze(
@@ -202,17 +199,6 @@ export function wrapperTypingMarkStyles(): readonly string[] {
   );
 }
 
-const region = beforeDefinition('dotquilt-region');
-/**
- * A region's slots. While pending, the placeholder is in flow, with any
- * content below it, so the first HTML reserves its space (and without
- * JavaScript the content stays visible under it). The refresh cue lies over
- * the content.
- */
-export const wrapperRegionStyles: readonly string[] = [
-  `${region}{display:flow-root;position:relative}${region}[hidden]{display:none}${region}>[${wrapperSlot}]{position:absolute;inset:0;pointer-events:none}${region}[state=pending]>[slot=placeholder]{position:relative}${region}:not([state=pending])>[slot=placeholder],${region}:not([state=refreshing])>[slot=refresh-indicator]{display:none}${region}[state=pending][${wrapperEmpty}]::before{content:"";position:absolute;inset:0;min-height:1em;border:1px dotted currentColor}`,
-];
-
 /** Checks a style policy the way the elements do, before any markup uses it. */
 export function wrapperPolicy(value: StylePolicy | undefined): StylePolicy {
   const policy = value ?? { mode: 'inline' };
@@ -243,12 +229,65 @@ export function wrapperPolicyAttributes(
   return policy.nonce === undefined ? {} : { nonce: policy.nonce };
 }
 
-/** Whether a mark needs its extra static rules (the default dot doesn't). */
+/**
+ * Whether a mark needs its extra static rules: squares, dashes and defined
+ * custom marks do, the default dot doesn't. An external stylesheet already
+ * carries them all.
+ */
 export const wrapperNeedsMarkStyles = (
   policy: StylePolicy,
   mark: unknown,
 ): boolean =>
-  policy.mode !== 'external' && (mark === 'dash' || mark === 'square');
+  policy.mode !== 'external' &&
+  (mark === 'dash' ||
+    mark === 'square' ||
+    (typeof mark === 'string' && customMark(mark) !== undefined));
+
+/**
+ * A custom mark's static drawing (dotquilt/marks, design/custom-marks.md),
+ * as markup a component puts inside its static nodes:
+ *   - a surface (`<span data-dotquilt-static>`) gets `data-mark="<name>"`
+ *     and holds `tilesMarkup(id)`;
+ *   - a SkeletonText line (`<svg data-dotquilt-static-line>`) gets
+ *     `data-mark`, `font-size="<pitch>"` and holds `patternMarkup(id)`;
+ *   - a TypingDots dot (`<i class="dot">`) gets `data-mark` and holds
+ *     `singleMarkup()`.
+ * Each id must be unique on the page: use `wrapperMarkId` with the
+ * framework's server-stable id. The markup is built from the checked
+ * definition only, so it is safe to insert as HTML.
+ *
+ * A framework that can't insert SVG markup (Angular sanitizes it) builds the
+ * same nodes from the plain fields: see `tilesMarkup` for their shape.
+ */
+export interface WrapperMark {
+  readonly name: string;
+  /** The square box each mark is fitted into, in px. */
+  readonly size: number;
+  /** The space between marks, in px. */
+  readonly gap: number;
+  /** The distance between mark centres, in px: `size + gap`. */
+  readonly pitch: number;
+  /** SVG path data. */
+  readonly path: string;
+  readonly fillRule: 'nonzero' | 'evenodd';
+  /** The path's `transform` in a tile, centred in it. */
+  readonly tileTransform: string;
+  /** The path's `transform` in a single mark's `size` square. */
+  readonly singleTransform: string;
+  tilesMarkup(id: string): string;
+  patternMarkup(id: string): string;
+  singleMarkup(): string;
+}
+/**
+ * The custom mark `mark` names, if one is defined under that name: the
+ * definition itself, which only dotquilt/marks builds.
+ */
+export function wrapperCustomMark(mark: unknown): WrapperMark | undefined {
+  return typeof mark === 'string' ? customMark(mark) : undefined;
+}
+/** A pattern id from a framework's server-stable id, as a plain token. */
+export const wrapperMarkId = (id: string): string =>
+  `dotquilt-mark-${id.replace(/[^\w-]/g, '_')}`;
 
 /** SkeletonText's line count and widths, normalized as the element does. */
 export function wrapperSkeletonLines(

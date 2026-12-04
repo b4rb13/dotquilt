@@ -13,6 +13,8 @@ import {
   markSheet,
   policyAttributes,
   sheet,
+  surfaceProps,
+  useStaticMark,
   useStyleNonce,
 } from './static.js';
 import type { HostProps } from './types.js';
@@ -48,6 +50,7 @@ export const SkeletonBlock = /* @__PURE__ */ forwardRef<
     pointerResponse: pointerResponse ?? preset?.pointerResponse ?? 'none',
   }));
   const nonce = useStyleNonce(initial.policy, 'skeleton');
+  const drawn = useStaticMark(attributes.mark);
   const host = useHost(
     ref,
     registerSkeletonBlock,
@@ -82,7 +85,11 @@ export const SkeletonBlock = /* @__PURE__ */ forwardRef<
         ref={host}
       >
         <span data-dotquilt-react-static="" aria-hidden>
-          <span data-dotquilt-static="" />
+          <span
+            key={drawn?.mark.name}
+            data-dotquilt-static=""
+            {...surfaceProps(drawn)}
+          />
         </span>
       </dotquilt-skeleton-block>
     </>

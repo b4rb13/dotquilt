@@ -50,6 +50,8 @@ Props have the same names as the element options, typed from `dotquilt`. Events 
 
 Each component is also available from its own entry (for example `@dotquilt/svelte/region`), so a page loads only what it uses.
 
+Every loader but `TextLoader` can draw a mark of your own, such as your product's icon: define it with `defineMark` from `dotquilt/marks` in a module that both your server and client code import, then pass its name as `mark`. See [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/).
+
 ## Server rendering and hydration
 
 - Render the same `state` on the server and in the first client render, so hydration matches.

@@ -1,4 +1,11 @@
-import { type Mark, type Motion, marks, type StylePolicy } from '../types.js';
+import {
+  type Mark,
+  type MarkName,
+  type Motion,
+  marks,
+  type StylePolicy,
+} from '../types.js';
+import { customMark, watchCustomMarks } from './custom-marks.js';
 import {
   BaseElement,
   emit,
@@ -30,6 +37,9 @@ const runtimeCodes = new Set([
   'missing-content',
   'focus-fallback-unavailable',
 ]);
+/** Whether `value` names a mark: a built-in one, or one defined with defineMark. */
+const isMark = (value: string | null) =>
+  marks.includes(value as Mark) || customMark(value) !== undefined;
 const codeOf = (key: string) => key.slice(0, key.indexOf(':'));
 const fieldOf = (key: string) => key.slice(key.indexOf(':') + 1);
 /** `pointerResponse` → `pointer-response`. */
@@ -65,6 +75,8 @@ export abstract class ManagedElement<
   #invalid = new Map<string, string | null>();
   #hold: Hold | undefined;
   #internals: ElementInternals | undefined;
+  /** Stops listening for mark definitions; set while connected. */
+  #unwatchMarks: (() => void) | undefined;
   // Cached between environment changes so animation frames don't walk ancestors.
   #restricted: boolean | undefined;
   #owner: { value: unknown } | undefined;
@@ -95,14 +107,40 @@ export abstract class ManagedElement<
     if (value === undefined) this.removeAttribute('motion');
     else this.setAttribute('motion', String(value));
   }
-  /** The shape this loader draws. Styles and painters read the attribute. */
-  get mark(): Mark {
+  /**
+   * The shape this loader draws: a built-in mark or the name of a defined
+   * one. Styles and painters read the attribute.
+   */
+  get mark(): MarkName {
     const value = this.getAttribute('mark');
-    return marks.includes(value as Mark) ? (value as Mark) : 'dot';
+    return isMark(value) ? (value as MarkName) : 'dot';
   }
-  set mark(value: Mark | undefined) {
+  set mark(value: MarkName | undefined) {
     if (value === undefined) this.removeAttribute('mark');
     else this.setAttribute('mark', String(value));
+  }
+  /**
+   * The mark changed, or the mark it names was defined: redraw. Loaders that
+   * build their marks from the mark, rather than style them, rebuild here.
+   */
+  protected markChanged(): void {
+    this.requestRender();
+  }
+  /**
+   * Adds or removes a custom state, for rules that can't read the DOM.
+   * Returns false where the browser has no custom states: the rules then
+   * fall back to what they do without one.
+   */
+  protected toggleState(state: string, on: boolean): boolean {
+    if (!on && !this.#internals) return true;
+    try {
+      this.#internals ??= this.attachInternals();
+      if (on) this.#internals.states.add(state);
+      else this.#internals.states.delete(state);
+      return true;
+    } catch {
+      return false;
+    }
   }
   /** Forgets values cached between environment changes. */
   protected forget(): void {
@@ -177,13 +215,8 @@ export abstract class ManagedElement<
     const link = root.lastElementChild;
     if (this.policy.mode !== 'external' || !link || Reflect.get(link, 'sheet'))
       return root;
-    try {
-      this.#internals ??= this.attachInternals();
-      this.#internals.states.add('unstyled');
-    } catch {
-      // Without custom states the static rules cannot follow the element.
-      return root;
-    }
+    // Without custom states the static rules cannot follow the element.
+    if (!this.toggleState('unstyled', true)) return root;
     const hold: Hold = {
       link,
       slot: undefined,
@@ -246,7 +279,7 @@ export abstract class ManagedElement<
     hold.observer?.disconnect();
     hold.slot?.remove();
     for (const child of hold.hidden) child.removeAttribute('hidden');
-    this.#internals?.states.delete('unstyled');
+    this.toggleState('unstyled', false);
     for (const work of hold.deferred) work();
     this.forget();
     this.requestRender();
@@ -263,6 +296,13 @@ export abstract class ManagedElement<
           : { mode: 'inline', nonce: this.nonce };
     this.forget();
     this.upgrade();
+    // A mark defined after the loader rendered still takes effect.
+    this.#unwatchMarks ??= watchCustomMarks((name) => {
+      if (name !== this.getAttribute('mark')) return;
+      this.accept('mark');
+      this.forget();
+      this.markChanged();
+    });
     this.resources = subscribe({
       host: this,
       changed: () => {
@@ -276,6 +316,8 @@ export abstract class ManagedElement<
 
   disconnectedCallback(): void {
     this.forget();
+    this.#unwatchMarks?.();
+    this.#unwatchMarks = undefined;
     this.resources?.release();
     this.resources = undefined;
     this.clearDeadline();
@@ -288,7 +330,7 @@ export abstract class ManagedElement<
   }
   attributeChangedCallback(
     name: string,
-    _old: string | null,
+    old: string | null,
     value: string | null,
   ): void {
     this.forget();
@@ -298,7 +340,7 @@ export abstract class ManagedElement<
       !['system', 'paused'].includes(value)
     )
       this.invalidOption('motion');
-    if (name === 'mark' && value !== null && !marks.includes(value as Mark))
+    if (name === 'mark' && value !== null && !isMark(value))
       this.invalidOption('mark');
     // A value no check reported is valid (or the default): the field's
     // configuration errors may report again.
@@ -307,6 +349,7 @@ export abstract class ManagedElement<
     );
     if (this.#invalid.get(field) !== value) this.accept(field);
     if (name === 'motion') this.#motionChanged();
+    else if (name === 'mark' && old !== value) this.markChanged();
     else this.requestRender();
   }
   protected environmentChanged(): void {

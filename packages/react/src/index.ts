@@ -22,6 +22,7 @@ export type {
   LoaderEvents,
   LoadingState,
   Mark,
+  MarkName,
   Motion,
   StylePolicy,
   Timing,

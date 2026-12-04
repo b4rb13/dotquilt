@@ -1,5 +1,13 @@
-import type { HandoffDetail, LoaderErrorDetail, StylePolicy } from 'dotquilt';
+import type {
+  HandoffDetail,
+  LoaderErrorDetail,
+  MarkName,
+  StylePolicy,
+} from 'dotquilt';
 import {
+  type WrapperMark,
+  wrapperCustomMark,
+  wrapperMarkId,
   wrapperNeedsMarkStyles,
   wrapperPolicyAttributes,
   wrapperStyleSlot,
@@ -11,6 +19,7 @@ import {
   type PropType,
   type Ref,
   shallowRef,
+  useId,
   type VNode,
   watch,
 } from 'vue';
@@ -32,6 +41,12 @@ export const loaderEmits = {
   handoffCancel: (_event: CustomEvent<HandoffDetail>) => true,
   loaderError: (_event: CustomEvent<LoaderErrorDetail>) => true,
 };
+
+/**
+ * The `mark` prop: a built-in mark or the name of one defined with
+ * `defineMark` from `dotquilt/marks`.
+ */
+export const markProp = String as PropType<MarkName>;
 
 /** Props every component takes. */
 export const hostProps = {
@@ -129,7 +144,7 @@ export function sheet(
   });
 }
 
-/** The extra static rules for a square or dash mark, or nothing for dots. */
+/** The extra static rules for a square, dash or custom mark, or nothing for dots. */
 export function markSheet(
   css: () => readonly string[],
   policy: StylePolicy,
@@ -141,8 +156,59 @@ export function markSheet(
     : null;
 }
 
-/** The wrapper-owned node holding a loader's static drawing. */
-export const staticDrawing = (children?: VNode[]): VNode =>
+/** A custom mark's static drawing, with pattern ids from the component's `useId`. */
+export interface StaticMark {
+  readonly mark: WrapperMark;
+  /** The pattern id of the `index`th surface. */
+  id(index: number): string;
+}
+/**
+ * Call in `setup`: resolves, at each render, the custom mark a loader draws
+ * before it upgrades, if `mark` names one (dotquilt/marks). Its ids come from
+ * `useId`, so server and client markup match.
+ */
+export function useStaticMark(): (mark: unknown) => StaticMark | undefined {
+  const id = useId();
+  return (mark) => {
+    const custom = wrapperCustomMark(mark);
+    return (
+      custom && { mark: custom, id: (index) => wrapperMarkId(`${id}-${index}`) }
+    );
+  };
+}
+
+/**
+ * The wrapper-owned node holding a loader's static drawing. A custom mark
+ * fills the surface with its tiles; otherwise it holds `children`.
+ */
+export const staticDrawing = (children?: VNode[], drawn?: StaticMark): VNode =>
   h('span', { 'data-dotquilt-wrapper-static': '', 'aria-hidden': 'true' }, [
-    h('span', { 'data-dotquilt-static': '' }, children),
+    drawn
+      ? h('span', {
+          key: drawn.mark.name,
+          'data-dotquilt-static': '',
+          'data-mark': drawn.mark.name,
+          innerHTML: drawn.mark.tilesMarkup(drawn.id(0)),
+        })
+      : h('span', { 'data-dotquilt-static': '' }, children),
   ]);
+
+/** A static SkeletonText line's attributes for a custom mark. */
+export const lineMark = (drawn: StaticMark | undefined, index: number) =>
+  drawn
+    ? {
+        key: `${index}${drawn.mark.name}`,
+        'data-mark': drawn.mark.name,
+        'font-size': drawn.mark.pitch,
+        innerHTML: drawn.mark.patternMarkup(drawn.id(index)),
+      }
+    : {};
+
+/** A static TypingDots dot's attributes for a custom mark. */
+export const dotMark = (drawn: StaticMark | undefined) =>
+  drawn
+    ? {
+        'data-mark': drawn.mark.name,
+        innerHTML: drawn.mark.singleMarkup(),
+      }
+    : {};

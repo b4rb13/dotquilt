@@ -12,10 +12,12 @@ import {
 } from 'dotquilt/wrapper';
 import { untrack } from 'svelte';
 import {
+  dotsHtml,
   type HostProps,
   type MarkProps,
   markSheet,
   sheet,
+  staticMark,
   useHost,
 } from './host.svelte.js';
 
@@ -39,6 +41,9 @@ let {
   element = $bindable(),
   ...attributes
 }: Props = $props();
+// Pattern ids for a custom mark's static drawing, the same on server and client.
+const uid = $props.id();
+const drawn = $derived(staticMark(mark, uid));
 
 const initial = untrack(() => {
   const dots = count ?? preset?.count ?? 3;
@@ -78,8 +83,9 @@ useHost(
     'TypingDots',
     mark,
   )}<span data-dotquilt-wrapper-static aria-hidden="true"
-    ><span data-dotquilt-static
-      >{#each { length: initial.count }, index (index)}<i class="dot"></i>{/each}</span
-    ></span
+    >{#if drawn}{@html dotsHtml(drawn, initial.count)}{:else}<span
+        data-dotquilt-static
+        >{#each { length: initial.count }, index (index)}<i class="dot"></i>{/each}</span
+      >{/if}</span
   ></dotquilt-typing-dots
 >

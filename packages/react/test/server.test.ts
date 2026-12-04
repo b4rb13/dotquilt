@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
+import { defineMark } from 'dotquilt/marks';
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
 import {
   ChartLoader,
   LoadingRegion,
   SkeletonBlock,
+  SkeletonText,
   TextLoader,
   TypingDots,
 } from '../dist/index.js';
@@ -208,4 +210,41 @@ test('mark passes through to the server-rendered host', () => {
   expect(renderToString(h(TypingDots, { mark: 'square' }))).toContain(
     'mark="square"',
   );
+});
+
+// Custom marks (design/custom-marks.md) draw in the server markup with no
+// JavaScript: whole tiles from a pattern, an id per instance from useId, and
+// no style attribute for a strict CSP.
+test('a custom mark draws in server markup with its own pattern ids', () => {
+  defineMark('react-rim', {
+    path: 'M12 1a11 11 0 1 1 0 22a11 11 0 1 1 0 -22Z',
+    viewBox: '0 0 24 24',
+  });
+  const html = renderToString(
+    h(
+      'div',
+      null,
+      h(SkeletonBlock, { mark: 'react-rim' }),
+      h(SkeletonBlock, { mark: 'react-rim' }),
+      h(SkeletonText, { mark: 'react-rim', lines: 2 }),
+      h(TypingDots, { mark: 'react-rim' }),
+    ),
+  );
+  // Each host names the mark.
+  expect(html.match(/\smark="react-rim"/g)).toHaveLength(4);
+  const ids = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
+  // Two blocks and two text lines.
+  expect(ids).toHaveLength(4);
+  expect(new Set(ids).size).toBe(4);
+  for (const id of ids) {
+    expect(id).toMatch(/^[\w-]+$/);
+    expect(html).toContain(`fill="url(#${id})"`);
+  }
+  expect(html).toContain('font-size="18"');
+  expect(
+    html.match(/<svg data-dotquilt-mark="" aria-hidden="true" font-size="6"/g),
+  ).toHaveLength(3);
+  expect(html).not.toMatch(/\sstyle=/);
+  // The shared custom-mark rules ship with it.
+  expect(html).toContain('[data-mark]');
 });

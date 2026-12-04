@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
+import { defineMark } from 'dotquilt/marks';
 import { staticTableLayout } from 'dotquilt/wrapper';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import {
   ChartLoader,
   LoadingRegion,
+  SkeletonBlock,
   SkeletonText,
   TableLoader,
   TextLoader,
@@ -147,4 +149,38 @@ test('each component is one element, so page selectors like :first-child still f
   expect(html).toMatch(
     /<dotquilt-skeleton-text[^>]*><style slot="dotquilt-wrapper-style"/,
   );
+});
+
+// Custom marks (design/custom-marks.md) draw in the server markup with no
+// JavaScript: whole tiles from a pattern, an id per instance from useId, and
+// no style attribute for a strict CSP.
+test('a custom mark draws in server markup with its own pattern ids', async () => {
+  defineMark('vue-rim', {
+    path: 'M12 1a11 11 0 1 1 0 22a11 11 0 1 1 0 -22Z',
+    viewBox: '0 0 24 24',
+  });
+  const html = await render(() =>
+    h('div', null, [
+      h(SkeletonBlock, { mark: 'vue-rim' }),
+      h(SkeletonBlock, { mark: 'vue-rim' }),
+      h(SkeletonText, { mark: 'vue-rim', lines: 2 }),
+      h(TypingDots, { mark: 'vue-rim' }),
+    ]),
+  );
+  // Each host names the mark.
+  expect(html.match(/\smark="vue-rim"/g)).toHaveLength(4);
+  const ids = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
+  // Two blocks and two text lines.
+  expect(ids).toHaveLength(4);
+  expect(new Set(ids).size).toBe(4);
+  for (const id of ids) {
+    expect(id).toMatch(/^[\w-]+$/);
+    expect(html).toContain(`fill="url(#${id})"`);
+  }
+  expect(html).toContain('font-size="18"');
+  expect(
+    html.match(/<svg data-dotquilt-mark="" aria-hidden="true" font-size="6"/g),
+  ).toHaveLength(3);
+  expect(html).not.toMatch(/\sstyle=/);
+  expect(html).toContain('[data-mark]');
 });

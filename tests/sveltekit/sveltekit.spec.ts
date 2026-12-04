@@ -217,3 +217,56 @@ test('event callbacks stay outside the options effect, and options changed in pl
   await page.getByRole('button', { name: 'Add column' }).click();
   await expect.poll(columnCount).toBe(3);
 });
+
+// Custom marks (design/custom-marks.md): the page defines a `ring` mark as its
+// module loads, on the server for the first HTML and in the browser.
+test('a custom mark is drawn in the server HTML, then hydrates and draws in each loader', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/marks')).text();
+  const ids = [...html.matchAll(/<pattern\b[^>]*\sid="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  // Two blocks, a line, a circle and two text lines, each with its own id.
+  expect(ids).toHaveLength(6);
+  expect(new Set(ids).size).toBe(6);
+  for (const id of ids) expect(html).toContain(`url(#${id})`);
+  // TypingDots draws three single marks, spaced by the mark's 6 px gap.
+  expect(
+    [...html.matchAll(/<svg\b[^>]*>/g)].filter(
+      ([tag]) =>
+        tag.includes('data-dotquilt-mark') && tag.includes('font-size="6"'),
+    ),
+  ).toHaveLength(3);
+  const problems = await watchErrors(page);
+  // Hydration must keep the server's loaders, not render them again.
+  await page.addInitScript(() =>
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'interactive')
+        for (const element of document.querySelectorAll('[data-check]'))
+          (element as HTMLElement & { fromServer?: boolean }).fromServer = true;
+    }),
+  );
+  await page.goto('/marks');
+  const checks = ['block', 'block-2', 'line', 'circle', 'text', 'dots'];
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (checks) =>
+          checks.map((check) => {
+            const element = document.querySelector(`[data-check="${check}"]`) as
+              | (HTMLElement & { fromServer?: boolean })
+              | null;
+            return (
+              element?.fromServer === true &&
+              element.matches(':defined') &&
+              element.shadowRoot?.querySelector('[data-mark]') !== null
+            );
+          }),
+        checks,
+      ),
+    )
+    .toEqual(checks.map(() => true));
+  expect(problems).toEqual([]);
+});

@@ -9,7 +9,7 @@ import {
   registerTypingDots,
   type TypingPreset,
 } from 'dotquilt/typing';
-import { first, MarkLoader } from './host';
+import { first, MarkLoader, singleTemplate } from './host';
 import { typingCss } from './styles.generated';
 
 /** A row of dots in a slow wave, for a reply being written. */
@@ -17,7 +17,10 @@ import { typingCss } from './styles.generated';
   selector: 'dotquilt-typing-dots',
   template: `<span data-dotquilt-wrapper-static aria-hidden="true"
     ><span data-dotquilt-static
-      >@for (dot of dots(); track $index) {<i class="dot"></i>}</span
+      >@for (dot of dots(); track $index) {@if (drawn(); as d) {<i
+          class="dot"
+          [attr.data-mark]="d.mark.name"
+        >${singleTemplate}</i>} @else {<i class="dot"></i>}}</span
     ></span
   >`,
   styles: [typingCss],

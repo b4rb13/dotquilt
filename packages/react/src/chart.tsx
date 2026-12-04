@@ -15,7 +15,9 @@ import {
   markSheet,
   policyAttributes,
   sheet,
+  surfaceProps,
   useCustomAttribute,
+  useStaticMark,
   useStyleNonce,
 } from './static.js';
 import type { HostProps } from './types.js';
@@ -55,6 +57,7 @@ export const ChartLoader = /* @__PURE__ */ forwardRef<
     variant: variant ?? preset?.variant ?? 'line',
   }));
   const nonce = useStyleNonce(initial.policy, 'chart');
+  const drawn = useStaticMark(attributes.mark);
   const upgraded = useCustomAttribute();
   const host = useHost(
     ref,
@@ -92,7 +95,11 @@ export const ChartLoader = /* @__PURE__ */ forwardRef<
         ref={host}
       >
         <span data-dotquilt-react-static="" aria-hidden>
-          <span data-dotquilt-static="" />
+          <span
+            key={drawn?.mark.name}
+            data-dotquilt-static=""
+            {...surfaceProps(drawn)}
+          />
         </span>
       </dotquilt-chart-loader>
     </>

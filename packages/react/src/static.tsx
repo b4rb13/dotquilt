@@ -1,4 +1,10 @@
 import { LoaderConfigurationError, type StylePolicy } from 'dotquilt';
+import {
+  type WrapperMark,
+  wrapperCustomMark,
+  wrapperMarkId,
+  wrapperNeedsMarkStyles,
+} from 'dotquilt/wrapper';
 import { useId, useRef, useSyncExternalStore, version } from 'react';
 export function initialPolicy(value: StylePolicy | undefined): StylePolicy {
   const policy = value ?? { mode: 'inline' };
@@ -108,8 +114,8 @@ export function sheet(
 }
 
 /**
- * The static rules for a square or dash mark, or nothing for the default dot.
- * An external stylesheet already carries every mark.
+ * The static rules for a square, dash or custom mark, or nothing for the
+ * default dot. An external stylesheet already carries every mark.
  */
 export function markSheet(
   css: readonly string[],
@@ -118,9 +124,59 @@ export function markSheet(
   nonce: string | undefined,
   mark: unknown,
 ) {
-  if (policy.mode === 'external' || (mark !== 'dash' && mark !== 'square'))
-    return null;
+  if (!wrapperNeedsMarkStyles(policy, mark)) return null;
   return sheet(css, policy, `${family}-marks`, nonce);
+}
+
+/** A custom mark's static drawing, with pattern ids from this component's `useId`. */
+export interface StaticMark {
+  readonly mark: WrapperMark;
+  /** The pattern id of the `index`th surface. */
+  id(index: number): string;
+}
+/**
+ * The custom mark a loader draws before it upgrades, if `mark` names one
+ * (dotquilt/marks). Its ids come from `useId`, so server and client markup
+ * match.
+ */
+export function useStaticMark(mark: unknown): StaticMark | undefined {
+  const id = useId();
+  const custom = wrapperCustomMark(mark);
+  return (
+    custom && { mark: custom, id: (index) => wrapperMarkId(`${id}${index}`) }
+  );
+}
+/** Props for a static surface (`data-dotquilt-static`) drawing a custom mark. */
+export function surfaceProps(drawn: StaticMark | undefined) {
+  return drawn
+    ? {
+        'data-mark': drawn.mark.name,
+        dangerouslySetInnerHTML: {
+          __html: drawn.mark.tilesMarkup(drawn.id(0)),
+        },
+      }
+    : {};
+}
+/** Props for a static SkeletonText line drawing a custom mark. */
+export function lineProps(drawn: StaticMark | undefined, index: number) {
+  return drawn
+    ? {
+        'data-mark': drawn.mark.name,
+        fontSize: drawn.mark.pitch,
+        dangerouslySetInnerHTML: {
+          __html: drawn.mark.patternMarkup(drawn.id(index)),
+        },
+      }
+    : {};
+}
+/** Props for a static TypingDots dot drawing a custom mark. */
+export function dotProps(drawn: StaticMark | undefined) {
+  return drawn
+    ? {
+        'data-mark': drawn.mark.name,
+        dangerouslySetInnerHTML: { __html: drawn.mark.singleMarkup() },
+      }
+    : {};
 }
 
 /**

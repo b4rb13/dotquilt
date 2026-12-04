@@ -13,6 +13,8 @@ import {
 } from './chart-participant.js';
 import { contentBox, surfaceEnvironment } from './content-box.js';
 import { coordinatedHandoff } from './coordinated-handoff.js';
+import { customMark } from './custom-marks.js';
+import { paintSurfaces } from './custom-surface.js';
 import {
   installDensePainter,
   invalidateDensePainter,
@@ -201,8 +203,11 @@ export abstract class DenseLoader<
     )
       this.invalidOption(name);
     super.attributeChangedCallback(name, old, value);
-    // Another mark has another size and pitch, so the field is rebuilt.
-    if (name === 'mark' && old !== value && this.shadowRoot) this.refresh();
+  }
+  /** Another mark has another size and pitch, so the field is rebuilt. */
+  protected override markChanged(): void {
+    if (this.shadowRoot) this.refresh();
+    else super.markChanged();
   }
   override connectedCallback(): void {
     installDensePainter(this);
@@ -253,13 +258,17 @@ export abstract class DenseLoader<
       const [across = 0, down = across] = (resolved?.backgroundSize ?? '')
         .split(/\s+/)
         .map(parseFloat);
-      const pitch = across || 6,
-        rows = down || pitch,
+      // A custom mark brings its own pitch, across and down.
+      // (markOf reads a custom mark's name as a dot.)
+      const mark = markOf(this),
+        custom = customMark(this.getAttribute('mark'));
+      const pitch = custom?.pitch ?? (across || 6),
+        rows = custom?.pitch ?? (down || pitch),
         gap = parseFloat(resolved?.gap ?? ''),
-        // Dots take their size from the CSS; squares and dashes have a fixed
-        // spec size, drawn at the default radius.
+        // Dots take their size from the CSS; squares, dashes and custom marks
+        // have their own size, drawn at the default radius.
         size =
-          markOf(this) === 'dot'
+          mark === 'dot' && !custom
             ? Math.max(0, pitch - (gap >= 0 ? gap : 4))
             : 2 * dotRadius;
       this.#geometry = Object.freeze({
@@ -273,7 +282,8 @@ export abstract class DenseLoader<
           pitch: Math.max(2, Math.min(64, pitch)),
           rows: Math.max(2, Math.min(64, rows)),
           scale: Math.max(0.1, Math.min(8, size / 2)),
-          mark: markOf(this),
+          mark,
+          custom: custom !== undefined,
         }),
       }) as AnimationSurface<F>;
     }
@@ -394,7 +404,12 @@ export abstract class DenseLoader<
     });
   };
 
+  /** The surfaces its stylesheet draws marks in, which show a custom mark too. */
+  protected markSurfaces(): Iterable<Element> {
+    return [];
+  }
   protected override render(): void {
+    paintSurfaces(this.markSurfaces(), customMark(this.getAttribute('mark')));
     const owner = this.owner;
     if (owner && owner.presentation !== 'pending') {
       this.#clearPointer();

@@ -119,6 +119,11 @@ test('titles name what people search for, while headings stay short', async ({
       'Custom animations',
     ],
     [
+      '/docs/guides/custom-marks/',
+      'Custom skeleton loader marks from SVG paths | Dotquilt',
+      'Custom marks',
+    ],
+    [
       '/docs/theming/',
       'Theming skeleton loaders: colours, size and dark mode | Dotquilt',
       'Theming',

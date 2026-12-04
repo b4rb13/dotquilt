@@ -127,7 +127,7 @@ Your app owns the request. The region only needs to know whether the data is `pe
 | [TableLoader](https://dotquilt.dev/docs/components/table-loader/) | `<dotquilt-table-loader>` | Tables: each cell's marks gather into its text |
 | [TypingDots](https://dotquilt.dev/docs/components/typing-dots/) | `<dotquilt-typing-dots>` | A reply that is being written |
 
-Every loader comes in dot, dash and square marks, in light and dark, themed with `--dotquilt-*` custom properties. Try them all in the [playground](https://dotquilt.dev/playground/).
+Every loader comes in dot, dash and square marks, in light and dark, themed with `--dotquilt-*` custom properties. Every loader but TextLoader can also draw [a mark of your own](https://dotquilt.dev/docs/guides/custom-marks/), such as your product's icon. Try the built-in marks in the [playground](https://dotquilt.dev/playground/).
 
 ## Guides
 
@@ -138,6 +138,7 @@ Every loader comes in dot, dash and square marks, in light and dark, themed with
 - [Content Security Policy](https://dotquilt.dev/docs/guides/csp/)
 - [Motion and accessibility](https://dotquilt.dev/docs/guides/motion/)
 - [Custom animations](https://dotquilt.dev/docs/guides/custom-animations/)
+- [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/)
 
 ## Examples
 

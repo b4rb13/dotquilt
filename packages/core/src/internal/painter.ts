@@ -1,9 +1,11 @@
 import type { Dot } from '../animations.js';
+import { markShapeOf } from './custom-marks.js';
 import { paintLayer } from './dom.js';
 import { lease } from './ledger.js';
 import {
+  dotRadius,
   glowColor,
-  type Mark,
+  type MarkShape,
   markBox,
   markColor,
   markOf,
@@ -46,19 +48,37 @@ function glyphBox(mark: 'square' | 'dash', r: number) {
     ? { width: 1.85 * r, height: 1.85 * r, radius: 0.45 * r }
     : { width: 2.55 * r, height: 0.9 * r, radius: 0.45 * r };
 }
+/** The element that draws `mark`; a custom mark's path is set once. */
+function create(doc: Document, mark: MarkShape): Entry {
+  if (typeof mark !== 'string') {
+    const path = doc.createElementNS(svgns, 'path') as Entry;
+    path.setAttribute('d', mark.path);
+    path.setAttribute('fill-rule', mark.fillRule);
+    return path;
+  }
+  return doc.createElementNS(
+    svgns,
+    mark === 'dot' ? 'circle' : 'rect',
+  ) as Entry;
+}
 /**
- * Places a dot as a circle, or a square or dash as a rounded rectangle,
- * turned about its centre by `angle` radians.
+ * Places a dot as a circle, a square or dash as a rounded rectangle, or a
+ * custom mark as its path, turned about its centre by `angle` radians.
  */
 function place(
   entry: Entry,
-  mark: Mark,
+  mark: MarkShape,
   x: number,
   y: number,
   r: number,
   angle: number,
   glyphs: boolean,
 ) {
+  if (typeof mark !== 'string') {
+    // At the default radius a custom mark is its own size.
+    entry.setAttribute('transform', mark.transform(x, y, r / dotRadius, angle));
+    return;
+  }
   if (mark === 'dot') {
     entry.setAttribute('cx', String(x));
     entry.setAttribute('cy', String(y));
@@ -101,7 +121,7 @@ export function createPainter(
   // Remember only the primitives written by this painter, bounded by admitted nodes.
   const dots: Entry[] = [];
   // The mark the entries draw; a new mark replaces them.
-  let shape: Mark = 'dot';
+  let shape: MarkShape = 'dot';
   return {
     points: dots,
     draw(callback) {
@@ -111,7 +131,8 @@ export function createPainter(
       const position = Reflect.get(host, pointer) as
         | { x: number; y: number }
         | undefined;
-      const mark = markOf(host);
+      // Glyphs keep to the built-in marks: an icon doesn't fit their matrix.
+      const mark = glyphs ? markOf(host) : markShapeOf(host);
       if (mark !== shape) {
         for (const entry of dots.splice(0)) entry.remove();
         budget.set('dots', 0);
@@ -133,10 +154,7 @@ export function createPainter(
           let entry = dots[count - 1];
           if (!entry) {
             if (!budget.set('dots', dots.length + 1)) return;
-            entry = doc.createElementNS(
-              svgns,
-              mark === 'dot' ? 'circle' : 'rect',
-            ) as Entry;
+            entry = create(doc, mark);
             dots.push(entry);
             svg.append(entry);
           }

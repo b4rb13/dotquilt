@@ -1,7 +1,7 @@
 import type {
   HandoffDetail,
   LoaderErrorDetail,
-  Mark,
+  MarkName,
   Motion,
   StylePolicy,
 } from 'dotquilt';
@@ -30,14 +30,19 @@ export interface HostProps<E extends HTMLElement>
   style?: DotquiltStyle | undefined;
   stylePolicy?: StylePolicy | undefined;
   motion?: Motion | undefined;
-  /** The shape the loader draws (design/SPEC.md); passed as the `mark` attribute. */
-  mark?: Mark | undefined;
+  /**
+   * The shape the loader draws (design/SPEC.md): a built-in mark or the name
+   * of one defined with `defineMark` from `dotquilt/marks`. Passed as the
+   * `mark` attribute.
+   */
+  mark?: MarkName | undefined;
 }
 export type {
   HandoffDetail,
   LoaderErrorDetail,
   LoadingState,
   Mark,
+  MarkName,
   Motion,
   StylePolicy,
   Timing,

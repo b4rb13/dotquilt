@@ -17,6 +17,8 @@ import {
   type MarkProps,
   markSheet,
   sheet,
+  staticMark,
+  surfaceHtml,
   useHost,
 } from './host.svelte.js';
 
@@ -41,6 +43,9 @@ let {
   element = $bindable(),
   ...attributes
 }: Props = $props();
+// Pattern ids for a custom mark's static drawing, the same on server and client.
+const uid = $props.id();
+const drawn = $derived(staticMark(mark, uid));
 
 // The first render's options; from then on everything goes through update().
 const initial = untrack(() => ({
@@ -79,6 +84,7 @@ useHost(
     'SkeletonCircle',
     mark,
   )}<span data-dotquilt-wrapper-static aria-hidden="true"
-    ><span data-dotquilt-static></span></span
+    >{#if drawn}{@html surfaceHtml(drawn)}{:else}<span data-dotquilt-static
+      ></span>{/if}</span
   ></dotquilt-skeleton-circle
 >

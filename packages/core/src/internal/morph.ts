@@ -2,7 +2,7 @@ import { createEffect } from './effect.js';
 import { frames } from './frames.js';
 import type { HandoffDriver, HandoffRequest } from './handoff.js';
 import { lease } from './ledger.js';
-import { markBox, morphTiming } from './marks.js';
+import { dotRadius, markBox, morphTiming } from './marks.js';
 import { clamp } from './math.js';
 import {
   type Box,
@@ -650,10 +650,16 @@ function overlay(region: HTMLElement, travels: readonly Travel[]) {
   svg.setAttribute('overflow', 'visible');
   svg.setAttribute('data-dotquilt-morph', '');
   const entries = travels.map((travel) => {
+    const mark = travel.from.mark;
     const entry = doc.createElementNS(
       svgns,
-      travel.from.mark === 'dot' ? 'circle' : 'rect',
+      typeof mark !== 'string' ? 'path' : mark === 'dot' ? 'circle' : 'rect',
     ) as SVGElement & { k?: string };
+    // A custom mark travels as its own shape, its path set once.
+    if (typeof mark !== 'string') {
+      entry.setAttribute('d', mark.path);
+      entry.setAttribute('fill-rule', mark.fillRule);
+    }
     svg.append(entry);
     return entry;
   });
@@ -675,7 +681,9 @@ function overlay(region: HTMLElement, travels: readonly Travel[]) {
       const key = `${x.toFixed(2)} ${y.toFixed(2)} ${r.toFixed(2)} ${opacity.toFixed(3)} ${fill}`;
       if (entry.k === key) return;
       entry.k = key;
-      if (mark === 'dot') {
+      if (typeof mark !== 'string')
+        entry.setAttribute('transform', mark.transform(x, y, r / dotRadius));
+      else if (mark === 'dot') {
         entry.setAttribute('cx', x.toFixed(2));
         entry.setAttribute('cy', y.toFixed(2));
         entry.setAttribute('r', r.toFixed(2));

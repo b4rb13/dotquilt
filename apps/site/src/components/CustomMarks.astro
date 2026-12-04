@@ -1,0 +1,18 @@
+---
+/**
+ * Defines the docs' example marks in the browser (examples/site/custom-mark.ts)
+ * and gives them to the preview's loaders marked `data-mark-rim`.
+ *
+ * An app defines its marks first, in its entry module, so its loaders know
+ * them from the start. This site's header registers SkeletonBlock before any
+ * page script runs, so here the loaders take the mark once it is defined
+ * rather than meet an unknown name.
+ */
+---
+
+<script>
+  import { rim } from '../../../../examples/site/custom-mark.ts';
+
+  for (const loader of document.querySelectorAll('[data-mark-rim]'))
+    loader.setAttribute('mark', rim);
+</script>

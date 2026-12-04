@@ -1,3 +1,5 @@
+import { customMark } from './internal/custom-marks.js';
+import { paintDots } from './internal/custom-surface.js';
 import {
   ancestors,
   node,
@@ -153,6 +155,10 @@ export class TypingDots extends ManagedElement<'typing'> {
         );
       this.#count = count;
     }
+    paintDots(
+      root.querySelectorAll('.dot'),
+      customMark(this.getAttribute('mark')),
+    );
     const owner = this.owner;
     const activity = owner?.activity ?? this.ownActivity;
     const moving =

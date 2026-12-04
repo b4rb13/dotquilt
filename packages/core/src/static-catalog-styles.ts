@@ -1,5 +1,11 @@
 import {
   circleEdge,
+  customCircle,
+  customLine,
+  customStart,
+  customTextLines,
+  customTiles,
+  customTypingDots,
   dotGrid,
   lineHeight,
   lineTrim,
@@ -35,7 +41,9 @@ export const staticTypingStyles: readonly string[] =
   ]);
 
 // A mark's rules ship only with markup that uses it (renderStatic), so pages
-// without squares or dashes don't carry them.
+// without squares, dashes or custom marks don't carry them. Custom marks need
+// only the shared rules, never one per mark (design/custom-marks.md).
+const staticLine = 'dotquilt-skeleton-line [data-dotquilt-static]';
 export const staticLineMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     markShapes(
@@ -48,14 +56,24 @@ export const staticLineMarkStyles: readonly string[] =
         (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
         '[data-dotquilt-static]',
         ['square', 'dash'],
-      ),
+      ) +
+      customTiles(staticLine) +
+      customStart(staticLine),
+    // Its own rule: a browser without :has() drops only this one.
+    customLine(
+      'dotquilt-skeleton-line:has([data-dotquilt-static]>svg[data-dotquilt-mark])',
+      '[data-dotquilt-static]',
+    ),
   ]);
+const staticCircle = 'dotquilt-skeleton-circle [data-dotquilt-static]';
 export const staticCircleMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     markShapes(
       (mark) => `dotquilt-skeleton-circle[mark=${mark}]`,
       '[data-dotquilt-static]',
-    ),
+    ) +
+      customTiles(staticCircle) +
+      customCircle(staticCircle),
   ]);
 export const staticTextMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
@@ -72,9 +90,13 @@ export const staticTextMarkStyles: readonly string[] =
         (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
         '[data-dotquilt-static-line]',
         ['square', 'dash'],
-      ),
+      ) +
+      customTextLines('dotquilt-skeleton-text [data-dotquilt-static-line]'),
   ]);
 export const staticTypingMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    typingShapes((mark) => `dotquilt-typing-dots[mark=${mark}]`, '.dot'),
+    typingShapes((mark) => `dotquilt-typing-dots[mark=${mark}]`, '.dot') +
+      customTypingDots('dotquilt-typing-dots', '.dot'),
+    // Custom marks are spaced by their own gap, not the flex gap.
+    'dotquilt-typing-dots [data-dotquilt-static]:has(>.dot[data-mark]){gap:0}',
   ]);
