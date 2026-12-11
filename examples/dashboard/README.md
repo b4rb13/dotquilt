@@ -7,7 +7,7 @@ A shadcn/ui dashboard built from Dotquilt's [shadcn registry](https://dotquilt.d
 The blocks in `registry/dotquilt/` are the registry's sources: `dotquilt.dev/r/<name>.json` serves them, and this app is where they are built and tested (`tests/dashboard`). In your own app, add them with the shadcn CLI:
 
 ```sh
-npx shadcn@latest add https://dotquilt.dev/r/stat-card.json
+npx shadcn@latest add @dotquilt/stat-card
 ```
 
 The data in `lib/data.ts` arrives after a delay, as if from an API. **Reload** loads it again; the theme button switches shadcn's light and dark themes.

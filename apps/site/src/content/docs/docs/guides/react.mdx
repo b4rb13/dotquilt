@@ -73,7 +73,7 @@ By default each component adds its styles inline, once per page. If your site ha
 Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry) of ready-made blocks built on shadcn's Card and Table. Add one with the shadcn CLI:
 
 ```sh
-npx shadcn@latest add https://dotquilt.dev/r/stat-card.json
+npx shadcn@latest add @dotquilt/stat-card
 ```
 
 | Block | What it is |
@@ -92,15 +92,5 @@ The first five take their data as props, such as `value`, `values`, `member`, `r
 :root {
   --dotquilt-color: var(--muted-foreground);
   --dotquilt-accent-color: var(--ring);
-}
-```
-
-To write `@dotquilt/stat-card` instead of the address, add the registry to your `components.json`:
-
-```json title="components.json"
-{
-  "registries": {
-    "@dotquilt": "https://dotquilt.dev/r/{name}.json"
-  }
 }
 ```
