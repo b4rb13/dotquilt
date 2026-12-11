@@ -5,9 +5,9 @@
  * name; the main links; search, the repository on GitHub with its star count,
  * and theme. A row of marks forms its lower edge.
  *
- * On phones the main links and theme move into a menu. Pages with a sidebar
- * use Starlight's own menu button; pages without one (the splash pages) get a
- * matching button, in the same place, that opens a panel under the header.
+ * On phones and tablets the main links and theme move into a menu: a button
+ * that opens a panel under the header. On phones, pages with a sidebar use
+ * Starlight's own menu button instead, in the same place.
  */
 import Search from 'virtual:starlight/components/Search';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
@@ -16,7 +16,6 @@ import { repository, shortCount, starCount } from '../../lib/github';
 import Glyph from './Glyph.astro';
 
 const stars = await starCount();
-const { hasSidebar } = Astro.locals.starlightRoute;
 
 const path = Astro.url.pathname;
 const links = [
@@ -107,39 +106,32 @@ const links = [
     }
   </a>
   <div class="tools"><ThemeSelect /></div>
-  {
-    !hasSidebar && (
-      <>
-        <button
-          class="menu-button"
-          type="button"
-          popovertarget="site-menu"
-          aria-controls="site-menu"
-          data-menu-button
-        >
-          <Icon name="bars" class="open" />
-          <Icon name="close" class="close" />
-          <span class="sr-only">{Astro.locals.t('menuButton.accessibleLabel')}</span>
-        </button>
-        <div id="site-menu" class="site-menu" popover data-menu>
-          <nav aria-label="Main">
-            {links.map((link) => (
-              <a
-                href={link.href}
-                aria-current={link.current ? 'page' : undefined}
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <div class="menu-theme">
-            <span aria-hidden="true">Theme</span>
-            <ThemeSelect />
-          </div>
-        </div>
-      </>
-    )
-  }
+  <button
+    class="menu-button"
+    type="button"
+    popovertarget="site-menu"
+    aria-controls="site-menu"
+    data-menu-button
+  >
+    <Icon name="bars" class="open" />
+    <Icon name="close" class="close" />
+    <span class="sr-only">{Astro.locals.t('menuButton.accessibleLabel')}</span>
+  </button>
+  <div id="site-menu" class="site-menu" popover data-menu>
+    <nav aria-label="Main">
+      {
+        links.map((link) => (
+          <a href={link.href} aria-current={link.current ? 'page' : undefined}>
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="menu-theme">
+      <span aria-hidden="true">Theme</span>
+      <ThemeSelect />
+    </div>
+  </div>
   <dotquilt-skeleton-block class="seam" motion="paused" aria-hidden="true"
   ></dotquilt-skeleton-block>
 </div>
@@ -164,8 +156,8 @@ const links = [
     }, 1200);
   }
 
-  // The phone menu on pages without a sidebar. The popover opens and closes
-  // it, with Escape and a tap outside, even before this script runs.
+  // The menu. The popover opens and closes it, with Escape and a tap outside,
+  // even before this script runs.
   const menu = document.querySelector<HTMLElement>('[data-menu]');
   const menuButton = document.querySelector<HTMLElement>('[data-menu-button]');
   if (menu && menuButton) {
@@ -184,7 +176,7 @@ const links = [
       menuButton.focus();
     });
     // It closes when focus moves on past it, when a link is followed (so the
-    // back button doesn't restore it open), and when the page widens.
+    // back button doesn't restore it open), and when the layout changes.
     menu.addEventListener('focusout', (event) => {
       const next = event.relatedTarget;
       if (next instanceof Node && next !== menuButton && !menu.contains(next))
@@ -193,7 +185,8 @@ const links = [
     menu.addEventListener('click', (event) => {
       if (event.target instanceof Element && event.target.closest('a')) close();
     });
-    matchMedia('(width > 50rem)').addEventListener('change', close);
+    for (const size of ['50rem', '64rem'])
+      matchMedia(`(width >= ${size})`).addEventListener('change', close);
   }
 </script>
 
@@ -323,8 +316,8 @@ const links = [
     border-radius: 0;
     pointer-events: none;
   }
-  /* The phone menu (pages without a sidebar). Its button matches Starlight's
-     on docs pages: the same size, place and quiet fill. */
+  /* The menu. Its button matches Starlight's on docs pages: the same size,
+     place and quiet fill. */
   .menu-button {
     display: none;
   }
@@ -372,7 +365,7 @@ const links = [
   }
   .site-menu::backdrop {
     /* Below the header, which stays as it is. */
-    inset: 3.5rem 0 0;
+    inset: 4rem 0 0;
     background: rgb(27 34 48 / 0.18);
     opacity: 0;
     transition:
@@ -436,16 +429,25 @@ const links = [
       outline: 1px solid CanvasText;
     }
   }
-  /* Wider than the phone layout below, the header shows the links itself. */
-  @media (width > 50rem) {
+  /* The header's four sizes. Each starts wide enough for what it shows, with
+     room for a scrollbar, other fonts and a longer star count:
+       under 50rem   the links and theme in the menu; search and GitHub small
+                     (where Starlight's own phone layout ends)
+       under 64rem   the menu; search and GitHub in full
+       under 75rem   the links and theme; search and GitHub small
+       75rem and up  everything in full */
+  @media (width >= 64rem) {
     .site-menu {
       display: none;
     }
   }
-  @media (max-width: 50rem) {
+  @media (width < 64rem) {
     .site-nav,
     .tools {
       display: none;
+    }
+    .site-header {
+      gap: 0.75rem;
     }
     .menu-button {
       display: grid;
@@ -465,11 +467,9 @@ const links = [
       font-size: 1rem;
       cursor: pointer;
     }
-    /* Phones: the mark and the count; the name is read, not shown. */
-    .github {
-      height: 2.5rem;
-      padding: 0 0.625rem;
-    }
+  }
+  /* GitHub's name is read, not shown. */
+  @media (width < 50rem) or (64rem <= width < 75rem) {
     .github .name {
       position: absolute;
       width: 1px;
@@ -478,8 +478,29 @@ const links = [
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .site-header {
-      gap: 0.75rem;
+  }
+  @media (64rem <= width < 75rem) {
+    .search :global(button[data-open-modal]) {
+      width: 2.25rem;
+      height: 2.25rem;
+      justify-content: center;
+      padding: 0;
+    }
+    .search :global(button[data-open-modal] > :not(svg)) {
+      display: none;
+    }
+  }
+  @media (width < 50rem) {
+    .github {
+      height: 2.5rem;
+      padding: 0 0.625rem;
+    }
+    .site-menu::backdrop {
+      inset: 3.5rem 0 0;
+    }
+    /* Starlight's button, beside the header, opens the sidebar. */
+    :global([data-has-sidebar]) :is(.menu-button, .site-menu) {
+      display: none;
     }
   }
   @media print {

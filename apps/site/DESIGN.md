@@ -330,7 +330,9 @@ Every wide page (any page with a hero: home, examples, playground, pricing) alig
 - **Frame width (container queries):** under 720px the network control's name is kept for screen readers only; under 560px the table drops its Invoice and Project columns; under 460px the KPI strip stacks label over figure; under 340px the status column widens to fit "Overdue". The Invoices table steps down a size at the narrowest phones.
 - **<68rem / <64rem:** recipe and tile grids go to two columns; the Details proof drops under its claim.
 - **<56rem:** example sections, two-column sections and the playground stack, controls first.
-- **<50rem:** the header drops the main nav and the theme switch, keeping the brand and search.
+- **<50rem:** the header moves the main nav and the theme switch into a menu, keeping the brand, search (an icon), and GitHub's mark and star count.
+- **50–64rem:** the same menu, on docs pages too, with search and GitHub in full.
+- **64–75rem:** the nav and the theme switch, with search and GitHub small again. Everything is in full from 75rem.
 - **<44rem / <40rem:** grids go to one column, and the ruled list stacks. Every control in the homepage sections is at least 44px tall; the hero buttons share the row at 50px.
 - **≥1920px:** content holds at 1276px centred; only the first screen's stage bleeds.
 
