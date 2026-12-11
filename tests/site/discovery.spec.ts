@@ -124,6 +124,11 @@ test('titles name what people search for, while headings stay short', async ({
       'Custom marks',
     ],
     [
+      '/docs/guides/ui-sdk/',
+      'Loading states AI agents can read, for UI SDK | Dotquilt',
+      'UI SDK',
+    ],
+    [
       '/docs/theming/',
       'Theming skeleton loaders: colours, size and dark mode | Dotquilt',
       'Theming',

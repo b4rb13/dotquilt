@@ -196,7 +196,7 @@ export function openApi(ids: readonly string[], version: string) {
         operationId: 'getGuidePageMarkdown',
         summary: 'Get a guide as Markdown',
         description:
-          'A guide: one per framework (react, vue, svelte, angular, and html for the native elements), and guides on server rendering, Content Security Policy, motion and accessibility, custom animations and choosing a skeleton or a spinner.',
+          'A guide: one per framework (react, vue, svelte, angular, and html for the native elements), and guides on server rendering, Content Security Policy, motion and accessibility, custom animations, choosing a skeleton or a spinner, and UI SDK.',
         parameter: 'guide',
         parameterDescription: 'The guide’s name, as in its address.',
         names: pages.guides,

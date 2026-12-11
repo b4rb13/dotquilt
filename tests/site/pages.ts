@@ -24,6 +24,7 @@ const guides = [
   'custom-marks',
   'motion',
   'skeleton-or-spinner',
+  'ui-sdk',
 ];
 export const pages = [
   '/',

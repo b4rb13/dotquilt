@@ -13,6 +13,7 @@
  * check it.
  */
 
+import dashboardPackage from '../../../../examples/dashboard/package.json';
 import reactPackage from '../../../../packages/react/package.json';
 
 export const site = 'https://dotquilt.dev';
@@ -25,6 +26,11 @@ const dependencies = [
   `@dotquilt/react@^${reactPackage.version}`,
   `dotquilt@^${reactPackage.version}`,
 ];
+
+/** UI SDK, which the UI SDK block needs too, from the version it's tested on. */
+const uiSdk = (['@ui-sdk/core', '@ui-sdk/react'] as const).map(
+  (name) => `${name}@^${dashboardPackage.dependencies[name]}`,
+);
 
 /**
  * Dotquilt's colours from the shadcn theme, so the loaders follow its light,
@@ -45,6 +51,8 @@ export interface RegistryItemSource {
   type: 'registry:block' | 'registry:component';
   title: string;
   description: string;
+  /** Packages it needs besides Dotquilt's own. */
+  dependencies?: readonly string[];
   /** shadcn/ui items it builds on, such as `card`. */
   registryDependencies?: string[];
   /** Its source file in `sourceDir`, if it has one. */
@@ -111,6 +119,16 @@ export const registryItems: readonly RegistryItemSource[] = [
     file: 'chat-reply.tsx',
     docs: '/docs/components/typing-dots/',
   },
+  {
+    name: 'loading-region',
+    type: 'registry:block',
+    title: 'Loading region for UI SDK',
+    description:
+      'A loading region that UI SDK’s agent bridge can read: an agent sees that it is loading, waits for it, or reloads it.',
+    dependencies: uiSdk,
+    file: 'loading-region.tsx',
+    docs: '/docs/guides/ui-sdk/',
+  },
 ];
 
 function common(item: RegistryItemSource) {
@@ -119,7 +137,7 @@ function common(item: RegistryItemSource) {
     type: item.type,
     title: item.title,
     description: item.description,
-    dependencies,
+    dependencies: [...dependencies, ...(item.dependencies ?? [])],
     ...(item.registryDependencies
       ? { registryDependencies: item.registryDependencies }
       : {}),

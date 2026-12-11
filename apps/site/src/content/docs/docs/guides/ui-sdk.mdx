@@ -1,0 +1,136 @@
+---
+title: UI SDK
+description: Let an AI agent know that content is still loading, wait for it and reload it, with a loading region for UI SDK's agent bridge.
+head:
+  - tag: title
+    content: Loading states AI agents can read, for UI SDK | Dotquilt
+---
+
+import { Code } from '@astrojs/starlight/components';
+import regionTsx from '../../../../../../../examples/dashboard/registry/dotquilt/loading-region.tsx?raw';
+
+[UI SDK](https://ui-sdk.dev) is a set of UI behaviours from Vercel Labs, and one of the bases a shadcn/ui project can start from. Its [agent bridge](https://ui-sdk.dev/docs/agents/connect-an-agent/guide) lets an AI agent read the components on a page and act on them. Dotquilt's `loading-region` block tells that bridge when content is loading, so an agent can wait for it.
+
+**UI SDK is in beta**, and the part that describes a component to agents is marked experimental. The block is tested with UI SDK 0.1.0-beta.25, and a later version may need changes to it. You only need it if your app already uses UI SDK and gives an agent its bridge.
+
+## Why an agent needs to be told
+
+While a [loading region](/docs/components/loading-region/) is pending, its content is hidden, and the bridge leaves hidden components out. An agent can't press a button that isn't there yet, which is what you want. But nothing tells it that anything is loading. Asked to press Export in a table that hasn't arrived, it gets `No component "Export" on the page`, and has no reason to wait and try again.
+
+## Add the block
+
+In a React project with shadcn/ui:
+
+```sh
+npx shadcn@latest add https://dotquilt.dev/r/loading-region.json
+```
+
+This adds one file to your project, `components/loading-region.tsx`, and installs UI SDK and Dotquilt. The file is yours to change. Use its `LoadingRegion` in place of the one from `@dotquilt/react`:
+
+```tsx
+import { SkeletonText } from '@dotquilt/react';
+import { LoadingRegion } from '@/components/loading-region';
+
+<LoadingRegion
+  aria-label="Recent orders"
+  state={
+    orders.isPending ? 'pending'
+    : orders.isFetching ? 'refreshing'
+    : 'ready'
+  }
+  error={orders.error?.message}
+  onReload={() => orders.refetch()}
+  placeholder={<SkeletonText lines={5} />}
+>
+  <OrdersTable orders={orders.data} />
+</LoadingRegion>
+```
+
+It takes every prop of Dotquilt's own `LoadingRegion`, and two more:
+
+| Prop | What it does |
+| --- | --- |
+| `error` | Why the load failed. An agent waiting for the load is told this. |
+| `onReload` | Loads the content again when an agent asks. Without it, an agent can't reload the region. |
+
+The `aria-label` is the name the agent uses, so give each region on a page its own.
+
+## What the agent reads
+
+While the orders load, the agent finds the region on the page:
+
+```json
+{
+  "ref": "c1",
+  "component": "loading-region",
+  "label": "Recent orders",
+  "value": "pending",
+  "pending": true,
+  "actions": ["reload", "waitUntilReady"]
+}
+```
+
+`value` is `pending`, `refreshing` or `ready`. The agent can wait for the orders, then use them, in one call:
+
+```js
+await agent.act({
+  steps: [
+    { ref: 'Recent orders', action: 'waitUntilReady' },
+    { ref: 'Export', action: 'press' },
+  ],
+});
+```
+
+- **`waitUntilReady`** goes on to the next step once the region is ready. If the load fails, the call stops there with your `error`.
+- **`reload`** calls your `onReload`, then waits in the same way.
+- **The wait ends after 15 seconds.** The bridge then says the action is still running, and tries the next step anyway.
+
+While a region is `refreshing`, its content is still on the page, and the agent can keep using it.
+
+An agent can't set the state itself, because only your app knows whether the content is there.
+
+The [live demo](https://demo.dotquilt.dev/agent) shows what an agent reads as a region changes state.
+
+## What agents still can't see
+
+- **Plain HTML, whether it's loading or not.** The bridge lists only UI SDK components. A plain `<button>` or `<table>` inside a region never appears, even when the region is ready.
+- **Anything inside a pending region.** This relies on the bridge leaving hidden components out, which beta.10 didn't do. Dotquilt's tests check it on the version above, so test it again before you move to another one.
+- **The dots, and loaders outside a region.** The agent reads the region's state, not its placeholder. A [TextLoader](/docs/components/text-loader/) on its own, as in the `stat-card` block, doesn't appear at all.
+
+## The block's code
+
+<Code code={regionTsx} lang="tsx" title="components/loading-region.tsx" />
+
+## As web components
+
+The primitive in that file isn't tied to React. Move `loadingRegion` into a file of its own and export it, then make an element from it with `@ui-sdk/web`:
+
+```js
+import { createParts, wrappedChild } from '@ui-sdk/web';
+import { registerLoadingRegion } from 'dotquilt/region';
+import { registerSkeletonText } from 'dotquilt/skeleton';
+import { loadingRegion } from './loading-region';
+
+createParts(loadingRegion, {
+  root: { tag: 'my-region', target: wrappedChild('dotquilt-region') },
+});
+registerLoadingRegion();
+registerSkeletonText();
+```
+
+```html
+<my-region state="pending">
+  <dotquilt-region state="pending" aria-label="Recent orders">
+    <dotquilt-skeleton-text slot="placeholder" lines="5"></dotquilt-skeleton-text>
+    <div id="orders"></div>
+  </dotquilt-region>
+</my-region>
+```
+
+From then on, set the `state` and `error` of `<my-region>`, which passes the state on to the region inside. When an agent reloads it, it sends a `reload` event.
+
+The primitive hasn't been tested with UI SDK's Vue, Svelte, Solid or Angular packages.
+
+## Dotquilt's other blocks
+
+Dotquilt's [other shadcn blocks](/docs/guides/react/#shadcnui) work unchanged in a shadcn/ui project that starts from UI SDK.

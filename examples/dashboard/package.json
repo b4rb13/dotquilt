@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@dotquilt/react": "workspace:*",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
     "cn": "0.5.2",
     "dotquilt": "workspace:*",
     "geist": "1.9.2",

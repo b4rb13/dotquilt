@@ -1,6 +1,6 @@
 # UI SDK
 
-**Status:** proposal for the owner (2026-12-11). Nothing is built until it is approved.
+**Status:** approved by the owner and built (2026-12-11).
 
 [UI SDK](https://ui-sdk.dev) is Vercel Labs' core of UI behaviours, in beta, and one of the bases shadcn projects can start from. Its agent bridge lets an AI agent read a page's components and act on them.
 
@@ -72,7 +72,3 @@ Not tested: Vue, Svelte, Solid and Angular, a real AI model, and WebMCP.
 - **Small audience.** It helps only apps that use UI SDK and give an agent its bridge. Tests don't need it: Playwright can already read the region's `presentation`.
 
 If UI SDK ships its own loading primitive, we delete the block and keep the guide.
-
-## For the owner
-
-Approve the block, the guide and the test? If not, the fallback is the guide alone, with the file to copy from it.

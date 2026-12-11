@@ -51,6 +51,7 @@ test('each item carries its file, the packages at the released version, and the 
     expect(item.dependencies).toEqual([
       `@dotquilt/react@^${version}`,
       `dotquilt@^${version}`,
+      ...(source.dependencies ?? []),
     ]);
     expect(item.css).toEqual(themeCss);
     expect(item.docs).toMatch(/^Docs: https:\/\/dotquilt\.dev\/docs\//);
@@ -74,11 +75,18 @@ test("a block imports only what the user's project will have after installing it
         expect(source.registryDependencies ?? [], source.file).toContain(
           from.slice('@/components/ui/'.length),
         );
-      else
+      else if (/^(react|@dotquilt\/react|dotquilt(\/[a-z]+)?)$/.test(from))
+        continue;
+      else {
+        // Anything else is a package the block lists.
+        const name = from.split('/').slice(0, 2).join('/');
         expect(
-          /^(react|@dotquilt\/react|dotquilt(\/[a-z]+)?)$/.test(from),
+          (source.dependencies ?? []).map((package_) =>
+            package_.slice(0, package_.lastIndexOf('@')),
+          ),
           `${source.file} imports ${from}`,
-        ).toBe(true);
+        ).toContain(name);
+      }
     }
   }
 });
