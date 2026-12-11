@@ -139,6 +139,7 @@ Every loader comes in dot, dash and square marks, in light and dark, themed with
 - [Motion and accessibility](https://dotquilt.dev/docs/guides/motion/)
 - [Custom animations](https://dotquilt.dev/docs/guides/custom-animations/)
 - [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/)
+- [UI SDK](https://dotquilt.dev/docs/guides/ui-sdk/): loading states its agent bridge can read
 
 ## Examples
 

@@ -125,6 +125,7 @@ export default defineConfig({
               label: 'Skeleton loader or spinner?',
               slug: 'docs/guides/skeleton-or-spinner',
             },
+            { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
           ],
         },
         {
