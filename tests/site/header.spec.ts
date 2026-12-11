@@ -56,6 +56,15 @@ for (const path of ['/', '/docs/guides/ui-sdk/'])
       await page.emulateMedia({ colorScheme });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
+      // The longest labels it can show: the search shortcut on Windows and
+      // Linux, and a star count in the thousands.
+      await page.evaluate(() => {
+        const key = document.querySelector('.site-header kbd kbd');
+        if (key) key.textContent = 'Ctrl';
+        for (const node of document.querySelector('[data-stars]')?.childNodes ??
+          [])
+          if (node instanceof Text && node.data.trim()) node.data = '9.9k';
+      });
       const broken: Record<number, string[]> = {};
       for (const width of widths) {
         await page.setViewportSize({ width, height: 800 });

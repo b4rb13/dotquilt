@@ -503,6 +503,12 @@ const links = [
       display: none;
     }
   }
+  /* The smallest phones have no room for a star count in the thousands. */
+  @media (width < 22.5rem) {
+    .stars {
+      display: none;
+    }
+  }
   @media print {
     .menu-button {
       display: none;
