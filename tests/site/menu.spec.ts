@@ -1,10 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// On phones the header's main links move into a menu. Pages without a
-// sidebar (the splash pages) get their own menu button; docs pages keep
-// Starlight's, which opens the sidebar.
+// On phones and tablets the header's main links move into a menu. On phones,
+// docs pages keep Starlight's menu button, which opens the sidebar; on tablets
+// the sidebar is always there, so they get the same menu as the other pages.
 
 const phone = { width: 375, height: 812 };
+const tablet = { width: 820, height: 1180 };
 const sections = [
   ['Docs', '/docs/'],
   ['Components', '/docs/components/skeleton/'],
@@ -136,7 +137,7 @@ test("docs pages keep Starlight's menu, and the splash button sits in its place"
   await page.goto('/docs/');
   // One menu button, Starlight's, and it opens the sidebar.
   await expect(menuButton(page)).toHaveCount(1);
-  await expect(page.locator('[data-menu-button]')).toHaveCount(0);
+  await expect(page.locator('[data-menu-button]')).toBeHidden();
   const docs = await menuButton(page).boundingBox();
   await menuButton(page).click();
   await expect(
@@ -153,6 +154,40 @@ test("docs pages keep Starlight's menu, and the splash button sits in its place"
   for (const side of ['x', 'y', 'width', 'height'] as const)
     expect(Math.abs(splash[side] - docs[side]), side).toBeLessThanOrEqual(1);
 });
+
+for (const [path, phoneMenu] of [
+  ['/', '[data-menu]'],
+  ['/docs/', '#starlight__sidebar'],
+] as const)
+  test(`on a tablet, ${path} opens the menu too`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize(tablet);
+    await page.goto(path);
+    const menu = page.locator('[data-menu]');
+    await expect(page.locator('.site-nav')).toBeHidden();
+    if (path === '/docs/')
+      await expect(page.locator('#starlight__sidebar')).toBeVisible();
+
+    await menuButton(page).click();
+    const links = menu.getByRole('link');
+    await expect(links).toHaveText(sections.map(([name]) => name));
+    for (const link of await links.all())
+      await expect(link).toBeInViewport({ ratio: 1 });
+    await menu
+      .getByRole('combobox', { name: 'Select theme' })
+      .selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    // Turned to a phone's width it closes, and the phone's own menu opens.
+    await page.setViewportSize(phone);
+    await expect(page.locator('[data-menu-button]')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(page.locator(phoneMenu)).toBeHidden();
+    await menuButton(page).click();
+    await expect(page.locator(phoneMenu)).toBeVisible();
+  });
 
 test('on a wide screen the header shows the links, with no menu', async ({
   page,

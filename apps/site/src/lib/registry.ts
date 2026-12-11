@@ -1,9 +1,7 @@
 /**
  * Dotquilt's shadcn registry, served at dotquilt.dev/r/ (see
- * https://ui.shadcn.com/docs/registry). Install an item with
- * `npx shadcn add https://dotquilt.dev/r/<name>.json`, or
- * `npx shadcn add @dotquilt/<name>` once the `@dotquilt` namespace is listed
- * in shadcn's registry directory.
+ * https://ui.shadcn.com/docs/registry). `@dotquilt` is in shadcn's registry
+ * directory, so `npx shadcn@latest add @dotquilt/<name>` installs an item.
  *
  * The block sources live in examples/dashboard/registry/dotquilt, next to
  * shadcn's own Card and Table, where they are type-checked, built and tested
