@@ -145,6 +145,7 @@ Every loader comes in dot, dash and square marks, in light and dark, themed with
 
 - [Examples gallery](https://dotquilt.dev/examples/): a dashboard and recipes for real product screens, each with its code.
 - [`examples/next`](examples/next), [`examples/nuxt`](examples/nuxt), [`examples/sveltekit`](examples/sveltekit) and [`examples/angular`](examples/angular): the same small app in each framework, with server rendering, hydration and a client-side navigation, each tested in CI.
+- [`examples/libraries`](examples/libraries): Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders. The [Recharts](https://dotquilt.dev/docs/guides/recharts/) and [TanStack Table](https://dotquilt.dev/docs/guides/tanstack-table/) guides show its code.
 
 ## Repository
 

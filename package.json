@@ -14,7 +14,8 @@
     "examples/dashboard",
     "examples/nuxt",
     "examples/sveltekit",
-    "examples/angular"
+    "examples/angular",
+    "examples/libraries"
   ],
   "scripts": {
     "build": "turbo run build",

@@ -1,0 +1,29 @@
+{
+  "name": "dotquilt-example-libraries",
+  "private": true,
+  "type": "module",
+  "description": "Dotquilt in front of the chart and table libraries people use: Recharts, Chart.js, ECharts and TanStack Table.",
+  "scripts": {
+    "dev": "vite --port 4365 --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "build": "vite build",
+    "start": "vite preview --port 4365 --strictPort --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@dotquilt/react": "workspace:*",
+    "@tanstack/react-table": "9.3.8",
+    "chart.js": "4.6.4",
+    "dotquilt": "workspace:*",
+    "echarts": "6.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.6"
+  }
+}
