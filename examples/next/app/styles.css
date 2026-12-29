@@ -53,3 +53,20 @@ main {
 .check-total {
   display: grid;
 }
+
+/* Streamed parts: spaced by their container, so a placeholder and the text
+   that replaces it take the same place. */
+.report {
+  display: grid;
+  gap: 24px;
+}
+.report :is(p, ul) {
+  margin: 0;
+}
+/* Lines as tall as this page's text, from the Skeleton page's "Matching your
+   text's line height". */
+.report dotquilt-skeleton-text {
+  --line: 18px;
+  gap: calc(1lh - var(--line));
+  margin-block: calc((1lh - var(--line)) / 2);
+}

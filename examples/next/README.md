@@ -5,6 +5,7 @@ A small Next.js App Router project using `@dotquilt/react`:
 - `app/page.tsx` is a Server Component. The client components it renders (`team-list.tsx`, `revenue-total.tsx`) render on the server too, so their placeholders are in the first HTML, before any JavaScript runs.
 - Each client component loads its own data and passes `state` to its loader. The API routes in `app/api` wait 900 ms, so the placeholders show for a moment.
 - `/revenue` is reached through a client-side `<Link>`: its chart loader starts fresh on a page Next swaps in without a document load.
+- `/streaming` streams Server Components: `loading.tsx` and each `<Suspense>` show a Dotquilt placeholder until the server sends that part.
 
 ## Run it
 

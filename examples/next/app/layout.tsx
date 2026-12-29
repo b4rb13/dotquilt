@@ -16,6 +16,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {/* Client-side navigation: the loaders on the next page start fresh. */}
           <Link href="/">Team</Link>
           <Link href="/revenue">Revenue</Link>
+          <Link href="/streaming">Report</Link>
         </nav>
         <main>{children}</main>
       </body>
