@@ -91,15 +91,21 @@ export function subscribe(client: Client): Subscription {
     const resize = new win.ResizeObserver((entries) => {
       for (const entry of entries) notifyWatchers(entry.target);
     });
-    const intersection = new win.IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        entry.target.toggleAttribute(
-          'data-dotquilt-offscreen',
-          !entry.intersectionRatio,
-        );
-        notifyWatchers(entry.target);
-      }
-    });
+    const intersection = new win.IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.toggleAttribute(
+            'data-dotquilt-offscreen',
+            !entry.intersectionRatio,
+          );
+          notifyWatchers(entry.target);
+        }
+      },
+      // Above zero too: a loader in an accordion with no height yet touches
+      // its edge, which already counts as crossing zero, so growing from
+      // there would not be reported.
+      { threshold: [0, 1e-6] },
+    );
     media.addEventListener('change', notify);
     doc.addEventListener('visibilitychange', notify);
     const observe = (element: Element, c: Client) => {

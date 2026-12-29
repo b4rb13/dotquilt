@@ -209,6 +209,21 @@ export class TextLoader extends LoadingController<'text'> {
       }),
     );
   }
+  /**
+   * How much a transform scales the text on screen, such as a dialog zooming
+   * in. Rects include it. The marks are drawn inside it, so theirs must not.
+   */
+  #scale(): { x: number; y: number } {
+    const text = this.shadowRoot?.querySelector('.c');
+    const drawn = text?.getBoundingClientRect();
+    const own = text && this.ownerDocument.defaultView?.getComputedStyle(text);
+    const along = (side: 'width' | 'height') => {
+      const ratio = (drawn?.[side] ?? 0) / Number.parseFloat(own?.[side] ?? '');
+      // Computed sizes are rounded: a hair off is not a transform.
+      return ratio > 0 && Math.abs(ratio - 1) > 0.002 ? ratio : 1;
+    };
+    return { x: along('width'), y: along('height') };
+  }
   // A font or stylesheet finished loading somewhere on the page. Re-measure
   // only if this text's geometry changed, so an unrelated font doesn't end a
   // handoff in flight.
@@ -230,9 +245,10 @@ export class TextLoader extends LoadingController<'text'> {
       return;
     }
     const rect = this.getBoundingClientRect();
+    const scale = this.#scale();
     Reflect.set(this, pointer, {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
+      x: (event.clientX - rect.left) / scale.x,
+      y: (event.clientY - rect.top) / scale.y,
     });
   };
   override attributeChangedCallback(
@@ -317,6 +333,7 @@ export class TextLoader extends LoadingController<'text'> {
     if (this.#mask && this.#mask.textContent !== displayMask)
       this.#mask.textContent = displayMask;
     const rect = this.getBoundingClientRect();
+    const scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {
       const boxes: {
         character: string;
@@ -333,10 +350,10 @@ export class TextLoader extends LoadingController<'text'> {
           const b = range.getBoundingClientRect();
           boxes.push({
             character: text.data[i] ?? '',
-            x: b.x - rect.x,
-            y: b.y - rect.y + b.height * 0.13,
-            width: b.width,
-            height: b.height * 0.74,
+            x: (b.x - rect.x) / scale.x,
+            y: (b.y - rect.y + b.height * 0.13) / scale.y,
+            width: b.width / scale.x,
+            height: (b.height * 0.74) / scale.y,
           });
         }
       // WebKit (Safari too) rounds each character's rect out to whole
@@ -392,8 +409,8 @@ export class TextLoader extends LoadingController<'text'> {
     else this.accept('children');
     this.#surface = Object.freeze({
       family: 'text',
-      width: rect.width,
-      height: rect.height,
+      width: rect.width / scale.x,
+      height: rect.height / scale.y,
       input: Object.freeze({
         shapes: Object.freeze([]),
         mask: Object.freeze(maskCells),
