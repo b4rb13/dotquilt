@@ -60,6 +60,7 @@ export function tableCells(
   rows: number,
   height: number,
   columns: readonly TableColumn[],
+  rtl = false,
 ): TableInput {
   const layout = columnLayout(width, columns),
     cells: TableCell[] = [];
@@ -68,7 +69,7 @@ export function tableCells(
       cells.push(
         Object.freeze({
           bounds: Object.freeze({
-            x: col.x,
+            x: rtl ? width - col.x - col.width : col.x,
             y: r * height,
             width: col.width,
             height,
@@ -83,7 +84,7 @@ export function tableCells(
           glyphs: noGlyphs,
         }),
       );
-  return Object.freeze({ kind: 'table', cells: Object.freeze(cells) });
+  return Object.freeze({ kind: 'table', cells: Object.freeze(cells), rtl });
 }
 /** Compact inert vector bands reserve intrinsic height, even without JavaScript. */
 export function tableStaticParts(
