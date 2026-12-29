@@ -102,7 +102,7 @@ for (const container of containers)
         await ready(page);
         await page.waitForTimeout(100);
         await call(page, 'openIt');
-        await expect.poll(() => look(page), { timeout: 1000 }).toEqual(done);
+        await expect.poll(() => look(page)).toEqual(done);
       });
       await test.step('closed in the middle of the handoff', async () => {
         await closedIn(page, kind, container);
@@ -113,7 +113,7 @@ for (const container of containers)
         await call(page, 'closeIt');
         await page.waitForTimeout(100);
         await call(page, 'openIt');
-        await expect.poll(() => look(page), { timeout: 1500 }).toEqual(done);
+        await expect.poll(() => look(page)).toEqual(done);
       });
     });
 

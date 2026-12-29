@@ -2,6 +2,7 @@ import { createEffect } from './effect.js';
 import { frames } from './frames.js';
 import type { HandoffDriver, HandoffRequest } from './handoff.js';
 import { lease } from './ledger.js';
+import { hostBox, type LocalBox, localBox, localRect } from './local-box.js';
 import { dotRadius, markBox, morphTiming } from './marks.js';
 import { clamp } from './math.js';
 import {
@@ -120,7 +121,7 @@ interface Clip {
 }
 
 /** `clip-path: inset(…)` as edges, or undefined for anything else. */
-function insetOf(value: string, box: DOMRect): Edges | undefined {
+function insetOf(value: string, box: LocalBox): Edges | undefined {
   const match = /^inset\(([^)]*)\)/.exec(value);
   const lengths = match?.[1]?.split(' round ')[0]?.trim().split(/\s+/) ?? [];
   const px = (length: string | undefined, of: number) => {
@@ -139,7 +140,7 @@ function insetOf(value: string, box: DOMRect): Edges | undefined {
 }
 
 /** `clip: rect(…)`, which applies to absolutely positioned elements. */
-function rectOf(value: string, box: DOMRect): Edges | undefined {
+function rectOf(value: string, box: LocalBox): Edges | undefined {
   const sides = /^rect\((.*)\)$/.exec(value)?.[1]?.split(/[\s,]+/);
   if (sides?.length !== 4) return undefined;
   const [top, right, bottom, left] = sides.map((side) =>
@@ -153,13 +154,13 @@ function rectOf(value: string, box: DOMRect): Edges | undefined {
   };
 }
 
-function clipOf(element: Element, win: Window): Clip {
+function clipOf(element: Element, win: Window, origin: LocalBox): Clip {
   const css = win.getComputedStyle(element);
   const position = css.position;
   const transformed = css.transform !== 'none';
   let own: Edges | undefined;
   let content: Edges | undefined;
-  const box = () => element.getBoundingClientRect();
+  const box = () => localBox(element, origin);
   // Other shapes count as the element's box, which they mostly stay inside.
   if (css.clipPath !== 'none') own = insetOf(css.clipPath, box()) ?? box();
   if ((position === 'absolute' || position === 'fixed') && css.clip !== 'auto')
@@ -207,7 +208,7 @@ function clipOf(element: Element, win: Window): Clip {
  * With `ownBox`, `rect` is `from`'s own box, which its overflow doesn't clip.
  */
 function visiblePart(
-  rect: DOMRect,
+  rect: LocalBox,
   from: Element | null,
   region: Element,
   clips: (element: Element) => Clip,
@@ -237,7 +238,10 @@ function visiblePart(
 }
 
 /** Caches each element's clip for one plan. */
-function clipCache(region: Element): (element: Element) => Clip {
+function clipCache(
+  region: Element,
+  origin: LocalBox,
+): (element: Element) => Clip {
   const win = region.ownerDocument.defaultView;
   const cache = new Map<Element, Clip>();
   const none: Clip = {
@@ -250,7 +254,7 @@ function clipCache(region: Element): (element: Element) => Clip {
   return (element) => {
     let clip = cache.get(element);
     if (!clip) {
-      clip = win ? clipOf(element, win) : none;
+      clip = win ? clipOf(element, win, origin) : none;
       cache.set(element, clip);
     }
     return clip;
@@ -260,7 +264,7 @@ function clipCache(region: Element): (element: Element) => Clip {
 /** Lines of text, as runs of words that sit together, in reading order. */
 function textRuns(
   nodes: readonly Node[],
-  origin: DOMRect,
+  origin: LocalBox,
   region: Element,
   clips: (element: Element) => Clip,
 ): Box[] {
@@ -274,7 +278,7 @@ function textRuns(
     if (parent?.closest('[aria-hidden=true] svg, script, style')) return;
     range.selectNodeContents(text);
     for (const rect of range.getClientRects()) {
-      const shown = visiblePart(rect, parent, region, clips);
+      const shown = visiblePart(localRect(rect, origin), parent, region, clips);
       if (shown) rects.push(shown);
     }
   };
@@ -320,7 +324,7 @@ function textRuns(
 /** Images, avatars, badges: boxes in the content a block or circle can become. */
 function contentBoxes(
   nodes: readonly Node[],
-  origin: DOMRect,
+  origin: LocalBox,
   area: number,
   region: Element,
   clips: (element: Element) => Clip,
@@ -334,7 +338,7 @@ function contentBoxes(
     for (const element of [node, ...node.querySelectorAll('*')]) {
       if (++seen > 240) return atoms;
       if (element.parentElement?.closest('svg')) continue;
-      const rect = element.getBoundingClientRect();
+      const rect = localBox(element, origin);
       if (rect.width < 14 || rect.height < 14) continue;
       // A container around most of the content is not a shape to become.
       if (
@@ -444,7 +448,7 @@ export interface MorphPlan {
  * A placeholder's marks: chart and table hand over what they painted;
  * skeletons and TypingDots are read from where their CSS draws them.
  */
-function partsOf(participant: HTMLElement, origin: DOMRect): readonly Part[] {
+function partsOf(participant: HTMLElement, origin: LocalBox): readonly Part[] {
   if (morphMarks in participant)
     return (participant as HTMLElement & MarkSource)[morphMarks](origin);
   if (participant.localName === 'dotquilt-typing-dots')
@@ -459,13 +463,13 @@ export function planMorph(
   region: HTMLElement,
   participants: readonly HTMLElement[],
 ): MorphPlan {
-  const origin = region.getBoundingClientRect();
+  const origin = hostBox(region);
   const parts = participants.flatMap((participant) =>
     partsOf(participant, origin),
   );
   const nodes = contentNodes(region);
   const area = Math.max(1, origin.width * origin.height);
-  const clips = clipCache(region);
+  const clips = clipCache(region, origin);
   const runs = textRuns(nodes, origin, region, clips);
   const boxes = contentBoxes(nodes, origin, area, region, clips);
 
@@ -626,8 +630,8 @@ export function planMorph(
       : undefined,
   );
   if (own && theirs) {
-    const from = relative(own.getBoundingClientRect(), origin),
-      to = relative(theirs.getBoundingClientRect(), origin);
+    const from = relative(localBox(own, origin), origin),
+      to = relative(localBox(theirs, origin), origin);
     if (
       Math.abs(from.w - to.w) +
         Math.abs(from.h - to.h) +
@@ -742,9 +746,9 @@ export function createMorph(
   const reveal = masked('incoming'),
     conceal = masked('outgoing');
   const shell = plan.shell && createEffect(plan.shell.element, own);
-  const origin = region.getBoundingClientRect();
+  const origin = hostBox(region);
   const offset = (element: HTMLElement) => {
-    const box = element.getBoundingClientRect();
+    const box = localBox(element, origin);
     return plan.rtl
       ? front(origin.right - box.right, box.top - origin.top)
       : front(box.left - origin.left, box.top - origin.top);

@@ -32,6 +32,7 @@ import {
   type HandoffSource,
   runHandoff,
 } from './handoff.js';
+import type { LocalBox } from './local-box.js';
 import { dotRadius, markOf } from './marks.js';
 import { denseParts, morphMarks, type Part } from './morph-marks.js';
 import { pointer } from './painter.js';
@@ -291,7 +292,7 @@ export abstract class DenseLoader<
   }
 
   /** Its marks as last drawn, for the region's morph handoff (morph.ts). */
-  [morphMarks](origin: DOMRect): readonly Part[] {
+  [morphMarks](origin: LocalBox): readonly Part[] {
     return denseParts(this, origin, this.#runner?.capture?.() ?? empty);
   }
   /** Whether it needs its rich handoff: real geometry from a provider, or a chosen animation. */
