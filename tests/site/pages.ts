@@ -24,6 +24,7 @@ const guides = [
   'custom-marks',
   'motion',
   'skeleton-or-spinner',
+  'dashboard-loading',
   'recharts',
   'tanstack-table',
   'ui-sdk',

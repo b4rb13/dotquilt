@@ -28,3 +28,11 @@ td {
   padding: 0 8px;
   text-align: left;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kpi {
+  font-size: 32px;
+}
