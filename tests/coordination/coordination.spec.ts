@@ -26,6 +26,26 @@ async function open(page: Page, framework: string) {
   await page.goto(`/${framework}`);
   await page.waitForFunction(() => !!window.coordination);
   await page.clock.runFor(100);
+  // The page clock doesn't draw the page. Until the browser has, a loader can
+  // still be marked as offscreen, and its handoff ends at once. This observer
+  // is younger than the runtime's own, so it reports after it.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const waiting = new Set(
+          document.querySelectorAll('dotquilt-region,dotquilt-text-loader'),
+        );
+        const observer = new IntersectionObserver((entries) => {
+          for (const { target, intersectionRatio } of entries)
+            if (intersectionRatio) waiting.delete(target);
+          if (waiting.size) return;
+          observer.disconnect();
+          resolve();
+        });
+        for (const element of waiting) observer.observe(element);
+      }),
+  );
+  await expect(page.locator('[data-dotquilt-offscreen]')).toHaveCount(0);
 }
 const pageErrors = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
