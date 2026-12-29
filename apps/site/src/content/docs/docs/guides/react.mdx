@@ -48,6 +48,10 @@ Suspense and a loading region do different jobs. Suspense waits for server-side 
 </Suspense>
 ```
 
+The same goes for a route's `loading.tsx`, which Next.js shows until the page starts to arrive.
+
+Give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) has a tested page that does all three.
+
 A placeholder on its own is decoration, hidden from assistive technology. If the wait matters, say so in your own words nearby.
 
 ## View transitions
