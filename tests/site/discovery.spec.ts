@@ -124,6 +124,11 @@ test('titles name what people search for, while headings stay short', async ({
       'Custom marks',
     ],
     [
+      '/docs/guides/dashboard-loading/',
+      'Dashboard loading states: KPIs, charts, tables | Dotquilt',
+      'Dashboard loading states',
+    ],
+    [
       '/docs/guides/recharts/',
       'Recharts loading skeleton for line and bar charts | Dotquilt',
       'Recharts',

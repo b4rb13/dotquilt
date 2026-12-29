@@ -134,6 +134,7 @@ Every loader comes in dot, dash and square marks, in light and dark, themed with
 - [Installation](https://dotquilt.dev/docs/installation/) and [theming](https://dotquilt.dev/docs/theming/)
 - [React and Next.js](https://dotquilt.dev/docs/guides/react/), [Vue and Nuxt](https://dotquilt.dev/docs/guides/vue/), [Svelte and SvelteKit](https://dotquilt.dev/docs/guides/svelte/), [Angular](https://dotquilt.dev/docs/guides/angular/)
 - [Skeleton loader or spinner?](https://dotquilt.dev/docs/guides/skeleton-or-spinner/)
+- [Dashboard loading states](https://dotquilt.dev/docs/guides/dashboard-loading/)
 - [Server rendering](https://dotquilt.dev/docs/guides/server-rendering/)
 - [Content Security Policy](https://dotquilt.dev/docs/guides/csp/)
 - [Motion and accessibility](https://dotquilt.dev/docs/guides/motion/)

@@ -24,6 +24,12 @@ TableLoader is Dotquilt's table skeleton loader: it holds the place of a table. 
   <TableDemo />
 </Preview>
 
+## When to use it
+
+Use it for a data table whose rows load, page, sort or filter on a server: invoices, orders, users. The rows and columns hold their place, so there is no layout shift when the data arrives.
+
+For a list or a feed without columns, use [Skeleton](/docs/components/skeleton/) lines. When rows on screen are only being updated, keep them visible with the region's [`refreshing` state](/docs/components/loading-region/#states). For a page with charts and numbers too, see [Dashboard loading states](/docs/guides/dashboard-loading/).
+
 ## Usage
 
 Describe the columns and set how many rows to show. The handoff reads your real table, so it needs nothing else. It works with any data table that ends up as an HTML `<table>`, such as one made with [TanStack Table](/docs/guides/tanstack-table/).

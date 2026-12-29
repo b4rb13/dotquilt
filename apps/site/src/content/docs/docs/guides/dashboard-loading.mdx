@@ -1,0 +1,85 @@
+---
+title: Dashboard loading states
+description: What a dashboard should show while KPIs, charts and tables load, when they refresh, when there is no data, and when a request fails.
+head:
+  - tag: title
+    content: 'Dashboard loading states: KPIs, charts, tables | Dotquilt'
+---
+
+import { Code } from '@astrojs/starlight/components';
+// Real files, tested in tests/libraries, so the code here always works.
+import dashboardTsx from '../../../../../../../examples/libraries/src/dashboard.tsx?raw';
+import panelTsx from '../../../../../../../examples/libraries/src/panel.tsx?raw';
+
+While a dashboard loads, show its layout and headings at once, and give each number, chart and table a skeleton of its own size. Let each one appear as soon as its data arrives. When the data refreshes, keep the old values on screen.
+
+You can watch a whole dashboard load in the [live demo](https://demo.dotquilt.dev).
+
+## What to show for each part
+
+| Part | While it loads | Dotquilt |
+| --- | --- | --- |
+| Page title, panel headings, filters | the real thing: they don't depend on the data | |
+| A KPI or another single number | a placeholder as long as a typical value, such as `$00,000` | [TextLoader](/docs/components/text-loader/) |
+| A chart | an area of the chart's final height, with a hint of its type | [ChartLoader](/docs/components/chart-loader/) |
+| A table | rows of the real height, one bar in each column | [TableLoader](/docs/components/table-loader/) |
+| A list or a card | lines, circles and blocks where the text and images go | [Skeleton](/docs/components/skeleton/) |
+| A button that saves or exports | a spinner on the button | your own |
+
+## Load each panel on its own
+
+One spinner over the whole page makes people wait for the slowest request. With a [loading region](/docs/components/loading-region/) for each panel, a fast KPI is readable while a slow table still loads.
+
+This example has one KPI, a [Recharts](/docs/guides/recharts/) line chart and a table. Each gets its own request:
+
+<Code code={dashboardTsx} lang="tsx" title="dashboard.tsx" />
+
+`Panel` handles the states that the chart and the table share:
+
+<Code code={panelTsx} lang="tsx" title="panel.tsx" />
+
+`svg-target.ts` is in the [Recharts guide](/docs/guides/recharts/#tell-the-dots-where-to-go), and the whole app is in [`examples/libraries`](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries).
+
+## Keep the layout still
+
+A dashboard jumps when a panel changes height as its data arrives, and everything below it moves. To avoid that:
+
+- give the chart's skeleton and the chart the same height, 240 pixels here;
+- give TableLoader the real `rowHeight`, and as many `rows` as a page of the table usually has;
+- keep the heading outside the region, so it's there from the start;
+- keep KPIs on one line, with a mask about as long as the real value.
+
+## Refresh without a skeleton
+
+When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. In the code above, `stateOf` chooses it whenever there is data.
+
+Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
+
+## Don't flash on fast answers
+
+Cached data often arrives in a few milliseconds. With `delay={150}`, a load shorter than 150 ms never shows the skeleton. With `minDisplay={500}`, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
+
+## Empty is not loading
+
+When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. The example passes `timing={{ duration: 0 }}` for this, because there is nothing for the dots to turn into.
+
+## When a request fails
+
+- Show the error in that panel, and leave the others alone.
+- Offer a way to try again. The first load shows its skeleton again.
+- If older data is on screen, keep it, and put the error beside it.
+- Give the message `role="alert"`, so screen readers announce it.
+
+## Common questions
+
+### Should KPI cards show 0 while they load?
+
+No. Zero is a real value, and people may read it as one. Show a placeholder until the number is known.
+
+### Should every panel appear at the same moment?
+
+Usually not. Show each one when it's ready. Wait for all of them only when the numbers make no sense apart, such as a total and its parts.
+
+### How many skeletons are too many?
+
+Only skeletons on screen animate; those further down wait until they are scrolled to. If a screen needs dozens of small ones, use fewer, larger ones: one for a card, not one for each line in it.
