@@ -11,13 +11,15 @@
   },
   "dependencies": {
     "@dotquilt/react": "workspace:*",
+    "@tanstack/react-query": "5.109.0",
     "@tanstack/react-table": "9.3.8",
     "chart.js": "4.6.4",
     "dotquilt": "workspace:*",
     "echarts": "6.1.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "3.11.3"
+    "recharts": "3.11.3",
+    "swr": "2.5.1"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
