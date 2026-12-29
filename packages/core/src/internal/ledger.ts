@@ -1,6 +1,7 @@
 /**
- * One budget per document for everything loaders draw: dots, Canvas pixels and
- * Canvas command buffers. Every painter takes a lease and returns it on dispose.
+ * One budget per document for everything loaders draw: dots (one element each),
+ * Canvas pixels and Canvas command buffers. Every painter takes a lease and
+ * returns it on dispose. Only loaders on screen hold one.
  *
  * The budget lives on the document under a global key so tests and devtools can
  * inspect it.
@@ -13,11 +14,15 @@ interface Ledger {
 }
 type Kind = 'dots' | 'pixels' | 'bytes';
 const key = Symbol.for('dotquilt.v1.dot-ledger');
-/** [per surface, per document] */
+/**
+ * [per surface, per document]. A document's Canvas share covers a dashboard:
+ * the pixels of a 4K screen, and command buffers for 42 loaders. Past it,
+ * loaders draw with elements, which costs far more on every frame.
+ */
 const limits = {
   dots: [4096, 16384],
-  pixels: [1048576, 4194304],
-  bytes: [262144, 2097152],
+  pixels: [4194304, 8388608],
+  bytes: [262144, 8388608],
 } as const;
 
 function read(doc: Document): Ledger | undefined {

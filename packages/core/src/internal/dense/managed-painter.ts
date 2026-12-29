@@ -195,8 +195,8 @@ function createDensePainter(
     if (
       !width ||
       !height ||
-      w > 2048 ||
-      h > 2048 ||
+      w > 4096 ||
+      h > 4096 ||
       !Number.isFinite(w * h) ||
       css?.stroke !== 'none' ||
       css.fillOpacity !== '1' ||
@@ -321,9 +321,8 @@ function createDensePainter(
       }
       const bitmap = canvas,
         ctx = drawing,
-        data = values,
-        resources = budget;
-      if (!bitmap || !ctx || !data || !resources)
+        data = values;
+      if (!bitmap || !ctx || !data)
         throw new TypeError('Missing admitted painter');
       let active = true,
         count = 0,
@@ -345,12 +344,9 @@ function createDensePainter(
             report('dot-limit');
             return;
           }
-          let slot = count - 1;
-          if (slot >= length) {
-            if (!resources.set('dots', length + 1)) return;
-            slot = length++;
-          }
-          const at = slot * stride,
+          // Not counted as dots: the reserved buffer already bounds them.
+          length = Math.max(length, count);
+          const at = (count - 1) * stride,
             r = Math.max(0, Math.min(32, size));
           data[at] = x;
           data[at + 1] = y;
@@ -382,10 +378,7 @@ function createDensePainter(
         if (failed) throw error;
         return;
       }
-      if (!failed && length > count) {
-        length = count;
-        resources.set('dots', length);
-      }
+      if (!failed && length > count) length = count;
       try {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, bitmap.width, bitmap.height);

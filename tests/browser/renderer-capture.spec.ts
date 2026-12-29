@@ -186,14 +186,14 @@ for (const dpr of [1, 2, 3])
       // last stops after that, but never before.
       if (row.moving) expect(row.canvases.length).toBeGreaterThan(0);
       else expect(row.at).toBeGreaterThanOrEqual(4000);
-      expect(row.ledger?.pixels ?? 0).toBeLessThanOrEqual(4194304);
-      expect(row.ledger?.bytes ?? 0).toBeLessThanOrEqual(2097152);
+      expect(row.ledger?.pixels ?? 0).toBeLessThanOrEqual(8388608);
+      expect(row.ledger?.bytes ?? 0).toBeLessThanOrEqual(8388608);
       expect(
         row.canvases.every(
           (canvas) =>
-            canvas.width <= 2048 &&
-            canvas.height <= 2048 &&
-            canvas.width * canvas.height <= 1048576,
+            canvas.width <= 4096 &&
+            canvas.height <= 4096 &&
+            canvas.width * canvas.height <= 4194304,
         ),
       ).toBe(true);
     }
@@ -214,9 +214,9 @@ for (const fallback of ['context', 'bitmap', 'buffer'] as const)
       const ledgerKey = Symbol.for('dotquilt.v1.dot-ledger');
       const reserved =
         reason === 'bitmap'
-          ? { pixels: 4194304, bytes: 0 }
+          ? { pixels: 8388608, bytes: 0 }
           : reason === 'buffer'
-            ? { pixels: 0, bytes: 2097152 }
+            ? { pixels: 0, bytes: 8388608 }
             : null;
       if (reserved)
         Reflect.set(document, ledgerKey, { dots: 0, users: 1, ...reserved });
@@ -689,7 +689,8 @@ for (const backend of ['svg', 'canvas'] as const)
       thrown: true,
       canvas: backend === 'canvas',
       bitmapFreed: true,
-      reserved: 4096,
+      // Only marks drawn as elements count towards the page's dots.
+      reserved: backend === 'canvas' ? 0 : 4096,
       released: 0,
       drawn: 4096,
       afterLate: 4096,

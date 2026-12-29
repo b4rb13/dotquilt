@@ -46,18 +46,21 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
       h = Math.max(0, full - 25),
       t = still ? 0 : timeMs / 1000;
     const {
-      pitch = 9,
-      rows = pitch,
+      pitch: column = 9,
+      rows: row = column,
       scale = 2.2,
       mark,
       custom = false,
     } = (Reflect.get(surface, chartAppearance) as Appearance | undefined) ?? {};
+    // A large chart spreads its marks out, so the whole field and its glow
+    // (about half as many again) fit in the 4,096 marks a surface may draw.
+    const spread = Math.max(1, Math.sqrt((w * full) / (column * row) / 2600)),
+      pitch = column * spread,
+      rows = row * spread;
     // A custom mark is drawn whole or not at all: the last column and row
     // end on a whole tile. Dots, squares and dashes may run off the edge.
     const fits = (at: number, step: number, end: number) =>
       custom ? at + step / 2 <= end + 0.01 : at < end;
-    if (Math.ceil(w / pitch) * Math.ceil(full / rows) > 4096)
-      throw new TypeError();
     const shader = configure?.(options, timeMs, still, w, h, t);
     const follow = mark === 'dash' ? (shader?.[2] ?? 1) : 0;
     const amplitude = (options.amplitude as number | undefined) ?? 0.24,

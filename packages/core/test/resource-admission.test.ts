@@ -7,7 +7,7 @@ test('optional renderer preflight does not reserve resources or suppress actual 
   expect(available(doc, 'bytes', 163840)).toBe(true);
   expect(Reflect.get(doc, key)).toBeUndefined();
   const errors: string[] = [];
-  const owners = Array.from({ length: 8 }, () =>
+  const owners = Array.from({ length: 32 }, () =>
     lease(doc, (code) => errors.push(code)),
   );
   for (const owner of owners) expect(owner.set('bytes', 262144)).toBe(true);
@@ -26,8 +26,8 @@ test('preflight preserves finite integer, surface and document ceilings', () => 
   const doc = {} as Document;
   for (const count of [-1, 0.5, NaN, Infinity, 262145])
     expect(available(doc, 'bytes', count)).toBe(false);
-  expect(available(doc, 'pixels', 1048576)).toBe(true);
-  expect(available(doc, 'pixels', 1048577)).toBe(false);
+  expect(available(doc, 'pixels', 4194304)).toBe(true);
+  expect(available(doc, 'pixels', 4194305)).toBe(false);
   expect(available(doc, 'dots', 4096)).toBe(true);
   expect(available(doc, 'dots', 4097)).toBe(false);
 });
@@ -36,19 +36,19 @@ test('renderer resize preflight credits its existing reservation without changin
   const doc = {} as Document;
   const key = Symbol.for('dotquilt.v1.dot-ledger');
   const errors: string[] = [];
-  const owners = Array.from({ length: 4 }, () =>
+  const owners = Array.from({ length: 2 }, () =>
     lease(doc, (code) => errors.push(code)),
   );
-  for (const owner of owners) expect(owner.set('pixels', 1048576)).toBe(true);
-  expect(available(doc, 'pixels', 1048576)).toBe(false);
-  expect(available(doc, 'pixels', 1048576, 1048576)).toBe(true);
-  expect(available(doc, 'pixels', 524288, 1048576)).toBe(true);
-  expect(available(doc, 'pixels', 1048577, 1048576)).toBe(false);
+  for (const owner of owners) expect(owner.set('pixels', 4194304)).toBe(true);
+  expect(available(doc, 'pixels', 4194304)).toBe(false);
+  expect(available(doc, 'pixels', 4194304, 4194304)).toBe(true);
+  expect(available(doc, 'pixels', 524288, 4194304)).toBe(true);
+  expect(available(doc, 'pixels', 4194305, 4194304)).toBe(false);
   for (const credit of [-1, 0.5, NaN, Infinity, 4194305])
     expect(available(doc, 'pixels', 1, credit)).toBe(false);
-  expect(Reflect.get(doc, key).pixels).toBe(4194304);
+  expect(Reflect.get(doc, key).pixels).toBe(8388608);
   expect(errors).toEqual([]);
-  expect(owners[0]?.set('pixels', 1048576)).toBe(true);
+  expect(owners[0]?.set('pixels', 4194304)).toBe(true);
   const other = lease(doc, (code) => errors.push(code));
   expect(other.set('pixels', 1)).toBe(false);
   expect(errors).toEqual(['pixels-limit']);
