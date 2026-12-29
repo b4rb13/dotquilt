@@ -113,3 +113,5 @@ In React and Svelte, use `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and
 - **Pending content is out of reach:** it is inert and hidden from assistive technology until it is ready.
 - **Focus is kept:** if focus is inside content that becomes pending, it moves to the region; completion never moves it back by itself.
 - **Status is yours:** announce loading and errors in your own words, for example with a `role="status"` element outside the region.
+
+Every loader is tested with [axe](https://github.com/dequelabs/axe-core) while pending, handing over, ready and refreshing, and no WCAG 2.2 A or AA violation is allowed. Automatic checks can't find everything, so test your own pages with a keyboard and a screen reader too.
