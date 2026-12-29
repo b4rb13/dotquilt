@@ -522,7 +522,7 @@ test('ready on mount and zero duration never delay the outcome; a long load stil
     'complete',
   );
 });
-test('actual CSS content-box geometry, density and surface part survive border/padding and recover from excessive dots', async ({
+test('actual CSS content-box geometry, density and surface part survive border/padding, and a huge chart keeps its marks', async ({
   page,
 }) => {
   await page.goto('/chart');
@@ -555,7 +555,11 @@ test('actual CSS content-box geometry, density and surface part survive border/p
   await expectPaint(page.locator(chart));
   await page.addStyleTag({ content: '#chart{width:2000px;height:2000px}' });
   await page.locator('#chart').evaluate((e) => (e as ChartLoader).refresh());
-  await expect.poll(() => paintCount(page.locator(chart))).toBe(0);
+  // It spreads its marks out to stay within the 4,096 it may draw.
+  await expect
+    .poll(() => paintCount(page.locator(chart)))
+    .toBeGreaterThan(2000);
+  expect(await paintCount(page.locator(chart))).toBeLessThanOrEqual(4096);
   await page.addStyleTag({ content: '#chart{width:320px;height:200px}' });
   await page.locator('#chart').evaluate((e) => (e as ChartLoader).refresh());
   await expectPaint(page.locator(chart));
