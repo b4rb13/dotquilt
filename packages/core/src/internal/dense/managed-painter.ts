@@ -113,6 +113,9 @@ function createDensePainter(
     revision = -1,
     onScreen = false,
     paused = false;
+  // Refused a Canvas because a transform scales the host: its size without one.
+  let unscaled: { width: number; height: number } | undefined,
+    refused = 0;
   let fallback: Painter | undefined;
   let root: SVGSVGElement | undefined,
     canvas: HTMLCanvasElement | undefined,
@@ -160,7 +163,17 @@ function createDensePainter(
       host.removeAttribute('data-custom');
   };
   const svg = () => (fallback ??= createPainter(host, report, part));
+  /** Whether the transform is over, looked at on every 15th drawing. */
+  const settled = () => {
+    if (!unscaled || ++refused % 15) return false;
+    const box = host.getBoundingClientRect();
+    return (
+      Math.abs(box.width - unscaled.width) < 1 / 64 &&
+      Math.abs(box.height - unscaled.height) < 1 / 64
+    );
+  };
   const admit = () => {
+    unscaled = undefined;
     if (!values && !available(doc, 'bytes', bufferBytes)) return false;
     if (!root) {
       root = doc.createElementNS(ns, 'svg');
@@ -203,11 +216,23 @@ function createDensePainter(
       css.shapeRendering !== 'auto' ||
       !doc.defaultView?.CSS.supports('color', color) ||
       !doc.defaultView.CSS.supports('color', accentColor) ||
-      Math.abs(root.getBoundingClientRect().width - width) >= 1 / 64 ||
-      Math.abs(root.getBoundingClientRect().height - height) >= 1 / 64 ||
       doc.defaultView?.getComputedStyle(root).overflow === 'visible'
     )
       return false;
+    const drawn = root.getBoundingClientRect();
+    if (
+      Math.abs(drawn.width - width) >= 1 / 64 ||
+      Math.abs(drawn.height - height) >= 1 / 64
+    ) {
+      // A scaled bitmap would blur. A dialog that zooms in is only scaled for
+      // a moment, though, so `settled` looks again.
+      const box = host.getBoundingClientRect();
+      unscaled = {
+        width: (box.width * width) / drawn.width,
+        height: (box.height * height) / drawn.height,
+      };
+      return false;
+    }
     if (!available(doc, 'pixels', w * h, budget?.get('pixels') ?? 0))
       return false;
     budget ??= lease(doc, (code) =>
@@ -308,8 +333,11 @@ function createDensePainter(
         return;
       }
       if (fallback) {
-        fallback.draw(produce);
-        return;
+        if (!idle || !settled()) {
+          fallback.draw(produce);
+          return;
+        }
+        clear();
       }
       if (
         !onScreen ||
