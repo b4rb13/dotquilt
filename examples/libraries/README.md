@@ -7,6 +7,7 @@ A small Vite and React app that puts `@dotquilt/react` in front of the libraries
 - `src/tanstack-table.tsx`: TanStack Table.
 - `src/dashboard.tsx` and `src/panel.tsx`: a KPI, a chart and a table that load, refresh, come back empty and fail on their own (`/dashboard.html`).
 - `src/query-result.ts`: TanStack Query and SWR results for those panels (`/queries.html`).
+- `src/virtual-list.tsx` and `src/infinite-list.tsx`: 10,000 rows with TanStack Virtual, and a list that loads its next page at its end (`/lists.html`).
 
 The Recharts, TanStack Table, dashboard and query files are the code shown in the guides on dotquilt.dev.
 
