@@ -6,8 +6,9 @@ A small Vite and React app that puts `@dotquilt/react` in front of the libraries
 - `src/canvas-charts.tsx`: Chart.js and ECharts, which say where they drew each value.
 - `src/tanstack-table.tsx`: TanStack Table.
 - `src/dashboard.tsx` and `src/panel.tsx`: a KPI, a chart and a table that load, refresh, come back empty and fail on their own (`/dashboard.html`).
+- `src/query-result.ts`: TanStack Query and SWR results for those panels (`/queries.html`).
 
-The Recharts, TanStack Table and dashboard files are the code shown in the guides on dotquilt.dev.
+The Recharts, TanStack Table, dashboard and query files are the code shown in the guides on dotquilt.dev.
 
 ## Run it
 
