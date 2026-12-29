@@ -105,9 +105,8 @@ for (const scheme of ['light', 'dark'] as const)
     expect(problems).toEqual([]);
   });
 
-test('every form control on every page has a name', async ({ page }) => {
-  test.slow();
-  for (const path of pages) {
+for (const path of pages)
+  test(`every form control on ${path} has a name`, async ({ page }) => {
     await open(page, path);
     for (const control of await page
       .locator(
@@ -116,10 +115,9 @@ test('every form control on every page has a name', async ({ page }) => {
       .all())
       await expect(
         control,
-        `${path}: ${await control.evaluate((e) => e.outerHTML.slice(0, 120))}`,
+        await control.evaluate((e) => e.outerHTML.slice(0, 120)),
       ).toHaveAccessibleName(/\S/);
-  }
-});
+  });
 
 test('keyboard focus is always visible', async ({ page }) => {
   for (const path of [

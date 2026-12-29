@@ -69,121 +69,121 @@ test('docs pages carry breadcrumbs and a TechArticle', async ({ page }) => {
   expect(article?.description).toContain('Skeleton loaders');
 });
 
-test('titles name what people search for, while headings stay short', async ({
-  page,
-}) => {
-  for (const [path, title, heading] of [
-    [
-      '/',
-      'Skeleton loaders for React, Vue, Svelte and Angular | Dotquilt',
-      'Loading states that hand over.',
-    ],
-    [
-      '/docs/components/skeleton/',
-      'Skeleton loader for text, images and avatars | Dotquilt',
-      'Skeleton',
-    ],
-    [
-      '/docs/components/chart-loader/',
-      'ChartLoader: line, bar and scatter chart skeleton | Dotquilt',
-      'ChartLoader',
-    ],
-    [
-      '/docs/components/typing-dots/',
-      'TypingDots: typing indicator for chat replies | Dotquilt',
-      'TypingDots',
-    ],
-    [
-      '/docs/guides/skeleton-or-spinner/',
-      'Skeleton screen vs spinner: when to use each | Dotquilt',
-      'Skeleton loader or spinner?',
-    ],
-    [
-      '/docs/guides/html/',
-      'HTML and Web Component skeleton loaders | Dotquilt',
-      'Plain HTML and Web Components',
-    ],
-    [
-      '/docs/guides/server-rendering/',
-      'Server-rendered skeleton loaders (SSR) | Dotquilt',
-      'Server rendering',
-    ],
-    [
-      '/docs/guides/csp/',
-      'Skeleton loaders with a strict Content Security Policy | Dotquilt',
-      'Content Security Policy',
-    ],
-    [
-      '/docs/guides/custom-animations/',
-      'Custom skeleton loader animations | Dotquilt',
-      'Custom animations',
-    ],
-    [
-      '/docs/guides/custom-marks/',
-      'Custom skeleton loader marks from SVG paths | Dotquilt',
-      'Custom marks',
-    ],
-    [
-      '/docs/guides/dashboard-loading/',
-      'Dashboard loading states: KPIs, charts, tables | Dotquilt',
-      'Dashboard loading states',
-    ],
-    [
-      '/docs/guides/recharts/',
-      'Recharts loading skeleton for line and bar charts | Dotquilt',
-      'Recharts',
-    ],
-    [
-      '/docs/guides/tanstack-table/',
-      'TanStack Table loading skeleton for React | Dotquilt',
-      'TanStack Table',
-    ],
-    [
-      '/docs/guides/ui-sdk/',
-      'Loading states AI agents can read, for UI SDK | Dotquilt',
-      'UI SDK',
-    ],
-    [
-      '/docs/theming/',
-      'Theming skeleton loaders: colours, size and dark mode | Dotquilt',
-      'Theming',
-    ],
-    [
-      '/examples/',
-      'Skeleton loader examples: cards, charts, tables and chat | Dotquilt',
-      'Examples',
-    ],
-    [
-      '/playground/',
-      'Skeleton loader playground: try options and copy code | Dotquilt',
-      'Playground',
-    ],
-    [
-      '/docs/compare/react-loading-skeleton/',
-      'react-loading-skeleton alternative: how Dotquilt compares | Dotquilt',
-      'Dotquilt and react-loading-skeleton',
-    ],
-    [
-      '/docs/compare/ngx-skeleton-loader/',
-      'ngx-skeleton-loader alternative: how Dotquilt compares | Dotquilt',
-      'Dotquilt and ngx-skeleton-loader',
-    ],
-    [
-      '/docs/compare/boneyard/',
-      'boneyard alternative: how Dotquilt compares | Dotquilt',
-      'Dotquilt and boneyard',
-    ],
-    [
-      '/docs/api/',
-      'Dotquilt API reference: elements, attributes, events and CSS properties | Dotquilt',
-      'Dotquilt API reference',
-    ],
-    [
-      '/docs/changelog/',
-      'Dotquilt changelog: every release and what changed | Dotquilt',
-      'Changelog',
-    ],
-  ] as const) {
+for (const [path, title, heading] of [
+  [
+    '/',
+    'Skeleton loaders for React, Vue, Svelte and Angular | Dotquilt',
+    'Loading states that hand over.',
+  ],
+  [
+    '/docs/components/skeleton/',
+    'Skeleton loader for text, images and avatars | Dotquilt',
+    'Skeleton',
+  ],
+  [
+    '/docs/components/chart-loader/',
+    'ChartLoader: line, bar and scatter chart skeleton | Dotquilt',
+    'ChartLoader',
+  ],
+  [
+    '/docs/components/typing-dots/',
+    'TypingDots: typing indicator for chat replies | Dotquilt',
+    'TypingDots',
+  ],
+  [
+    '/docs/guides/skeleton-or-spinner/',
+    'Skeleton screen vs spinner: when to use each | Dotquilt',
+    'Skeleton loader or spinner?',
+  ],
+  [
+    '/docs/guides/html/',
+    'HTML and Web Component skeleton loaders | Dotquilt',
+    'Plain HTML and Web Components',
+  ],
+  [
+    '/docs/guides/server-rendering/',
+    'Server-rendered skeleton loaders (SSR) | Dotquilt',
+    'Server rendering',
+  ],
+  [
+    '/docs/guides/csp/',
+    'Skeleton loaders with a strict Content Security Policy | Dotquilt',
+    'Content Security Policy',
+  ],
+  [
+    '/docs/guides/custom-animations/',
+    'Custom skeleton loader animations | Dotquilt',
+    'Custom animations',
+  ],
+  [
+    '/docs/guides/custom-marks/',
+    'Custom skeleton loader marks from SVG paths | Dotquilt',
+    'Custom marks',
+  ],
+  [
+    '/docs/guides/dashboard-loading/',
+    'Dashboard loading states: KPIs, charts, tables | Dotquilt',
+    'Dashboard loading states',
+  ],
+  [
+    '/docs/guides/recharts/',
+    'Recharts loading skeleton for line and bar charts | Dotquilt',
+    'Recharts',
+  ],
+  [
+    '/docs/guides/tanstack-table/',
+    'TanStack Table loading skeleton for React | Dotquilt',
+    'TanStack Table',
+  ],
+  [
+    '/docs/guides/ui-sdk/',
+    'Loading states AI agents can read, for UI SDK | Dotquilt',
+    'UI SDK',
+  ],
+  [
+    '/docs/theming/',
+    'Theming skeleton loaders: colours, size and dark mode | Dotquilt',
+    'Theming',
+  ],
+  [
+    '/examples/',
+    'Skeleton loader examples: cards, charts, tables and chat | Dotquilt',
+    'Examples',
+  ],
+  [
+    '/playground/',
+    'Skeleton loader playground: try options and copy code | Dotquilt',
+    'Playground',
+  ],
+  [
+    '/docs/compare/react-loading-skeleton/',
+    'react-loading-skeleton alternative: how Dotquilt compares | Dotquilt',
+    'Dotquilt and react-loading-skeleton',
+  ],
+  [
+    '/docs/compare/ngx-skeleton-loader/',
+    'ngx-skeleton-loader alternative: how Dotquilt compares | Dotquilt',
+    'Dotquilt and ngx-skeleton-loader',
+  ],
+  [
+    '/docs/compare/boneyard/',
+    'boneyard alternative: how Dotquilt compares | Dotquilt',
+    'Dotquilt and boneyard',
+  ],
+  [
+    '/docs/api/',
+    'Dotquilt API reference: elements, attributes, events and CSS properties | Dotquilt',
+    'Dotquilt API reference',
+  ],
+  [
+    '/docs/changelog/',
+    'Dotquilt changelog: every release and what changed | Dotquilt',
+    'Changelog',
+  ],
+] as const)
+  test(`${path} is titled by what people search for, with a short heading`, async ({
+    page,
+  }) => {
     await page.goto(path);
     await expect(page).toHaveTitle(title);
     expect(await page.locator('title').count(), path).toBe(1);
@@ -192,8 +192,7 @@ test('titles name what people search for, while headings stay short', async ({
       .locator('meta[name="description"]')
       .getAttribute('content');
     expect(description?.length, path).toBeGreaterThan(90);
-  }
-});
+  });
 
 // Search engines fold pages that share a title into one result, and show a
 // page's description under its title: every page in the sitemap has its own
