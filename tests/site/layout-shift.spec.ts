@@ -8,6 +8,10 @@ test.skip(
   'only Chromium reports layout shifts',
 );
 
+// Headless Chromium on Linux rounds letters to whole pixels, which phones and
+// Macs don't do. The stand-ins are scaled by fractions of one.
+test.use({ launchOptions: { args: ['--font-render-hinting=none'] } });
+
 interface Shift {
   value: number;
   moved: string[];
@@ -40,12 +44,22 @@ async function shift(page: Page, path: string, late: RegExp) {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
-  const shifts = await page.evaluate(
-    () => (window as unknown as { shifts: Shift[] }).shifts,
-  );
+  const { shifts, fonts } = await page.evaluate(() => {
+    // How the stand-in draws here, to explain a failure.
+    const text = document.createElement('span');
+    text.style.cssText = 'position:absolute;font:16px "Manrope Arial"';
+    text.textContent = 'a';
+    document.body.append(text);
+    const width = text.getBoundingClientRect().width;
+    const loaded = [...document.fonts].filter((f) => f.status === 'loaded');
+    return {
+      shifts: (window as unknown as { shifts: Shift[] }).shifts,
+      fonts: [width, ...loaded.map((f) => `${f.family} ${f.weight}`)],
+    };
+  });
   return {
     total: shifts.reduce((sum, { value }) => sum + value, 0),
-    moved: JSON.stringify(shifts),
+    moved: JSON.stringify({ shifts, fonts }),
   };
 }
 
@@ -61,19 +75,15 @@ for (const width of [390, 1280]) {
       expect(total, moved).toBeLessThan(0.005);
     });
   // The stand-ins (font-fallback.css) can still wrap a line differently, so
-  // these are the pages people land on, not every page. On a sharp screen, as
-  // phones have: on others, Chromium on Linux rounds letters to whole pixels.
-  test.describe(`${width} px`, () => {
-    test.use({ deviceScaleFactor: 2 });
-    for (const path of ['/', '/docs/', '/docs/components/chart-loader/'])
-      test(`${path} stays put when its fonts arrive late (${width} px)`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width, height: 844 });
-        const { total, moved } = await shift(page, path, /\.woff2$/);
-        expect(total, moved).toBeLessThan(0.005);
-      });
-  });
+  // these are the pages people land on, not every page.
+  for (const path of ['/', '/docs/', '/docs/components/chart-loader/'])
+    test(`${path} stays put when its fonts arrive late (${width} px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const { total, moved } = await shift(page, path, /\.woff2$/);
+      expect(total, moved).toBeLessThan(0.005);
+    });
 }
 
 test('the preloaded fonts are the ones the page uses', async ({ page }) => {
