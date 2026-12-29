@@ -333,8 +333,8 @@ export class TextLoader extends LoadingController<'text'> {
     const displayMask = mask.length <= 256 ? mask : '';
     if (this.#mask && this.#mask.textContent !== displayMask)
       this.#mask.textContent = displayMask;
-    const rect = this.getBoundingClientRect();
-    const scale = this.#scale();
+    let rect = this.getBoundingClientRect();
+    let scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {
       const boxes: {
         character: string;
@@ -383,11 +383,20 @@ export class TextLoader extends LoadingController<'text'> {
       canDraw(mask) &&
       this.ownerDocument.defaultView?.getComputedStyle(this).direction !==
         'rtl';
-    const maskCells =
-      supported && this.#mask?.firstChild
-        ? measure([this.#mask.firstChild as Text])
-        : [];
-    const valueCells = supported ? measure(nodes) : [];
+    let maskCells: readonly GlyphCell[] = [];
+    let valueCells: readonly GlyphCell[] = [];
+    // Safari can move a running zoom on between two reads. Characters read on
+    // both sides of such a step don't line up, so read them all again.
+    for (let tries = 0; supported && tries < 5; tries++) {
+      if (this.#mask?.firstChild)
+        maskCells = measure([this.#mask.firstChild as Text]);
+      valueCells = measure(nodes);
+      const now = this.getBoundingClientRect();
+      if (now.x === rect.x && now.y === rect.y && now.width === rect.width)
+        break;
+      rect = now;
+      scale = this.#scale();
+    }
     const singleLine = (cells: readonly GlyphCell[]) =>
       cells.every(
         (cell) => Math.abs(cell.bounds.y - (cells[0]?.bounds.y ?? 0)) < 1,
