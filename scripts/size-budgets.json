@@ -31,7 +31,7 @@
   },
   "TextLoader": {
     "native": 16200,
-    "react": 18300,
+    "react": 18700,
     "vue": 19100,
     "svelte": 19300
   },

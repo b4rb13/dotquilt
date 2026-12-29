@@ -25,6 +25,7 @@ import {
   defaultTextHandoff as handoff,
   defaultTextIdle as idle,
 } from './internal/text-definitions.js';
+import { canDraw } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
 
 export type TextPreset = import('./internal/preset.js').Preset<'text'>;
@@ -317,7 +318,7 @@ export class TextLoader extends LoadingController<'text'> {
         value += text.data;
       }
     }
-    return [nodes, value, precise && /^[\x20-\x7e]*$/.test(value)];
+    return [nodes, value, precise && canDraw(value)];
   }
   [readSurface](
     _family: 'text',
@@ -379,7 +380,7 @@ export class TextLoader extends LoadingController<'text'> {
     const supported =
       plain &&
       mask.length <= 256 &&
-      /^[\x20-\x7e]*$/.test(mask) &&
+      canDraw(mask) &&
       this.ownerDocument.defaultView?.getComputedStyle(this).direction !==
         'rtl';
     const maskCells =
