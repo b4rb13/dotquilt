@@ -47,6 +47,8 @@ export default defineConfig({
         '@fontsource/manrope/700.css',
         '@fontsource/dm-mono/400.css',
         '@fontsource/dm-mono/500.css',
+        './src/styles/font-fallback.css',
+        './src/styles/before-scripts.css',
         './src/styles/theme.css',
         './src/styles/demos.css',
         './src/styles/home.css',
@@ -54,6 +56,8 @@ export default defineConfig({
       components: {
         // The homepage's first screen, and the centred headline of other heroes.
         Hero: './src/components/home/Hero.astro',
+        // Preloads the text fonts.
+        Head: './src/components/site/Head.astro',
         // The brand, main links and a seam of marks; and the site footer.
         Header: './src/components/site/Header.astro',
         Footer: './src/components/site/Footer.astro',

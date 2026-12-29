@@ -1,0 +1,17 @@
+---
+/**
+ * Starlight's head, plus the two fonts that body text and inline code use.
+ * Asked for with the page rather than after its stylesheet, they are usually
+ * there for the first paint (their stand-ins: styles/font-fallback.css).
+ */
+import Default from '@astrojs/starlight/components/Head.astro';
+import mono from '@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2?url';
+import text from '@fontsource/manrope/files/manrope-latin-400-normal.woff2?url';
+---
+
+{
+  [text, mono].map((href) => (
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={href} />
+  ))
+}
+<Default />
