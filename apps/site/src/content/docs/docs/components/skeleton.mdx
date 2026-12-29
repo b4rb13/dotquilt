@@ -80,6 +80,20 @@ SkeletonText draws each line two rows of marks tall and spaces the lines `0.5em`
 
 Use margins rather than padding: the idle glow's copy of the lines spans the padding box, so padding moves it off the lines.
 
+### Rows in a long list
+
+In a virtual list or an infinite scroll, put a skeleton straight into each row that has no data yet. A loading region per row isn't needed:
+
+```tsx
+<div className="row">{name ?? <SkeletonLine style={{ width: '45%' }} />}</div>
+```
+
+- **Fix the row's height** in CSS, so a row is as tall with its data as without it and the scroll position stays put.
+- **In a virtual list,** wait a moment after each scroll before loading, about 100 ms, so rows that only fly past aren't requested.
+- **In an infinite scroll,** end the list with two or three skeleton rows, and load the next page when they come into view.
+
+The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) has both, tested: 10,000 rows with TanStack Virtual, and a list that loads page by page.
+
 ## Elements
 
 | Element | Component | Use |

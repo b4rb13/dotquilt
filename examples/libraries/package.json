@@ -13,6 +13,7 @@
     "@dotquilt/react": "workspace:*",
     "@tanstack/react-query": "5.109.0",
     "@tanstack/react-table": "9.3.8",
+    "@tanstack/react-virtual": "3.15.5",
     "chart.js": "4.6.4",
     "dotquilt": "workspace:*",
     "echarts": "6.1.0",

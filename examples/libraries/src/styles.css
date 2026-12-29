@@ -36,3 +36,17 @@ td {
 .kpi {
   font-size: 32px;
 }
+.scroller {
+  height: 400px;
+  overflow: auto;
+}
+.row {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+.scroller ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
