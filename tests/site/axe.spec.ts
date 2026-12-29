@@ -12,6 +12,19 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.goto(path);
       await page.waitForLoadState('networkidle');
+      // Expressive Code makes the samples that scroll focusable a moment after
+      // the page loads.
+      await expect
+        .poll(() =>
+          page
+            .locator('.expressive-code pre:not([tabindex])')
+            .evaluateAll(
+              (blocks) =>
+                blocks.filter((pre) => pre.scrollWidth > pre.clientWidth)
+                  .length,
+            ),
+        )
+        .toBe(0);
       await expectNoViolations(page, path, {
         // Search's visible label is its name; the rest is its shortcut. Text
         // inside a hold control is the demo's content, not its label.
