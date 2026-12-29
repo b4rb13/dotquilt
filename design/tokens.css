@@ -45,8 +45,8 @@
   --dq-mark-pitch: 9px;
 
   /* Type */
-  --dq-font: 'Manrope', 'Segoe UI', system-ui, sans-serif;
-  --dq-font-mono: 'DM Mono', ui-monospace, Menlo, monospace;
+  --dq-font: 'Manrope', 'Manrope Arial', 'Manrope Roboto', 'Segoe UI', system-ui, sans-serif;
+  --dq-font-mono: 'DM Mono', Menlo, ui-monospace, monospace;
   --dq-heading-weight: 500;
   --dq-heading-tracking: -0.03em;
   --dq-heading-leading: 1.1;

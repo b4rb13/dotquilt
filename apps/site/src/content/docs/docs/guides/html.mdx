@@ -65,7 +65,22 @@ The [API reference](/docs/api/) lists every element's attributes, properties, ev
 
 With a JavaScript server (Node, Bun, Deno or an edge function), `renderStatic` from `dotquilt/server` writes a loader's markup into the first HTML, so the placeholder is there before any script runs. See [Server rendering](/docs/guides/server-rendering/#native).
 
-From any other server, such as a Rails, Django, Laravel or Go template, write the elements into the HTML as above. The placeholder draws once the elements register in the browser, so reserve the region's space with `min-height`.
+From any other server, such as a Rails, Django, Laravel or Go template, write the elements into the HTML as above. The placeholder draws once the elements register in the browser. Until then a region is an unknown tag to the browser, which stacks the placeholder on top of the content; the page then jumps when your script starts. Add this to your stylesheet, so the region has its final layout from the first paint:
+
+```css
+@media (scripting: enabled) {
+  dotquilt-region:not(:defined) {
+    display: grid;
+  }
+  dotquilt-region:not(:defined) > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    visibility: hidden;
+  }
+}
+```
+
+It expects one element for the placeholder and one for the content, as in the example above. If the content is still empty at that point, reserve its space with `min-height` too. Without JavaScript the content simply shows.
 
 ## Events
 

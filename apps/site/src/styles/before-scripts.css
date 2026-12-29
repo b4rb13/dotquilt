@@ -1,0 +1,17 @@
+/* Until the scripts run, the loaders are unknown tags: a region would stack
+   its placeholder on its content, then shrink. Lay them out as they will be.
+   Without scripting the content simply shows. */
+@media (scripting: enabled) {
+  html dotquilt-region:not(:defined) {
+    display: grid;
+  }
+  html dotquilt-region:not(:defined) > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    visibility: hidden;
+  }
+  dotquilt-text-loader:not(:defined) {
+    display: inline-grid;
+    min-height: 1lh;
+  }
+}

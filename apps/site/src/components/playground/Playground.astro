@@ -10,6 +10,8 @@ import {
   components,
   defaults,
   durations,
+  handoffs,
+  idles,
   marks,
   palettes,
   pointers,
@@ -78,7 +80,7 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       </div>
     </fieldset>
 
-    <fieldset data-only="chart">
+    <fieldset data-only="chart" hidden={defaults.component !== 'chart'}>
       <legend>Chart</legend>
       <div class="choices">
         {
@@ -92,14 +94,32 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset data-single={idles[defaults.component].length < 2 || undefined}>
       <legend>While loading</legend>
-      <div class="choices" data-options="idle"></div>
+      <div class="choices" data-options="idle">
+        {
+          idles[defaults.component].map(([value, label]) => (
+            <label>
+              <input type="radio" name="idle" value={value} checked={value === defaults.idle} />
+              <span>{label}</span>
+            </label>
+          ))
+        }
+      </div>
     </fieldset>
 
-    <fieldset>
+    <fieldset data-single={handoffs[defaults.component].length < 2 || undefined}>
       <legend>When it arrives</legend>
-      <div class="choices" data-options="handoff"></div>
+      <div class="choices" data-options="handoff">
+        {
+          handoffs[defaults.component].map(([value, label]) => (
+            <label>
+              <input type="radio" name="handoff" value={value} checked={value === defaults.handoff} />
+              <span>{label}</span>
+            </label>
+          ))
+        }
+      </div>
     </fieldset>
 
     <div class="tune" data-tune hidden>
@@ -107,7 +127,7 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       <div data-tune-list></div>
     </div>
 
-    <fieldset data-not="typing">
+    <fieldset data-not="typing" hidden={defaults.component === 'typing'}>
       <legend>Pointer</legend>
       <div class="choices">
         {
@@ -135,7 +155,7 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       </div>
     </fieldset>
 
-    <fieldset data-only="text">
+    <fieldset data-only="text" hidden={defaults.component !== 'text'}>
       <legend>Text</legend>
       <div class="choices">
         {
@@ -182,15 +202,15 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       <span>Pace <output name="speed-out">{defaults.speed}×</output></span>
       <input type="range" id="pg-speed" name="speed" {...slider('speed')} value={defaults.speed} />
     </label>
-    <label class="range" data-only="skeleton" for="pg-lines">
+    <label class="range" data-only="skeleton" hidden={defaults.component !== 'skeleton'} for="pg-lines">
       <span>Lines <output name="lines-out">{defaults.lines}</output></span>
       <input type="range" id="pg-lines" name="lines" {...slider('lines')} value={defaults.lines} />
     </label>
-    <label class="range" data-only="table" for="pg-rows">
+    <label class="range" data-only="table" hidden={defaults.component !== 'table'} for="pg-rows">
       <span>Rows <output name="rows-out">{defaults.rows}</output></span>
       <input type="range" id="pg-rows" name="rows" {...slider('rows')} value={defaults.rows} />
     </label>
-    <label class="range" data-only="typing" for="pg-count">
+    <label class="range" data-only="typing" hidden={defaults.component !== 'typing'} for="pg-count">
       <span>Dots <output name="count-out">{defaults.count}</output></span>
       <input type="range" id="pg-count" name="count" {...slider('count')} value={defaults.count} />
     </label>
