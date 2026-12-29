@@ -140,6 +140,18 @@ const links = [
   import { registerSkeletonBlock } from 'dotquilt/skeleton';
   import { registerTextLoader, type TextLoader } from 'dotquilt/text';
 
+  // Safari doesn't let the keyboard reach a table or code sample that scrolls
+  // sideways, so each is a tab stop for as long as it has more to show.
+  const scrolls = new ResizeObserver((entries) => {
+    for (const { target } of entries)
+      if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0');
+      else target.removeAttribute('tabindex');
+  });
+  for (const box of document.querySelectorAll(
+    '.sl-markdown-content table, .proof-code',
+  ))
+    scrolls.observe(box);
+
   const root = document.documentElement;
   const seam = document.querySelector('.site-header .seam');
   // On arrival the glow drifts along the seam once; otherwise it rests.

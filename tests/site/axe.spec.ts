@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+import { expectNoViolations } from '../axe';
+import { pages } from './pages';
+
+// axe on every page, in both themes. Each theme loads afresh: right after a
+// switch, colours are still fading.
+for (const colorScheme of ['light', 'dark'] as const)
+  for (const path of pages)
+    test(`${path} has no WCAG AA violation (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      await expectNoViolations(page, path, {
+        // Search's visible label is its name; the rest is its shortcut. Text
+        // inside a hold control is the demo's content, not its label.
+        'label-content-name-mismatch': '[data-open-modal], [data-hold]',
+      });
+    });
+
+test('the keyboard reaches a table that scrolls, and skips one that fits', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/components/text-loader/');
+  const table = page.locator('.sl-markdown-content table').first();
+  await expect(table).toHaveAttribute('tabindex', '0');
+  await table.focus();
+  // Held, as WebKit's test build ignores a tap, even on a plain box.
+  await page.keyboard.down('ArrowRight');
+  await expect
+    .poll(() => table.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+  await page.keyboard.up('ArrowRight');
+  await page.goto('/docs/installation/');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  for (const fits of await page.locator('.sl-markdown-content table').all())
+    if (await fits.evaluate((e) => e.scrollWidth <= e.clientWidth))
+      await expect(fits).not.toHaveAttribute('tabindex');
+});
