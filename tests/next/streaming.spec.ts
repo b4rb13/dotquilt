@@ -36,13 +36,14 @@ async function follow(page: Page) {
   await expect(notes.locator('dotquilt-skeleton-text')).toBeVisible();
   await expect(notes.getByRole('listitem')).toHaveCount(2);
   await expect(placeholders).toHaveCount(0);
-  // Each part took the place its placeholder held.
+  // Each part took the place its placeholder held. A line here is 22.5 px
+  // tall, and a browser may round each line of text by half a pixel.
   const after = await boxes(page);
   for (const [i, box] of after.entries()) {
-    expect(Math.abs((box?.y ?? 0) - (before[i]?.y ?? -99))).toBeLessThan(1);
+    expect(Math.abs((box?.y ?? 0) - (before[i]?.y ?? -99))).toBeLessThan(1.5);
     expect(
       Math.abs((box?.height ?? 0) - (before[i]?.height ?? -99)),
-    ).toBeLessThan(1);
+    ).toBeLessThan(1.5);
   }
 }
 
