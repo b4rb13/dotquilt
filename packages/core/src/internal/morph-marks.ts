@@ -1,6 +1,7 @@
 import type { Dot } from '../animations.js';
 import { markShapeOf } from './custom-marks.js';
 import { measureSurface } from './dissolve.js';
+import { type LocalBox, localBox } from './local-box.js';
 import {
   dotRadius,
   glowColor,
@@ -20,7 +21,7 @@ import { clamp } from './math.js';
  */
 export const morphMarks: unique symbol = Symbol('dotquilt.morph-marks');
 export interface MarkSource {
-  [morphMarks](origin: DOMRect): readonly Part[];
+  [morphMarks](origin: LocalBox): readonly Part[];
 }
 
 export interface Box {
@@ -51,7 +52,7 @@ export interface Part {
   readonly radius: number;
 }
 
-export const relative = (rect: DOMRect, origin: DOMRect, r = 0): Box => ({
+export const relative = (rect: LocalBox, origin: LocalBox, r = 0): Box => ({
   x: rect.left - origin.left,
   y: rect.top - origin.top,
   w: rect.width,
@@ -101,18 +102,14 @@ export function colours(host: Element, css: CSSStyleDeclaration) {
 }
 
 /** A skeleton's marks, where its stylesheet draws them. */
-export function skeletonParts(host: HTMLElement, origin: DOMRect): Part[] {
+export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
   const root = host.shadowRoot,
     win = host.ownerDocument.defaultView;
   if (!root || !win) return [];
   const css = win.getComputedStyle(host),
     look = colours(host, css),
-    hostBox = host.getBoundingClientRect(),
-    clip = relative(
-      hostBox,
-      origin,
-      radiusOf(css, hostBox.width, hostBox.height),
-    );
+    own = localBox(host, origin),
+    clip = relative(own, origin, radiusOf(css, own.width, own.height));
   const name = host.localName;
   const parts: Part[] = [];
   for (const surface of root.querySelectorAll<HTMLElement>('.surface')) {
@@ -183,7 +180,7 @@ export function skeletonParts(host: HTMLElement, origin: DOMRect): Part[] {
 }
 
 /** TypingDots: its dots unroll into the message's lines, at field size. */
-export function typingPart(host: HTMLElement, origin: DOMRect): Part[] {
+export function typingPart(host: HTMLElement, origin: LocalBox): Part[] {
   const root = host.shadowRoot,
     win = host.ownerDocument.defaultView;
   if (!root || !win) return [];
@@ -191,7 +188,7 @@ export function typingPart(host: HTMLElement, origin: DOMRect): Part[] {
   const unit = markBox(look.mark, dotRadius).height;
   const seeds = [...root.querySelectorAll<HTMLElement>('.dot')].flatMap(
     (dot) => {
-      const box = dot.getBoundingClientRect();
+      const box = localBox(dot, origin);
       if (!box.width || !box.height) return [];
       return [
         {
@@ -226,13 +223,13 @@ export function typingPart(host: HTMLElement, origin: DOMRect): Part[] {
  */
 export function denseParts(
   host: HTMLElement,
-  origin: DOMRect,
+  origin: LocalBox,
   marks: readonly Dot[],
 ): Part[] {
   const win = host.ownerDocument.defaultView;
   if (!win || !marks.length) return [];
   const look = colours(host, win.getComputedStyle(host));
-  const box = host.getBoundingClientRect();
+  const box = localBox(host, origin);
   const seeds = marks
     .filter((mark) => mark.tone !== 'accent' && mark.opacity > 0.02)
     .map(

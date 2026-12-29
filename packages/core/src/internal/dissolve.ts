@@ -7,6 +7,7 @@
 import { customMark, markShapeOf } from './custom-marks.js';
 import { media } from './dom.js';
 import { lease } from './ledger.js';
+import { boxChanged, hostBox, type LocalBox, localBox } from './local-box.js';
 import { curves, shapes as markShapes, restOpacity } from './marks.js';
 import type { Departure } from './skeleton-handoff.js';
 
@@ -22,7 +23,7 @@ function gridOffset(position: string, box: number, tile: number): number {
   return tile > 0 ? ((px % tile) + tile) % tile : 0;
 }
 
-/** Plain numbers, so the resize check can compare measurements with `!==`. */
+/** Plain numbers, so the resize check can compare measurements. */
 function flat<K extends string>(
   axis: K,
   { step, offset }: { step: number; offset: number },
@@ -51,10 +52,14 @@ function gridAxis(repeat: string, position: string, box: number, tile: number) {
  * Where a CSS-painted surface draws its marks, relative to `bounds`: its box,
  * the mark size and pitch, and the grid offsets that reproduce the pattern.
  */
-export function measureSurface(win: Window, surface: Element, bounds: DOMRect) {
+export function measureSurface(
+  win: Window,
+  surface: Element,
+  bounds: LocalBox,
+) {
   const custom = customMark(surface.getAttribute('data-mark'));
   if (custom) return measureTiles(surface, bounds, custom.pitch, custom.size);
-  const box = surface.getBoundingClientRect();
+  const box = localBox(surface, bounds);
   const css = win.getComputedStyle(surface);
   // The tile is the pitch across and down; dashes have different ones.
   const [across = Number.NaN, down = across] = css.backgroundSize
@@ -99,7 +104,7 @@ export function measureSurface(win: Window, surface: Element, bounds: DOMRect) {
  */
 function measureTiles(
   surface: Element,
-  bounds: DOMRect,
+  bounds: LocalBox,
   pitch: number,
   size: number,
 ) {
@@ -107,7 +112,7 @@ function measureTiles(
     surface.localName === 'svg'
       ? surface
       : surface.querySelector(':scope > svg[data-dotquilt-mark]');
-  const box = (tiles ?? surface).getBoundingClientRect();
+  const box = localBox(tiles ?? surface, bounds);
   const trimmed =
     tiles === surface &&
     surface.ownerDocument.defaultView?.CSS?.supports?.(
@@ -150,10 +155,10 @@ export function dissolveSkeleton(
   const surfaces = [...root.querySelectorAll<HTMLElement>('.surface')].filter(
     (surface) => !surface.closest('.pulse,.lift'),
   );
-  const bounds = host.getBoundingClientRect();
+  const bounds = hostBox(host);
   // Squares and dashes have a fixed spec size; dots follow --dotquilt-dot-size.
   const mark = markShapeOf(host);
-  const measure = (surface: HTMLElement, bounds: DOMRect) =>
+  const measure = (surface: HTMLElement, bounds: LocalBox) =>
     measureSurface(win, surface, bounds);
   const shapes = surfaces.map((surface) => measure(surface, bounds));
   if (
@@ -210,19 +215,22 @@ export function dissolveSkeleton(
   };
   const check = () => {
     if (closed) return;
-    const next = host.getBoundingClientRect();
+    const next = hostBox(host);
+    const zooming =
+      next.scaleX !== bounds.scaleX || next.scaleY !== bounds.scaleY;
+    // The host's place on the page doesn't matter here, only its size.
     if (
-      next.width !== bounds.width ||
-      next.height !== bounds.height ||
+      boxChanged({ ...bounds, left: next.left, top: next.top }, next) ||
       surfaces.some((surface, index) => {
         const before = shapes[index];
         const after = measure(surface, next);
         return (
           !before ||
           !surface.isConnected ||
-          (Object.keys(before) as (keyof typeof before)[]).some(
-            (key) => before[key] !== after[key],
-          )
+          (!zooming &&
+            (Object.keys(before) as (keyof typeof before)[]).some(
+              (key) => Math.abs(before[key] - after[key]) >= 1 / 64,
+            ))
         );
       })
     )

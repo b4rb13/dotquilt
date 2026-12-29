@@ -7,6 +7,7 @@ import type {
 } from '../animations.js';
 import { definitionOf } from './binding.js';
 import { frames } from './frames.js';
+import { watchSizes } from './local-box.js';
 import type { HandoffPaint } from './paint.js';
 import type { Painter } from './painter.js';
 import { createPainter } from './painter.js';
@@ -172,28 +173,14 @@ export const createHandoff: HandoffFactory = (
     activate(callback) {
       if (scope) return;
       release ??= frames(host, callback);
-      const bounds = new Map<HTMLElement, DOMRect>();
-      for (const element of [host, content, ...targets.map((t) => t.element)])
-        bounds.set(element, element.getBoundingClientRect());
-      resize = new ResizeObserver((entries) => {
-        if (!current()) return;
-        for (const { target } of entries) {
-          const before = bounds.get(target as HTMLElement);
-          const after = target.getBoundingClientRect();
-          // Translation can perturb floating-point rect subtraction in WebKit.
-          // A layout unit still invalidates; numerical noise does not.
-          if (
-            before &&
-            (Math.abs(before.width - after.width) >= 1 / 64 ||
-              Math.abs(before.height - after.height) >= 1 / 64)
-          ) {
-            invalidated = true;
-            callback();
-            return;
-          }
-        }
-      });
-      for (const element of bounds.keys()) resize.observe(element);
+      resize = watchSizes(
+        [host, content, ...targets.map((t) => t.element)],
+        () => {
+          if (!current()) return;
+          invalidated = true;
+          callback();
+        },
+      );
     },
   };
 };

@@ -7,6 +7,7 @@ import {
   type HandoffSource,
   runHandoff,
 } from './handoff.js';
+import { boxChanged, hostBox, type LocalBox, watchSizes } from './local-box.js';
 import { clamp } from './math.js';
 import { createReveal } from './reveal.js';
 import { createTargets } from './targets.js';
@@ -40,9 +41,9 @@ export function coordinatedHandoff(
         active: boolean;
       }[] = [];
       const drivers: HandoffDriver[] = [];
-      const bounds = new Map<HTMLElement, DOMRect>();
+      const bounds = new Map<HTMLElement, LocalBox>();
       for (const el of [content, ...targets.map((target) => target.element)])
-        bounds.set(el, el.getBoundingClientRect());
+        bounds.set(el, hostBox(el));
       const observer = new MutationObserver(() => {});
       observer.observe(owner, {
         subtree: true,
@@ -122,19 +123,11 @@ export function coordinatedHandoff(
           if (!Number.isFinite(driver.duration) || driver.duration < 0)
             throw new TypeError();
           duration = Math.max(duration, driver.duration);
-          bounds.set(host, host.getBoundingClientRect());
+          bounds.set(host, hostBox(host));
         }
         if (observer.takeRecords().length) throw new TypeError();
         for (const [el, before] of bounds) {
-          const after = el.getBoundingClientRect();
-          if (
-            ['width', 'height', 'x', 'y'].some(
-              (key) =>
-                Math.abs(Reflect.get(before, key) - Reflect.get(after, key)) >=
-                1 / 64,
-            )
-          )
-            throw new TypeError();
+          if (boxChanged(before, hostBox(el))) throw new TypeError();
         }
       } catch (error) {
         dispose();
@@ -157,25 +150,11 @@ export function coordinatedHandoff(
           if (commanded && current()) reveal.draw(merged);
         },
         activate(callback) {
-          for (const el of bounds.keys())
-            bounds.set(el, el.getBoundingClientRect());
-          resize = new ResizeObserver((entries) => {
+          resize = watchSizes(bounds.keys(), () => {
             if (!current()) return;
-            for (const { target } of entries) {
-              const before = bounds.get(target as HTMLElement),
-                after = target.getBoundingClientRect();
-              if (
-                before &&
-                (Math.abs(before.width - after.width) >= 1 / 64 ||
-                  Math.abs(before.height - after.height) >= 1 / 64)
-              ) {
-                invalidated = true;
-                callback();
-                return;
-              }
-            }
+            invalidated = true;
+            callback();
           });
-          for (const el of bounds.keys()) resize.observe(el);
           release = frames(owner, callback);
         },
         dispose,
