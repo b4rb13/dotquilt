@@ -24,6 +24,8 @@ const guides = [
   'custom-marks',
   'motion',
   'skeleton-or-spinner',
+  'recharts',
+  'tanstack-table',
   'ui-sdk',
 ];
 export const pages = [

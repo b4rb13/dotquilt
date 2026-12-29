@@ -27,6 +27,7 @@
     "examples/next",
     "examples/dashboard",
     "examples/nuxt",
-    "examples/sveltekit"
+    "examples/sveltekit",
+    "examples/libraries"
   ]
 }

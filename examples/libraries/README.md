@@ -1,0 +1,21 @@
+# Dotquilt with chart and table libraries
+
+A small Vite and React app that puts `@dotquilt/react` in front of the libraries people already use:
+
+- `src/recharts-line.tsx` and `src/recharts-bars.tsx`: Recharts. `src/svg-target.ts` reads the line or the bars it drew, so the marks land on them.
+- `src/canvas-charts.tsx`: Chart.js and ECharts, which say where they drew each value.
+- `src/tanstack-table.tsx`: TanStack Table.
+
+The Recharts and TanStack Table files are the code shown in the guides on dotquilt.dev.
+
+## Run it
+
+From the repository root:
+
+```sh
+bun install
+bun run build
+bun run --cwd examples/libraries dev
+```
+
+Then open http://127.0.0.1:4365. `tests/libraries` checks it in a browser (`bun run test:e2e --project=libraries-chromium`, after `bun run build`).

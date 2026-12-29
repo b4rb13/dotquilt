@@ -1,0 +1,60 @@
+---
+title: TanStack Table
+description: Show skeleton rows while a TanStack Table waits for its data, with the header and columns in place, then turn each cell's skeleton into its text.
+head:
+  - tag: title
+    content: 'TanStack Table loading skeleton for React | Dotquilt'
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Preview from '../../../../components/Preview.astro';
+import TableDemo from '../../../../components/demos/TableDemo.astro';
+// A real file, tested in tests/libraries, so the code here always works.
+import dataTs from '../../../../../../../examples/libraries/src/invoices.ts?raw';
+import tableTsx from '../../../../../../../examples/libraries/src/tanstack-table.tsx?raw';
+
+TanStack Table works out rows and columns and leaves all the markup to you, so it has no loading skeleton. With Dotquilt's [TableLoader](/docs/components/table-loader/), each cell shows a short bar of dots while the data loads. When the rows arrive, the dots in each cell gather into its text.
+
+<Preview label="A table loading">
+  <TableDemo />
+</Preview>
+
+This guide uses TanStack Table 9 with React 19. Dotquilt reads the finished HTML table, so nothing in it depends on TanStack Table's own API.
+
+## Install
+
+```sh
+npm install @dotquilt/react dotquilt @tanstack/react-table
+```
+
+## A table with skeleton rows
+
+Put your table in a [LoadingRegion](/docs/components/loading-region/) and a TableLoader in its `placeholder`. Leave `data` out while it loads:
+
+<Code code={tableTsx} lang="tsx" title="invoice-table.tsx" />
+<Code code={dataTs} lang="ts" title="invoices.ts" />
+
+- **`rows`** counts the header too: five rows here stand for a header and four invoices.
+- **`rowHeight`** is the height of your real rows, in pixels.
+- **`columns`** says what each column holds, so its dots take a fitting shape: `text`, `number`, `badge` or `date`. Add a `width` to give a column a larger or smaller share.
+- **`none`** is one empty array for every render. A new `[]` each time would make TanStack Table work out its rows again on every render.
+
+You don't tell the dots where the text is. They read your table when it's ready.
+
+## Common questions
+
+### How many skeleton rows should I show?
+
+As many as you expect to load, such as your page size. If the number is right, the page doesn't move when the rows arrive. If it's wrong, the region grows or shrinks to fit the real table.
+
+### What should I show while sorting, filtering or changing page?
+
+If the old rows are still on screen, keep them, and set the region's `state` to `refreshing`. People can go on reading, and they don't lose their place. Use the skeleton for the first load, when there's nothing to show yet.
+
+### What if there are no results?
+
+Set the state to `ready` and show your own message inside the region. An empty table is an answer, so don't leave the skeleton on screen.
+
+### Do I need TanStack Table for this?
+
+No. TableLoader works with any HTML table. With shadcn/ui, the ready-made `data-table` [block](/docs/guides/react/#shadcnui) puts it together with shadcn's Table.

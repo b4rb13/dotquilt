@@ -124,6 +124,16 @@ test('titles name what people search for, while headings stay short', async ({
       'Custom marks',
     ],
     [
+      '/docs/guides/recharts/',
+      'Recharts loading skeleton for line and bar charts | Dotquilt',
+      'Recharts',
+    ],
+    [
+      '/docs/guides/tanstack-table/',
+      'TanStack Table loading skeleton for React | Dotquilt',
+      'TanStack Table',
+    ],
+    [
       '/docs/guides/ui-sdk/',
       'Loading states AI agents can read, for UI SDK | Dotquilt',
       'UI SDK',

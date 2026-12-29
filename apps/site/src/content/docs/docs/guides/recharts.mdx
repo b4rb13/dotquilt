@@ -1,0 +1,96 @@
+---
+title: Recharts
+description: Show a loading skeleton while a Recharts or shadcn/ui chart waits for its data, then turn the skeleton into the real line or bars.
+head:
+  - tag: title
+    content: 'Recharts loading skeleton for line and bar charts | Dotquilt'
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Preview from '../../../../components/Preview.astro';
+import ChartDemo from '../../../../components/demos/ChartDemo.astro';
+// Real files, tested in tests/libraries, so the code here always works.
+import lineTsx from '../../../../../../../examples/libraries/src/recharts-line.tsx?raw';
+import barsTsx from '../../../../../../../examples/libraries/src/recharts-bars.tsx?raw';
+import dataTs from '../../../../../../../examples/libraries/src/months.ts?raw';
+import targetTs from '../../../../../../../examples/libraries/src/svg-target.ts?raw';
+
+Recharts has no loading state of its own: until the data arrives, you decide what to show. A chart skeleton keeps the chart's place, so nothing moves when the data comes. With Dotquilt's [ChartLoader](/docs/components/chart-loader/), the skeleton is a field of small dots, and when the data arrives the dots glide onto the line or bars that Recharts drew.
+
+<Preview label="A chart loading">
+  <ChartDemo />
+</Preview>
+
+This guide uses Recharts 3.11 with React 19. The `responsive` prop in the first example needs Recharts 3.3 or later; before that, use `ResponsiveContainer`, as the second example does.
+
+## Install
+
+```sh
+npm install @dotquilt/react dotquilt recharts
+```
+
+## A line chart
+
+Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its `placeholder`. Leave `data` out while it loads:
+
+<Code code={lineTsx} lang="tsx" title="recharts-line.tsx" />
+<Code code={dataTs} lang="ts" title="months.ts" />
+
+## Tell the dots where to go
+
+The dots need to know where the real chart is. You don't have to repeat Recharts' scales and margins: these two functions read the line or the bars from the page, once Recharts has drawn them.
+
+<Code code={targetTs} lang="ts" title="svg-target.ts" />
+
+If they find nothing, they return `null`, and the chart fades in over the dots instead.
+
+## A bar chart
+
+Pass `variant="bar"`, and the `bars` animation, so that the skeleton shows bars while it waits. Without the animation it shows a line.
+
+<Code code={barsTsx} lang="tsx" title="recharts-bars.tsx" />
+
+## Turn off Recharts' first animation
+
+Set `isAnimationActive={false}` on each `Line` and `Bar`, as above. Recharts otherwise grows its bars from zero, so when the dots look for the bars, they have no height yet, and the chart appears without the dots. The handoff is the entrance animation, so you don't need a second one.
+
+## shadcn/ui charts
+
+shadcn/ui's charts are Recharts inside a `ChartContainer`, so the same code works. Put the `ChartContainer` where the chart is, and make it fill the box, because it has its own aspect ratio otherwise:
+
+```tsx
+<div ref={chart} style={{ height: 240 }}>
+  {data ? (
+    <ChartContainer config={config} style={{ width: '100%', height: '100%' }}>
+      <BarChart data={data}>
+        <XAxis dataKey="month" />
+        <Bar
+          dataKey="revenue"
+          fill="var(--color-revenue)"
+          isAnimationActive={false}
+        />
+      </BarChart>
+    </ChartContainer>
+  ) : null}
+</div>
+```
+
+For a small line chart without Recharts, there's a ready-made `chart-card` [shadcn block](/docs/guides/react/#shadcnui).
+
+## Common questions
+
+### How do I stop the page from jumping when the chart loads?
+
+Give the skeleton and the chart's box the same height, 240 pixels in these examples. The region then stays the same size before, during and after the load.
+
+### What should I show when new data loads into a chart that's already there?
+
+Keep the old chart, and set the region's `state` to `refreshing`. People can go on reading while the new data loads. See [LoadingRegion](/docs/components/loading-region/).
+
+### What if the data arrives very fast?
+
+Set `delay` on the region, for example to 150 ms: a load shorter than that never shows the skeleton. See [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/)
+
+### Does it work with other chart libraries?
+
+Yes, if you can find out where the library drew each value. Chart.js and ECharts can both tell you, and the [example app](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) has a tested chart for each.

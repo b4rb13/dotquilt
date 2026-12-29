@@ -38,6 +38,8 @@ const apps = [
   { name: 'nuxt', port: 4361 },
   { name: 'sveltekit', port: 4362 },
   { name: 'angular', port: 4363 },
+  // Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders.
+  { name: 'libraries', port: 4365 },
 ];
 const browsers = (
   process.env.ALL_BROWSERS ? ['chromium', 'firefox', 'webkit'] : ['chromium']
