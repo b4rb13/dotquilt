@@ -41,7 +41,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 test.afterEach(async ({ page }, info) => {
-  if (info.status !== info.expectedStatus) return;
+  if (info.status !== info.expectedStatus) {
+    // Why each handoff ended, which the failed assertion can't say.
+    const events = await page.evaluate(() => window.coordination?.events);
+    console.log(info.title, JSON.stringify(events));
+    return;
+  }
   expect(pageErrors.get(page)).toEqual([]);
   expect(
     await page.evaluate(() => Reflect.get(window, 'coordinationCSP')),
@@ -404,6 +409,8 @@ for (const framework of ['native', 'react']) {
     page,
   }) => {
     await open(page, framework);
+    await pauseClock(page);
+    await holdHandoff(page, 'chart-region');
     await patch(page, 'parent', { state: 'ready', timing: { duration: 0 } });
     await page.clock.runFor(50);
     await page.evaluate(() =>
