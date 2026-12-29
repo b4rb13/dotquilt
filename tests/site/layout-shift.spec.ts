@@ -8,6 +8,11 @@ test.skip(
   'only Chromium reports layout shifts',
 );
 
+interface Shift {
+  value: number;
+  moved: string[];
+}
+
 /** Loads `path` with matching files held back, and adds up what moved. */
 async function shift(page: Page, path: string, late: RegExp) {
   await page.route(late, async (route) => {
@@ -15,23 +20,33 @@ async function shift(page: Page, path: string, late: RegExp) {
     await route.continue();
   });
   await page.addInitScript(() => {
-    const shifts: number[] = [];
+    const shifts: Shift[] = [];
     Object.assign(window, { shifts });
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries())
-        shifts.push((entry as unknown as { value: number }).value);
+      for (const entry of list.getEntries()) {
+        const { value, sources } = entry as unknown as {
+          value: number;
+          sources: { node: Node | null }[];
+        };
+        const moved = sources.map(
+          ({ node }) =>
+            `${node?.nodeName} ${node?.textContent?.trim().slice(0, 40)}`,
+        );
+        shifts.push({ value, moved });
+      }
     }).observe({ type: 'layout-shift', buffered: true });
   });
   await page.goto(path);
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
-  return page.evaluate(() =>
-    (window as unknown as { shifts: number[] }).shifts.reduce(
-      (sum, value) => sum + value,
-      0,
-    ),
+  const shifts = await page.evaluate(
+    () => (window as unknown as { shifts: Shift[] }).shifts,
   );
+  return {
+    total: shifts.reduce((sum, { value }) => sum + value, 0),
+    moved: JSON.stringify(shifts),
+  };
 }
 
 for (const width of [390, 1280]) {
@@ -42,17 +57,23 @@ for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       // The stand-in fonts throughout, so only the scripts can move anything.
       await page.route(/\.woff2?$/, (route) => route.abort());
-      expect(await shift(page, path, /\.js$/)).toBeLessThan(0.005);
+      const { total, moved } = await shift(page, path, /\.js$/);
+      expect(total, moved).toBeLessThan(0.005);
     });
   // The stand-ins (font-fallback.css) can still wrap a line differently, so
-  // these are the pages people land on, not every page.
-  for (const path of ['/', '/docs/', '/docs/components/chart-loader/'])
-    test(`${path} stays put when its fonts arrive late (${width} px)`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 844 });
-      expect(await shift(page, path, /\.woff2$/)).toBeLessThan(0.005);
-    });
+  // these are the pages people land on, not every page. On a sharp screen, as
+  // phones have: on others, Chromium on Linux rounds letters to whole pixels.
+  test.describe(`${width} px`, () => {
+    test.use({ deviceScaleFactor: 2 });
+    for (const path of ['/', '/docs/', '/docs/components/chart-loader/'])
+      test(`${path} stays put when its fonts arrive late (${width} px)`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const { total, moved } = await shift(page, path, /\.woff2$/);
+        expect(total, moved).toBeLessThan(0.005);
+      });
+  });
 }
 
 test('the preloaded fonts are the ones the page uses', async ({ page }) => {
