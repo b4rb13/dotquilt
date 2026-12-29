@@ -42,6 +42,8 @@ export interface TableCell {
 export interface TableInput {
   readonly kind: 'table';
   readonly cells: readonly TableCell[];
+  /** Placeholder rows on a right-to-left page: bars start at a cell's right edge. */
+  readonly rtl?: boolean;
 }
 export type TableTargetGeometry =
   | TableInput
@@ -90,9 +92,11 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
   }
   /** Before a handoff projects real cells, idle motion draws placeholder rows. */
   protected override surfaceInput(input: TableInput, width: number) {
-    return input.cells.length
-      ? input
-      : tableCells(width, this.rows, this.rowHeight, this.columns);
+    if (input.cells.length) return input;
+    const rtl =
+      this.ownerDocument.defaultView?.getComputedStyle(this).direction ===
+      'rtl';
+    return tableCells(width, this.rows, this.rowHeight, this.columns, rtl);
   }
   protected override capturePreset(value: Preset<'table'>): Preset<'table'> {
     return capturePresetData(value, 'table', () => tablePreset);
@@ -110,6 +114,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
   }
   set columns(value: readonly TableColumn[] | undefined) {
     this.#columns = tableColumns(value, (code) => this.report(code, 'columns'));
+    this.#updateStatic();
     this.refresh();
   }
   get rows(): number {

@@ -28,7 +28,8 @@ export function tableField(
     pitch = appearance?.pitch ?? 9,
     rows = appearance?.rows ?? pitch,
     scale = appearance?.scale ?? 2.2,
-    custom = appearance?.custom ?? false;
+    custom = appearance?.custom ?? false,
+    rtl = surface.input.rtl;
   const cells = surface.input.cells;
   const area = cells.reduce(
     (n, c) =>
@@ -66,14 +67,16 @@ export function tableField(
       : [middle - rowStep / 2, middle + rowStep / 2];
     const band = (start: number, w: number) => {
       for (
-        let x = start + step / 2;
-        x < Math.min(b.x + b.width, start + w);
-        x += step
-      )
+        let at = start + step / 2;
+        at < Math.min(b.x + b.width, start + w);
+        at += step
+      ) {
+        // Bars start at the cell's right edge when the page reads that way.
+        const x = rtl ? 2 * b.x + b.width - at : at;
         for (const y of bandRows) {
           if (++count > 4096) return;
           const caret =
-            shimmer || still ? 0 : Math.exp(-(((x - start - w) / 9) ** 2));
+            shimmer || still ? 0 : Math.exp(-(((at - start - w) / 9) ** 2));
           dot({
             x,
             y,
@@ -93,6 +96,7 @@ export function tableField(
               tone: 'accent',
             });
         }
+      }
     };
     if (kind === 'badge') band(b.x + 4, available * 0.45);
     else if (kind === 'badge-text') {
