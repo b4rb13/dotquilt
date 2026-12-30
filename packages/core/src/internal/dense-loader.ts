@@ -21,8 +21,8 @@ import {
 } from './dense/managed-painter.js';
 import {
   ancestors,
+  handoffRestricted,
   media,
-  motionRestricted,
   upgradeProperties,
 } from './dom.js';
 import { type Activity, ManagedElement } from './element.js';
@@ -346,7 +346,7 @@ export abstract class DenseLoader<
         }
         return {
           ...driver,
-          restricted: () => motionRestricted(this),
+          restricted: () => handoffRestricted(this),
           draw: (linear, eased) =>
             driver.draw?.(linear, easing === undefined ? linear : eased),
           dispose: () => {

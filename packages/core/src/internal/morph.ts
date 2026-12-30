@@ -565,6 +565,38 @@ function match({ parts, runs, boxes }: Group): Job[] {
   return jobs;
 }
 
+/** The table a placeholder is, when it is nothing else. */
+const tableLoader = (participants: readonly HTMLElement[]) =>
+  participants.length === 1 &&
+  participants[0]?.localName === 'dotquilt-table-loader'
+    ? participants[0]
+    : undefined;
+
+/** A real table's rows you can see, header first, without tables in tables. */
+const tableRows = (
+  elements: readonly Element[],
+  shown: (element: Element) => boolean,
+): Element[] =>
+  elements
+    .flatMap((element) => [...element.querySelectorAll('tr,[role=row]')])
+    .filter(
+      (row) => !row.parentElement?.closest('tr,[role=row]') && shown(row),
+    );
+
+/** A table loader's parts, row by row from the top. */
+function byRow(parts: readonly Part[]): Part[][] {
+  const rows: Part[][] = [];
+  const middle = (part: Part) => part.box.y + part.box.h / 2;
+  for (const part of [...parts].sort((a, b) => middle(a) - middle(b))) {
+    const row = rows.at(-1),
+      first = row?.[0];
+    if (row && first && middle(part) - middle(first) < first.pitch)
+      row.push(part);
+    else rows.push([part]);
+  }
+  return rows;
+}
+
 /** The first element, down a chain of only children, that you can see. */
 function shellOf(element: Element | undefined): HTMLElement | undefined {
   const win = element?.ownerDocument.defaultView;
@@ -610,18 +642,30 @@ export function planMorph(
     !shellOf(list.from[0])
   )
     list = undefined;
-  const count = Math.min(list?.from.length ?? 0, list?.to.length ?? 0);
-  const spare = (list?.from.slice(count) ?? []) as HTMLElement[];
-  const far = new Set<Node>(
-    list?.to.filter((item) => !near(place(item))) ?? [],
-  );
-
+  // A table loader is one element, so its rows pair by where they are drawn.
+  const table = list ? undefined : tableLoader(participants);
   const clips = clipCache(region, origin);
+  const rows = table
+    ? tableRows(
+        elements,
+        (row) => !!visiblePart(boxOf(row), row, region, clips, true),
+      )
+    : [];
+  const loaderRows = table ? byRow(partsOf(table, origin)) : [];
+  const drawnRows = rows.length ? loaderRows : [];
+  const real = list?.to ?? rows;
+  const count = Math.min(list?.from.length ?? drawnRows.length, real.length);
+  const far = new Set<Node>(real.filter((item) => !near(place(item))));
+
   const area = Math.max(1, width * origin.height);
   const runs = textRuns(nodes, origin, region, clips, far).filter(near);
   const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
     (atom) => near(atom.box),
   );
+
+  // Fewer lines than the table had rows: a message took its place.
+  const emptied = !!table && !rows.length && runs.length < loaderRows.length;
+  const spare = (list?.from.slice(count) ?? []) as HTMLElement[];
 
   // Each pair of items is a group of its own, and so is whatever is left.
   const drawn = participants.filter(
@@ -632,7 +676,7 @@ export function planMorph(
   const partsBy = new Map(
     drawn.map((participant) => [participant, partsOf(participant, origin)]),
   );
-  const spots = (list?.to ?? []).map((item) => ({ item, box: place(item) }));
+  const spots = real.map((item) => ({ item, box: place(item) }));
   const holder = (box: Box) =>
     spots.findIndex(
       (spot) => near(spot.box) && inside(spot.box, ...centre(box), 1),
@@ -658,7 +702,9 @@ export function planMorph(
   const loose = new Set(drawn);
   for (let i = 0; i < count; i++) {
     const item = list?.from[i],
+      row = drawnRows[i],
       group = groups[i];
+    if (group && row) plans.push({ parts: row, ...group });
     if (!item || !group) continue;
     const inItem = drawn.filter((participant) => item.contains(participant));
     for (const participant of inItem) loose.delete(participant);
@@ -667,6 +713,7 @@ export function planMorph(
       ...group,
     });
   }
+  if (drawnRows.length || emptied) loose.clear();
   plans.push({
     parts: [...loose].flatMap((participant) => partsBy.get(participant) ?? []),
     ...rest,
@@ -750,6 +797,20 @@ export function planMorph(
     }
   }
 
+  // Rows the real table doesn't have fade where they are.
+  for (const seed of (emptied ? loaderRows : drawnRows)
+    .slice(count)
+    .flatMap((row) => row.flatMap((part) => part.seeds)))
+    travels.push({
+      from: seed,
+      x: seed.x,
+      y: seed.y,
+      r: seed.r,
+      born: false,
+      dies: true,
+      order: 0,
+    });
+
   // A list item without a card of its own still has a size, and maybe a line
   // under it, so it counts as one.
   const cardOf = (item: Element | undefined): HTMLElement | undefined =>
@@ -797,7 +858,7 @@ export function planMorph(
     models[0];
   const ghosts = spots.slice(count).flatMap(({ item, box }, i): Ghost[] => {
     const group = groups[count + i];
-    if (!group || !near(box) || !list?.from.length) return [];
+    if (!group || !near(box) || !count) return [];
     const pictures = group.boxes.filter((atom) => !atom.text);
     const lines = group.runs.map((box): Atom => ({ kind: 'run', box }));
     const marks = [...pictures, ...lines].flatMap((atom) => {
@@ -818,7 +879,7 @@ export function planMorph(
     const shell = cardOf(item);
     return [{ box: shell ? place(shell) : box, shell, marks }];
   });
-  const replaced = !!list && !count;
+  const replaced = emptied || (!!list && !count);
   return {
     travels,
     width,
@@ -1089,7 +1150,27 @@ export function createMorph(
     };
   });
   const leaving = plan.spare.map((element) => createEffect(element, own));
-  const glides = Math.abs(after - before) > 1;
+  // The region's own height: spare items are gone before it closes over them,
+  // and it has opened before the front reaches the new ones.
+  let glide = {
+    from: before,
+    to: after,
+    start: after < before ? 0.14 : 0,
+    span: 0.48,
+  };
+  let shown = before,
+    progress = 0;
+  // Images without a size grow the content when they load: follow it.
+  const growth = new ResizeObserver(() => {
+    const height = content.offsetHeight;
+    if (!current() || height <= Math.max(glide.to, shown) + 1) return;
+    glide = {
+      from: shown,
+      to: height,
+      start: progress,
+      span: clamp(1 - progress, 0.05, 0.3),
+    };
+  });
   const stretch = createEffect(region, own);
   const origin = hostBox(region);
   const offset = (element: HTMLElement) => {
@@ -1124,14 +1205,14 @@ export function createMorph(
       -edge + (span + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
       `linear-gradient(${plan.rtl ? 256 : 104}deg,${from} ${(at - edge - shift).toFixed(1)}px,${to} ${(at - shift).toFixed(1)}px)`;
-    // The region's own height: spare items are gone before it closes over
-    // them, and it has opened before the front reaches the new ones.
+    progress = p;
     const height = mix(
-      before,
-      after,
-      sine((p - (after < before ? 0.14 : 0)) / 0.48),
+      glide.from,
+      glide.to,
+      sine((p - glide.start) / glide.span),
     );
-    if (glides)
+    shown = height;
+    if (Math.abs(glide.to - glide.from) > 1)
       stretch({
         boxSizing: 'border-box',
         height: `${(height + frame).toFixed(1)}px`,
@@ -1200,10 +1281,12 @@ export function createMorph(
     },
     activate(callback) {
       release ??= frames(region, callback);
+      growth.observe(content);
     },
     dispose() {
       release?.();
       release = undefined;
+      growth.disconnect();
       paint.dispose();
       extras.dispose();
       budget.close();

@@ -176,7 +176,15 @@ export const createHandoff: HandoffFactory = (
       if (scope) return;
       release ??= frames(host, callback);
       resize = watchSizes(
-        [host, content, ...targets.map((t) => t.element)],
+        // A region changes height on purpose (glide.ts), and its content's box
+        // tells of any other change.
+        [
+          ...((content.getRootNode() as ShadowRoot).host === host
+            ? []
+            : [host]),
+          content,
+          ...targets.map((t) => t.element),
+        ],
         () => {
           if (!current()) return;
           invalidated = true;
