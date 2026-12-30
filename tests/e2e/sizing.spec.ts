@@ -168,7 +168,7 @@ for (const mark of ['dot', 'square', 'dash'] as const)
       );
       const css = getComputedStyle(host);
       return {
-        lines: centres('.lines:not(.pulse,.lift) .line'),
+        lines: centres('.lines:not(.pulse) .line'),
         glow: centres('.lines.pulse .line'),
         text,
         height:

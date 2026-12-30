@@ -25,6 +25,7 @@ export {
   type TargetProvider,
 } from './chart.js';
 export { refreshStyles } from './internal/element.js';
+export type { PointerResponse } from './internal/pointer.js';
 export {
   LoadingRegion,
   type RegionPreset,

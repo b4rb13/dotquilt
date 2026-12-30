@@ -216,3 +216,4 @@ export function registerTableLoader(): void {
   register('dotquilt-table-loader', TableLoader);
 }
 export { refreshStyles } from './internal/element.js';
+export type { PointerResponse } from './internal/pointer.js';

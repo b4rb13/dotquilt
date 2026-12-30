@@ -79,7 +79,7 @@ It counts every `<tr>` or `role="row"`, header included. Add one to `rows` if yo
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
-| `pointer-response` | `pointerResponse` | `none` \| `lift` | `none` | `lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer. |
+| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |
 
 The [API reference](/docs/api/#tableloader) lists every attribute, property, event, CSS part and custom property of `<dotquilt-table-loader>`, with their React, Vue, Svelte and Angular names.

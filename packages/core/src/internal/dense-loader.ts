@@ -35,12 +35,17 @@ import {
 import type { LocalBox } from './local-box.js';
 import { dotRadius, markOf } from './marks.js';
 import { denseParts, morphMarks, type Part } from './morph-marks.js';
-import { pointer } from './painter.js';
+import {
+  answerPointer,
+  isPointerResponse,
+  type PointerResponse,
+  pointerResponseOf,
+} from './pointer.js';
 import type { Runner } from './runner.js';
 import { readSurface } from './surface.js';
 
 export type DenseFamily = 'chart' | 'table';
-export type PointerResponse = 'none' | 'lift';
+export type { PointerResponse };
 export type Bounds = Readonly<{ width: number; height: number }>;
 type Input<F extends DenseFamily> = AnimationSurface<F>['input'];
 /** Turns the content box into the handoff's target input. */
@@ -128,10 +133,7 @@ export abstract class DenseLoader<
     else this.setAttribute('speed', String(value));
   }
   get pointerResponse(): PointerResponse {
-    return (this.getAttribute('pointer-response') ??
-      this.preset?.pointerResponse) === 'lift'
-      ? 'lift'
-      : 'none';
+    return pointerResponseOf(this, this.preset?.pointerResponse);
   }
   set pointerResponse(value: PointerResponse | undefined) {
     if (value === undefined) this.removeAttribute('pointer-response');
@@ -198,7 +200,7 @@ export abstract class DenseLoader<
   ): void {
     if (
       value !== null &&
-      ((name === 'pointer-response' && !['none', 'lift'].includes(value)) ||
+      ((name === 'pointer-response' && !isPointerResponse(value)) ||
         (name === 'speed' &&
           !(Number.isFinite(Number(value)) && Number(value) > 0)))
     )
@@ -228,15 +230,12 @@ export abstract class DenseLoader<
         child.remove();
     });
     this.listen(this.shadowRoot, 'load', () => this.refresh(), true);
-    const pointerHost = this.owner ?? this;
-    this.listen(pointerHost, 'pointermove', this.#pointer as EventListener);
-    this.listen(pointerHost, 'pointerleave', this.#clearPointer);
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#runner?.dispose();
     this.#provider = undefined;
-    this.#clearPointer();
+    answerPointer(this);
     this.clearSurface();
   }
 
@@ -313,7 +312,7 @@ export abstract class DenseLoader<
         owner,
         participants.map((child) => child[chartHandoff](owner)),
       );
-    this.#clearPointer();
+    answerPointer(this);
     const binding =
       this.#bindings.handoff ??
       this.preset?.animations?.handoff ??
@@ -377,33 +376,7 @@ export abstract class DenseLoader<
     this.#input = undefined;
   }
 
-  #clearPointer = () => Reflect.deleteProperty(this, pointer);
-
-  #pointer = (event: PointerEvent) => {
-    if (
-      this.pointerResponse !== 'lift' ||
-      !this.hasAttribute('data-moving') ||
-      event.pointerType === 'touch' ||
-      !media(this.ownerDocument.defaultView, '(hover:hover) and (pointer:fine)')
-    ) {
-      // Lift no longer applies (touch, no hover, paused): drop the old position
-      // so the drawing does not stay lifted at a stale point.
-      this.#clearPointer();
-      return;
-    }
-    const r = (
-      this.shadowRoot?.querySelector('svg[data-dotquilt-painter]') ?? this
-    ).getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    Reflect.set(this, pointer, {
-      x:
-        (event.clientX - r.left) *
-        ((this.#geometry?.width ?? r.width) / r.width),
-      y:
-        (event.clientY - r.top) *
-        ((this.#geometry?.height ?? r.height) / r.height),
-    });
-  };
+  #repaint = () => this.requestRender();
 
   /** The surfaces its stylesheet draws marks in, which show a custom mark too. */
   protected markSurfaces(): Iterable<Element> {
@@ -413,7 +386,7 @@ export abstract class DenseLoader<
     paintSurfaces(this.markSurfaces(), customMark(this.getAttribute('mark')));
     const owner = this.owner;
     if (owner && owner.presentation !== 'pending') {
-      this.#clearPointer();
+      answerPointer(this);
       this.removeAttribute('data-moving');
       this.#runner?.dispose();
       this.settled();
@@ -423,11 +396,21 @@ export abstract class DenseLoader<
     if (media(this.ownerDocument.defaultView, '(forced-colors: active)')) {
       this.#runner?.dispose();
       this.removeAttribute('data-moving');
-      this.#clearPointer();
+      answerPointer(this);
       return;
     }
     this.toggleAttribute('data-moving', moving);
-    if (!moving || this.pointerResponse !== 'lift') this.#clearPointer();
+    // The response answers the visitor, not the clock: it goes on for as long
+    // as the placeholder shows, after the idle motion has stopped too.
+    answerPointer(
+      this,
+      this.canAnimate() && {
+        name: this.pointerResponse,
+        target: owner ?? this,
+        painted: true,
+        render: this.#repaint,
+      },
+    );
     if (moving) this.arm(this.activity);
     const binding =
       this.#bindings.idle ??

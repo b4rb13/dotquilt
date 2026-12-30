@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/chart';
 import {
   type ChartPreset,
   type ChartVariant,
@@ -28,7 +29,7 @@ interface Props extends HostProps<NativeChartLoader>, MarkProps {
   /** The kind of chart it stands in for. */
   variant?: ChartVariant | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'chart'> | undefined;
   preset?: ChartPreset | undefined;
   /** Where the real chart is, for the handoff. */

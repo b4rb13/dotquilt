@@ -446,7 +446,7 @@ test('preset precedence, removed overrides, standalone no sampling, pointer poli
   expect(
     await page
       .locator('#chart')
-      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
   ).toBeUndefined();
 });
 test('no JavaScript and delayed enhancement retain reserved static layout and application content', async ({
@@ -645,14 +645,14 @@ test('real fine-hover input reaches an inert region placeholder through its owni
     .poll(() =>
       page
         .locator('#chart')
-        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
     )
     .toEqual({ x: 40, y: 80 });
   await page.evaluate(() => window.m4Chart.update({ motion: 'paused' }));
   expect(
     await page
       .locator('#chart')
-      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
   ).toBeUndefined();
   await page.evaluate(() => window.m4Chart.update({ motion: 'system' }));
   await page.mouse.move(bounds.x + 50, bounds.y + 90);
@@ -660,7 +660,7 @@ test('real fine-hover input reaches an inert region placeholder through its owni
     .poll(() =>
       page
         .locator('#chart')
-        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
     )
     .toEqual({ x: 50, y: 90 });
   await page.evaluate(() => {
@@ -673,8 +673,8 @@ test('real fine-hover input reaches an inert region placeholder through its owni
           'pointerAtStart',
           Reflect.get(
             document.getElementById('chart') as HTMLElement,
-            Symbol.for('dotquilt.pointer.v1'),
-          ),
+            Symbol.for('dotquilt.pointer.v2'),
+          )?.at,
         ),
       );
     window.m4Chart.ready();
@@ -689,7 +689,7 @@ test('real fine-hover input reaches an inert region placeholder through its owni
   expect(
     await page
       .locator('#chart')
-      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
   ).toBeUndefined();
 });
 test('preparation failure releases captured buffers even when its diagnostic supersedes the load', async ({

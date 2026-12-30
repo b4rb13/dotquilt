@@ -164,7 +164,7 @@ test('the hover example lights its marks around the pointer', async ({
   await card.scrollIntoViewIfNeeded();
   const circle = card.locator('dotquilt-skeleton-circle');
   await expect(circle).toHaveAttribute('pointer-response', 'lift');
-  await expect(card.locator('.uses')).toContainText('pointer lift');
+  await expect(card.locator('.uses')).toContainText('lift on hover');
 });
 
 test('the typing bubble is as wide as its dots, not as its card', async ({

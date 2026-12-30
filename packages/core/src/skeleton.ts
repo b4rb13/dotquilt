@@ -1,3 +1,4 @@
+export type { PointerResponse } from './internal/pointer.js';
 export type { SkeletonPreset } from './skeleton-block.js';
 export {
   refreshStyles,

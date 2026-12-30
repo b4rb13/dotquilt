@@ -1,5 +1,6 @@
 'use client';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/skeleton';
 import {
   type SkeletonCircle as NativeSkeletonCircle,
   type SkeletonLine as NativeSkeletonLine,
@@ -40,7 +41,7 @@ export interface ShapeProps<
   E extends NativeSkeletonLine | NativeSkeletonCircle | NativeSkeletonText,
 > extends HostProps<E> {
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'skeleton'> | undefined;
   preset?: SkeletonPreset | undefined;
 }

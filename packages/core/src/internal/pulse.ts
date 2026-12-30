@@ -1,5 +1,5 @@
 import type { AnimationBinding, AnimationFamily } from '../animations.js';
-import { curves, peakOpacity, restOpacity } from './marks.js';
+import { curves, peakOpacity } from './marks.js';
 import type { Runner } from './runner.js';
 
 /** Sine in-out, the curve the spec gives marks and the idle glow. */
@@ -69,11 +69,15 @@ export function createPulse(
           },
         );
         const breathing = (breathPeriod * period) / glowPeriod;
-        breath = layer?.previousElementSibling?.animate(
+        // SkeletonText breathes as a group whose lines carry the resting
+        // opacity themselves, so the breath is a share of what is there.
+        const field = layer?.previousElementSibling;
+        const rest = field ? Number(getComputedStyle(field).opacity) : 1;
+        breath = field?.animate(
           [
-            { opacity: restOpacity, easing: sine },
-            { opacity: restOpacity * 0.86, easing: sine },
-            { opacity: restOpacity },
+            { opacity: rest, easing: sine },
+            { opacity: rest * 0.86, easing: sine },
+            { opacity: rest },
           ],
           {
             duration: breathing,

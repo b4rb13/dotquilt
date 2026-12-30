@@ -1,0 +1,73 @@
+---
+/** Every pointer response on a placeholder of its own, to move the pointer over. */
+const effects = [
+  ['lift', 'Marks light up around the pointer.'],
+  ['grow', 'Marks swell under the pointer.'],
+  ['part', 'Marks make way for the pointer.'],
+  ['gather', 'Marks lean in towards it.'],
+  ['ripple', 'Rings travel out from where it moves.'],
+  ['trail', 'Its path stays lit, then fades.'],
+] as const;
+---
+
+<div class="hover-effects not-content">
+  {
+    effects.map(([name, text]) => (
+      <figure>
+        <dotquilt-skeleton-block
+          pointer-response={name}
+          style="height: 126px"
+        />
+        <figcaption>
+          <code>{name}</code> {text}
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+<p class="hover-effects-note not-content">
+  These effects answer a mouse or pen. On a touch screen the marks stay still.
+</p>
+
+<script>
+  import { registerSkeletonBlock } from 'dotquilt/skeleton';
+
+  registerSkeletonBlock();
+</script>
+
+<style>
+  .hover-effects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+    margin-block: 24px;
+  }
+  figure {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--dq-line);
+    border-radius: 12px;
+    background: var(--dq-surface);
+  }
+  figcaption {
+    color: var(--dq-muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  figcaption code {
+    margin-inline-end: 4px;
+    color: var(--dq-ink);
+  }
+  .hover-effects-note {
+    display: none;
+    color: var(--dq-muted);
+    font-size: 14px;
+  }
+  @media not all and (hover: hover) and (pointer: fine) {
+    .hover-effects-note {
+      display: block;
+    }
+  }
+</style>

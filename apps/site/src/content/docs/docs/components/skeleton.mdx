@@ -110,7 +110,7 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) h
 | `mark` | `dot` \| `dash` \| `square` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. Dashes suit text lines; squares stay crisp at small sizes. |
 | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the marks. |
 | `speed` | number | `1` | How fast the idle glow moves, from above 0 up to 4. |
-| `pointer-response` | `none` \| `lift` | `none` | `lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer. |
+| `pointer-response` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
 | `lines` | number | `3` | SkeletonText only: how many lines, up to 50. |
 | (property) `widths` | number[] | last line 0.6 | SkeletonText only: each line's length as a share of the width, from above 0 to 1. Set it as a property, or as the `widths` prop in a framework package. |
 

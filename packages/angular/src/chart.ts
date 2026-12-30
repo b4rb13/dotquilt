@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/chart';
 import {
   type ChartPreset,
   type ChartVariant,
@@ -38,7 +39,7 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
   readonly variant = input<ChartVariant>();
   /** How fast the ridge and glow move, up to 4. */
   readonly speed = input<number>();
-  readonly pointerResponse = input<'none' | 'lift'>();
+  readonly pointerResponse = input<PointerResponse>();
   readonly animations = input<Animations<'chart'>>();
   readonly preset = input<ChartPreset>();
   /** Where the real chart is, for the handoff. */

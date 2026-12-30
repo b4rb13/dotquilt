@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
   registerTextLoader,
@@ -37,7 +38,7 @@ interface Props extends HostProps<NativeTextLoader>, MarkProps {
   minDisplay?: number | undefined;
   timing?: Timing | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'text'> | undefined;
   preset?: TextPreset | undefined;
 }

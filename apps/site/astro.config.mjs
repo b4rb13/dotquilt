@@ -130,6 +130,7 @@ export default defineConfig({
               slug: 'docs/guides/custom-animations',
             },
             { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
+            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
             { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
             {
               label: 'Skeleton loader or spinner?',

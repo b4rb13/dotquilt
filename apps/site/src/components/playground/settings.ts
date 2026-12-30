@@ -81,6 +81,11 @@ export const handoffs: Record<Component, readonly [string, string][]> = {
 export const pointers = [
   ['none', 'Off'],
   ['lift', 'Lift'],
+  ['grow', 'Grow'],
+  ['part', 'Part'],
+  ['gather', 'Gather'],
+  ['ripple', 'Ripple'],
+  ['trail', 'Trail'],
 ] as const;
 export const durations = [
   ['auto', 'Default'],
@@ -144,8 +149,8 @@ export interface Settings {
   speed: number;
   /** How long the simulated request takes, in ms. */
   delay: number;
-  /** `lift`: marks light up around the pointer. Not for TypingDots. */
-  pointer: 'none' | 'lift';
+  /** How the marks answer the pointer. Not for TypingDots. */
+  pointer: (typeof pointers)[number][0];
   /** The handoff's length: `auto` or ms. */
   duration: (typeof durations)[number][0];
   /** SkeletonText lines, table rows and TypingDots. */
@@ -337,8 +342,8 @@ export function recipe(settings: Settings): Recipe {
     ...(idleUsed && { idle: idleUsed, idleOptions }),
     ...(handoffUsed && { handoff: handoffUsed, handoffOptions }),
     ...(component === 'chart' && { variant: settings.variant }),
-    ...(settings.pointer === 'lift' &&
-      component !== 'typing' && { pointer: 'lift' as const }),
+    ...(settings.pointer !== 'none' &&
+      component !== 'typing' && { pointer: settings.pointer }),
     ...(settings.duration !== 'auto' && {
       duration: Number(settings.duration),
     }),

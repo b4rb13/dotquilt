@@ -50,6 +50,8 @@ Animations live in `/animations/<family>` (for example `scan`, `cycle` and `morp
 
 Besides dots, dashes and squares, the loaders can draw a mark of your own, such as your product's icon: define it once from SVG path data with `defineMark` from `/marks`, then name it in `mark`. TextLoader keeps the built-in marks. See [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/).
 
+While a placeholder waits, its marks can answer the mouse: set `pointer-response` to `lift`, `grow`, `part`, `gather`, `ripple` or `trail`. See [Hover effects](https://dotquilt.dev/docs/guides/hover-effects/).
+
 ## What it takes care of
 
 - **Accessibility.** Pending content is inert and hidden from assistive technology. Focus is kept. Reduced motion stills every loader, and forced-colours mode shows a clear outline.

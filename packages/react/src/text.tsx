@@ -1,5 +1,6 @@
 'use client';
 import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
   registerTextLoader,
@@ -28,7 +29,7 @@ export interface TextLoaderProps extends HostProps<NativeTextLoader> {
   minDisplay?: number | undefined;
   timing?: Timing | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'text'> | undefined;
   preset?: TextPreset | undefined;
 }

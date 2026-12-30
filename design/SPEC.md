@@ -103,7 +103,15 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 
 **Refreshing (owner's pick, 2026-11-19: "Thread"):** while a region refreshes, a single row of whole marks sits 6 px above its top edge, across its width, so the content never moves. It eases in over 320 ms and the glow drifts along it once (2.8 s, sine), then the row rests until the refresh ends. Reduced motion and pause show the still row; forced colours draw a dotted line. An app's own `refresh-indicator` replaces it.
 
-**Pointer lift (opt-in, `pointer-response="lift"`):** on devices with a fine pointer, the marks within 56 px of the pointer light up in the accent, strongest at the pointer and fading linearly to nothing at the edge, over the resting marks. Marks never move or grow. Every loader draws it the same way (2026-11-19).
+**Pointer responses (opt-in, `pointer-response`; owner, 2026-12-31: "more variants of hover effects, not only highlight"):** on devices with a fine pointer, the marks around it answer. Every loader draws them the same way, and they ease in and out over about 0.3 s and follow the pointer without snapping.
+
+- `lift`: marks within 56 px light up in the accent, strongest at the pointer, fading linearly. Nothing moves.
+- `grow`: marks swell, at most to the space they have, so they never touch.
+- `part`: marks make way, up to about 7 px. `gather`: marks lean in, as close as they fit. Neighbours never cross, and none leaves the placeholder's own outline.
+- `ripple`: a ring travels out from where the pointer moves, at most one every 280 ms, and is gone after 1.1 s.
+- `trail`: marks stay lit along the pointer's path and fade within 0.9 s.
+
+They answer the visitor, not the clock, so they go on after the idle motion rests. Never under reduced motion, pause, touch or forced colours.
 
 **Reduced motion / pause:**
 - No idle glow or breathing.

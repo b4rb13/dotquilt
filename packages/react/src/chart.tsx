@@ -1,5 +1,6 @@
 'use client';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/chart';
 import {
   type ChartPreset,
   type ChartVariant,
@@ -25,7 +26,7 @@ import type { HostProps } from './types.js';
 export interface ChartLoaderProps extends HostProps<NativeChartLoader> {
   variant?: ChartVariant | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'chart'> | undefined;
   preset?: ChartPreset | undefined;
   targetProvider?: TargetProvider | undefined;

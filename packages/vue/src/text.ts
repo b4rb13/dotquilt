@@ -1,4 +1,5 @@
 import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
   registerTextLoader,
@@ -62,7 +63,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
     minDisplay: Number,
     timing: Object as PropType<Timing>,
     speed: Number,
-    pointerResponse: String as PropType<'none' | 'lift'>,
+    pointerResponse: String as PropType<PointerResponse>,
     animations: Object as PropType<Animations<'text'>>,
     preset: Object as PropType<TextPreset>,
   },

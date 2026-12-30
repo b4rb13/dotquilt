@@ -1,5 +1,6 @@
 'use client';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/skeleton';
 import {
   type SkeletonBlock as NativeSkeletonBlock,
   registerSkeletonBlock,
@@ -21,7 +22,7 @@ import type { HostProps } from './types.js';
 
 export interface SkeletonBlockProps extends HostProps<NativeSkeletonBlock> {
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'skeleton'> | undefined;
   preset?: SkeletonPreset | undefined;
 }

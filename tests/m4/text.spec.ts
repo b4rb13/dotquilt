@@ -459,7 +459,9 @@ test('pointer lift is opt-in, removed on pause and absent for touch', async ({
   expect(
     await page
       .locator('#text')
-      .evaluate((host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate(
+        (host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v2'))?.at,
+      ),
   ).toBeUndefined();
   await page.evaluate(() => window.m4Text.update({ pointerResponse: 'lift' }));
   await page.locator('#text').hover();
@@ -468,7 +470,7 @@ test('pointer lift is opt-in, removed on pause and absent for touch', async ({
       page
         .locator('#text')
         .evaluate(
-          (host) => !!Reflect.get(host, Symbol.for('dotquilt.pointer.v1')),
+          (host) => !!Reflect.get(host, Symbol.for('dotquilt.pointer.v2'))?.at,
         ),
     )
     .toBe(true);
@@ -477,7 +479,9 @@ test('pointer lift is opt-in, removed on pause and absent for touch', async ({
   expect(
     await page
       .locator('#text')
-      .evaluate((host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate(
+        (host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v2'))?.at,
+      ),
   ).toBeUndefined();
   await page.evaluate(() => {
     window.m4Text.update({ motion: 'system' });
@@ -495,7 +499,9 @@ test('pointer lift is opt-in, removed on pause and absent for touch', async ({
   expect(
     await page
       .locator('#text')
-      .evaluate((host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate(
+        (host) => Reflect.get(host, Symbol.for('dotquilt.pointer.v2'))?.at,
+      ),
   ).toBeUndefined();
 });
 test('forced colors and document dot pressure choose a static fallback', async ({

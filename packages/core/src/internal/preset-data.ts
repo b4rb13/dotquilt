@@ -1,3 +1,4 @@
+import { isPointerResponse } from './pointer.js';
 import type { Preset, PresetKind } from './preset.js';
 
 type Rule = (value: never, kind: PresetKind) => unknown;
@@ -44,7 +45,7 @@ export const motionRule = (value: unknown): unknown =>
 export const speedRule = (value: unknown): unknown =>
   accept(value, Number.isFinite(value) && (value as number) > 0);
 export const pointerRule = (value: unknown): unknown =>
-  accept(value, ['none', 'lift'].includes(value as string));
+  accept(value, isPointerResponse(value));
 export const countRule = (value: unknown): unknown =>
   accept(
     value,

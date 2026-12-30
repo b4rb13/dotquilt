@@ -9,7 +9,8 @@ import {
 } from '../dom.js';
 import { available, lease } from '../ledger.js';
 import { dotRadius, glowColor, markBox, markColor } from '../marks.js';
-import { createPainter, liftAt, type Painter, pointer } from '../painter.js';
+import { createPainter, type Painter } from '../painter.js';
+import { pointerField } from '../pointer.js';
 
 type Capture = (limit?: number) => readonly Dot[];
 interface Context {
@@ -356,18 +357,9 @@ function createDensePainter(
         count = 0,
         failed = false,
         error: unknown;
-      const position = Reflect.get(host, pointer) as
-        | { x: number; y: number }
-        | undefined;
       try {
-        const store = (
-          x: number,
-          y: number,
-          size: number,
-          opacity: number,
-          accent: boolean,
-          angle: number,
-        ) => {
+        const store = (value: Dot) => {
+          const { x, y, size, opacity, tone, angle = 0 } = value;
           if (++count > 4096) {
             report('dot-limit');
             return;
@@ -380,22 +372,21 @@ function createDensePainter(
           data[at + 1] = y;
           data[at + 2] = r;
           data[at + 3] = Math.max(0, Math.min(1, opacity));
-          data[at + 4] = accent ? 1 : 0;
+          data[at + 4] = tone === 'accent' ? 1 : 0;
           data[at + 5] = angle;
         };
+        const marks = pointerField(host)?.through(4096, store);
         produce((value) => {
           if (!active || disposed) return;
-          const { x, y, size, opacity, tone, angle = 0 } = value;
+          const { x, y, size, opacity, angle = 0 } = value;
           if (![x, y, size, opacity, angle].every(Number.isFinite)) {
             report('invalid-dot');
             return;
           }
-          store(x, y, size, opacity, tone === 'accent', angle);
-          // The pointer lights the marks around it, as a skeleton's lift does.
-          const halo = position ? liftAt(x - position.x, y - position.y) : 0;
-          if (halo > 0.02 && tone !== 'accent')
-            store(x, y, size, halo * Math.min(1, opacity * 3), true, angle);
+          if (marks) marks.dot(value);
+          else store(value);
         });
+        marks?.end();
       } catch (caught) {
         failed = true;
         error = caught;

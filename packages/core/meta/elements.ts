@@ -109,10 +109,10 @@ const speed: PropertySpec = {
 const pointerResponse: PropertySpec = {
   name: 'pointerResponse',
   attribute: 'pointer-response',
-  type: "'none' | 'lift'",
+  type: "'none' | 'lift' | 'grow' | 'part' | 'gather' | 'ripple' | 'trail'",
   default: "'none'",
   description:
-    '`lift` lights the marks around the pointer while the placeholder shows, on devices with a fine pointer.',
+    'How the marks answer a mouse or pen: `lift` lights them, `grow` swells them, `part` moves them aside, `gather` draws them in, `ripple` sends rings out and `trail` lights the path.',
 };
 const stylePolicy: PropertySpec = {
   name: 'stylePolicy',

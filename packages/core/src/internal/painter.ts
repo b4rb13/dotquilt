@@ -9,9 +9,9 @@ import {
   markBox,
   markColor,
   markOf,
-  peakOpacity,
 } from './marks.js';
 import { clamp } from './math.js';
+import { pointerField } from './pointer.js';
 export interface Painter {
   draw(callback: (dot: (value: Dot) => void) => void): void;
   dispose(): void;
@@ -23,17 +23,8 @@ export type PaintEntry = Partial<Record<0 | 1 | 2 | 3 | 5, number>> & {
 };
 // Optional authoring support, reached only through an imported custom definition.
 // The engine creates/disposes this painter. Author callbacks see bounded commands only.
-export const pointer: unique symbol = Symbol.for('dotquilt.pointer.v1');
-/**
- * The pointer lift (design/SPEC.md): marks within 56 px of the pointer light
- * up in the accent, strongest at the pointer, like the skeleton's lift layer.
- * Returns the accent's opacity at offset (dx, dy).
- */
-export function liftAt(dx: number, dy: number): number {
-  return peakOpacity * Math.max(0, 1 - Math.hypot(dx, dy) / 56);
-}
 /** A drawn mark; the indexes cache x, y, radius, opacity, accent and angle. */
-type Entry = SVGElement &
+export type Entry = SVGElement &
   Partial<Record<0 | 1 | 2 | 3 | 5, number>> & { 4?: boolean };
 const svgns = 'http://www.w3.org/2000/svg';
 
@@ -49,7 +40,7 @@ function glyphBox(mark: 'square' | 'dash', r: number) {
     : { width: 2.55 * r, height: 0.9 * r, radius: 0.45 * r };
 }
 /** The element that draws `mark`; a custom mark's path is set once. */
-function create(doc: Document, mark: MarkShape): Entry {
+export function createEntry(doc: Document, mark: MarkShape): Entry {
   if (typeof mark !== 'string') {
     const path = doc.createElementNS(svgns, 'path') as Entry;
     path.setAttribute('d', mark.path);
@@ -65,7 +56,7 @@ function create(doc: Document, mark: MarkShape): Entry {
  * Places a dot as a circle, a square or dash as a rounded rectangle, or a
  * custom mark as its path, turned about its centre by `angle` radians.
  */
-function place(
+export function placeEntry(
   entry: Entry,
   mark: MarkShape,
   x: number,
@@ -128,9 +119,6 @@ export function createPainter(
       if (disposed) return;
       let active = true;
       let count = 0;
-      const position = Reflect.get(host, pointer) as
-        | { x: number; y: number }
-        | undefined;
       // Glyphs keep to the built-in marks: an icon doesn't fit their matrix.
       const mark = glyphs ? markOf(host) : markShapeOf(host);
       if (mark !== shape) {
@@ -139,14 +127,9 @@ export function createPainter(
         shape = mark;
       }
       try {
-        const write = (
-          x: number,
-          y: number,
-          size: number,
-          opacity: number,
-          accent: boolean,
-          angle: number,
-        ) => {
+        const write = (value: Dot) => {
+          const { x, y, size, tone, angle = 0 } = value;
+          const accent = tone === 'accent';
           if (++count > 4096) {
             report('dot-limit');
             return;
@@ -154,7 +137,7 @@ export function createPainter(
           let entry = dots[count - 1];
           if (!entry) {
             if (!budget.set('dots', dots.length + 1)) return;
-            entry = create(doc, mark);
+            entry = createEntry(doc, mark);
             dots.push(entry);
             svg.append(entry);
           }
@@ -165,13 +148,13 @@ export function createPainter(
             entry[2] !== r ||
             (entry[5] ?? 0) !== angle
           ) {
-            place(entry, mark, x, y, r, angle, glyphs);
+            placeEntry(entry, mark, x, y, r, angle, glyphs);
             entry[0] = x;
             entry[1] = y;
             entry[2] = r;
             entry[5] = angle;
           }
-          opacity = clamp(opacity);
+          const opacity = clamp(value.opacity);
           if (entry[3] !== opacity) {
             entry.setAttribute('opacity', String(opacity));
             entry[3] = opacity;
@@ -181,19 +164,18 @@ export function createPainter(
             entry[4] = accent;
           }
         };
+        const marks = pointerField(host)?.through(4096, write);
         callback((value) => {
           if (!active || disposed) return;
-          const { x, y, size, opacity, tone, angle = 0 } = value;
+          const { x, y, size, opacity, angle = 0 } = value;
           if (![x, y, size, opacity, angle].every(Number.isFinite)) {
             report('invalid-dot');
             return;
           }
-          write(x, y, size, opacity, tone === 'accent', angle);
-          // The pointer lights the marks around it, as a skeleton's lift does.
-          const halo = position ? liftAt(x - position.x, y - position.y) : 0;
-          if (halo > 0.02 && tone !== 'accent')
-            write(x, y, size, halo * Math.min(1, opacity * 3), true, angle);
+          if (marks) marks.dot(value);
+          else write(value);
         });
+        marks?.end();
       } finally {
         active = false;
       }

@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
   registerTextLoader,
@@ -59,7 +60,7 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   readonly timing = input<Timing>();
   /** How fast the characters change, up to 4. */
   readonly speed = input<number>();
-  readonly pointerResponse = input<'none' | 'lift'>();
+  readonly pointerResponse = input<PointerResponse>();
   readonly animations = input<Animations<'text'>>();
   readonly preset = input<TextPreset>();
   // Host and content attributes are the first render's only: from then on

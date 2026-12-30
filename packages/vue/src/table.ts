@@ -1,4 +1,5 @@
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/table';
 import {
   type TableLoader as NativeTableLoader,
   registerTableLoader,
@@ -29,7 +30,7 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
     rowHeight: Number,
     columns: Array as PropType<readonly TableColumn[]>,
     speed: Number,
-    pointerResponse: String as PropType<'none' | 'lift'>,
+    pointerResponse: String as PropType<PointerResponse>,
     animations: Object as PropType<Animations<'table'>>,
     preset: Object as PropType<TablePreset>,
     targetProvider: Function as PropType<TableTargetProvider>,

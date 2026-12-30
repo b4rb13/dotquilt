@@ -1,5 +1,6 @@
 'use client';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/table';
 import {
   type TableLoader as NativeTableLoader,
   registerTableLoader,
@@ -27,7 +28,7 @@ export interface TableLoaderProps extends HostProps<NativeTableLoader> {
   rowHeight?: number | undefined;
   columns?: readonly TableColumn[] | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'table'> | undefined;
   preset?: TablePreset | undefined;
   targetProvider?: TableTargetProvider | undefined;
