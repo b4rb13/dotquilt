@@ -385,6 +385,32 @@ test('the 404 page says what happened, and asks not to be indexed', async ({
       .locator('.sl-markdown-content')
       .getByRole('link', { name: 'Installation' }),
   ).toHaveAttribute('href', '/docs/installation/');
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('navigation', { name: 'Good places to start' })
+      .getByRole('link'),
+  ).toHaveCount(6);
+});
+
+test('intro lines never leave one word alone on the last line', async ({
+  page,
+}) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ['/pricing/', '/examples/', '/playground/', '/nope/']) {
+      await page.goto(path);
+      const lines = await page.locator('.page-hero .lead').evaluate((lead) => {
+        const range = document.createRange();
+        range.selectNodeContents(lead);
+        return [...range.getClientRects()].map((line) => line.width);
+      });
+      const last = lines.at(-1) ?? 0;
+      expect(last / Math.max(...lines), `${path} at ${width}`).toBeGreaterThan(
+        0.5,
+      );
+    }
+  }
 });
 
 test('every page links to its Markdown copy', async ({ page, request }) => {

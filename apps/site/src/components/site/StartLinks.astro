@@ -1,0 +1,74 @@
+---
+/** Cards to the pages most worth opening first: in search, and on the 404 page. */
+const links = [
+  [
+    '/docs/installation/',
+    'Installation',
+    'React, Vue, Svelte, Angular or HTML',
+  ],
+  ['/docs/components/skeleton/', 'Skeleton', 'Blocks, lines and circles'],
+  [
+    '/docs/components/loading-region/',
+    'LoadingRegion',
+    'Hands over to your content',
+  ],
+  ['/docs/theming/', 'Theming', 'Colors, sizes and dark mode'],
+  ['/examples/', 'Examples', 'Every loader in its place'],
+  ['/playground/', 'Playground', 'Try the settings, copy the code'],
+];
+---
+
+<ul>
+  {
+    links.map(([href, name, about]) => (
+      <li>
+        <a href={href}>
+          <strong>{name}</strong>
+          <span>{about}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 50rem) {
+    ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  a {
+    display: grid;
+    gap: 0.125rem;
+    height: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+    text-decoration: none;
+    transition: border-color var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  a:hover {
+    border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
+  }
+  /* Starlight closes the dialog on a click whose target is the link itself. */
+  a > * {
+    pointer-events: none;
+  }
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  span {
+    color: var(--dq-muted);
+    font-size: 0.8125rem;
+  }
+</style>

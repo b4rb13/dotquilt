@@ -147,3 +147,8 @@ site-search button[data-open-modal]:hover {
   color: var(--dq-muted);
   max-width: 40rem;
 }
+/* The 404 page's links sit under its centred headline. */
+.not-found {
+  max-width: 40rem;
+  margin: 1.5rem auto 4rem;
+}
