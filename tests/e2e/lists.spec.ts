@@ -301,6 +301,24 @@ for (const [name, options] of sizes)
     expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
   });
 
+test('a list that showed nothing while loading opens smoothly', async ({
+  page,
+}) => {
+  // The test page gives placeholders a height; this one has none.
+  const seen = await resize(page, {
+    loader: '<style>[slot=placeholder] { height: auto !important }</style>',
+    content: rows(8),
+    animation: 'dotquilt/fade',
+  });
+  expect(seen.events).toEqual([
+    'handoff-start dotquilt/fade',
+    'handoff-end dotquilt/fade complete',
+  ]);
+  expect(seen.end - seen.start).toBeGreaterThan(200);
+  expect(seen.between).toBeGreaterThan(6);
+  expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
+});
+
 test('a header only screen readers get is not a row to pair with', async ({
   page,
 }) => {

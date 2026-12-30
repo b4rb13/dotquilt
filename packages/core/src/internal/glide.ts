@@ -23,7 +23,7 @@ export function glide(
   );
   const after = hostBox(region).height;
   aside.cancel();
-  if (!before || Math.abs(after - before) <= 1) return [];
+  if (Math.abs(after - before) <= 1) return [];
   // A short handoff glides for as long as it can.
   const span = Math.max(0.48, Math.min(0.86, 320 / duration)),
     wait = after < before ? 0.14 : 0;
