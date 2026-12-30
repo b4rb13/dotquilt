@@ -55,7 +55,12 @@ export function DataTable<Row extends Record<string, ReactNode>>({
       state={rows ? 'ready' : 'pending'}
       cycle={cycle}
       placeholder={
-        <TableLoader rows={placeholderRows} rowHeight={41} columns={shape} />
+        // One more row for the header, at the average height of all of them.
+        <TableLoader
+          rows={placeholderRows + 1}
+          rowHeight={(40 + 37 * placeholderRows) / (placeholderRows + 1)}
+          columns={shape}
+        />
       }
     >
       {rows ? (
