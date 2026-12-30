@@ -1,6 +1,7 @@
 import type { ChartLoader } from './chart.js';
 import { chartHandoff, richHandoff } from './internal/chart-participant.js';
 import { node, register } from './internal/dom.js';
+import { glide } from './internal/glide.js';
 import type { HandoffSource } from './internal/handoff.js';
 import { LoadingController } from './internal/loading-controller.js';
 import { curves } from './internal/marks.js';
@@ -63,6 +64,12 @@ export class LoadingRegion extends LoadingController<'region'> {
     this.refresh();
   }
   protected override settled(): void {}
+  protected override makeRoom(
+    placeholder: HTMLElement,
+    duration: number,
+  ): Animation[] {
+    return glide(this, placeholder, this.resources?.shownHeight(), duration);
+  }
   protected override get family(): 'region' {
     return 'region';
   }

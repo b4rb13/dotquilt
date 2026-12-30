@@ -60,6 +60,16 @@ Describe the columns and set how many rows to show. The handoff reads your real 
 
 With a `targetProvider`, the table uses the `rows` handoff instead: each cell's marks form its characters, glyph by glyph, and the rows you pass as the region's **reveal targets** settle in one after another.
 
+### When the real table is longer or shorter
+
+You rarely know how many rows will arrive. The handoff pairs the placeholder's rows with the real ones from the top, so a different number is fine:
+
+- **Fewer rows:** the spare ones fade where they are, and the page closes up.
+- **More rows:** the extra ones appear in their own place as the page makes room.
+- **No rows:** the marks fade, then your empty state wipes in.
+
+It counts every `<tr>` or `role="row"`, header included. Add one to `rows` if your table has a header row, and the heights match from the start.
+
 ## Options
 
 | Attribute | Prop | Type | Default | Description |
