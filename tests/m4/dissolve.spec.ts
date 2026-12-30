@@ -69,8 +69,14 @@ for (const mode of ['inline', 'nonce', 'hash', 'external', 'external-family']) {
       ),
     ).toBe(true);
     expect(measured[3]?.patterns).toBeGreaterThanOrEqual(4);
-    // Half the default 4.4 px mark.
-    expect(measured.every((row) => row.radius === '2.2px')).toBe(true);
+    // Half the default 4.4 px mark, and half of 4 px in the 40 px circle,
+    // whose dots shrink with it.
+    expect(measured.map((row) => row.radius)).toEqual([
+      '2.2px',
+      '2.2px',
+      '2px',
+      '2.2px',
+    ]);
     const reservation = await page.evaluate(ledger);
     expect(reservation.dots).toBeGreaterThan(0);
     expect(reservation.dots).toBeLessThanOrEqual(16384);

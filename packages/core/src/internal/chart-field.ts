@@ -1,6 +1,7 @@
 import type { AnimationSurface } from '../animations.js';
 import { type Appearance, chartAppearance } from './chart-appearance.js';
 import { noise, ridgeHeight } from './chart-math.js';
+import { shapes } from './marks.js';
 import { clamp } from './math.js';
 import type { IdlePaint } from './paint.js';
 export type ChartStyle = [
@@ -57,10 +58,11 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
     const spread = Math.max(1, Math.sqrt((w * full) / (column * row) / 2600)),
       pitch = column * spread,
       rows = row * spread;
-    // A custom mark is drawn whole or not at all: the last column and row
-    // end on a whole tile. Dots, squares and dashes may run off the edge.
-    const fits = (at: number, step: number, end: number) =>
-      custom ? at + step / 2 <= end + 0.01 : at < end;
+    // Marks are drawn whole or not at all, as `wholeField` (marks.ts) does for
+    // the static field. A custom mark needs its whole tile.
+    const drawn = mark === 'square' || mark === 'dash' ? shapes[mark] : null,
+      halfWidth = custom ? pitch / 2 : drawn ? drawn.width / 2 : scale,
+      halfHeight = custom ? rows / 2 : drawn ? drawn.height / 2 : scale;
     const shader = configure?.(options, timeMs, still, w, h, t);
     const line = shader?.[2] ?? 1,
       follow = mark === 'dash' ? line : 0;
@@ -75,14 +77,14 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
     let count = 0;
     const crest = (x: number) =>
       shader ? shader[0](x) : ridgeHeight(x / Math.max(1, w), h, t, amplitude);
-    for (let x = pitch / 2; fits(x, pitch, w); x += pitch) {
+    for (let x = pitch / 2; x + halfWidth <= w + 0.01; x += pitch) {
       const u = x / Math.max(1, w),
         ridge = crest(x),
         // The line's direction here, over one pitch.
         slope = follow
           ? Math.atan2(crest(x + pitch / 2) - crest(x - pitch / 2), pitch)
           : 0;
-      for (let y = rows / 2; fits(y, rows, full); y += rows) {
+      for (let y = rows / 2; y + halfHeight <= full + 0.01; y += rows) {
         const distance = y - ridge,
           c = Math.exp(-((distance / band) ** 2)),
           area = distance > 0 && y < h ? 0.26 : 0,

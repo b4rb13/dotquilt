@@ -165,3 +165,8 @@ test("a chart's target selector is in the server HTML", () => {
   expect(html(ChartLoader, { target: '.line' })).toContain('target=".line"');
   expect(html(ChartLoader, {})).not.toContain('target=');
 });
+
+test("SkeletonText's fit is in the server HTML", () => {
+  expect(html(SkeletonText, { fit: 'text' })).toContain('fit="text"');
+  expect(html(SkeletonText, {})).not.toMatch(/ fit=/);
+});

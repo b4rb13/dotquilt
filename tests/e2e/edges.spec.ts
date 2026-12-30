@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { renderStatic } from 'dotquilt/server';
 
 // Marks are drawn whole: a line ends on its last whole mark, a circle's edge
 // shows no slivers of the marks it cuts, and TextLoader's glyph marks never
@@ -115,8 +116,20 @@ function marksIn(pixels: number[][], scale: number) {
 }
 
 // How many whole marks fit at each size, at the pitch of every placeholder.
+// Dots shrink with a circle under 45 px, so it's round however small, and move
+// a little closer at 56 and 72 px, where it would otherwise come to a point.
 const whole = {
-  dot: { 20: 4, 24: 4, 28: 5, 32: 9, 40: 12, 48: 21, 64: 37, 72: 44, 96: 80 },
+  dot: {
+    20: 21,
+    24: 21,
+    32: 21,
+    40: 21,
+    48: 21,
+    56: 32,
+    64: 37,
+    72: 52,
+    96: 80,
+  },
   square: { 24: 4, 32: 9, 40: 12, 64: 37 },
   dash: { 24: 2, 32: 6, 40: 8, 64: 20 },
 };
@@ -125,10 +138,14 @@ for (const mark of ['dot', 'square', 'dash'] as const)
     page,
   }) => {
     await open(page);
-    const [w, h] = { dot: [4.4, 4.4], square: [4, 4], dash: [9.4, 3.4] }[
-      mark
-    ] as [number, number];
+    const [across, down] = {
+      dot: [4.4, 4.4],
+      square: [4, 4],
+      dash: [9.4, 3.4],
+    }[mark] as [number, number];
     for (const [size, count] of Object.entries(whole[mark])) {
+      const shrunk = mark === 'dot' ? Math.min(1, Number(size) / 44) : 1;
+      const [w, h] = [across * shrunk, down * shrunk];
       await build(
         page,
         `<div style="background:#fff;width:${size}px"><dotquilt-skeleton-circle id="circle" mark="${mark}" style="width:${size}px;height:${size}px"></dotquilt-skeleton-circle></div>`,
@@ -226,3 +243,35 @@ test('TextLoader glyph marks stay apart at large sizes, in every mark style', as
     expect({ mark, overlaps: overlaps.length }).toEqual({ mark, overlaps: 0 });
   }
 });
+
+// 159 × 105 px: the 18th dot across and the 12th down have their middles
+// inside the chart and their edges outside it.
+for (const [when, js] of [
+  ['before JavaScript', false],
+  ['once it runs', true],
+] as const)
+  test(`a chart ends on its last whole mark: ${when}`, async ({ page }) => {
+    await open(page);
+    const html = renderStatic({ kind: 'chart-loader' });
+    await build(
+      page,
+      `<style>#chart > * { height: 105px }</style><div id="chart" style="background:#fff;width:159px">${
+        js
+          ? '<dotquilt-chart-loader></dotquilt-chart-loader>'
+          : // A name nothing registers, so it stays as the server sent it.
+            html.replaceAll('dotquilt-chart-loader', 'static-chart')
+      }</div>`,
+    );
+    const pixels = await darkness(page, page.locator('#chart'));
+    const scale = pixels.length / 105;
+    const darkest = (fromX: number, fromY: number) =>
+      Math.max(
+        ...pixels
+          .slice(Math.ceil(fromY * scale))
+          .flatMap((row) => row.slice(Math.ceil(fromX * scale))),
+      );
+    // The last whole column (144 to 153 px) is drawn; past it is nothing.
+    expect(darkest(144, 0)).toBeGreaterThan(0.02);
+    expect(darkest(153, 0)).toBeLessThan(0.01);
+    expect(darkest(0, 99)).toBeLessThan(0.01);
+  });

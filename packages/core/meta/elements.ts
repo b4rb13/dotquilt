@@ -405,6 +405,14 @@ export const elements: readonly ElementSpec[] = [
         description: 'How many lines, up to 50.',
       },
       {
+        name: 'fit',
+        attribute: 'fit',
+        type: "'none' | 'text'",
+        default: "'none'",
+        description:
+          '`text` makes each line as tall as a line of the text around it, so the placeholder is exactly as tall as that many lines of text.',
+      },
+      {
         name: 'widths',
         type: 'readonly number[]',
         description:
@@ -412,7 +420,7 @@ export const elements: readonly ElementSpec[] = [
       },
     ],
     methods: [
-      update(skeletonUpdate.replace(' }', ', lines?, widths? }')),
+      update(skeletonUpdate.replace(' }', ', lines?, fit?, widths? }')),
       refresh,
     ],
   },

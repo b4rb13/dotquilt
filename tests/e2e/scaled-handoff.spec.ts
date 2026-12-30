@@ -100,3 +100,35 @@ for (const [place, css] of Object.entries(places)) {
     expect(Math.abs(scaled.bottom - plain.bottom)).toBeLessThan(1);
   });
 }
+
+/** The largest mark a skeleton block's handoff draws in its first frames. */
+async function markRadius(page: Page, size: string) {
+  await page.goto('/?component=skeleton-block');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  return page.evaluate(async (size) => {
+    const { owner, decoration } = window.e2e;
+    decoration.style.setProperty('--dotquilt-dot-size', size);
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    for (let i = 0; i < 5; i++) await frame();
+    owner.update({ state: 'ready', timing: { duration: 2000 } });
+    for (let i = 0; i < 60; i++) {
+      await frame();
+      const marks =
+        owner.shadowRoot?.querySelectorAll('[data-dotquilt-morph] > *') ?? [];
+      if (marks.length)
+        return Math.max(
+          ...[...marks].map((mark) => Number(mark.getAttribute('r') ?? 0)),
+        );
+    }
+    return 0;
+  }, size);
+}
+
+test('a dot size set in rem hands over at the size it was drawn', async ({
+  page,
+}) => {
+  const px = await markRadius(page, '6px');
+  expect(px).toBeGreaterThan(2);
+  expect(await markRadius(page, '0.375rem')).toBeCloseTo(px, 1);
+});

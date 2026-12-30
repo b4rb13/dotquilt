@@ -6,7 +6,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import type { Animations } from 'dotquilt';
-import type { PointerResponse } from 'dotquilt/skeleton';
+import type { PointerResponse, TextFit } from 'dotquilt/skeleton';
 import {
   type SkeletonBlock as NativeSkeletonBlock,
   type SkeletonCircle as NativeSkeletonCircle,
@@ -155,6 +155,7 @@ export class SkeletonCircle extends Shape<NativeSkeletonCircle> {
     '[attr.pointer-response]': 'initial().pointerResponse',
     '[attr.lines]': 'lines().count',
     '[attr.mark]': 'mark() ?? null',
+    '[attr.fit]': 'fit() ?? null',
     '[attr.nonce]': "policyAttribute('nonce')",
     '[attr.data-dotquilt-style-href]':
       "policyAttribute('data-dotquilt-style-href')",
@@ -163,6 +164,8 @@ export class SkeletonCircle extends Shape<NativeSkeletonCircle> {
 export class SkeletonText extends Shape<NativeSkeletonText> {
   /** How many lines, up to 50 (the `lines` input). */
   readonly lineCount = input<number | undefined>(undefined, { alias: 'lines' });
+  /** `text`: each line is as tall as a line of the text around it. */
+  readonly fit = input<TextFit>();
   /** Each line's length as a share of the width. */
   readonly widths = input<readonly number[]>();
   protected readonly lines = first(() =>
