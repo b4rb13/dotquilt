@@ -194,4 +194,28 @@ const home = Astro.url.pathname === '/';
       grid-column: 1 / -1;
     }
   }
+  /* Phones: every link is a full 44 px target. */
+  @media (max-width: 47.99rem) {
+    .grid {
+      row-gap: 1.5rem;
+    }
+    nav {
+      gap: 0;
+    }
+    nav a,
+    .trust a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding-block: 0.375rem;
+      line-height: 1.35;
+    }
+    .trust {
+      gap: 0;
+      margin-inline: -0.625rem;
+    }
+    .trust a {
+      padding-inline: 0.625rem;
+    }
+  }
 </style>
