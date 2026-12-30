@@ -23,5 +23,5 @@ export const tableStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
 // mark is not mirrored with its table, and a bar ends on a whole mark.
 export const staticTableStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `:where(dotquilt-table-loader:is(:not(:defined),:state(unstyled))){display:block;position:relative;width:100%;overflow:hidden}dotquilt-table-loader:is(:not(:defined),:state(unstyled))[hidden]{display:none}dotquilt-table-loader [data-dotquilt-static]{display:block;width:100%;${staticDots}}dotquilt-table-loader:dir(rtl) [data-dotquilt-static]{scale:-1 1}dotquilt-table-loader:dir(rtl) g{translate:1em;scale:-1 1}dotquilt-table-loader rect{width:round(100%,1em)}@media(forced-colors:active){dotquilt-table-loader [data-dotquilt-static]{color:CanvasText}}`,
+    `@layer base{:where(dotquilt-table-loader:is(:not(:defined),:state(unstyled))){display:block;position:relative;width:100%;overflow:hidden}}dotquilt-table-loader:is(:not(:defined),:state(unstyled))[hidden]{display:none}dotquilt-table-loader [data-dotquilt-static]{display:block;width:100%;${staticDots}}dotquilt-table-loader:dir(rtl) [data-dotquilt-static]{scale:-1 1}dotquilt-table-loader:dir(rtl) g{translate:1em;scale:-1 1}dotquilt-table-loader rect{width:round(100%,1em)}@media(forced-colors:active){dotquilt-table-loader [data-dotquilt-static]{color:CanvasText}}`,
   ]);

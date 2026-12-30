@@ -33,6 +33,32 @@ test('every block is pending in the server HTML, before any JavaScript', async (
   );
 });
 
+// Tailwind 4 keeps its classes in a cascade layer, where any rule outside a
+// layer beats them: the placeholders must not carry such a rule for their size.
+test('placeholders have their Tailwind sizes before any JavaScript', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    ...(baseURL ? { baseURL } : {}),
+    javaScriptEnabled: false,
+  });
+  await page.goto('/');
+  const member = page.getByRole('group', { name: 'Team member' }).first();
+  const size = async (selector: string, index = 0) => {
+    const box = await member.locator(selector).nth(index).boundingBox();
+    return { width: box?.width ?? 0, height: box?.height ?? 0 };
+  };
+  expect(await size('dotquilt-skeleton-circle')).toEqual({
+    width: 48,
+    height: 48,
+  });
+  const whole = await size('dotquilt-skeleton-line', 0);
+  const short = await size('dotquilt-skeleton-line', 1);
+  expect(short.width / whole.width).toBeCloseTo(0.6, 1);
+  await page.close();
+});
+
 test('the blocks hydrate without errors and hand over as their data arrives', async ({
   page,
 }) => {

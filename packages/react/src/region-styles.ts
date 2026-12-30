@@ -1,7 +1,8 @@
 // Its own module, with nothing built at load time: the region component takes
 // it without the skeleton and text styles that server.ts builds.
 // The region while it's undefined or waiting for its stylesheet, at zero
-// specificity, so the page's own classes win.
+// specificity and in the `base` layer, so the page's own classes win, also
+// Tailwind 4's, which are in a later layer.
 const region = ':where(dotquilt-region:is(:not(:defined),:state(unstyled)))';
 /**
  * A region's slots. While pending, the placeholder is in flow, with any
@@ -11,5 +12,5 @@ const region = ':where(dotquilt-region:is(:not(:defined),:state(unstyled)))';
  */
 export const reactRegionStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `${region}{display:flow-root;position:relative}${region}[hidden]{display:none}${region}>[data-dotquilt-react-slot]{position:absolute;inset:0;pointer-events:none}${region}[state=pending]>[slot=placeholder]{position:relative}${region}:not([state=pending])>[slot=placeholder],${region}:not([state=refreshing])>[slot=refresh-indicator]{display:none}${region}[state=pending][data-dotquilt-react-empty]::before{content:"";position:absolute;inset:0;min-height:1em;border:1px dotted currentColor}`,
+    `@layer base{${region}{display:flow-root;position:relative}}${region}[hidden]{display:none}${region}>[data-dotquilt-react-slot]{position:absolute;inset:0;pointer-events:none}${region}[state=pending]>[slot=placeholder]{position:relative}${region}:not([state=pending])>[slot=placeholder],${region}:not([state=refreshing])>[slot=refresh-indicator]{display:none}${region}[state=pending][data-dotquilt-react-empty]::before{content:"";position:absolute;inset:0;min-height:1em;border:1px dotted currentColor}`,
   ]);
