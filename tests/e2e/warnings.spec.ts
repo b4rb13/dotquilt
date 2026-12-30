@@ -55,7 +55,7 @@ test('a region without a placeholder says so', async ({ page }) => {
       document.getElementById('stage')?.append(region);
     }),
   ).toEqual([
-    `Dotquilt missing-placeholder: placeholder. ${link}missing-placeholder`,
+    `Dotquilt missing-placeholder: a pending region has nothing in its placeholder slot. ${link}missing-placeholder`,
   ]);
 });
 

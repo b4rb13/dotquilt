@@ -421,13 +421,13 @@ export abstract class ManagedElement<
       ),
     );
   }
-  protected report(code: string, field: string): void {
+  protected report(code: string, field: string, note?: string): void {
     const key = `${code}:${field}`;
     if (!runtimeCodes.has(code))
       this.#invalid.set(field, this.getAttribute(attributeOf(field)));
     if (this.#issues.has(key)) return;
     this.#issues.add(key);
-    warn(this, code, field);
+    warn(this, code, field, note);
     emit(this, 'dotquilt-error', { code, field });
   }
   /** `field` now holds a valid value: its configuration errors may report again. */

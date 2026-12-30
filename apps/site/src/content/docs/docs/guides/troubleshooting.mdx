@@ -18,7 +18,7 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 **Stacked skeletons look like one block.** A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
 
-**Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height. With `delay`, answers faster than the delay show no placeholder on purpose.
+**Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height. A height of `100%` counts only when the parent has a height itself; otherwise it is 0. With `delay`, answers faster than the delay show no placeholder on purpose.
 
 **The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
 

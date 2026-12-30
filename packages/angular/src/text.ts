@@ -52,7 +52,7 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   readonly mask = input<string>();
   readonly state = input<LoadingState>('ready');
   /** Names one load. A new name starts a new load, even when the state stays the same. */
-  readonly cycle = input<string>();
+  readonly cycle = input<string | number>();
   /** Milliseconds to wait before showing the placeholder. */
   readonly delay = input<number>();
   /** Milliseconds a placeholder stays once shown. */

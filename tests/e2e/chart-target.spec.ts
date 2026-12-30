@@ -119,6 +119,16 @@ test('a selector that finds nothing in a drawn chart says so', async ({
     svg: svg('<path class="curve" d="M0 100L200 0"/>'),
   });
   expect(invalid.codes).toEqual(['missing-target']);
+  // The same when the chart is the region's own child.
+  const direct = await inputOf(page, {
+    variant: 'line',
+    target: '.courbe',
+    svg: svg('<path class="curve" d="M0 100L200 0"/>').replace(
+      /^<div[^>]*>|<\/div>$/g,
+      '',
+    ),
+  });
+  expect(direct.codes).toEqual(['missing-target']);
   // A chart that was given no target has nothing to find.
   const none = await inputOf(page, {
     variant: 'line',

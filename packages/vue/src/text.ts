@@ -58,7 +58,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
       type: String as PropType<LoadingState>,
       default: 'ready',
     },
-    cycle: String,
+    cycle: [String, Number],
     delay: Number,
     minDisplay: Number,
     timing: Object as PropType<Timing>,

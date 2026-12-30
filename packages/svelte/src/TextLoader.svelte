@@ -31,7 +31,7 @@ interface Props extends HostProps<NativeTextLoader>, MarkProps {
    */
   mask?: string | undefined;
   state?: LoadingState | undefined;
-  cycle?: string | undefined;
+  cycle?: string | number | undefined;
   /** Milliseconds to wait before showing the placeholder. */
   delay?: number | undefined;
   /** Milliseconds a placeholder stays once shown. */

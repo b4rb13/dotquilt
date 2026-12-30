@@ -110,6 +110,41 @@ for (const family of ['region', 'text'] as const)
       expect(await page.evaluate(() => window.violations)).toEqual([]);
     });
 
+    test(`${family}/${mode}: a focused Retry button removed as the load begins hands its focus over, one already left does not`, async ({
+      page,
+    }) => {
+      const owner = await mount(page, family, mode);
+      const retry = (blur: boolean) =>
+        owner.evaluate((el: LoadingRegion, blur) => {
+          const inside = document.getElementById('inside') as HTMLElement;
+          inside.focus();
+          if (blur) inside.blur();
+          return new Promise<void>((resolve) =>
+            setTimeout(() => {
+              // As a framework does: the content goes, then the state changes.
+              inside.remove();
+              el.state = 'pending';
+              resolve();
+            }),
+          );
+        }, blur);
+      await retry(false);
+      await expect(owner).toBeFocused();
+      await expect(owner).toHaveAttribute('tabindex', '0');
+      await owner.evaluate((el: LoadingRegion) => {
+        el.blur();
+        el.state = 'ready';
+        const again = document.createElement('button');
+        again.id = 'inside';
+        document.getElementById('tab-content')?.prepend(again);
+      });
+      await expect(owner).toHaveAttribute('data-presentation', 'ready');
+      await retry(true);
+      await expect(owner).toHaveAttribute('data-presentation', 'pending');
+      await expect(owner).not.toBeFocused();
+      expect(await page.evaluate(() => window.violations)).toEqual([]);
+    });
+
     test(`${family}/${mode}: caller-authored tabindex and role remain authoritative, including a same-value write during focus transfer`, async ({
       page,
     }) => {

@@ -173,7 +173,11 @@ export class LoadingRegion extends LoadingController<'region'> {
         placeholder.append(
           node(this.ownerDocument, 'span', { class: 'fallback' }),
         );
-      this.report('missing-placeholder', 'placeholder');
+      this.report(
+        'missing-placeholder',
+        'placeholder',
+        'a pending region has nothing in its placeholder slot',
+      );
     }
   }
   protected participants(): (

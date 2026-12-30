@@ -66,3 +66,32 @@ test('web-types lists every element at the package version', () => {
     'refresh-indicator',
   ]);
 });
+
+test('VS Code completes every tag, its attributes and their choices', () => {
+  const data = read('dist/vscode.html-custom-data.json') as {
+    version: number;
+    tags: {
+      name: string;
+      attributes: { name: string; values?: { name: string }[] }[];
+    }[];
+  };
+  expect(data.version).toBe(1.1);
+  expect(data.tags.map((tag) => tag.name)).toEqual(elements.map((e) => e.tag));
+  const valuesOf = (tag: string, attribute: string) =>
+    data.tags
+      .find((t) => t.name === tag)
+      ?.attributes.find((a) => a.name === attribute)
+      ?.values?.map((value) => value.name);
+  expect(valuesOf('dotquilt-region', 'state')).toEqual([
+    'pending',
+    'refreshing',
+    'ready',
+  ]);
+  expect(valuesOf('dotquilt-skeleton-text', 'mark')).toEqual([
+    'dot',
+    'dash',
+    'square',
+  ]);
+  // A number has no list to offer.
+  expect(valuesOf('dotquilt-skeleton-text', 'lines')).toBeUndefined();
+});
