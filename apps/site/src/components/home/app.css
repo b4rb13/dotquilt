@@ -295,6 +295,11 @@
   box-shadow: var(--dq-shadow);
   transition: translate var(--dq-duration-ui) var(--dq-ease-settle);
 }
+@media (hover: hover) {
+  .va-switch[aria-checked="false"]:hover .track {
+    background: var(--dq-faint);
+  }
+}
 .va-switch[aria-checked="true"] .track {
   background: var(--dq-ink);
 }
