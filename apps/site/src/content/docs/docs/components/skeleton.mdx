@@ -31,7 +31,7 @@ Dotquilt's skeleton loaders hold the shape of images, text and avatars while the
     <div class="skeleton-demo">
       <span class="skeleton-demo-avatar">AL</span>
       <div><strong>Ada Lovelace</strong><br />Analytical engines</div>
-      <p style="grid-column: 1 / -1; margin: 0">Wrote the first published algorithm intended for a machine.</p>
+      <div class="skeleton-demo-cover" role="img" aria-label="Hills at dusk"></div>
     </div>
   </dotquilt-region>
 </Preview>
@@ -40,6 +40,7 @@ Dotquilt's skeleton loaders hold the shape of images, text and avatars while the
   .skeleton-demo { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 160px; }
   .skeleton-demo-lines { display: grid; gap: 8px; }
   .skeleton-demo dotquilt-skeleton-circle { width: 48px; }
+  .skeleton-demo-cover { grid-column: 1 / -1; height: 96px; border-radius: 8px; background: radial-gradient(circle at 74% 34%, #f3e2c0 0 13px, #0000 14px), radial-gradient(120% 100% at 18% 128%, #1d3f45 0 60%, #0000 61%), radial-gradient(130% 110% at 82% 138%, #28555a 0 62%, #0000 63%), linear-gradient(#6f8f9c, #c3a98f); }
   .skeleton-demo-avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--dq-accent-soft); color: var(--dq-accent); font-weight: 600; }
 `}</style>
 

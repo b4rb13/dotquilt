@@ -16,6 +16,8 @@ export function Hold() {
   const [held, setHeld] = useState(false);
   const loads = useLoads([900, 1200, 1500, 1800, 1050, 1350], {
     hold: held,
+    // Letting go answers at once, one card after another.
+    again: [120, 240, 360, 480, 600, 720],
     go: useSeen(wall, '0px 0px -20% 0px'),
   });
   const key = (event: KeyboardEvent, down: boolean) => {

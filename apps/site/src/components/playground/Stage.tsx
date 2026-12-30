@@ -11,6 +11,7 @@ import {
 import type { TargetProvider } from 'dotquilt/chart';
 import { type ComponentProps, useMemo } from 'react';
 import { bars, INVOICES, line, points, WEEKS } from '@/components/live/data';
+import { Hills } from '@/components/live/demos';
 import type { Load } from '@/components/live/loads';
 import { Badge } from '@/components/ui/badge';
 import { animationsOf, deals } from '../examples/live';
@@ -210,7 +211,9 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
       }
     >
       <div className="grid gap-4">
-        <div className="h-30 rounded-(--dotquilt-radius) bg-(--dq-accent-soft)" />
+        <div className="overflow-hidden rounded-(--dotquilt-radius)">
+          <Hills hue={205} height={120} />
+        </div>
         <div className="text-sm/6">
           <p className="font-medium">Closing the quarter calmly</p>
           <p className="text-muted-foreground">

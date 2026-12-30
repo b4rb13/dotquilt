@@ -37,8 +37,8 @@ interface Data {
 const empty: Data = { stats: [], team: [] };
 
 export function Dashboard() {
-  // Each load is a cycle: Reload starts a new one, and a stale answer from
-  // an older cycle can't settle a newer one.
+  // Each load is a cycle: Reload starts a new one. Aborting the older request
+  // is what keeps its answer out.
   const [cycle, setCycle] = useState(1);
   const [data, setData] = useState<Data>(empty);
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reload changes `cycle` to load everything again
