@@ -93,6 +93,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
       // A drawn chart in which the selector finds nothing is a mistake; content
       // without a chart, such as an error message, is not.
       if (
+        target &&
         !provider &&
         input === emptyChartInput &&
         owner?.querySelector(':scope > :not([slot]) :is(svg,canvas)')
