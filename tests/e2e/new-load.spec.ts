@@ -5,7 +5,7 @@ import { kinds } from './kinds';
 // Those seconds belong to one load: another load that starts while the first
 // is loading or handing over moves for four seconds of its own.
 
-const update = (page: Page, patch: object) =>
+const update = (page: Page, patch: Record<string, unknown>) =>
   page.evaluate((patch) => window.e2e.owner.update(patch), patch);
 
 /** Whether the loader's picture changes at any time in the next `ms`. */
