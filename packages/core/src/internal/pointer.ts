@@ -64,6 +64,8 @@ export const pointerField = (host: object): PointerField | undefined =>
 
 let effects: typeof import('./pointer-effects.js') | undefined;
 let waiting: Set<() => void> | undefined;
+/** The pointer's last move while the effects load. */
+let latest: PointerEvent | undefined;
 
 /** Answers the pointer as asked, or without a request stops at once. */
 export function answerPointer(
@@ -87,20 +89,30 @@ export function answerPointer(
   }
   if (!request || request.name === 'none') return;
   if (effects) {
-    Reflect.set(host, pointer, effects.connectPointer(host, request));
+    Reflect.set(host, pointer, effects.connectPointer(host, request, latest));
     return;
   }
   if (!waiting) {
     waiting = new Set();
-    import('./pointer-effects.js').then(
-      (module) => {
-        effects = module;
-        for (const render of waiting ?? []) render();
-        waiting?.clear();
-      },
+    // The pointer may stop over a loader before there is anything to answer
+    // it. No event says where it rests, so its last move is kept until then.
+    const doc = host.ownerDocument;
+    const heard = (event: PointerEvent) => {
+      latest = event;
+    };
+    doc.addEventListener('pointermove', heard);
+    const done = () => {
+      doc.removeEventListener('pointermove', heard);
+      latest = undefined;
+    };
+    import('./pointer-effects.js').then((module) => {
+      effects = module;
+      for (const render of waiting ?? []) render();
+      waiting?.clear();
+      // The loaders render in a microtask; they connect before this.
+      setTimeout(done);
       // A failed load leaves the marks still.
-      () => {},
-    );
+    }, done);
   }
   waiting.add(request.render);
 }

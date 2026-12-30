@@ -685,6 +685,43 @@ test('switching custom and built-in idle keeps ownership, clears old painters an
   await expect(page.locator('#action')).toBeHidden();
 });
 
+test('a pointer that stops on a loader before the effects have loaded is answered', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const effects = '/pkg/dist/internal/pointer-effects.js';
+  let asked = false;
+  await page.route(`**${effects}`, async (route) => {
+    asked = true;
+    await held;
+    await route.continue();
+  });
+  await boot(page);
+  const box = await page.locator('#block').boundingBox();
+  if (!box) throw new Error('Missing pointer target');
+  await page.evaluate(() => {
+    (document.getElementById('block') as SkeletonBlock).pointerResponse =
+      'lift';
+  });
+  await expect.poll(() => asked).toBe(true);
+  await page.mouse.move(box.x + 20, box.y + 20);
+  release();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [
+          ...(document
+            .getElementById('block')
+            ?.shadowRoot?.querySelector('svg[data-dotquilt-pointer]')
+            ?.children ?? []),
+        ].some((mark) => Number(mark.getAttribute('opacity')) > 0.5),
+      ),
+    )
+    .toBe(true);
+});
 test('pointer lift is opt-in and suppressed for touch, pause and content handoff', async ({
   page,
 }) => {

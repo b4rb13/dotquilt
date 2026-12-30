@@ -200,6 +200,8 @@ function placeIn(host: HTMLElement, event: PointerEvent): Place {
 export function connectPointer(
   host: HTMLElement,
   { name, target, painted, render }: PointerRequest,
+  /** The pointer's last move, if it came before this. */
+  early?: PointerEvent,
 ): PointerField {
   const effect = effects[name] ?? still;
   const win = host.ownerDocument.defaultView ?? window;
@@ -230,6 +232,12 @@ export function connectPointer(
       light,
     };
   };
+  // A mark grows no further than the loader's edge, unless it was past it.
+  const grown = (r: number, scale: number, atX: number, atY: number) =>
+    Math.min(
+      r * scale,
+      Math.max(r, Math.min(atX, atY, width - atX, height - atY)),
+    );
   let overlay: ReturnType<typeof createOverlay> | undefined;
   const frame = () => {
     const time = win.performance.now(),
@@ -283,7 +291,7 @@ export function connectPointer(
       if (!place && !release) {
         state.room = roomOf(host);
         if (!painted)
-          overlay = createOverlay(host, effect, answerAt, () => {
+          overlay = createOverlay(host, effect, answerAt, grown, () => {
             const { reach, spread = 0 } = effect;
             const area = {
               left: x - reach,
@@ -327,6 +335,7 @@ export function connectPointer(
   const left = () => follow();
   target.addEventListener('pointermove', moved);
   target.addEventListener('pointerleave', left);
+  if (early && target.matches(':hover')) moved(early);
   const active = () => state.strength > 0 || steps.length > 0;
   const respond = (dot: Dot) => {
     const { x: toX, y: toY, scale, light } = answerAt(dot.x, dot.y);
@@ -334,12 +343,14 @@ export function connectPointer(
     // Never past the loader's edge, unless the mark already was.
     const within = (to: number, from: number, size: number) =>
       clamp(to, Math.min(from, dot.size), Math.max(from, size - dot.size));
+    const x = within(toX, dot.x, width),
+      y = within(toY, dot.y, height);
     return {
       dot: {
         ...dot,
-        x: within(toX, dot.x, width),
-        y: within(toY, dot.y, height),
-        size: dot.size * scale,
+        x,
+        y,
+        size: grown(dot.size, scale, x, y),
       },
       light,
     };
@@ -432,6 +443,7 @@ function createOverlay(
     x: number,
     y: number,
   ) => { x: number; y: number; scale: number; light: number },
+  grown: (r: number, scale: number, x: number, y: number) => number,
   /** The pointer, and the area outside which no mark answers. */
   where: () => {
     x: number;
@@ -547,7 +559,7 @@ function createOverlay(
             continue;
           const to = answerAt(fromX, fromY);
           const [x, y] = edge(seed, to.x - offset.x, to.y - offset.y);
-          const r = seed.r * to.scale;
+          const r = grown(seed.r, to.scale, x + offset.x, y + offset.y);
           if (effect.moves) {
             drawn.base?.mark(x, y, r, seed.cover);
             drawn.glow?.mark(x, y, r, seed.cover);
