@@ -393,3 +393,42 @@ test('sections further down set up as they near the view, not at load', async ({
   await expect.poll(defined).toBe(true);
   await expect.poll(handoffs, { timeout: 6000 }).toEqual(['complete']);
 });
+
+// At 480 and 1024 px only the columns are narrow.
+for (const width of [320, 390, 480, 1024, 1280])
+  test(`a hold and its delivery keep the controls' height at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    for (const row of [
+      '[data-va-inbox] .va-controls',
+      '[data-va-invoices] .va-controls',
+      '[data-va-activity] .va-controls',
+      '.bar[data-controls]',
+      '[data-proof=inert]',
+    ]) {
+      const heights = new Set<number>();
+      const measure = async () =>
+        heights.add(
+          await page
+            .locator(row)
+            .evaluate((el) => Math.round(el.getBoundingClientRect().height)),
+        );
+      const root = page.locator(row);
+      const control = root.locator('[data-hold]');
+      await reveal(page, row);
+      await measure();
+      await expect(async () => {
+        const letGo = await hold(page, control);
+        await expect(control).toHaveAttribute('data-held', '', {
+          timeout: 500,
+        });
+        await measure();
+        await letGo();
+      }).toPass();
+      await expect(control).not.toHaveAttribute('data-held');
+      await measure();
+      expect.soft([...heights], row).toHaveLength(1);
+    }
+  });

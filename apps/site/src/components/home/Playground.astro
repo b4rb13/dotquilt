@@ -484,6 +484,9 @@ const line = chartPath(series[2] ?? [], 320, 112);
     padding-top: 1rem;
     border-top: 1px solid var(--dq-line);
   }
+  .bar .vc-readout {
+    min-height: 1.2em;
+  }
   .css {
     grid-area: css;
     overflow: hidden;
@@ -538,6 +541,10 @@ const line = chartPath(series[2] ?? [], 320, 112);
     }
   }
   @media (max-width: 40rem) {
+    /* As in app.css: the longer words after a delivery never wrap the row. */
+    .bar .vc-readout {
+      width: 100%;
+    }
     .grid {
       grid-template-columns: minmax(0, 1fr);
     }
