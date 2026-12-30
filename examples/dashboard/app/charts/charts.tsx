@@ -1,10 +1,8 @@
 'use client';
 import { ChartLoader, LoadingRegion } from '@dotquilt/react';
-import { bars } from 'dotquilt/animations/chart';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bar, BarChart, Line, LineChart, XAxis } from 'recharts';
 import { type ChartConfig, ChartContainer } from '@/components/ui/chart';
-import { barTarget, lineTarget } from '@/lib/svg-target';
 import { buttonClass } from '../theme-toggle';
 
 interface Month {
@@ -25,9 +23,6 @@ const config = {
   revenue: { label: 'Revenue', color: 'var(--chart-2)' },
 } satisfies ChartConfig;
 
-// Bars while it waits. The default is a line, for every variant.
-const animations = { idle: bars() };
-
 export interface RevenueProps {
   data?: readonly Month[] | undefined;
   mark?: 'dot' | 'dash' | 'square';
@@ -36,7 +31,6 @@ export interface RevenueProps {
 }
 
 export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
-  const chart = useRef<HTMLDivElement>(null);
   return (
     <LoadingRegion
       aria-label="Revenue bars"
@@ -47,17 +41,13 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
         <ChartLoader
           variant="bar"
           mark={mark}
-          animations={animations}
-          targetProvider={barTarget(
-            () => chart.current,
-            '.recharts-bar-rectangle path',
-          )}
+          target=".recharts-bar-rectangle path"
           style={{ height: 240 }}
         />
       }
     >
       {data && (
-        <div ref={chart} style={{ height: 240 }}>
+        <div style={{ height: 240 }}>
           <ChartContainer
             config={config}
             style={{ width: '100%', height: '100%' }}
@@ -78,7 +68,6 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
 }
 
 export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
-  const chart = useRef<HTMLDivElement>(null);
   return (
     <LoadingRegion
       aria-label="Revenue line"
@@ -88,16 +77,13 @@ export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
       placeholder={
         <ChartLoader
           mark={mark}
-          targetProvider={lineTarget(
-            () => chart.current,
-            '.recharts-line-curve',
-          )}
+          target=".recharts-line-curve"
           style={{ height: 240 }}
         />
       }
     >
       {data && (
-        <div ref={chart} style={{ height: 240 }}>
+        <div style={{ height: 240 }}>
           <ChartContainer
             config={config}
             style={{ width: '100%', height: '100%' }}

@@ -74,6 +74,10 @@ ChartLoader's and TableLoader's `targetProvider` must be a function. In HTML it 
 
 What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), or a negative size. Return `null` until the data is there.
 
+### missing-target
+
+ChartLoader's `target` finds nothing in the chart, so the chart fades in without the marks. Check the selector against the page: in Recharts a line is `.recharts-line-curve` and a bar is `.recharts-bar-rectangle path`. A chart drawn on a canvas has no shapes to select; use a `targetProvider` there. The same message appears when the region turns `ready` before the library has drawn anything.
+
 ### invalid-preset
 
 The `preset` holds something other than a preset for this family of loaders. See [Theming](/docs/theming/).

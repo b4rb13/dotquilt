@@ -522,9 +522,17 @@ export const elements: readonly ElementSpec[] = [
         description: 'The kind of chart it stands in for.',
       },
       {
+        name: 'target',
+        type: 'string',
+        attribute: 'target',
+        description:
+          "A CSS selector for the line, bars or points in the region's content, such as `.recharts-line-curve`: where the marks go in the handoff.",
+      },
+      {
         name: 'targetProvider',
         type: 'TargetProvider',
-        description: 'Where the real chart is, for the handoff.',
+        description:
+          'Where the real chart is, for a chart without shapes a `target` can find, such as one on a canvas.',
       },
       motion,
       mark,
@@ -537,7 +545,7 @@ export const elements: readonly ElementSpec[] = [
     connectAttributes,
     methods: [
       update(
-        '{ variant?, targetProvider?, speed?, pointerResponse?, animations?, preset?: ChartPreset, motion?, stylePolicy?, mark? }',
+        '{ variant?, target?, targetProvider?, speed?, pointerResponse?, animations?, preset?: ChartPreset, motion?, stylePolicy?, mark? }',
       ),
       refresh,
     ],

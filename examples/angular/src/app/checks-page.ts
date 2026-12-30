@@ -1,10 +1,10 @@
 import { Component, signal } from '@angular/core';
-import { SkeletonBlock, TypingDots } from '@dotquilt/angular';
+import { ChartLoader, SkeletonBlock, TypingDots } from '@dotquilt/angular';
 
 /** Edge cases tests/angular drives in a browser; not part of the example. */
 @Component({
   selector: 'app-checks-page',
-  imports: [SkeletonBlock, TypingDots],
+  imports: [ChartLoader, SkeletonBlock, TypingDots],
   template: `
     <h1>Checks</h1>
     <dotquilt-typing-dots
@@ -13,6 +13,7 @@ import { SkeletonBlock, TypingDots } from '@dotquilt/angular';
     />
     <p>Errors: {{ errors().join(', ') || 'none' }}</p>
     <dotquilt-skeleton-block style="height: 80px" />
+    <dotquilt-chart-loader target=".line" style="height: 80px" />
   `,
 })
 export class ChecksPage {

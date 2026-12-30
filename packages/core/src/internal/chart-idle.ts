@@ -2,7 +2,13 @@ import type { AnimationFactory } from '../animations.js';
 import { chartFactory } from './chart-factory.js';
 import type { ChartStyle } from './chart-field.js';
 import { chartPainter } from './chart-field.js';
-import { mix, noise, ridgeHeight, smooth } from './chart-math.js';
+import { mix, ridgeHeight, smooth } from './chart-math.js';
+import {
+  barsStyle,
+  columnCrest,
+  scatterStyle,
+  styleValues,
+} from './chart-shapes.js';
 import { clamp } from './math.js';
 import { createRunner } from './runner.js';
 import { nativeSurface } from './surface.js';
@@ -23,15 +29,7 @@ const crest = (
   a: number,
 ) => {
   const nx = x / w;
-  if (kind === 'bars' || kind === 'scatter') {
-    const column = Math.floor(nx * 10);
-    return (
-      h *
-      (0.28 +
-        0.25 * noise(column * 71, 0) +
-        a * 0.25 * Math.sin(t * 0.8 + column))
-    );
-  }
+  if (kind === 'bars' || kind === 'scatter') return columnCrest(x, w, h, t, a);
   if (kind === 'scan')
     return (
       h *
@@ -41,19 +39,6 @@ const crest = (
     );
   return ridgeHeight(nx, h, t, a);
 };
-
-function styleValues(
-  out: ChartStyle,
-  opacity: number,
-  accent: number | boolean,
-): ChartStyle {
-  // Every mark is the same size (design/SPEC.md); shape comes from opacity.
-  out[0] = opacity;
-  out[1] = 1;
-  out[2] = 0;
-  out[3] = Number(accent);
-  return out;
-}
 
 export function chartIdle<O extends object>(
   kind: Silhouette,
@@ -119,32 +104,18 @@ export function chartIdle<O extends object>(
               base[3],
             );
           }
-          if (variant === 'bars') {
-            const cw = w / 10,
-              column = clamp(((0.38 - Math.abs((x % cw) / cw - 0.5)) * cw) / 5),
-              fill = clamp(distance / 7 + 0.5) * column;
-            return styleValues(
+          if (variant === 'bars') return barsStyle(out, x, w, c, n, distance);
+          // Cycle's schema contains timing only; scatter's own geometry is the default.
+          if (variant === 'scatter')
+            return scatterStyle(
               out,
-              0.045 + fill * (0.23 + n * 0.16) + c * column * 0.3,
-              c * column > 0.6,
+              x,
+              w,
+              h,
+              distance,
+              numeric.radius,
+              numeric.spread,
             );
-          }
-          if (variant === 'scatter') {
-            // Cycle's schema contains timing only; use Scatter's built-in geometry.
-            const cw = w / 10,
-              radius = numeric.radius ?? 13,
-              spread = numeric.spread ?? 0.24,
-              dx = (x % cw) - cw / 2,
-              spot = Math.exp(-(dx * dx + distance * distance) / radius ** 2),
-              satellite = Math.exp(
-                -(dx * dx + (distance - h * spread) ** 2) / 85,
-              );
-            return styleValues(
-              out,
-              0.04 + spot * 0.75 + satellite * 0.3,
-              spot > 0.65,
-            );
-          }
           return base;
         };
         // Bars and scatter have no line for dashes to follow.

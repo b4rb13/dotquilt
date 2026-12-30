@@ -160,3 +160,8 @@ test('a custom mark draws in server markup with its own pattern ids', () => {
   expect(markup).not.toMatch(/\sstyle=/);
   expect(markup).toContain('[data-mark]');
 });
+
+test("a chart's target selector is in the server HTML", () => {
+  expect(html(ChartLoader, { target: '.line' })).toContain('target=".line"');
+  expect(html(ChartLoader, {})).not.toContain('target=');
+});

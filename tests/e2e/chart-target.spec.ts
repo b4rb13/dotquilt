@@ -1,0 +1,136 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// `target` names the shapes a chart library drew; the loader measures them in
+// its own box and hands them to the handoff.
+async function inputOf(
+  page: Page,
+  options: { variant: string; target: string; svg: string; scale?: number },
+) {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  return page.evaluate(async ({ variant, target, svg, scale = 1 }) => {
+    const animations = Reflect.get(window, 'e2eAnimations');
+    let input: unknown;
+    const record = animations.defineAnimation({
+      contractVersion: 1,
+      id: 'e2e/chart-input',
+      family: 'chart',
+      phase: 'handoff',
+      options: { parse: () => ({}) },
+      duration: () => 100,
+      prepare(surface: { input: unknown }) {
+        input = surface.input;
+      },
+      frame() {},
+    });
+    const stage = document.createElement('div');
+    stage.style.cssText = `width:300px;transform:scale(${scale});transform-origin:0 0`;
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Chart"><dotquilt-chart-loader slot="placeholder" variant="${variant}" target="${target}" style="height:120px"></dotquilt-chart-loader></dotquilt-region>`;
+    document.body.append(stage);
+    const region = stage.firstElementChild as HTMLElement;
+    Object.assign(region.firstElementChild as HTMLElement, {
+      animations: { handoff: record() },
+    });
+    const codes: string[] = [];
+    region.addEventListener('dotquilt-error', (event) =>
+      codes.push((event as CustomEvent).detail.code),
+    );
+    await new Promise((done) => setTimeout(done, 200));
+    region.insertAdjacentHTML('beforeend', svg);
+    region.setAttribute('state', 'ready');
+    await new Promise((done) =>
+      region.addEventListener('dotquilt-handoff-end', done, { once: true }),
+    );
+    return { input: structuredClone(input), codes };
+  }, options);
+}
+const svg = (shapes: string) =>
+  `<div style="height:120px"><svg width="300" height="120" style="display:block">${shapes}</svg></div>`;
+
+for (const scale of [1, 0.5])
+  test(`a line lands on the path the selector finds, at scale ${scale}`, async ({
+    page,
+  }) => {
+    const { input, codes } = await inputOf(page, {
+      variant: 'line',
+      target: '.curve',
+      svg: svg(
+        '<path d="M0 0H9"/><g transform="translate(40 10)"><path class="curve" d="M0 100L200 0" fill="none" stroke="teal"/></g>',
+      ),
+      scale,
+    });
+    const { kind, points } = input as {
+      kind: string;
+      points: { x: number; y: number }[];
+    };
+    expect(kind).toBe('line');
+    expect(points[0]?.x).toBeCloseTo(40, 0);
+    expect(points[0]?.y).toBeCloseTo(110, 0);
+    expect(points.at(-1)?.x).toBeCloseTo(240, 0);
+    expect(points.at(-1)?.y).toBeCloseTo(10, 0);
+    expect(codes).toEqual([]);
+  });
+
+test('bars land on every shape the selector finds', async ({ page }) => {
+  const { input } = await inputOf(page, {
+    variant: 'bar',
+    target: '.bar',
+    svg: svg(
+      '<rect class="bar" x="20" y="40" width="30" height="60"/><rect class="bar" x="80" y="20" width="30" height="80"/>',
+    ),
+  });
+  expect(input).toEqual({
+    kind: 'bar',
+    bars: [
+      { x: 20, y: 40, width: 30, height: 60 },
+      { x: 80, y: 20, width: 30, height: 80 },
+    ],
+    baseline: 100,
+  });
+});
+
+test('points land on the middle of each shape', async ({ page }) => {
+  const { input } = await inputOf(page, {
+    variant: 'scatter',
+    target: 'circle',
+    svg: svg('<circle cx="50" cy="60" r="4"/><circle cx="150" cy="30" r="4"/>'),
+  });
+  expect(input).toEqual({
+    kind: 'scatter',
+    points: [
+      { x: 50, y: 60 },
+      { x: 150, y: 30 },
+    ],
+  });
+});
+
+test('a selector that finds nothing in a drawn chart says so', async ({
+  page,
+}) => {
+  const drawn = await inputOf(page, {
+    variant: 'line',
+    target: '.courbe',
+    svg: svg('<path class="curve" d="M0 100L200 0"/>'),
+  });
+  expect(drawn.codes).toEqual(['missing-target']);
+  const invalid = await inputOf(page, {
+    variant: 'line',
+    target: '.curve >',
+    svg: svg('<path class="curve" d="M0 100L200 0"/>'),
+  });
+  expect(invalid.codes).toEqual(['missing-target']);
+  // A chart that was given no target has nothing to find.
+  const none = await inputOf(page, {
+    variant: 'line',
+    target: '',
+    svg: svg('<path class="curve" d="M0 100L200 0"/>'),
+  });
+  expect(none.codes).toEqual([]);
+  // An error message instead of a chart is no mistake.
+  const failed = await inputOf(page, {
+    variant: 'line',
+    target: '.curve',
+    svg: '<p>Revenue could not load.</p>',
+  });
+  expect(failed.codes).toEqual([]);
+});

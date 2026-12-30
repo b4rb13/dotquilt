@@ -25,28 +25,19 @@ for (const width of [375, 1100])
       if (message.type() === 'error') errors.push(message.text());
     });
     await page.setViewportSize({ width, height: 800 });
-    // Where the marks are sent, read as the handoff starts.
+    // Where the marks are sent. The loader finds that by itself (`target`), so
+    // this notes the frozen geometry it gives each handoff; the last one counts.
     await page.addInitScript(() => {
       window.shadcnLandings = {};
-      document.addEventListener(
-        'dotquilt-handoff-start',
-        (event) => {
-          const host = event.target as HTMLElement;
-          const loader = host.querySelector('dotquilt-chart-loader') as
-            | (HTMLElement & {
-                targetProvider?: (size: {
-                  width: number;
-                  height: number;
-                }) => Landing | null;
-              })
-            | null;
-          if (!loader) return;
-          const { width, height } = loader.getBoundingClientRect();
-          window.shadcnLandings[host.getAttribute('aria-label') ?? ''] =
-            loader.targetProvider?.({ width, height }) ?? null;
-        },
-        true,
-      );
+      const freeze = Object.freeze;
+      Object.freeze = (<T>(value: T): T => {
+        const landing = value as (Landing & { baseline?: number }) | null;
+        if (landing?.baseline !== undefined)
+          window.shadcnLandings[
+            landing.bars ? 'Revenue bars' : 'Revenue line'
+          ] = landing;
+        return freeze(value) as T;
+      }) as typeof Object.freeze;
     });
     await page.goto('/charts');
     const regions = ['Revenue bars', 'Revenue line'].map((name) =>

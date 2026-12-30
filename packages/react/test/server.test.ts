@@ -250,3 +250,10 @@ test('a custom mark draws in server markup with its own pattern ids', () => {
   // The shared custom-mark rules ship with it.
   expect(html).toContain('[data-mark]');
 });
+
+test("a chart's target selector is in the server HTML", () => {
+  expect(renderToString(h(ChartLoader, { target: '.line' }))).toContain(
+    'target=".line"',
+  );
+  expect(renderToString(h(ChartLoader))).not.toContain('target=');
+});

@@ -49,6 +49,7 @@ export const idles: Record<Component, readonly [string, string][]> = {
   ],
   chart: [
     ['', 'Default'],
+    ['ridge', 'Ridge'],
     ['scan', 'Scan'],
     ['terrain', 'Terrain'],
     ['bars', 'Bars'],
@@ -245,7 +246,11 @@ export function parse(search: string): Settings {
     rows: within(params.get('rows'), 'rows', defaults.rows),
     count: within(params.get('count'), 'count', defaults.count),
     sample: oneOf(params.get('sample'), samples, defaults.sample),
-    idleOptions: optionsFrom(params, 'i', idle(component, params.get('idle'))),
+    idleOptions: optionsFrom(
+      params,
+      'i',
+      idle(component, params.get('idle'), params.get('variant') ?? undefined),
+    ),
     handoffOptions: optionsFrom(
       params,
       'h',
@@ -258,9 +263,12 @@ export function parse(search: string): Settings {
 export function idle(
   component: Component,
   chosen: string | null,
+  variant?: string,
 ): string | undefined {
   return (
     (chosen && idles[component].some(([key]) => key === chosen) && chosen) ||
+    (component === 'chart' && variant === 'bar' && 'bars') ||
+    (component === 'chart' && variant === 'scatter' && 'scatter') ||
     defaultIdle[component]
   );
 }
@@ -322,7 +330,7 @@ const demos: Record<Component, Demo> = {
 /** The settings as a recipe, so the playground's code matches the gallery's. */
 export function recipe(settings: Settings): Recipe {
   const { component } = settings;
-  const idleName = idle(component, settings.idle);
+  const idleName = idle(component, settings.idle, settings.variant);
   const handoffName = handoff(component, settings.handoff);
   const idleOptions = changed(idleName, settings.idleOptions);
   const handoffOptions = changed(handoffName, settings.handoffOptions);

@@ -58,9 +58,29 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
   </TabItem>
 </Tabs>
 
-Without a target provider, or if it returns `null`, the chart fades in over the marks instead.
+Without a target, or if the provider returns `null`, the chart fades in over the marks instead.
 
-The example draws its own line. If a chart library draws yours, the [Recharts guide](/docs/guides/recharts/) shows how to read the line or bars from the page. It also covers shadcn/ui charts.
+## Charts from a library
+
+The example draws its own line. When a library draws yours as SVG, name the shapes with a selector in `target`, and the loader finds them by itself (from version 0.5.0):
+
+```tsx
+<ChartLoader target=".recharts-line-curve" style={{ height: 240 }} />
+```
+
+The loader looks inside its region once the content is there, and measures what the library really drew, so there are no scales, margins or axis widths to repeat. For a line it takes the first match; for bars and points, every match.
+
+| Chart | `variant` | `target` |
+| --- | --- | --- |
+| Recharts, shadcn/ui: line | `line` | `.recharts-line-curve` |
+| Recharts, shadcn/ui: area | `line` | `.recharts-area-curve` |
+| Recharts, shadcn/ui: bars | `bar` | `.recharts-bar-rectangle path` |
+| Recharts, shadcn/ui: points | `scatter` | `.recharts-scatter-symbol path` |
+| Your own SVG | any | a class you put on the path, bars or points |
+
+Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
+
+A chart on a canvas, such as Chart.js or ECharts, has no shapes to select: give it a target provider, as above. The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
 
 ## Target geometry
 
@@ -76,8 +96,9 @@ The provider receives the loader's `width` and `height` and returns one of these
 
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. It shapes the handoff; while waiting, every variant shows a line unless you pass the `bars` or `scatter` [animation](#animations). |
-| | `targetProvider` | function | | Where the real chart is, for the handoff. |
+| `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. It shapes the skeleton and the handoff. Before 0.5.0 every variant waited as a line, unless given the `bars` or `scatter` [animation](#animations). |
+| `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. See [Charts from a library](#charts-from-a-library). |
+| | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. A custom mark leaves out marks an edge would cut. |
 | `speed` | `speed` | number | `1` | How fast the ridge and glow move. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
@@ -93,7 +114,7 @@ Import alternatives from `dotquilt/animations/chart` and pass them as `animation
 
 | Phase | Default | Also available |
 | --- | --- | --- |
-| Idle | `ridge`: a soft line drifting through the field | `bars`, `scatter`: shapes for those chart types; `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter |
+| Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter |
 | Handoff | `morphWipe`: marks glide onto the line, then the chart draws in | |
 
 Each takes options, for example `scan({ bandWidth: 48 })`:

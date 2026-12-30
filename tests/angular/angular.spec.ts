@@ -209,6 +209,7 @@ test('a skeleton block is drawn in the server HTML, then hydrates and registers'
   request,
 }) => {
   const html = await (await request.get('/checks')).text();
+  expect(html).toMatch(/<dotquilt-chart-loader[^>]* target=".line"/);
   // Angular's control flow leaves empty comments around the drawing.
   expect(html).toMatch(
     /<dotquilt-skeleton-block aria-hidden="true" data-dotquilt-surface=""[^>]*><span data-dotquilt-wrapper-static="" aria-hidden="true">(<!---->)*<span data-dotquilt-static=""><\/span>(<!---->)*<\/span><\/dotquilt-skeleton-block>/,

@@ -29,6 +29,11 @@ export interface ChartLoaderProps extends HostProps<NativeChartLoader> {
   pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'chart'> | undefined;
   preset?: ChartPreset | undefined;
+  /**
+   * A CSS selector for the line, bars or points in the region's content, such
+   * as `.recharts-line-curve`, for the handoff.
+   */
+  target?: string | undefined;
   targetProvider?: TargetProvider | undefined;
 }
 
