@@ -68,13 +68,13 @@ You rarely know how many rows will arrive. The handoff pairs the placeholder's r
 - **More rows:** the extra ones appear in their own place as the page makes room.
 - **No rows:** the marks fade, then your empty state wipes in.
 
-It counts every `<tr>` or `role="row"`, header included. Add one to `rows` if your table has a header row, and the heights match from the start.
+It counts every `<tr>` or `role="row"`, header included. So count the header row in `rows`, as the example above does: five for a header and four invoices. The heights then match from the start.
 
 ## Options
 
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `rows` | `rows` | number | `5` | How many rows to show, up to 100. |
+| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the real table has one. Up to 100. |
 | `row-height` | `rowHeight` | number | `32` | Row height in pixels. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |

@@ -58,6 +58,10 @@ export function Chat() {
   const next = useRef(1);
   const pending = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+
+  // On a slow connection, someone can type before React takes over the page.
+  useEffect(() => setDraft(field.current?.value ?? ''), []);
 
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -176,6 +180,7 @@ export function Chat() {
             Message
           </label>
           <input
+            ref={field}
             id="message"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

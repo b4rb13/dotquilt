@@ -37,7 +37,7 @@ const ready = computed(() => failed.value || invoices.value !== null);
     :timing="failed ? { duration: 0 } : undefined"
   >
     <template #placeholder>
-      <TableLoader :rows="4" :row-height="40" :columns="invoiceColumns" />
+      <TableLoader :rows="5" :row-height="40" :columns="invoiceColumns" />
     </template>
     <p v-if="failed" role="alert">We couldn't load invoices. Try again later.</p>
     <table v-else class="invoices">

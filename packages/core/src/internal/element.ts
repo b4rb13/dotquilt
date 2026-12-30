@@ -22,6 +22,7 @@ export interface Activity {
 }
 
 import { now, remaining } from './time.js';
+import { attributeOf, warn } from './warn.js';
 
 export { now, remaining } from './time.js';
 
@@ -35,6 +36,7 @@ const runtimeCodes = new Set([
   'invalid-geometry',
   'missing-placeholder',
   'missing-content',
+  'missing-mask',
   'focus-fallback-unavailable',
 ]);
 /** Whether `value` names a mark: a built-in one, or one defined with defineMark. */
@@ -42,9 +44,6 @@ const isMark = (value: string | null) =>
   marks.includes(value as Mark) || customMark(value) !== undefined;
 const codeOf = (key: string) => key.slice(0, key.indexOf(':'));
 const fieldOf = (key: string) => key.slice(key.indexOf(':') + 1);
-/** `pointerResponse` → `pointer-response`. */
-const attributeOf = (field: string) =>
-  field.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /** What an element keeps while its external shadow stylesheet loads. */
 interface Hold {
@@ -421,6 +420,7 @@ export abstract class ManagedElement<
       this.#invalid.set(field, this.getAttribute(attributeOf(field)));
     if (this.#issues.has(key)) return;
     this.#issues.add(key);
+    warn(this, code, field);
     emit(this, 'dotquilt-error', { code, field });
   }
   /** `field` now holds a valid value: its configuration errors may report again. */

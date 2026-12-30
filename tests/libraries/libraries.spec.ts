@@ -168,3 +168,35 @@ test('every chart follows its box when the window gets narrower', async ({
       )
       .toBe(0);
 });
+
+test('every chart and table is as tall while it loads as when it is there', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const heights = () =>
+    page
+      .locator('dotquilt-region')
+      .evaluateAll((regions) =>
+        regions.map((region) => region.getBoundingClientRect().height),
+      );
+  const names = [...charts, 'Invoices'];
+  await expect(region(page, 'Invoices')).toHaveAttribute(
+    'data-presentation',
+    'pending',
+  );
+  // Nothing under the placeholder: until the scripts run, server HTML would
+  // show an empty box below it, and the page would jump.
+  for (const name of names)
+    expect(
+      await region(page, name).evaluate(
+        (host) => host.querySelectorAll(':scope > :not([slot])').length,
+      ),
+      name,
+    ).toBe(0);
+  const pending = await heights();
+  await finishLoading(page);
+  const ready = await heights();
+  expect(ready.length).toBe(pending.length);
+  for (const [i, height] of ready.entries())
+    expect(Math.abs(height - (pending[i] ?? 0))).toBeLessThanOrEqual(1);
+});

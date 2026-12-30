@@ -51,7 +51,7 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   /** The shape the placeholder shows, such as `$00,000`. */
   readonly mask = input<string>();
   readonly state = input<LoadingState>('ready');
-  /** Names one load, so a stale answer can't settle a newer one. */
+  /** Names one load. A new name starts a new load, even when the state stays the same. */
   readonly cycle = input<string>();
   /** Milliseconds to wait before showing the placeholder. */
   readonly delay = input<number>();

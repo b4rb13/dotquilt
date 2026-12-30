@@ -84,6 +84,27 @@ test('a message that is not a suggestion gets the scripted fallback', async ({
   await expect(page.getByLabel('Message')).toHaveValue('');
 });
 
+test('a message typed before the page is interactive can be sent', async ({
+  page,
+}) => {
+  // Hold every script until the message is typed, as a slow connection would.
+  let release = () => {};
+  const typed = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/*.js*', async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto('/chat', { waitUntil: 'commit' });
+  await page.getByLabel('Message').fill('What is the weather?');
+  release();
+  await page.getByRole('button', { name: 'Send' }).click({ timeout: 10_000 });
+  await expect(page.getByRole('listitem').first()).toHaveText(
+    'What is the weather?',
+  );
+});
+
 test('asking keeps the keyboard focus on the button that was pressed', async ({
   page,
 }) => {

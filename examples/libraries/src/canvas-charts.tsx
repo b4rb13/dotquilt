@@ -67,9 +67,11 @@ export function ChartJsLine({ data }: ChartProps) {
         <ChartLoader targetProvider={target} style={{ height: 240 }} />
       }
     >
-      <div style={{ position: 'relative', height: 240 }}>
-        <canvas ref={canvas} role="img" aria-label="Revenue by month" />
-      </div>
+      {data && (
+        <div style={{ position: 'relative', height: 240 }}>
+          <canvas ref={canvas} role="img" aria-label="Revenue by month" />
+        </div>
+      )}
     </LoadingRegion>
   );
 }
@@ -132,7 +134,7 @@ export function EChartsBars({ data }: ChartProps) {
         />
       }
     >
-      <div ref={box} style={{ height: 240 }} />
+      {data && <div ref={box} style={{ height: 240 }} />}
     </LoadingRegion>
   );
 }

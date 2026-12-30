@@ -33,7 +33,7 @@ export function Summary({ data }: { data: Revenue | null }) {
 }
 ```
 
-Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. Give each load a `cycle` so a stale answer can't settle a newer one. Use `delay` and `minDisplay` to keep fast loads from flickering.
+Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. Give each load its own `cycle`, so the next one shows the placeholder again, and cancel or ignore late answers to older requests. Use `delay` and `minDisplay` to keep fast loads from flickering.
 
 ## Components
 

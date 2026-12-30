@@ -325,7 +325,8 @@ const controllerProperties: readonly PropertySpec[] = [
     name: 'cycle',
     attribute: 'cycle',
     type: 'string',
-    description: "Names one load, so a stale answer can't settle a newer one.",
+    description:
+      'Names one load. A new name starts a new load, even when the state stays the same.',
   },
   {
     name: 'delay',
@@ -560,7 +561,8 @@ export const elements: readonly ElementSpec[] = [
         attribute: 'rows',
         type: 'number',
         default: '5',
-        description: 'How many rows to show, up to 100.',
+        description:
+          'How many rows to show, counting the header row if the real table has one. Up to 100.',
       },
       {
         name: 'rowHeight',
@@ -650,7 +652,7 @@ export const elements: readonly ElementSpec[] = [
       ...marksCss,
       {
         name: '--dotquilt-refresh-gap',
-        default: '6px',
+        default: '3px',
         description: 'How far above a refreshing region its row of marks sits.',
       },
     ],

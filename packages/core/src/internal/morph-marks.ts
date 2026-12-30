@@ -17,8 +17,12 @@ import {
  * (`skeletonParts`, `typingPart`) and they carry none of this code. Chart and
  * table paint theirs on a canvas, so they hand them over through
  * `[morphMarks]`.
+ *
+ * `Symbol.for`, like every symbol that modules share: a CDN such as esm.sh
+ * can put a copy of this module in each file it serves, and the copies have
+ * to agree.
  */
-export const morphMarks: unique symbol = Symbol('dotquilt.morph-marks');
+export const morphMarks: unique symbol = Symbol.for('dotquilt.morph-marks');
 export interface MarkSource {
   [morphMarks](origin: LocalBox): readonly Part[];
 }

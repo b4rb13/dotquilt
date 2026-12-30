@@ -35,8 +35,8 @@ test('the placeholders are in the server HTML, before any JavaScript', async ({
   expect(html).toContain(':is(:not(:defined),:state(unstyled))');
   expect(html).toMatch(/<dotquilt-text-loader[^>]*state="pending"/);
   const revenue = await (await request.get('/revenue')).text();
-  // Four rows of the table's static outline, one rule per row.
-  expect(revenue).toMatch(/<dotquilt-table-loader[^>]*rows="4"/);
+  // Five rows (a header and four invoices) of the table's static outline, one rule per row.
+  expect(revenue).toMatch(/<dotquilt-table-loader[^>]*rows="5"/);
 });
 
 test('the page hydrates without errors and hands over when the data arrives', async ({

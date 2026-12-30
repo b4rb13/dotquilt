@@ -96,6 +96,7 @@ export default defineConfig({
             { label: 'Installation', slug: 'docs/installation' },
             { label: 'AI assistant setup', slug: 'docs/ai-setup' },
             { label: 'Theming', slug: 'docs/theming' },
+            { label: 'Upgrading', slug: 'docs/upgrading' },
             { label: 'Stability and support', slug: 'docs/stability' },
           ],
         },
@@ -123,6 +124,7 @@ export default defineConfig({
         {
           label: 'Guides',
           items: [
+            { label: 'Troubleshooting', slug: 'docs/guides/troubleshooting' },
             { label: 'Server rendering', slug: 'docs/guides/server-rendering' },
             { label: 'Content Security Policy', slug: 'docs/guides/csp' },
             {

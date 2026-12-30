@@ -28,7 +28,7 @@ interface Invoice {
       [state]="invoices() ? 'ready' : 'pending'"
     >
       <div dotquiltPlaceholder>
-        <dotquilt-table-loader [columns]="columns" [rows]="4" mark="dash" />
+        <dotquilt-table-loader [columns]="columns" [rows]="5" mark="dash" />
       </div>
       @if (invoices(); as list) {
         <table class="invoices">

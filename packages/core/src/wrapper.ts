@@ -20,6 +20,7 @@
  */
 
 import { customMark } from './internal/custom-marks.js';
+import { warn } from './internal/warn.js';
 import { beforeDefinition } from './internal/wrapper-scope.js';
 import {
   staticCircleMarkStyles,
@@ -198,6 +199,25 @@ export function wrapperTypingMarkStyles(): readonly string[] {
     () => staticTypingMarkStyles,
     'dotquilt-typing-dots',
     false,
+  );
+}
+
+/**
+ * Reports, on the host and in the console, that its element could not be
+ * registered or updated: usually a second copy of Dotquilt on the page.
+ */
+export function wrapperFailure(host: Element, error: unknown): void {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String(error.code)
+      : 'registration-failed';
+  warn(host, code, 'registration');
+  host.dispatchEvent(
+    new CustomEvent('dotquilt-error', {
+      bubbles: true,
+      composed: true,
+      detail: { code, field: 'registration' },
+    }),
   );
 }
 

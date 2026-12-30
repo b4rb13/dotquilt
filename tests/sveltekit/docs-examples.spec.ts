@@ -194,6 +194,10 @@ test('a SkeletonBlock renders its static markup on the server and registers afte
   // The page's TypingDots has an invalid count on purpose; nothing else
   // reports a problem.
   expect(
-    problems.filter((problem) => !problem.endsWith('on dotquilt-typing-dots')),
+    problems.filter(
+      (problem) =>
+        !problem.endsWith('on dotquilt-typing-dots') &&
+        !problem.startsWith('Dotquilt invalid-option: count='),
+    ),
   ).toEqual([]);
 });
