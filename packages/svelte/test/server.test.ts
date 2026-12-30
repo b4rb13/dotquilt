@@ -142,11 +142,11 @@ test('a custom mark draws in server markup with its own pattern ids', () => {
   });
   const markup = html(CustomMarks, { mark: 'svelte-rim' });
   // Each host names the mark.
-  expect(markup.match(/\smark="svelte-rim"/g)).toHaveLength(4);
+  expect(markup.match(/\smark="svelte-rim"/g)).toHaveLength(5);
   const ids = [...markup.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
-  // Two blocks and two text lines.
-  expect(ids).toHaveLength(4);
-  expect(new Set(ids).size).toBe(4);
+  // Two blocks, two text lines and a table.
+  expect(ids).toHaveLength(5);
+  expect(new Set(ids).size).toBe(5);
   for (const id of ids) {
     expect(id).toMatch(/^[\w-]+$/);
     expect(markup).toContain(`fill="url(#${id})"`);

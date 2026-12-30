@@ -165,14 +165,15 @@ test('a custom mark draws in server markup with its own pattern ids', async () =
       h(SkeletonBlock, { mark: 'vue-rim' }),
       h(SkeletonText, { mark: 'vue-rim', lines: 2 }),
       h(TypingDots, { mark: 'vue-rim' }),
+      h(TableLoader, { mark: 'vue-rim' }),
     ]),
   );
   // Each host names the mark.
-  expect(html.match(/\smark="vue-rim"/g)).toHaveLength(4);
+  expect(html.match(/\smark="vue-rim"/g)).toHaveLength(5);
   const ids = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
-  // Two blocks and two text lines.
-  expect(ids).toHaveLength(4);
-  expect(new Set(ids).size).toBe(4);
+  // Two blocks, two text lines and a table.
+  expect(ids).toHaveLength(5);
+  expect(new Set(ids).size).toBe(5);
   for (const id of ids) {
     expect(id).toMatch(/^[\w-]+$/);
     expect(html).toContain(`fill="url(#${id})"`);

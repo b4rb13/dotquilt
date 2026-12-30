@@ -7,6 +7,7 @@ import {
   LoadingRegion,
   SkeletonBlock,
   SkeletonText,
+  TableLoader,
   TextLoader,
   TypingDots,
 } from '../dist/index.js';
@@ -228,14 +229,15 @@ test('a custom mark draws in server markup with its own pattern ids', () => {
       h(SkeletonBlock, { mark: 'react-rim' }),
       h(SkeletonText, { mark: 'react-rim', lines: 2 }),
       h(TypingDots, { mark: 'react-rim' }),
+      h(TableLoader, { mark: 'react-rim' }),
     ),
   );
   // Each host names the mark.
-  expect(html.match(/\smark="react-rim"/g)).toHaveLength(4);
+  expect(html.match(/\smark="react-rim"/g)).toHaveLength(5);
   const ids = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
-  // Two blocks and two text lines.
-  expect(ids).toHaveLength(4);
-  expect(new Set(ids).size).toBe(4);
+  // Two blocks, two text lines and a table.
+  expect(ids).toHaveLength(5);
+  expect(new Set(ids).size).toBe(5);
   for (const id of ids) {
     expect(id).toMatch(/^[\w-]+$/);
     expect(html).toContain(`fill="url(#${id})"`);

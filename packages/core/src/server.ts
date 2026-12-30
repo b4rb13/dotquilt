@@ -13,12 +13,7 @@ import { boundedCount, lineWidths } from './internal/count.js';
 import { type CustomMark, customMark } from './internal/custom-marks.js';
 import { patternId } from './internal/custom-surface.js';
 import { capturePreset, type Preset } from './internal/preset.js';
-import {
-  tableColumns,
-  tableHeight,
-  tableRows,
-  tableStaticParts,
-} from './internal/table-model.js';
+import { staticTableLayout, tableMarksMarkup } from './internal/table-model.js';
 import {
   staticCircleMarkStyles,
   staticCircleStyles,
@@ -272,18 +267,25 @@ function renderDescription(description: StaticDescription): string {
                     : 'table',
         );
   if (description.kind === 'table-loader') {
-    const columns = tableColumns(description.columns),
-      rows = tableRows(description.rows ?? 5, columns.length),
-      height = tableHeight(description.rowHeight ?? 32);
-    const paths = tableStaticParts(rows, height, columns)
-      .map(
-        (attrs) =>
-          `<path ${Object.entries(attrs)
-            .map(([k, v]) => `${k}="${escapeHTML(v)}"`)
-            .join(' ')}></path>`,
-      )
-      .join('');
-    return `<dotquilt-table-loader rows="${rows}" row-height="${height}" aria-hidden="true" data-dotquilt-surface>${style(staticTableStyles, description.stylePolicy)}<svg data-dotquilt-static width="100%" height="${rows * height}" viewBox="0 0 100 ${rows * height}" preserveAspectRatio="none" fill="none" stroke="currentColor" opacity=".25">${paths}</svg></dotquilt-table-loader>`;
+    const { rows, rowHeight, parts, marks } = staticTableLayout(
+      description.rows,
+      description.rowHeight,
+      description.columns,
+      shapeOf(description),
+      patternId('dotquilt-mark-s'),
+    );
+    const height = rows * rowHeight;
+    const drawn = marks
+      ? tableMarksMarkup(marks)
+      : parts
+          .map(
+            (attrs) =>
+              `<path ${Object.entries(attrs)
+                .map(([k, v]) => `${k}="${escapeHTML(v)}"`)
+                .join(' ')}></path>`,
+          )
+          .join('');
+    return `<dotquilt-table-loader rows="${rows}" row-height="${rowHeight}" aria-hidden="true" data-dotquilt-surface>${style(staticTableStyles, description.stylePolicy)}<svg data-dotquilt-static width="100%" height="${height}"${marks ? ` font-size="${marks.pitch}"` : ` viewBox="0 0 100 ${height}" preserveAspectRatio="none"`} fill="none" stroke="currentColor" opacity=".25">${drawn}</svg></dotquilt-table-loader>`;
   }
   if (description.kind === 'chart-loader') {
     const variant = description.variant ?? preset?.variant ?? 'line';

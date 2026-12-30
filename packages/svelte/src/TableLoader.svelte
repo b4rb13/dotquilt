@@ -9,6 +9,8 @@ import {
 } from 'dotquilt/table';
 import {
   staticTableLayout,
+  tableMarksMarkup,
+  wrapperMarkId,
   wrapperPolicy,
   wrapperPolicyAttributes,
   wrapperTableStyles,
@@ -55,10 +57,18 @@ let {
   ...attributes
 }: Props = $props();
 
+// The id of the static marks' pattern, the same on server and client.
+const uid = $props.id();
 // The static outline is drawn once, from the first options; the element
 // redraws in its shadow root once defined.
 const initial = untrack(() => {
-  const layout = staticTableLayout(rows, rowHeight, columns);
+  const layout = staticTableLayout(
+    rows,
+    rowHeight,
+    columns,
+    mark,
+    wrapperMarkId(uid),
+  );
   return {
     policy: wrapperPolicy(stylePolicy),
     layout,
@@ -101,12 +111,15 @@ useHost(
       data-dotquilt-static=""
       width="100%"
       height={initial.height}
-      viewBox="0 0 100 {initial.height}"
-      preserveAspectRatio="none"
+      viewBox={initial.layout.marks ? undefined : `0 0 100 ${initial.height}`}
+      preserveAspectRatio={initial.layout.marks ? undefined : 'none'}
+      font-size={initial.layout.marks?.pitch}
       fill="none"
       stroke="currentColor"
       opacity="0.25"
-      >{#each initial.layout.parts as part, index (index)}<path
+      >{#if initial.layout.marks}{@html tableMarksMarkup(
+          initial.layout.marks,
+        )}{/if}{#each initial.layout.parts as part, index (index)}<path
           {...part}
         />{/each}</svg
     ></span

@@ -36,7 +36,9 @@ import { LoaderConfigurationError, type StylePolicy } from './types.js';
 
 export {
   type StaticTableLayout,
+  type StaticTableMarks,
   staticTableLayout,
+  tableMarksMarkup,
 } from './internal/table-model.js';
 
 import { staticChartMarkStyles, staticChartStyles } from './chart-styles.js';

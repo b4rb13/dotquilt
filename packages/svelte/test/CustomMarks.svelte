@@ -1,6 +1,11 @@
 <!-- Several loaders in one render, for the custom-mark test (server.test.ts). -->
 <script lang="ts">
-import { SkeletonBlock, SkeletonText, TypingDots } from '../dist/index.js';
+import {
+  SkeletonBlock,
+  SkeletonText,
+  TableLoader,
+  TypingDots,
+} from '../dist/index.js';
 
 let { mark }: { mark: string } = $props();
 </script>
@@ -10,4 +15,5 @@ let { mark }: { mark: string } = $props();
   <SkeletonBlock {mark} />
   <SkeletonText {mark} lines={2} />
   <TypingDots {mark} />
+  <TableLoader {mark} />
 </div>

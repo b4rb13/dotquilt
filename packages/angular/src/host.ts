@@ -166,11 +166,15 @@ export abstract class MarkLoader<
   // so markup the server rendered never shares a pattern id with markup the
   // browser renders before hydrating it.
   readonly #uid = `${inject(PLATFORM_ID) === 'server' ? 's' : 'b'}${++serial}`;
+  /** The pattern id of the `index`th surface. */
+  protected markId(index: number): string {
+    return wrapperMarkId(`${this.#uid}-${index}`);
+  }
   /** The custom mark drawn before the element is defined, if `mark` names one. */
   protected readonly drawn = computed((): StaticMark | undefined => {
     const custom = wrapperCustomMark(this.mark());
     if (!custom) return undefined;
-    const id = (index: number) => wrapperMarkId(`${this.#uid}-${index}`);
+    const id = (index: number) => this.markId(index);
     return { mark: custom, id, fill: (index) => `url(#${id(index)})` };
   });
 }
