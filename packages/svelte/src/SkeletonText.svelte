@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Animations } from 'dotquilt';
-import type { PointerResponse } from 'dotquilt/skeleton';
+import type { PointerResponse, TextFit } from 'dotquilt/skeleton';
 import {
   type SkeletonText as NativeSkeletonText,
   registerSkeletonText,
@@ -31,6 +31,8 @@ interface Props extends HostProps<NativeSkeletonText>, MarkProps {
   preset?: SkeletonPreset | undefined;
   /** How many lines, up to 50. */
   lines?: number | undefined;
+  /** `text`: each line is as tall as a line of the text around it. */
+  fit?: TextFit | undefined;
   /** Each line's length as a share of the width. */
   widths?: readonly number[] | undefined;
 }
@@ -43,6 +45,7 @@ let {
   animations,
   preset,
   lines,
+  fit,
   widths,
   onHandoffStart,
   onHandoffEnd,
@@ -89,6 +92,7 @@ useHost(
   pointer-response={initial.pointerResponse}
   lines={initial.count}
   {mark}
+  {fit}
   >{@html sheet(wrapperSkeletonTextStyles(), initial.policy, 'SkeletonText')}{@html markSheet(
     wrapperSkeletonTextMarkStyles,
     initial.policy,

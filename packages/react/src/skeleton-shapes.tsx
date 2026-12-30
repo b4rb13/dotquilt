@@ -1,6 +1,6 @@
 'use client';
 import type { Animations } from 'dotquilt';
-import type { PointerResponse } from 'dotquilt/skeleton';
+import type { PointerResponse, TextFit } from 'dotquilt/skeleton';
 import {
   type SkeletonCircle as NativeSkeletonCircle,
   type SkeletonLine as NativeSkeletonLine,
@@ -49,6 +49,8 @@ export type SkeletonLineProps = ShapeProps<NativeSkeletonLine>;
 export type SkeletonCircleProps = ShapeProps<NativeSkeletonCircle>;
 export interface SkeletonTextProps extends ShapeProps<NativeSkeletonText> {
   lines?: number | undefined;
+  /** `text`: each line is as tall as a line of the text around it. */
+  fit?: TextFit | undefined;
   widths?: readonly number[] | undefined;
 }
 

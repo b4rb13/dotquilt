@@ -192,3 +192,10 @@ test("a chart's target selector is in the server HTML", async () => {
   );
   expect(await render(() => h(ChartLoader))).not.toContain('target=');
 });
+
+test("SkeletonText's fit is in the server HTML", async () => {
+  expect(await render(() => h(SkeletonText, { fit: 'text' }))).toContain(
+    'fit="text"',
+  );
+  expect(await render(() => h(SkeletonText))).not.toMatch(/ fit=/);
+});

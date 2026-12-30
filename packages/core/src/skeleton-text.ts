@@ -3,10 +3,14 @@ import { boundedCount, lineWidths } from './internal/count.js';
 import { node, register, upgradeProperties } from './internal/dom.js';
 import { SkeletonBlock } from './skeleton-block.js';
 
+/** What a SkeletonText's height follows. */
+export type TextFit = 'none' | 'text';
+
 export class SkeletonText extends SkeletonBlock {
   static override observedAttributes = [
     ...SkeletonBlock.observedAttributes,
     'lines',
+    'fit',
   ];
   #widths: readonly number[] = [];
   #geometry = '';
@@ -16,6 +20,17 @@ export class SkeletonText extends SkeletonBlock {
   set lines(value: number | undefined) {
     if (value === undefined) this.removeAttribute('lines');
     else this.setAttribute('lines', String(value));
+  }
+  /**
+   * `text` gives each line one line height of the text around it (`1lh`), so
+   * the placeholder is exactly as tall as that many lines of text.
+   */
+  get fit(): TextFit {
+    return this.getAttribute('fit') === 'text' ? 'text' : 'none';
+  }
+  set fit(value: TextFit | undefined) {
+    if (value === undefined) this.removeAttribute('fit');
+    else this.setAttribute('fit', String(value));
   }
   get widths(): readonly number[] {
     return this.#widths;
@@ -50,7 +65,7 @@ export class SkeletonText extends SkeletonBlock {
     return skeletonTextStyles;
   }
   override connectedCallback(): void {
-    upgradeProperties(this, ['lines', 'widths']);
+    upgradeProperties(this, ['lines', 'fit', 'widths']);
     super.connectedCallback();
     this.#geometry = '';
   }
@@ -69,18 +84,21 @@ export class SkeletonText extends SkeletonBlock {
         this.invalidOption('lines');
       else if (count > 50) this.report('line-limit', 'lines');
     }
+    if (name === 'fit' && value !== null && !['none', 'text'].includes(value))
+      this.invalidOption('fit');
     super.attributeChangedCallback(name, old, value);
   }
   override update(
     patch: Parameters<SkeletonBlock['update']>[0] & {
       readonly lines?: number | undefined;
+      readonly fit?: TextFit | undefined;
       readonly widths?: readonly number[] | undefined;
     },
   ): void {
     super.update(patch);
   }
   protected override get optionNames(): readonly string[] {
-    return [...super.optionNames, 'lines', 'widths'];
+    return [...super.optionNames, 'lines', 'fit', 'widths'];
   }
   protected override render(): void {
     const widths = lineWidths(this.lines, this.#widths);

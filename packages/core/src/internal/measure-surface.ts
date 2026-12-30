@@ -48,6 +48,13 @@ function gridAxis(
   return { step: tile, offset: gridOffset(position, box, tile) };
 }
 
+/** The size of the dots a surface draws, in px whatever unit it was set in. */
+function dotSize(css: CSSStyleDeclaration): number {
+  // `dotGrid` ends each dot half a pixel past `--s / 2 - .5px`.
+  const stop = /radial-gradient.*? (-?[\d.]+)px/.exec(css.backgroundImage)?.[1];
+  return stop ? 2 * Number(stop) + 1 : parseFloat(css.getPropertyValue('--s'));
+}
+
 /**
  * Where a CSS-painted surface draws its marks, relative to `bounds`: its box,
  * the mark size and pitch, and the grid offsets that reproduce the pattern.
@@ -67,7 +74,7 @@ export function measureSurface(
     .map(parseFloat);
   const repeat = css.backgroundRepeat.split(/\s+/);
   return {
-    size: parseFloat(css.getPropertyValue('--s')) || across / 2,
+    size: dotSize(css) || across / 2,
     x: box.left - bounds.left,
     y: box.top - bounds.top,
     width: box.width,

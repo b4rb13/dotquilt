@@ -98,6 +98,7 @@ export type DecorativeDescription =
       kind: 'skeleton-text';
       preset?: Preset<'skeleton'>;
       lines?: number;
+      fit?: import('./skeleton-text.js').TextFit;
       widths?: readonly number[];
       mark?: MarkName;
       stylePolicy?: StylePolicy;
@@ -342,7 +343,7 @@ function renderDescription(description: StaticDescription): string {
       (width) =>
         `<svg data-dotquilt-static-line aria-hidden="true" width="${width * 100}%" height="14"${custom ? ` data-mark="${custom.name}" font-size="${custom.pitch}">${custom.patternMarkup(patternId('dotquilt-mark-s'))}` : '>'}</svg>`,
     );
-    return `<dotquilt-skeleton-text lines="${lines}" aria-hidden="true" data-dotquilt-surface>${style(marked(staticTextStyles, staticTextMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static>${content.join('')}</span></dotquilt-skeleton-text>`;
+    return `<dotquilt-skeleton-text lines="${lines}"${description.fit === 'text' ? ' fit="text"' : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticTextStyles, staticTextMarkStyles, description), description.stylePolicy)}<span data-dotquilt-static>${content.join('')}</span></dotquilt-skeleton-text>`;
   }
   if (description.kind === 'typing-dots') {
     const count = boundedCount(description.count ?? preset?.count ?? 3, 3, 8);

@@ -69,7 +69,22 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 ### Matching your text's line height
 
-SkeletonText draws each line two rows of marks tall and spaces the lines `0.5em` apart. A line is 18 px tall with the default dots (twice the dot size plus the gap), 17 px with squares and 19 px with dashes. With a [custom mark](/docs/guides/custom-marks/), a line is one row of it tall: its `size + gap`, 18 px with the defaults. That holds a paragraph's shape without knowing your text's line height. To put each line where a line of text sits, so the placeholder is as tall as the same number of lines of text, set its gap and margins from `1lh`, the line height it inherits:
+Give SkeletonText the text's own class, or its font and line height, and set `fit="text"` (from 0.5.0). A placeholder of three lines is then exactly as tall as three lines of text, each in the middle of its line:
+
+```tsx
+<SkeletonText className="excerpt" fit="text" lines={3} />
+```
+
+```html
+<dotquilt-skeleton-text class="excerpt" fit="text" lines="3"></dotquilt-skeleton-text>
+```
+
+In text with lines under about 24 px, the dots shrink a little, so two rows of them still read as one line. Squares, dashes and [custom marks](/docs/guides/custom-marks/) keep their size, so in lines under 20 px they sit close together: use dots there.
+
+Without `fit`, a line is 18 px tall with the default dots, 17 px with squares and 19 px with dashes, and lines are `0.5em` apart. That holds a paragraph's shape whatever its line height. Set `gap` to change the spacing.
+
+<details>
+<summary>The same in 0.4 and earlier, with CSS</summary>
 
 ```css
 .excerpt dotquilt-skeleton-text {
@@ -80,6 +95,8 @@ SkeletonText draws each line two rows of marks tall and spaces the lines `0.5em`
 ```
 
 Use margins rather than padding: the idle glow's copy of the lines spans the padding box, so padding moves it off the lines.
+
+</details>
 
 ### Rows in a long list
 
@@ -101,7 +118,7 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) h
 | --- | --- | --- |
 | `<dotquilt-skeleton-block>` | `SkeletonBlock` | images, charts and other rectangles |
 | `<dotquilt-skeleton-line>` | `SkeletonLine` | one line of text |
-| `<dotquilt-skeleton-circle>` | `SkeletonCircle` | avatars and icons |
+| `<dotquilt-skeleton-circle>` | `SkeletonCircle` | avatars and icons; under 45 px its dots shrink with it, so it stays round (from 0.5.0) |
 | `<dotquilt-skeleton-text>` | `SkeletonText` | a paragraph of lines |
 
 ## Options
@@ -113,6 +130,7 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) h
 | `speed` | number | `1` | How fast the idle glow moves, from above 0 up to 4. |
 | `pointer-response` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
 | `lines` | number | `3` | SkeletonText only: how many lines, up to 50. |
+| `fit` | `none` \| `text` | `none` | SkeletonText only, from 0.5.0: `text` makes each line as tall as a line of the text around it. |
 | (property) `widths` | number[] | last line 0.6 | SkeletonText only: each line's length as a share of the width, from above 0 to 1. Set it as a property, or as the `widths` prop in a framework package. |
 
 In the React, Vue, Svelte and Angular packages the props have the same names in camelCase (`pointerResponse`).

@@ -7,4 +7,5 @@ export {
 } from './skeleton-block.js';
 export { registerSkeletonCircle, SkeletonCircle } from './skeleton-circle.js';
 export { registerSkeletonLine, SkeletonLine } from './skeleton-line.js';
+export type { TextFit } from './skeleton-text.js';
 export { registerSkeletonText, SkeletonText } from './skeleton-text.js';

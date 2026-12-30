@@ -51,7 +51,7 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 - **Alternative marks** are a component option with the same positions and motion. Only the drawn shape and spacing change.
   - dash: 9.4 × 3.4 px, rounded caps, 13 × 9.5 px pitch. Best for text lines and table rows; on charts it follows the line. Avoid it for TextLoader glyphs and large fields, where it reads as hatching.
   - square: 4 × 4 px, 1.1 px corner radius, 8.5 px pitch. Crisp at small sizes; makes a clean pixel font for TextLoader.
-- **Only whole marks** (2026-11-19). Blocks spread whole marks to their edges; lines end on their last whole mark (CSS `round()`, so older browsers keep the cut mark); a circle up to 12 marks across shows only the marks that fit in it whole (owner, 2026-12-30), and a larger one fades over its last few pixels, so marks its edge cuts read as soft, not as slivers.
+- **Only whole marks** (2026-11-19). Blocks spread whole marks to their edges; lines end on their last whole mark (CSS `round()`, so older browsers keep the cut mark); a circle up to 12 marks across shows only the marks that fit in it whole (owner, 2026-12-30), and under 45 px its dots and their pitch shrink with it, and at 54 to 57 and 72 to 73 px the pitch is 1 px tighter, so an avatar of any size is round (2026-12-31); a larger one fades over its last few pixels, so marks its edge cuts read as soft, not as slivers. A chart's field ends on its last whole column and row (2026-12-31).
 - **TextLoader glyphs** sit on a 5 × 7 matrix with a square pitch that follows the line height, centred in each character, with marks about 70% of the pitch: distinct, LED-like marks that never touch. Squares are two thirds of the pitch; dashes span nearly all of it, like scanlines.
 - Marks use only the text-adjacent slate plus the soft glow, so they sit inside any app without imposing a brand colour. Apps can override all of this through the component CSS variables.
 
@@ -145,7 +145,7 @@ The defaults live in `packages/core/src/internal/marks.ts`; each family adopts t
 
 - **Theme switching:** colours follow the page's `color-scheme`. An app with a dark theme sets `color-scheme: dark` on it (or on the loaders) to get the dark marks.
 - **One resting opacity:** CSS can't switch a number between themes, so both use 37%. The dark mark #A3AFC2 at 37% matches #8E99AB at 44% on the dark surface. The glow peaks at 90% in both.
-- **Lines:** a line placeholder (SkeletonLine and each SkeletonText line) is two rows of marks tall, 18 px by default.
+- **Lines:** a line placeholder (SkeletonLine and each SkeletonText line) is two rows of marks tall, 18 px by default. With SkeletonText's `fit="text"` each line sits in the middle of one line height of the text around it, and under 24 px its dots shrink with it.
 - **Alternative marks:** `mark="dash"` or `mark="square"` draws the shapes above at their fixed size and pitch. The size and gap properties apply to dots only. Lines stay two rows tall: 17 px with squares, 19 px with dashes. TypingDots squares are 90% of the dot size, and dashes are 80% of it tall and 2.7 times as wide.
 
 ## Brand (decided by the owner, 2026-11-19)

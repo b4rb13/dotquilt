@@ -5,6 +5,7 @@ import {
   registerSkeletonCircle,
   registerSkeletonLine,
   registerSkeletonText,
+  type TextFit,
 } from 'dotquilt/skeleton';
 import {
   wrapperCircleMarkStyles,
@@ -53,6 +54,8 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
   props: {
     ...shapeProps,
     lines: Number,
+    /** `text`: each line is as tall as a line of the text around it. */
+    fit: String as PropType<TextFit>,
     widths: Array as PropType<readonly number[]>,
   },
   emits: loaderEmits,
@@ -95,6 +98,7 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
           lines: initial.count,
           // As an attribute: clearing the property would set an empty, invalid mark.
           '^mark': props.mark,
+          '^fit': props.fit,
           ref: host,
         },
         [

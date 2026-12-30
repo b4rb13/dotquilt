@@ -257,3 +257,10 @@ test("a chart's target selector is in the server HTML", () => {
   );
   expect(renderToString(h(ChartLoader))).not.toContain('target=');
 });
+
+test("SkeletonText's fit is in the server HTML", () => {
+  expect(renderToString(h(SkeletonText, { fit: 'text' }))).toContain(
+    'fit="text"',
+  );
+  expect(renderToString(h(SkeletonText))).not.toMatch(/ fit=/);
+});
