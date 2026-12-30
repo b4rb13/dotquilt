@@ -227,7 +227,7 @@ export function Workbench() {
 
   const tuning = (
     [
-      ['i', 'idleOptions', idle(component, settings.idle)],
+      ['i', 'idleOptions', idle(component, settings.idle, settings.variant)],
       ['h', 'handoffOptions', handoff(component, settings.handoff)],
     ] as const
   ).flatMap(([prefix, kind, name]) =>
@@ -333,7 +333,9 @@ export function Workbench() {
                   label="Chart"
                   value={settings.variant}
                   options={variants}
-                  onChange={pick('variant')}
+                  onChange={(value) =>
+                    change({ variant: value, idleOptions: {} })
+                  }
                 />
               )}
               {component === 'text' && (

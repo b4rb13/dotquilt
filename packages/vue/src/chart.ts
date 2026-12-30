@@ -37,6 +37,8 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
     pointerResponse: String as PropType<PointerResponse>,
     animations: Object as PropType<Animations<'chart'>>,
     preset: Object as PropType<ChartPreset>,
+    /** A CSS selector for the line, bars or points in the region's content. */
+    target: String,
     targetProvider: Function as PropType<TargetProvider>,
   },
   emits: loaderEmits,
@@ -71,6 +73,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
           variant,
           // As an attribute: clearing the property would set an empty, invalid mark.
           '^mark': props.mark,
+          '^target': props.target,
           ref: host,
         },
         [

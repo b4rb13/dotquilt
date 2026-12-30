@@ -62,7 +62,8 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
     const fits = (at: number, step: number, end: number) =>
       custom ? at + step / 2 <= end + 0.01 : at < end;
     const shader = configure?.(options, timeMs, still, w, h, t);
-    const follow = mark === 'dash' ? (shader?.[2] ?? 1) : 0;
+    const line = shader?.[2] ?? 1,
+      follow = mark === 'dash' ? line : 0;
     const amplitude = (options.amplitude as number | undefined) ?? 0.24,
       sigma =
         0.2 * (((options.highlightWidth as number | undefined) ?? 90) / 90),
@@ -104,10 +105,14 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
             tone: value[3] ? 'accent' : 'base',
             ...(angle ? { angle } : {}),
           });
-        if (still || v < 0.02) continue;
+        // The glow lights the shape: the line and the area below it, or only the
+        // bars and points, never the gaps between them.
+        const lit =
+          line * v + (1 - line) * clamp(((value[0] as number) - 0.05) / 0.5);
+        if (still || lit < 0.02) continue;
         const d = (u * 0.8 + (y / Math.max(1, full)) * 0.2 - glowAt) / sigma;
         if (d < -3.2 || d > 3.2) continue;
-        const glow = Math.exp(-d * d) * 0.9 * v;
+        const glow = Math.exp(-d * d) * 0.9 * lit;
         if (glow >= 0.02 && ++count <= 4096)
           dot({
             x,

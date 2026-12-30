@@ -35,6 +35,7 @@ const runtimeCodes = new Set([
   'animation-failed',
   'invalid-geometry',
   'missing-placeholder',
+  'missing-target',
   'missing-content',
   'missing-mask',
   'focus-fallback-unavailable',

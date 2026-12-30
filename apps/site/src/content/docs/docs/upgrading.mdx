@@ -88,6 +88,8 @@ Nothing has to change.
 - **The row of marks above a refreshing region** sits 3 px closer to it, so it crosses less of what is above. For the old place, set `--dotquilt-refresh-gap: 6px`.
 - **Charts and tables follow `data-theme`.** If you called `refreshStyles` after switching themes that way, you can remove the call.
 - **Streamed chat replies show their words sooner.** If you waited for more text before setting a region `ready`, you can now set it with the first words. See [Streamed replies](/docs/components/typing-dots/#streamed-replies).
+- **Bar and scatter charts wait as bars and points.** `ChartLoader` used to show a line for every `variant`. If you passed the `bars` or `scatter` animation for that, you can remove it; for the old line, pass `ridge`. Snapshots change.
+- **A chart library's line in one attribute.** If you copied `svg-target.ts` from the Recharts guide, replace it with [`target`](/docs/components/chart-loader/#charts-from-a-library) and delete the file. It keeps working if you don't.
 - **New to try:** [show what changed](/docs/components/loading-region/#show-what-changed) when a refresh lands, and five more [hover effects](/docs/guides/hover-effects/).
 
 ### From 0.3 to 0.4

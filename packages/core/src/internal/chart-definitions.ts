@@ -4,6 +4,7 @@ import { type Appearance, chartAppearance } from './chart-appearance.js';
 import { chartBinding, chartFactory } from './chart-factory.js';
 import { chartPainter } from './chart-field.js';
 import { mix, smooth } from './chart-math.js';
+import { columnShader } from './chart-shapes.js';
 import { managedPainter } from './dense/managed-painter.js';
 import { createDenseRunner as createRunner } from './dense/runner.js';
 import { createHandoff } from './handoff.js';
@@ -183,8 +184,8 @@ export const morphFactory = /* @__PURE__ */ chartFactory<
   wipeStart: [0.48, 0.15, 0.6],
   edge: [40, 4, 80],
 });
-// The default Ridge entry retains only its own silhouette. Optional recipes use
-// the same painter/scheduler but do not become hidden default dependencies.
+// What each variant draws while it waits: a ridge, bars or points. Optional
+// recipes (dotquilt/animations/chart) use the same painter and scheduler.
 const ridgeDefinition = /* @__PURE__ */ Object.freeze({
   id: 'dotquilt/chart/ridge',
   family: 'chart' as const,
@@ -204,6 +205,28 @@ export const defaultRidge = /* @__PURE__ */ chartBinding(ridgeDefinition, {
   amplitude: 0.24,
   highlightWidth: 90,
 });
+const columnsIdle = (kind: 'bar' | 'scatter', id: string, sway: number) =>
+  chartBinding(
+    Object.freeze({
+      id,
+      family: 'chart' as const,
+      phase: 'idle' as const,
+      runner: createRunner,
+      snapshot: nativeSurface,
+      draw: chartPainter(columnShader(kind)),
+    }),
+    { sway },
+  );
+export const defaultBars = /* @__PURE__ */ columnsIdle(
+  'bar',
+  'dotquilt/chart/bars',
+  0.07,
+);
+export const defaultScatter = /* @__PURE__ */ columnsIdle(
+  'scatter',
+  'dotquilt/chart/scatter',
+  0.045,
+);
 export const defaultMorphWipe = /* @__PURE__ */ chartBinding(morphDefinition, {
   morphEnd: 0.55,
   wipeStart: 0.48,

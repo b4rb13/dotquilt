@@ -42,6 +42,8 @@ The dots need to know where the real chart is. You don't have to repeat Recharts
 
 <Code code={targetTs} lang="ts" title="svg-target.ts" />
 
+From version 0.5.0 you don't need this file or the `ref`: pass the selector itself, as in `<ChartLoader target=".recharts-line-curve" />`. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+
 For an area chart, use the line function with `.recharts-area-curve`. If they find nothing, they return `null`, and the chart fades in over the dots instead.
 
 ## A bar chart

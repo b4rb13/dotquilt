@@ -2,8 +2,10 @@ import type { Animations, Rect } from './animations.js';
 import { chartStyles } from './chart-styles.js';
 import { chartAppearance } from './internal/chart-appearance.js';
 import {
+  defaultBars,
   defaultMorphWipe,
   defaultRidge,
+  defaultScatter,
 } from './internal/chart-definitions.js';
 import {
   chartProjection,
@@ -15,6 +17,7 @@ import {
   type Projector,
 } from './internal/dense-loader.js';
 import { node, register, upgradeProperties } from './internal/dom.js';
+import { drawnTarget } from './internal/drawn-target.js';
 import type { Preset } from './internal/preset.js';
 import { chartPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -44,13 +47,18 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   static override observedAttributes = [
     ...DenseLoader.observedAttributes,
     'variant',
+    'target',
   ];
   protected readonly family = 'chart';
   protected readonly styles = chartStyles;
   protected readonly appearanceKey = chartAppearance;
   protected readonly emptyInput = emptyChartInput;
   protected defaultIdle() {
-    return defaultRidge;
+    return this.variant === 'bar'
+      ? defaultBars
+      : this.variant === 'scatter'
+        ? defaultScatter
+        : defaultRidge;
   }
   protected defaultHandoff() {
     return defaultMorphWipe;
@@ -69,13 +77,33 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   protected projector(
     provider: TargetProvider | undefined,
   ): Projector<'chart'> {
-    const variant = this.variant;
-    return (bounds, report) =>
-      chartProjection(provider, bounds, variant, report);
+    const { variant, target, owner } = this;
+    const read =
+      provider ??
+      (target && owner
+        ? () => drawnTarget(this, owner, target, variant)
+        : undefined);
+    return (bounds, report) => {
+      const input = chartProjection(
+        read,
+        bounds,
+        variant,
+        provider ? report : () => {},
+      );
+      // A drawn chart in which the selector finds nothing is a mistake; content
+      // without a chart, such as an error message, is not.
+      if (
+        !provider &&
+        input === emptyChartInput &&
+        owner?.querySelector(':scope > :not([slot]) :is(svg,canvas)')
+      )
+        this.report('missing-target', 'target');
+      return input;
+    };
   }
   protected override upgrade(): void {
     super.upgrade();
-    upgradeProperties(this, ['variant']);
+    upgradeProperties(this, ['variant', 'target']);
   }
   protected override capturePreset(value: Preset<'chart'>): Preset<'chart'> {
     return capturePresetData(value, 'chart', () => chartPreset);
@@ -102,6 +130,18 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     else this.setAttribute('variant', value);
   }
 
+  /**
+   * A CSS selector for the line, bars or points in the region's content, such
+   * as `.recharts-line-curve`. A `targetProvider` takes precedence.
+   */
+  get target(): string | undefined {
+    return this.getAttribute('target') || undefined;
+  }
+  set target(value: string | undefined) {
+    if (value === undefined) this.removeAttribute('target');
+    else this.setAttribute('target', value);
+  }
+
   override attributeChangedCallback(
     name: string,
     old: string | null,
@@ -123,6 +163,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
       pointerResponse?: PointerResponse | undefined;
       animations?: Animations<'chart'> | undefined;
       preset?: ChartPreset | undefined;
+      target?: string | undefined;
       targetProvider?: TargetProvider | undefined;
       motion?: Motion | undefined;
       stylePolicy?: StylePolicy | undefined;
@@ -131,7 +172,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     this.applyOptions(patch);
   }
   protected override get optionNames(): readonly string[] {
-    return [...super.optionNames, 'variant'];
+    return [...super.optionNames, 'variant', 'target'];
   }
 }
 export function registerChartLoader(): void {

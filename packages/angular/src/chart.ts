@@ -29,6 +29,7 @@ import { chartCss } from './styles.generated';
     motion: 'paused',
     '[attr.variant]': 'initial().variant',
     '[attr.mark]': 'mark() ?? null',
+    '[attr.target]': 'target() ?? null',
     '[attr.nonce]': "policyAttribute('nonce')",
     '[attr.data-dotquilt-style-href]':
       "policyAttribute('data-dotquilt-style-href')",
@@ -42,6 +43,8 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
   readonly pointerResponse = input<PointerResponse>();
   readonly animations = input<Animations<'chart'>>();
   readonly preset = input<ChartPreset>();
+  /** A CSS selector for the line, bars or points in the region's content. */
+  readonly target = input<string>();
   /** Where the real chart is, for the handoff. */
   readonly targetProvider = input<TargetProvider>();
   protected readonly initial = first(() => ({

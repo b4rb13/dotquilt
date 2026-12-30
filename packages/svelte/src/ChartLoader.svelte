@@ -32,6 +32,8 @@ interface Props extends HostProps<NativeChartLoader>, MarkProps {
   pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'chart'> | undefined;
   preset?: ChartPreset | undefined;
+  /** A CSS selector for the line, bars or points in the region's content. */
+  target?: string | undefined;
   /** Where the real chart is, for the handoff. */
   targetProvider?: TargetProvider | undefined;
 }
@@ -44,6 +46,7 @@ let {
   pointerResponse,
   animations,
   preset,
+  target,
   targetProvider,
   onHandoffStart,
   onHandoffEnd,
@@ -86,6 +89,7 @@ useHost(
   motion="paused"
   variant={initial.variant}
   {mark}
+  {target}
   >{@html sheet(wrapperChartStyles(), initial.policy, 'ChartLoader')}{@html markSheet(
     wrapperChartMarkStyles,
     initial.policy,
