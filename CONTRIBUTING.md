@@ -32,6 +32,7 @@ bun run --cwd apps/site dev
 | `bun run check` | Type checks |
 | `bun run test` | Unit tests, including the published file list and imports in Node and Bun (a few seconds) |
 | `bun run test:e2e` | Browser tests in Chromium against the workspace build (run `bun run build` first); `bun run test:e2e:all` adds Firefox and WebKit |
+| `bun run test:e2e:site` | The website's browser tests (run `bun run build:site` first) |
 | `bun run size` | Gzip size per entry against its budget in `scripts/size-budgets.json` |
 | `bun run verify` | Everything CI runs |
 

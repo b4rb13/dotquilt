@@ -184,11 +184,23 @@ for (const kind of kinds)
     });
     expect(await difference(page, await shot(), expected)).toBeGreaterThan(20);
     // WebKit can need more than five frames to redraw on a busy machine.
-    const settles = (step: string) =>
-      expect
+    const settles = async (step: string) => {
+      const before = test.info().errors.length;
+      let last = expected;
+      await expect
         .configure({ soft: true })
-        .poll(async () => difference(page, await shot(), expected), step)
+        .poll(async () => {
+          last = await shot();
+          return difference(page, last, expected);
+        }, step)
         .toBe(0);
+      if (test.info().errors.length === before) return;
+      // This failed once on CI and never locally: keep what it saw.
+      for (const [name, body] of Object.entries({ expected, last }))
+        await test
+          .info()
+          .attach(`${step}: ${name}`, { body, contentType: 'image/png' });
+    };
     for (const [name, css] of Object.entries(entrances)) {
       await openWith(page, `${kind}&motion=paused`, css);
       await settles(`opened ${name}`);
