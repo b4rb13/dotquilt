@@ -6,6 +6,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/skeleton';
 import {
   type SkeletonBlock as NativeSkeletonBlock,
   type SkeletonCircle as NativeSkeletonCircle,
@@ -30,8 +31,8 @@ import {
 abstract class Shape<E extends HTMLElement> extends MarkLoader<E> {
   /** How fast the idle glow moves, up to 4. */
   readonly speed = input<number>();
-  /** `lift` lights the marks around the pointer. */
-  readonly pointerResponse = input<'none' | 'lift'>();
+  /** How the marks answer the pointer. */
+  readonly pointerResponse = input<PointerResponse>();
   readonly animations = input<Animations<'skeleton'>>();
   readonly preset = input<SkeletonPreset>();
   protected readonly initial = first(() => ({

@@ -317,7 +317,7 @@ test('pre-upgrade properties, table caps and fine-pointer cleanup', async ({
     .poll(() =>
       page
         .locator('#table')
-        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
     )
     .toEqual({ x: 40, y: 40 });
   await page.evaluate(() => window.tableTest.ready());
@@ -328,7 +328,7 @@ test('pre-upgrade properties, table caps and fine-pointer cleanup', async ({
   expect(
     await page
       .locator('#table')
-      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+      .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
   ).toBeUndefined();
 });
 test('zero duration and removal in the start handler release the owned painter', async ({

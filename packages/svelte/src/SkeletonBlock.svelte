@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/skeleton';
 import {
   type SkeletonBlock as NativeSkeletonBlock,
   registerSkeletonBlock,
@@ -24,7 +25,7 @@ import {
 
 interface Props extends HostProps<NativeSkeletonBlock>, MarkProps {
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'skeleton'> | undefined;
   preset?: SkeletonPreset | undefined;
 }

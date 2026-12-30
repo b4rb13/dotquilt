@@ -61,7 +61,7 @@ function eventsOf(page: Page, type: string) {
 
 /**
  * What the decoration draws, in px from its own top left corner, leaving out
- * the glow and lift copies: tiles of whole marks (an svg of pattern tiles, or
+ * the glow's copy: tiles of whole marks (an svg of pattern tiles, or
  * one mark per TypingDots dot), SkeletonText lines (each itself an svg of
  * tiles), and the painter's marks (charts and tables).
  */
@@ -76,7 +76,7 @@ function drawing(page: Page) {
         (value) => Math.round(value * 10) / 10,
       );
     };
-    const main = (node: Element) => !node.closest('.pulse, .lift');
+    const main = (node: Element) => !node.closest('.pulse');
     const painted = [
       ...(root?.querySelectorAll('[data-dotquilt-painter] > *') ?? []),
     ];

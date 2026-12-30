@@ -97,7 +97,7 @@ test('table content-box alignment, intrinsic row height and pointer coordinates 
     .poll(() =>
       page
         .locator('#table')
-        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v1'))),
+        .evaluate((e) => Reflect.get(e, Symbol.for('dotquilt.pointer.v2'))?.at),
     )
     .toEqual({ x: 40, y: 40 });
   await page.evaluate(() => window.tableTest.update({ rows: 1 }));

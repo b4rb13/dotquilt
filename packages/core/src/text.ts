@@ -15,7 +15,12 @@ import {
 import type { HandoffSource } from './internal/handoff.js';
 import { documentDots } from './internal/ledger.js';
 import { LoadingController } from './internal/loading-controller.js';
-import { pointer } from './internal/painter.js';
+import {
+  answerPointer,
+  isPointerResponse,
+  type PointerResponse,
+  pointerResponseOf,
+} from './internal/pointer.js';
 import type { Preset } from './internal/preset.js';
 import { textPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -80,7 +85,7 @@ export class TextLoader extends LoadingController<'text'> {
     patch: Parameters<LoadingController<'text'>['update']>[0] & {
       readonly mask?: string | undefined;
       readonly speed?: number | undefined;
-      readonly pointerResponse?: 'none' | 'lift' | undefined;
+      readonly pointerResponse?: PointerResponse | undefined;
       readonly preset?: TextPreset | undefined;
     },
   ): void {
@@ -104,13 +109,10 @@ export class TextLoader extends LoadingController<'text'> {
     if (value === undefined) this.removeAttribute('speed');
     else this.setAttribute('speed', String(value));
   }
-  get pointerResponse(): 'none' | 'lift' {
-    return (this.getAttribute('pointer-response') ??
-      this.preset?.pointerResponse) === 'lift'
-      ? 'lift'
-      : 'none';
+  get pointerResponse(): PointerResponse {
+    return pointerResponseOf(this, this.preset?.pointerResponse);
   }
-  set pointerResponse(value: 'none' | 'lift' | undefined) {
+  set pointerResponse(value: PointerResponse | undefined) {
     if (value === undefined) this.removeAttribute('pointer-response');
     else this.setAttribute('pointer-response', String(value));
   }
@@ -159,8 +161,6 @@ export class TextLoader extends LoadingController<'text'> {
     }
     this.listen(this.ownerDocument.fonts, 'loadingdone', this.#fontChanged);
     this.listen(this.shadowRoot, 'load', this.#fontChanged, true);
-    this.listen(this, 'pointermove', this.#pointer as EventListener);
-    this.listen(this, 'pointerleave', this.#leave);
   }
   override disconnectedCallback(): void {
     this.#stopIdle(true);
@@ -229,29 +229,6 @@ export class TextLoader extends LoadingController<'text'> {
   // only if this text's geometry changed, so an unrelated font doesn't end a
   // handoff in flight.
   #fontChanged = () => this.environmentChanged();
-  #leave = () => {
-    Reflect.deleteProperty(this, pointer);
-    this.#drawIdle();
-  };
-  #pointer = (event: PointerEvent) => {
-    if (
-      this.pointerResponse !== 'lift' ||
-      !this.hasAttribute('data-moving') ||
-      event.pointerType === 'touch' ||
-      !media(this.ownerDocument.defaultView, '(hover:hover) and (pointer:fine)')
-    ) {
-      // Lift no longer applies (touch, no hover, paused): drop the old position
-      // so the drawing does not stay lifted at a stale point.
-      Reflect.deleteProperty(this, pointer);
-      return;
-    }
-    const rect = this.getBoundingClientRect();
-    const scale = this.#scale();
-    Reflect.set(this, pointer, {
-      x: (event.clientX - rect.left) / scale.x,
-      y: (event.clientY - rect.top) / scale.y,
-    });
-  };
   override attributeChangedCallback(
     name: string,
     old: string | null,
@@ -262,7 +239,7 @@ export class TextLoader extends LoadingController<'text'> {
       value !== null &&
       (name === 'speed'
         ? !Number.isFinite(+value) || +value <= 0
-        : name === 'pointer-response' && !['none', 'lift'].includes(value))
+        : name === 'pointer-response' && !isPointerResponse(value))
     )
       this.invalidOption(name);
     super.attributeChangedCallback(name, old, value);
@@ -440,7 +417,7 @@ export class TextLoader extends LoadingController<'text'> {
     }
     this.clearDeadline();
     this.removeAttribute('data-moving');
-    Reflect.deleteProperty(this, pointer);
+    answerPointer(this);
   }
   #drawIdle = (): void => {
     if (!this.isConnected || this.state !== 'pending') {
@@ -474,8 +451,17 @@ export class TextLoader extends LoadingController<'text'> {
     }
     const moving = this.allowed(this.activity);
     this.toggleAttribute('data-moving', moving);
-    if (!moving || this.pointerResponse !== 'lift')
-      Reflect.deleteProperty(this, pointer);
+    // The response answers the visitor, not the clock: it goes on for as long
+    // as the placeholder shows, after the idle motion has stopped too.
+    answerPointer(
+      this,
+      this.canAnimate() && {
+        name: this.pointerResponse,
+        target: this,
+        painted: true,
+        render: this.#drawIdle,
+      },
+    );
     if (!moving) this.clearDeadline();
     this.#runner?.draw(binding, !moving, this.speed);
     if (moving) this.arm(this.activity);
@@ -497,3 +483,4 @@ export class TextLoader extends LoadingController<'text'> {
 export function registerTextLoader(): void {
   register('dotquilt-text-loader', TextLoader);
 }
+export type { PointerResponse } from './internal/pointer.js';

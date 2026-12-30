@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/table';
 import {
   type TableLoader as NativeTableLoader,
   registerTableLoader,
@@ -103,7 +104,7 @@ export class TableLoader extends MarkLoader<NativeTableLoader> {
   readonly columns = input<readonly TableColumn[]>();
   /** How fast the glow moves, up to 4. */
   readonly speed = input<number>();
-  readonly pointerResponse = input<'none' | 'lift'>();
+  readonly pointerResponse = input<PointerResponse>();
   readonly animations = input<Animations<'table'>>();
   readonly preset = input<TablePreset>();
   /** Where the real cells are, for the `rows` handoff. */

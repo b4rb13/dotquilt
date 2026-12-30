@@ -1,0 +1,73 @@
+---
+title: Hover effects
+description: Make a skeleton loader's marks answer the mouse with one attribute. They can light up, grow, part, gather, ripple or leave a trail while content loads.
+head:
+  - tag: title
+    content: 'Skeleton loader hover effects | Dotquilt'
+---
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import HoverEffects from '../../../../components/HoverEffects.astro';
+
+While a placeholder waits, its marks can answer the pointer. It is off by default, and one option turns it on. Move your mouse over each of these:
+
+<HoverEffects />
+
+## Turn one on
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <SkeletonBlock pointerResponse="part" />
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue-html
+    <SkeletonBlock pointer-response="part" />
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <SkeletonBlock pointerResponse="part" />
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <dotquilt-skeleton-block pointerResponse="part" />
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-skeleton-block pointer-response="part"></dotquilt-skeleton-block>
+    ```
+  </TabItem>
+</Tabs>
+
+It works on every skeleton, ChartLoader, TableLoader and TextLoader, with every [mark](/docs/theming/) including your own. TypingDots and LoadingRegion don't have it.
+
+## Choose one
+
+- **`lift`** and **`trail`** only add light. They are the quietest, and suit dense pages.
+- **`grow`** is the easiest to notice. Use it on one large placeholder, not on every row.
+- **`part`** and **`gather`** move marks a few pixels. They look best on blocks and charts.
+- **`ripple`** needs room for its rings: a wide block or a chart, not a line of text.
+
+Use one effect on a page. To set it once, put it in a preset:
+
+```ts
+import { definePreset } from 'dotquilt';
+
+export const card = definePreset({ kind: 'skeleton', pointerResponse: 'trail' });
+```
+
+## Neighbours answer together
+
+Skeletons, charts and tables inside a [LoadingRegion](/docs/components/loading-region/) placeholder follow the pointer over the whole region. An effect that reaches past one loader's edge continues in the next one. When the content arrives, the marks set off from where the pointer had moved them.
+
+## When marks stay still
+
+- On touch screens, and anywhere without a mouse or pen.
+- When the visitor asks for [reduced motion](/docs/guides/motion/), or motion is paused.
+- In forced colours, where the marks are a dotted outline.
+
+The effect answers the visitor, so it goes on after the idle motion rests at four seconds. Its code loads by itself the first time a loader asks for it: about 5 kB gzipped, and nothing if you never use it.

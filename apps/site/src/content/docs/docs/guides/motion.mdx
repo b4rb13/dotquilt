@@ -27,6 +27,10 @@ pauseButton.addEventListener('click', () => {
 
 Automatic motion never runs longer than four seconds. A loader's idle stops four seconds into a load and rests, so a long load never animates indefinitely. The handoff still plays when the content arrives, however long the load took: it lasts about a second. A handoff you ask for that is longer than four seconds is skipped.
 
+## Hover effects
+
+[Hover effects](/docs/guides/hover-effects/) are off until you ask for one. They answer the visitor's own pointer, so they go on after the four seconds, and never run under reduced motion or while paused.
+
 ## Focus
 
 - **Pending content is out of reach:** while a region is pending, its content is inert and hidden from assistive technology.

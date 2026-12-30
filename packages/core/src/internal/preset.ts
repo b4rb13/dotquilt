@@ -5,6 +5,7 @@ import {
   type Timing,
 } from '../types.js';
 import { validateBindings } from './binding.js';
+import type { PointerResponse } from './pointer.js';
 import {
   accept,
   capturePresetData,
@@ -24,7 +25,7 @@ export interface Preset<K extends PresetKind = PresetKind> {
   readonly speed?: K extends 'region' ? never : number | undefined;
   readonly pointerResponse?: K extends 'region' | 'typing'
     ? never
-    : 'none' | 'lift' | undefined;
+    : PointerResponse | undefined;
   readonly variant?: K extends 'chart'
     ? import('../chart.js').ChartVariant | undefined
     : never;

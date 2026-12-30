@@ -8,7 +8,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { hasClientDirective } from './client-directive.js';
 import { packResults } from './npm-pack.js';
 import { releaseOrder } from './packages.js';
@@ -342,11 +342,28 @@ test('skeleton and typing bundles leave the region handoff out', async () => {
     const bundle = await Bun.build({
       entrypoints: [entry],
       minify: true,
+      splitting: true,
       target: 'browser',
       format: 'esm',
     });
     expect(bundle.success).toBe(true);
-    const code = (await bundle.outputs[0]?.text()) ?? '';
+    // The entry and what it imports up front, without what loads on demand:
+    // the pointer responses draw their marks with the painter's code.
+    const files = new Map(
+      await Promise.all(
+        bundle.outputs.map(
+          async (output) =>
+            [basename(output.path), await output.text()] as const,
+        ),
+      ),
+    );
+    const first = new Set([basename(bundle.outputs[0]?.path ?? '')]);
+    for (const file of first)
+      for (const [, path = ''] of (files.get(file) ?? '').matchAll(
+        /(?:from|import)\s*"\.\/([^"]+)"/g,
+      ))
+        first.add(path);
+    const code = [...first].map((file) => files.get(file) ?? '').join('');
     expect(code.length).toBeGreaterThan(0);
     // The dissolve's SVG pattern, and the morph marks' symbol. (The skeleton
     // stylesheet still styles the dissolve's layer, which the region adds.)

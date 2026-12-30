@@ -1,5 +1,5 @@
 import type { Animations } from 'dotquilt';
-import type { SkeletonPreset } from 'dotquilt/skeleton';
+import type { PointerResponse, SkeletonPreset } from 'dotquilt/skeleton';
 import { wrapperPolicy, wrapperPolicyAttributes } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
@@ -18,7 +18,7 @@ export const shapeProps = {
   ...hostProps,
   mark: markProp,
   speed: Number,
-  pointerResponse: String as PropType<'none' | 'lift'>,
+  pointerResponse: String as PropType<PointerResponse>,
   animations: Object as PropType<Animations<'skeleton'>>,
   preset: Object as PropType<SkeletonPreset>,
 };

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/table';
 import {
   type TableLoader as NativeTableLoader,
   registerTableLoader,
@@ -31,7 +32,7 @@ interface Props extends HostProps<NativeTableLoader>, MarkProps {
   /** What each column holds and its share of the width. */
   columns?: readonly TableColumn[] | undefined;
   speed?: number | undefined;
-  pointerResponse?: 'none' | 'lift' | undefined;
+  pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'table'> | undefined;
   preset?: TablePreset | undefined;
   /** Where the real cells are, for the `rows` handoff. */

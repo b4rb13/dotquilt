@@ -22,6 +22,7 @@ const guides = [
   'csp',
   'custom-animations',
   'custom-marks',
+  'hover-effects',
   'motion',
   'skeleton-or-spinner',
   'dashboard-loading',

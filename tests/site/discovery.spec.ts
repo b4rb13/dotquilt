@@ -121,6 +121,11 @@ for (const [path, title, heading] of [
     'Custom marks',
   ],
   [
+    '/docs/guides/hover-effects/',
+    'Skeleton loader hover effects | Dotquilt',
+    'Hover effects',
+  ],
+  [
     '/docs/guides/dashboard-loading/',
     'Dashboard loading states: KPIs, charts, tables | Dotquilt',
     'Dashboard loading states',

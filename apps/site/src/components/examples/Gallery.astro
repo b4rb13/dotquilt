@@ -119,7 +119,7 @@ const local = (code: string) => code.replaceAll("'../data'", "'./data'");
               {recipe.mark && ` · ${recipe.mark} marks`}
               {recipe.idle && ` · ${recipe.idle}`}
               {recipe.handoff && ` · ${recipe.handoff}`}
-              {recipe.pointer && ' · pointer lift'}
+              {recipe.pointer && ` · ${recipe.pointer} on hover`}
             </p>
           </div>
           <div class="actions">

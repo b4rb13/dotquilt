@@ -14,6 +14,12 @@ import {
   remaining,
 } from './internal/element.js';
 import { handoff } from './internal/marks.js';
+import {
+  answerPointer,
+  isPointerResponse,
+  type PointerResponse,
+  pointerResponseOf,
+} from './internal/pointer.js';
 import type { Preset } from './internal/preset.js';
 import { skeletonPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -76,7 +82,7 @@ export class SkeletonBlock extends ManagedElement {
     if (
       name === 'pointer-response' &&
       value !== null &&
-      !['none', 'lift'].includes(value)
+      !isPointerResponse(value)
     )
       this.invalidOption('pointer-response');
     super.attributeChangedCallback(name, old, value);
@@ -85,7 +91,6 @@ export class SkeletonBlock extends ManagedElement {
   #bindings: Animations<'skeleton'> = {};
   #runner: import('./internal/runner.js').Runner | undefined;
   #factory: ReturnType<typeof definitionOf>['runner'];
-  #pointerHost: HTMLElement | undefined;
   get animations(): Animations<'skeleton'> {
     return this.#bindings;
   }
@@ -101,13 +106,10 @@ export class SkeletonBlock extends ManagedElement {
     }
     this.requestRender();
   }
-  get pointerResponse(): 'none' | 'lift' {
-    return (this.getAttribute('pointer-response') ??
-      this.preset?.pointerResponse) === 'lift'
-      ? 'lift'
-      : 'none';
+  get pointerResponse(): PointerResponse {
+    return pointerResponseOf(this, this.preset?.pointerResponse);
   }
-  set pointerResponse(value: 'none' | 'lift' | undefined) {
+  set pointerResponse(value: PointerResponse | undefined) {
     if (value === undefined) this.removeAttribute('pointer-response');
     else this.setAttribute('pointer-response', value);
   }
@@ -188,15 +190,14 @@ export class SkeletonBlock extends ManagedElement {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.#clearPointer();
     this.#runner?.dispose();
-    this.#trackPointer(false);
+    answerPointer(this);
   }
   update(patch: {
     readonly animations?: Animations<'skeleton'> | undefined;
     readonly motion?: Motion | undefined;
     readonly speed?: number | undefined;
-    readonly pointerResponse?: 'none' | 'lift' | undefined;
+    readonly pointerResponse?: PointerResponse | undefined;
     readonly preset?: SkeletonPreset | undefined;
     readonly stylePolicy?: import('./types.js').StylePolicy;
   }): void {
@@ -211,87 +212,18 @@ export class SkeletonBlock extends ManagedElement {
     if (owner && owner.presentation !== 'pending') this.#runner?.dispose();
     this.requestRender();
   }
-  /**
-   * The layer whose marks light up around the pointer, made only for a
-   * loader that asks for `lift`: a copy of the surface under a round mask.
-   */
-  protected ensureLift(): void {
-    const root = this.shadowRoot;
-    if (
-      !root ||
-      [...root.children].some((child) => child.classList.contains('lift'))
-    )
-      return;
-    const layer = node(this.ownerDocument, 'div', {
-      class: 'lift',
-      'aria-hidden': 'true',
-    });
-    layer.append(
-      node(this.ownerDocument, 'div', {
-        class: 'surface',
-        'aria-hidden': 'true',
-      }),
-    );
-    root.append(layer);
-  }
-  #trackPointer(active: boolean): void {
-    if (active) this.ensureLift();
-    const target = active ? (this.owner ?? this) : undefined;
-    if (target === this.#pointerHost) return;
-    this.#pointerHost?.removeEventListener('pointermove', this.#onPointer);
-    this.#pointerHost?.removeEventListener('pointerleave', this.#clearPointer);
-    this.#pointerHost = target;
-    target?.addEventListener('pointermove', this.#onPointer);
-    target?.addEventListener('pointerleave', this.#clearPointer);
-    this.#clearPointer();
-  }
-  #clearPointer = (): void => {
-    this.removeAttribute('data-pointer');
-  };
-  #onPointer = (event: PointerEvent): void => {
-    const r = this.getBoundingClientRect();
-    const inside =
-      event.pointerType !== 'touch' &&
-      event.clientX >= r.left &&
-      event.clientX <= r.right &&
-      event.clientY >= r.top &&
-      event.clientY <= r.bottom;
-    this.toggleAttribute('data-pointer', inside);
-    if (!inside) return;
-    // The pointer glow is centred on the pointer, in the loader's own box.
-    // Set through the CSSOM on shadow layers, so strict CSP still applies.
-    for (const layer of this.shadowRoot?.querySelectorAll<HTMLElement>(
-      '.lift',
-    ) ?? []) {
-      const box = layer.getBoundingClientRect();
-      layer.style.setProperty(
-        '--dotquilt-pointer-x',
-        `${Math.round(event.clientX - box.left)}px`,
-      );
-      layer.style.setProperty(
-        '--dotquilt-pointer-y',
-        `${Math.round(event.clientY - box.top)}px`,
-      );
-    }
-  };
+  #repaint = (): void => this.requestRender();
   protected override render(): void {
     const owner = this.owner;
     const activity = owner?.activity ?? this.ownActivity;
     const moving =
       this.allowed(activity) && (!owner || owner.presentation === 'pending');
     this.toggleAttribute('data-moving', moving);
-    // The pointer glow answers the visitor, not the clock: it works for as
-    // long as the placeholder shows, after the idle motion has stopped too,
-    // but not while motion is paused or reduced.
-    this.#trackPointer(
-      this.canAnimate() &&
-        (!owner || owner.presentation === 'pending') &&
-        this.pointerResponse === 'lift',
-    );
     this.#paintMark();
     if (moving) this.arm(activity);
     if (owner && owner.presentation !== 'pending') {
       this.#runner?.dispose();
+      answerPointer(this);
       this.#handoffCheck?.();
       return;
     }
@@ -299,8 +231,8 @@ export class SkeletonBlock extends ManagedElement {
   }
   /**
    * Draws a custom mark, if the loader names one, in every surface: the
-   * lines, the glow's copy and the pointer layer's. A line drawing one is a
-   * row of it tall, which the `custom-mark` state tells its rules.
+   * lines and the glow's copy. A line drawing one is a row of it tall, which
+   * the `custom-mark` state tells its rules.
    */
   #paintMark(): void {
     const custom = customMark(this.getAttribute('mark'));
@@ -319,6 +251,18 @@ export class SkeletonBlock extends ManagedElement {
       this,
       (code) => this.report(code, 'animations'),
       () => this.requestRender(),
+    );
+    // The response answers the visitor, not the clock: it goes on for as long
+    // as the placeholder shows, after the idle motion has stopped too, but
+    // not while motion is paused or reduced.
+    answerPointer(
+      this,
+      this.canAnimate() && {
+        name: this.pointerResponse,
+        target: this.owner ?? this,
+        painted: factory !== createPulse,
+        render: this.#repaint,
+      },
     );
     this.#runner?.draw(binding, still, this.speed, duration);
   }

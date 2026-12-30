@@ -1,3 +1,4 @@
+import { type Box, inside, radiusOf, relative, round } from './boxes.js';
 import { createEffect } from './effect.js';
 import { frames } from './frames.js';
 import type { HandoffDriver, HandoffRequest } from './handoff.js';
@@ -7,19 +8,14 @@ import { hostBox, type LocalBox, localBox, localRect } from './local-box.js';
 import { dotRadius, markBox, morphTiming } from './marks.js';
 import { clamp } from './math.js';
 import {
-  type Box,
-  inside,
   type Kind,
   type MarkSource,
   morphMarks,
   type Part,
-  radiusOf,
-  relative,
-  round,
   type Seed,
-  skeletonParts,
   typingPart,
 } from './morph-marks.js';
+import { skeletonParts } from './skeleton-marks.js';
 
 /**
  * The region handoff (design/SPEC.md, "take shape, then hand over"), the

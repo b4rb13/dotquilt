@@ -82,22 +82,16 @@ export class SkeletonText extends SkeletonBlock {
   protected override get optionNames(): readonly string[] {
     return [...super.optionNames, 'lines', 'widths'];
   }
-  /** SkeletonText builds its pointer layer with its lines, in render. */
-  protected override ensureLift(): void {}
   protected override render(): void {
     const widths = lineWidths(this.lines, this.#widths);
-    // The pointer glow's copy of the lines exists only for `lift`.
-    const lift = this.pointerResponse === 'lift';
-    const geometry = `${widths.join(',')}${lift ? '|lift' : ''}`;
+    const geometry = widths.join(',');
     if (geometry !== this.#geometry && this.shadowRoot) {
       const layers = this.shadowRoot.querySelectorAll('.lines');
       if (!layers.length)
         for (const layer of [...this.shadowRoot.children])
           if (layer.localName === 'div') layer.remove();
-      // The lines, the idle glow's copy and, for `lift`, the pointer glow's.
-      for (const [i, glow] of (
-        ['', 'pulse', ...(lift ? (['lift'] as const) : [])] as const
-      ).entries()) {
+      // The lines, and the idle glow's copy.
+      for (const [i, glow] of ['', 'pulse'].entries()) {
         const layer =
           layers[i] ??
           node(this.ownerDocument, 'div', {

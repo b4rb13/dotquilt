@@ -138,3 +138,4 @@ export function registerChartLoader(): void {
   register('dotquilt-chart-loader', ChartLoader);
 }
 export { refreshStyles } from './internal/element.js';
+export type { PointerResponse } from './internal/pointer.js';

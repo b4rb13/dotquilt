@@ -4,135 +4,16 @@
  * region's code (skeleton-source.ts): a skeleton on its own never loads it.
  */
 
-import { customMark, markShapeOf } from './custom-marks.js';
+import { markShapeOf } from './custom-marks.js';
 import { media } from './dom.js';
 import { lease } from './ledger.js';
-import { boxChanged, hostBox, type LocalBox, localBox } from './local-box.js';
+import { boxChanged, hostBox, type LocalBox } from './local-box.js';
 import { curves, shapes as markShapes, restOpacity } from './marks.js';
+import { measureSurface } from './measure-surface.js';
 import type { Departure } from './skeleton-handoff.js';
 
 /** Each band of marks takes this share of the handoff; later bands start later. */
 const exitWindow = 0.5;
-
-/** The offset of a repeating tile of `tile` px placed at `position` in `box` px. */
-function gridOffset(position: string, box: number, tile: number): number {
-  const value = parseFloat(position) || 0;
-  const px = position.trim().endsWith('%')
-    ? (value / 100) * (box - tile)
-    : value;
-  return tile > 0 ? ((px % tile) + tile) % tile : 0;
-}
-
-/** Plain numbers, so the resize check can compare measurements. */
-function flat<K extends string>(
-  axis: K,
-  { step, offset }: { step: number; offset: number },
-) {
-  return { [`${axis}Step`]: step, [`${axis}Offset`]: offset } as Record<
-    `${K}Step` | `${K}Offset`,
-    number
-  >;
-}
-
-/**
- * Where the CSS grid puts its marks along one axis: the distance between
- * mark centres and the pattern offset that reproduces them. `space` draws
- * only whole tiles, the first and last touching the edges.
- */
-function gridAxis(repeat: string, position: string, box: number, tile: number) {
-  const count = Math.floor(box / tile);
-  if (repeat === 'space' && count >= 2) {
-    const step = (box - tile) / (count - 1);
-    return { step, offset: (tile - step) / 2 };
-  }
-  return { step: tile, offset: gridOffset(position, box, tile) };
-}
-
-/**
- * Where a CSS-painted surface draws its marks, relative to `bounds`: its box,
- * the mark size and pitch, and the grid offsets that reproduce the pattern.
- */
-export function measureSurface(
-  win: Window,
-  surface: Element,
-  bounds: LocalBox,
-) {
-  const custom = customMark(surface.getAttribute('data-mark'));
-  if (custom) return measureTiles(surface, bounds, custom.pitch, custom.size);
-  const box = localBox(surface, bounds);
-  const css = win.getComputedStyle(surface);
-  // The tile is the pitch across and down; dashes have different ones.
-  const [across = Number.NaN, down = across] = css.backgroundSize
-    .split(/\s+/)
-    .map(parseFloat);
-  const repeat = css.backgroundRepeat.split(/\s+/);
-  return {
-    size: parseFloat(css.getPropertyValue('--s')) || across / 2,
-    x: box.left - bounds.left,
-    y: box.top - bounds.top,
-    width: box.width,
-    height: box.height,
-    across,
-    down,
-    // Where the CSS grid puts its marks, so the fields line up with them.
-    ...flat(
-      'column',
-      gridAxis(
-        repeat[0] ?? 'repeat',
-        css.backgroundPositionX,
-        box.width,
-        across,
-      ),
-    ),
-    ...flat(
-      'row',
-      gridAxis(
-        repeat[1] ?? repeat[0] ?? 'repeat',
-        css.backgroundPositionY,
-        box.height,
-        down,
-      ),
-    ),
-  };
-}
-
-/**
- * Where a surface drawing a custom mark puts it: whole tiles of `pitch` from
- * the top left of its tiles svg (custom-surface.ts). A SkeletonText line is
- * that svg itself, and its mask ends it on its last whole mark (or its
- * first, when it is shorter than one).
- */
-function measureTiles(
-  surface: Element,
-  bounds: LocalBox,
-  pitch: number,
-  size: number,
-) {
-  const tiles =
-    surface.localName === 'svg'
-      ? surface
-      : surface.querySelector(':scope > svg[data-dotquilt-mark]');
-  const box = localBox(tiles ?? surface, bounds);
-  const trimmed =
-    tiles === surface &&
-    surface.ownerDocument.defaultView?.CSS?.supports?.(
-      'width',
-      'round(down, 1px, 1px)',
-    )
-      ? Math.max(1, Math.floor(box.width / pitch + 1e-6)) * pitch
-      : box.width;
-  return {
-    size,
-    x: box.left - bounds.left,
-    y: box.top - bounds.top,
-    width: trimmed,
-    height: box.height,
-    across: pitch,
-    down: pitch,
-    ...flat('column', { step: pitch, offset: 0 }),
-    ...flat('row', { step: pitch, offset: 0 }),
-  };
-}
 
 /**
  * The marks leave from left to right (design/SPEC.md): the field is cut into
@@ -153,7 +34,7 @@ export function dissolveSkeleton(
   if (!root || !win || media(win, '(forced-colors: active)'))
     return { dispose() {}, check() {} };
   const surfaces = [...root.querySelectorAll<HTMLElement>('.surface')].filter(
-    (surface) => !surface.closest('.pulse,.lift'),
+    (surface) => !surface.closest('.pulse'),
   );
   const bounds = hostBox(host);
   // Squares and dashes have a fixed spec size; dots follow --dotquilt-dot-size.

@@ -127,6 +127,9 @@ test('pointer lift, handoff length and text samples reach the stage and the code
   await expect(code).toContainText('pointerResponse="lift"');
   await expect(code).toContainText('timing={{ duration: 600 }}');
   await expect(page).toHaveURL(/pointer=lift/);
+  await playground.getByRole('radio', { name: 'Ripple', exact: true }).check();
+  await expect(loader).toHaveAttribute('pointer-response', 'ripple');
+  await expect(code).toContainText('pointerResponse="ripple"');
   // TypingDots take no pointer response: the control steps aside.
   await playground
     .getByRole('radio', { name: 'TypingDots', exact: true })

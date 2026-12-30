@@ -692,13 +692,15 @@ test('pointer lift is opt-in and suppressed for touch, pause and content handoff
   const box = await page.locator('#block').boundingBox();
   if (!box) throw new Error('Missing pointer target');
   await page.mouse.move(box.x + 10, box.y + 10);
-  // Lift lights the marks around the pointer through the `.lift` layer.
+  // Lift draws lit marks around the pointer, over the resting ones.
   const lit = () =>
     page.evaluate(() => {
       const layer = document
         .getElementById('block')
-        ?.shadowRoot?.querySelector('.lift');
-      return layer ? Number(getComputedStyle(layer).opacity) > 0.5 : false;
+        ?.shadowRoot?.querySelector('svg[data-dotquilt-pointer]');
+      return [...(layer?.children ?? [])].some(
+        (mark) => Number(mark.getAttribute('opacity')) > 0.5,
+      );
     });
   expect(await lit()).toBe(false);
   await page.evaluate(() => {

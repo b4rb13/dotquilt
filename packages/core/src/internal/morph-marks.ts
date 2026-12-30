@@ -1,6 +1,6 @@
 import type { Dot } from '../animations.js';
+import type { Box } from './boxes.js';
 import { markShapeOf } from './custom-marks.js';
-import { measureSurface } from './dissolve.js';
 import { type LocalBox, localBox } from './local-box.js';
 import {
   dotRadius,
@@ -8,9 +8,7 @@ import {
   type MarkShape,
   markBox,
   markColor,
-  shapes,
 } from './marks.js';
-import { clamp } from './math.js';
 
 /**
  * What a placeholder hands the region's morph (morph.ts): its marks as last
@@ -25,14 +23,6 @@ export interface MarkSource {
   [morphMarks](origin: LocalBox): readonly Part[];
 }
 
-export interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  /** Corner radius in px. */
-  readonly r: number;
-}
 export interface Seed {
   readonly x: number;
   readonly y: number;
@@ -53,44 +43,6 @@ export interface Part {
   readonly radius: number;
 }
 
-export const relative = (rect: LocalBox, origin: LocalBox, r = 0): Box => ({
-  x: rect.left - origin.left,
-  y: rect.top - origin.top,
-  w: rect.width,
-  h: rect.height,
-  r,
-});
-
-/** Corner radius in px, from the first computed corner. */
-export function radiusOf(
-  css: CSSStyleDeclaration,
-  w: number,
-  h: number,
-): number {
-  const value = css.borderTopLeftRadius.split(/\s+/)[0] ?? '0';
-  const n = parseFloat(value) || 0;
-  return Math.min(
-    Math.min(w, h) / 2,
-    value.endsWith('%') ? (n / 100) * Math.min(w, h) : n,
-  );
-}
-/** Whether a mark centred at (x, y) sits inside a rounded box. */
-export function inside(box: Box, x: number, y: number, margin = 0): boolean {
-  const dx = Math.max(0, Math.abs(x - box.x - box.w / 2) - (box.w / 2 - box.r));
-  const dy = Math.max(0, Math.abs(y - box.y - box.h / 2) - (box.h / 2 - box.r));
-  return (
-    x >= box.x - margin &&
-    x <= box.x + box.w + margin &&
-    y >= box.y - margin &&
-    y <= box.y + box.h + margin &&
-    dx * dx + dy * dy <= (box.r + margin) ** 2
-  );
-}
-/** A circle or a near-square with round corners, not a pill: an avatar or a dot. */
-export const round = (box: Box): boolean =>
-  box.r >= Math.min(box.w, box.h) / 2 - 1 &&
-  Math.max(box.w, box.h) <= 1.3 * Math.min(box.w, box.h);
-
 /** The marks' colours: the placeholder's own, or the defaults. */
 export function colours(host: Element, css: CSSStyleDeclaration) {
   const own = css.getPropertyValue('--dotquilt-color').trim();
@@ -100,108 +52,6 @@ export function colours(host: Element, css: CSSStyleDeclaration) {
     accent: accent || glowColor,
     mark: markShapeOf(host),
   };
-}
-
-/** A skeleton's marks, where its stylesheet draws them. */
-export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
-  const root = host.shadowRoot,
-    win = host.ownerDocument.defaultView;
-  if (!root || !win) return [];
-  const css = win.getComputedStyle(host),
-    look = colours(host, css),
-    own = localBox(host, origin),
-    clip = relative(own, origin, radiusOf(css, own.width, own.height));
-  const name = host.localName;
-  const parts: Part[] = [];
-  for (const surface of root.querySelectorAll<HTMLElement>('.surface')) {
-    if (surface.closest('.pulse,.lift')) continue;
-    const shape = measureSurface(win, surface, origin);
-    if (
-      ![shape.width, shape.height, shape.columnStep, shape.rowStep].every(
-        (n) => Number.isFinite(n) && n > 0,
-      )
-    )
-      continue;
-    const opacity = +win.getComputedStyle(surface).opacity || 0;
-    const r = look.mark === 'dot' ? shape.size / 2 : dotRadius;
-    const seeds: Seed[] = [];
-    // A circle shows only its whole marks (wholeCircle in marks.ts), which a
-    // clip leaves standing.
-    const whole =
-      name === 'dotquilt-skeleton-circle' &&
-      own.width < 13 * shape.down &&
-      !!win.CSS?.supports?.('width', 'round(down, 1cqmin, 1px)');
-    const { dash } = shapes;
-    const [reach, corner] =
-      look.mark === 'dash'
-        ? [dash.width / 2 - dash.radius, dash.radius]
-        : [
-            0,
-            look.mark === 'dot'
-              ? r
-              : look.mark === 'square'
-                ? 2.4
-                : shape.across * 0.34,
-          ];
-    // Lines end on their last whole mark where CSS round() trims them.
-    const end =
-      (name === 'dotquilt-skeleton-line' ||
-        name === 'dotquilt-skeleton-text') &&
-      win.CSS?.supports?.('width', 'round(down, 1px, 1px)')
-        ? Math.floor(shape.width / shape.columnStep + 1e-6) * shape.columnStep
-        : Number.POSITIVE_INFINITY;
-    const firstColumn = shape.columnOffset + shape.columnStep / 2,
-      firstRow = shape.rowOffset + shape.rowStep / 2;
-    for (
-      let y = firstRow - shape.rowStep;
-      y <= shape.height + r && seeds.length < 3000;
-      y += shape.rowStep
-    )
-      for (
-        let x = firstColumn - shape.columnStep;
-        x <= shape.width + r;
-        x += shape.columnStep
-      ) {
-        // Marks the edge cuts in half keep their visible share.
-        const cover =
-          clamp((x + r) / (2 * r)) *
-          clamp((shape.width - x + r) / (2 * r)) *
-          clamp((y + r) / (2 * r)) *
-          clamp((shape.height - y + r) / (2 * r));
-        const px = shape.x + x,
-          py = shape.y + y;
-        if (
-          cover < 0.35 ||
-          x + shape.columnStep / 2 > end + 0.01 ||
-          (whole
-            ? Math.hypot(
-                Math.abs(px - clip.x - clip.w / 2) + reach,
-                py - clip.y - clip.h / 2,
-              ) >
-              clip.w / 2 - corner + 0.1
-            : !inside(clip, px, py, -r * 0.4))
-        )
-          continue;
-        seeds.push({ x: px, y: py, r, o: opacity * cover, ...look });
-      }
-    if (!seeds.length) continue;
-    const box = { x: shape.x, y: shape.y, w: shape.width, h: shape.height };
-    const kind: Kind =
-      name === 'dotquilt-skeleton-circle' || round(clip)
-        ? 'round'
-        : name === 'dotquilt-skeleton-block' &&
-            shape.height > 2.5 * shape.rowStep
-          ? 'box'
-          : 'row';
-    parts.push({
-      kind,
-      box: { ...box, r: kind === 'round' ? Math.min(box.w, box.h) / 2 : 0 },
-      seeds,
-      pitch: shape.columnStep,
-      radius: r,
-    });
-  }
-  return parts;
 }
 
 /** TypingDots: its dots unroll into the message's lines, at field size. */

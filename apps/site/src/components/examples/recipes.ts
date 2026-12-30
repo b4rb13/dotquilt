@@ -5,6 +5,7 @@
  * so they always agree.
  */
 
+import type { PointerResponse } from 'dotquilt';
 import { type CustomMark, isCustom, markCode } from '../live/marks';
 
 export type Family =
@@ -53,8 +54,8 @@ export interface Recipe {
   /** Options for the idle and handoff animations, only those that differ. */
   idleOptions?: Readonly<Record<string, number | string>>;
   handoffOptions?: Readonly<Record<string, number | string>>;
-  /** `lift`: the marks light up around the pointer. */
-  pointer?: 'lift';
+  /** How the marks answer the pointer. */
+  pointer?: PointerResponse;
   /** The handoff's length in ms; omitted, it is the default. */
   duration?: number;
   /** TextLoader only: what kind of text it waits for. */

@@ -1,4 +1,5 @@
 import type { Animations } from 'dotquilt';
+import type { PointerResponse } from 'dotquilt/chart';
 import {
   type ChartPreset,
   type ChartVariant,
@@ -33,7 +34,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
     mark: markProp,
     variant: String as PropType<ChartVariant>,
     speed: Number,
-    pointerResponse: String as PropType<'none' | 'lift'>,
+    pointerResponse: String as PropType<PointerResponse>,
     animations: Object as PropType<Animations<'chart'>>,
     preset: Object as PropType<ChartPreset>,
     targetProvider: Function as PropType<TargetProvider>,
