@@ -33,10 +33,12 @@ async function watch(page: Page) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       tops.push(bottom());
     }
-    const steps = tops.slice(1).map((top, i) => Math.abs(top - tops[i]));
+    const steps = tops
+      .slice(1)
+      .map((top, i) => Math.abs(top - (tops[i] ?? top)));
     return {
       end,
-      moved: Math.abs(tops[tops.length - 1] - tops[0]),
+      moved: Math.abs((tops.at(-1) ?? 0) - (tops[0] ?? 0)),
       largest: Math.max(...steps),
     };
   });
