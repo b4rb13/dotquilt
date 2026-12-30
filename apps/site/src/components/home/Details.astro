@@ -215,6 +215,7 @@ registerLoadingRegion();</code></pre>
     color: var(--dq-muted);
   }
   .va-details .proof {
+    container-type: inline-size;
     display: grid;
     gap: 0.75rem;
     padding: 1rem 1.125rem;
@@ -324,6 +325,17 @@ registerLoadingRegion();</code></pre>
   @media (max-width: 48rem) {
     .va-details > li {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Room for the note's longest words, so a hold never moves the page. */
+  @container (max-width: 30rem) {
+    .va-details .proof-note-small {
+      width: 100%;
+    }
+  }
+  @container (max-width: 18.5rem) {
+    .va-details .proof-note-small {
+      min-height: 2lh;
     }
   }
 </style>
