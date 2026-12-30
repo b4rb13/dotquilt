@@ -471,11 +471,12 @@ export function customTextLines(line: string): string {
  * SkeletonText's `fit="text"`: as many lines of text would take the same
  * place. Each line sits in the middle of a row one line height (`1lh`) tall,
  * whatever it draws. Under 24 px the dots shrink with the row, so a line's two
- * rows of dots still read as one line and not as part of a grid.
+ * rows of dots still read as one line and not as part of a grid. Their pitch
+ * is whole pixels, for the reason in `circlePitch`.
  */
 export function fitLines(host: string, lines: string, line: string): string {
-  const pitch = `min(${markSize} + ${markGap},.37lh)`;
-  return `@supports (height:1lh){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{height:calc(2*${pitch});--s:min(${markSize},.18lh);--g:${pitch}}}`;
+  const pitch = `min(${markSize} + ${markGap},round(.37lh,1px))`;
+  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{height:calc(2*${pitch});--s:min(${markSize},.18lh);--g:${pitch}}}`;
 }
 
 /**

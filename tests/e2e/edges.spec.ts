@@ -160,6 +160,26 @@ for (const mark of ['dot', 'square', 'dash'] as const)
     }
   });
 
+test('fitted lines end on a whole mark at any line height', async ({
+  page,
+}) => {
+  await open(page);
+  for (const height of [14, 16, 17, 21, 23]) {
+    await build(
+      page,
+      `<div style="background:#fff;width:130px;font-size:12px;line-height:${height}px"><dotquilt-skeleton-text id="text" fit="text" lines="3"></dotquilt-skeleton-text></div>`,
+    );
+    const pixels = await darkness(page, page.locator('#text'));
+    const widths = marksIn(pixels, pixels.length / (3 * height)).map(
+      (mark) => mark.w,
+    );
+    expect(widths.length, `${height} px`).toBeGreaterThan(40);
+    expect(Math.min(...widths), `${height} px`).toBeGreaterThan(
+      Math.max(...widths) * 0.6,
+    );
+  }
+});
+
 test('nothing shows between the marks of a skeleton circle and its edge', async ({
   page,
 }) => {
