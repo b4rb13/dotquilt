@@ -92,11 +92,18 @@ test('a second copy of the library is refused while the first copy keeps working
       block.addEventListener('dotquilt-error', (event) =>
         errors.push((event as CustomEvent<{ code: string }>).detail.code),
       );
-      // A binding made by the second copy is not one of this copy's animations.
+      // Copies work together, as entries from a CDN are copies: an animation
+      // made by the second one runs here. One with another contract doesn't.
       block.animations = { idle: pulse() };
+      await Promise.resolve();
+      const accepted = block.animations.idle?.id;
+      block.animations = {
+        idle: { ...pulse(), contractVersion: 2 },
+      } as unknown as SkeletonBlock['animations'];
       await Promise.resolve();
       return {
         ...results,
+        accepted,
         kept:
           customElements.get('dotquilt-skeleton-block') === first.SkeletonBlock,
         errors,
@@ -107,6 +114,7 @@ test('a second copy of the library is refused while the first copy keeps working
     again: 'registered',
     second: 'registration-conflict',
     secondAll: 'registration-conflict',
+    accepted: 'dotquilt/pulse',
     kept: true,
     errors: ['invalid-binding'],
   });
