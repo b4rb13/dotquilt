@@ -1,0 +1,127 @@
+---
+/**
+ * Starlight's search, with places to go while there are no results: before
+ * the first letter, and when nothing matches. It opens as the menu does.
+ */
+import Default from '@astrojs/starlight/components/Search.astro';
+
+const links = [
+  [
+    '/docs/installation/',
+    'Installation',
+    'React, Vue, Svelte, Angular or HTML',
+  ],
+  ['/docs/components/skeleton/', 'Skeleton', 'Blocks, lines and circles'],
+  [
+    '/docs/components/loading-region/',
+    'LoadingRegion',
+    'Hands over to your content',
+  ],
+  ['/docs/theming/', 'Theming', 'Colors, sizes and dark mode'],
+  ['/examples/', 'Examples', 'Every loader in its place'],
+  ['/playground/', 'Playground', 'Try the settings, copy the code'],
+];
+---
+
+<Default />
+<nav class="search-start" aria-label="Good places to start" data-search-start>
+  <p aria-hidden="true">Good places to start</p>
+  <ul>
+    {
+      links.map(([href, name, about]) => (
+        <li>
+          <a href={href}>
+            <strong>{name}</strong>
+            <span>{about}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Starlight has no slot in its dialog, so the links move there.
+  const start = document.querySelector('[data-search-start]');
+  if (start) document.querySelector('site-search .dialog-frame')?.append(start);
+</script>
+
+<style>
+  .search-start {
+    display: none;
+  }
+  :global(.dialog-frame) > .search-start {
+    display: block;
+  }
+  :global(.search-container:has(.pagefind-ui__result)) ~ .search-start {
+    display: none;
+  }
+  p {
+    margin: 0 0 0.5rem;
+    color: var(--dq-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 50rem) {
+    ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  a {
+    display: grid;
+    gap: 0.125rem;
+    height: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+    text-decoration: none;
+    transition: border-color var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  a:hover {
+    border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
+  }
+  /* Starlight closes the dialog on a click whose target is the link itself. */
+  a > * {
+    pointer-events: none;
+  }
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  span {
+    color: var(--dq-muted);
+    font-size: 0.8125rem;
+  }
+
+  :global(site-search dialog) {
+    --rise: -8px;
+    transition:
+      opacity var(--dq-duration-ui) var(--dq-ease-settle),
+      translate var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  @starting-style {
+    :global(site-search dialog[open]) {
+      opacity: 0;
+      translate: 0 var(--rise);
+    }
+  }
+  @media (min-width: 50rem) {
+    :global(site-search dialog) {
+      border-radius: var(--dq-radius-lg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(site-search dialog) {
+      --rise: 0px;
+    }
+  }
+</style>
