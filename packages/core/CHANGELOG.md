@@ -1,5 +1,60 @@
 # dotquilt
 
+## 0.4.0
+
+Released: 2026-12-30
+
+### Minor Changes
+
+- feb0d77: Lists and grids hand over smoothly when the real data has more, fewer or no items
+  
+  - The page glides to its new height. What follows a region used to jump there in one frame.
+  - Each placeholder card turns into the real card in the same position, with its marks. They used to cross from card to card.
+  - Placeholder cards without a real one fade where they are. Real cards beyond the placeholders open in their own place, with marks, as the region makes room.
+  - An empty state takes over from a whole grid of cards. A large grid used to report `dots-limit` and fall back to a plain dissolve.
+  - Long lists hand over what is on screen, so hundreds of items work.
+- 4d38433: TableLoader's server markup draws dots where the live table draws them. It drew one solid bar in the middle of each column, so every bar jumped sideways and up when JavaScript took over. The dots follow `--dotquilt-dot-size` and `--dotquilt-dot-gap`, each column's kind, and the reading direction. Tables with more than 300 bars keep solid ones, now in the same places.
+- e307707: Tables and charts hand over smoothly when the real content has another height
+  
+  - A table's rows pair with the real ones in order. Spare rows fade where they are and extra rows appear in place. Marks used to streak from the last row, over whatever followed the table.
+  - An empty state waits for the table's marks to fade.
+  - Charts, `dissolve()`, `fade()` and custom handoffs glide the page to its new height. It used to jump there in one frame.
+  - Images that load without a size, after the data arrived, make room for themselves. Cards used to grow over whatever followed the region until the handoff ended.
+  - Several charts in one region hand over together, also when one of them is out of view. The handoff used to stop at once.
+- a725f10: Skeleton circles draw only whole marks. Small ones, such as 24 to 32 px avatars, showed mostly marks cut by the edge. Circles up to 12 marks across (about 116 px) now keep the marks that fit, centred and at the usual spacing, on the server too. Larger circles keep their soft edge.
+
+### Patch Changes
+
+- 9e39d9b: A region that hands over to nothing, such as a list with no items, ends its handoff with the reason `complete`. It ended early, as `restricted`, once its height reached zero.
+- 0750126: With a high-contrast theme (forced colours), tables, charts and TextLoader no longer leave their placeholder visible behind the content.
+- deb3cd3: Large charts and pages with many loaders
+  
+  - ChartLoader draws its whole line at any size. A large or very dense chart used to run out of marks partway across, or lose its line altogether and report `animation-failed`. It now spreads its marks out to fit.
+  - About 40 charts and tables on one page draw on Canvas, up from about 10, and so do large ones on sharp screens. The rest are drawn as SVG elements, which takes much more work on every frame.
+- fe96299: A load that starts while the last one is still handing over moves for four seconds of its own. It used to get only what was left of the last load's, so pressing Reload at that moment could show placeholders that stood still.
+- e083efb: Loaders in dialogs, accordions and tabs
+  
+  - A loader in an accordion that grows from no height starts moving. It used to stay still, with a chart or a table showing its plain fallback.
+  - A TextLoader in a dialog that zooms in keeps its marks at the size of the text. They used to stay at the size they had when the zoom began.
+  - A chart or table in a dialog that zooms in goes back to drawing on Canvas once the zoom is over. It used to go on drawing SVG elements, which takes much more work on every frame.
+- c893de5: A region that shows nothing while it loads now opens smoothly to its content, instead of moving the page in one step.
+- 05ae60d: Export the `Rect` type from `dotquilt/chart` and `dotquilt/table`, for helpers that build bars and cells.
+- 832db75: TableLoader on right-to-left pages and in forced colours
+  
+  - The placeholder mirrors with the table it stands in for: the first column is on the right, and each cell's marks start at its right edge. It used to keep the left-to-right layout, so wide and narrow columns changed sides when the data arrived.
+  - Setting `columns` after the loader is created also updates the outline shown in forced colours. It used to keep the old columns.
+- 6ff612d: Handoffs inside a scaled page or dialog
+  
+  - Skeletons, TypingDots and TableLoader hand over at the right place and size inside a CSS transform: an app that scales its canvas, or a dialog that is still zooming in when its data arrives. Their marks used to be scaled twice, so at half size they moved in a quarter of the space.
+  - In Safari, a handoff that starts while a dialog is zooming in plays to its end. It used to stop at once and show the content without the animation.
+- 4db4e95: TableLoader's server markup draws squares, dashes and custom marks. Before, it showed round dots until JavaScript loaded.
+- 6e0e33e: TextLoader spells out amounts in more currencies
+  
+  - The character effect draws €, £, ¥ and ₹, and what `Intl.NumberFormat` puts around them: no-break spaces, the minus sign and the Swiss apostrophe. It also draws the en dash and °. An amount such as `48.120 €` used to show a plain field of marks instead. TableLoader cells accept the same characters.
+- 02d9789: TextLoader in a dialog that zooms in
+  
+  - In Safari, a TextLoader that measured itself while its dialog was still zooming in could draw its marks up to a pixel off, or none at all. It now measures again when the zoom moved on in between.
+
 ## 0.3.0
 
 Released: 2026-12-04

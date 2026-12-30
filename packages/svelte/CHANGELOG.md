@@ -1,5 +1,34 @@
 # @dotquilt/svelte
 
+## 0.4.0
+
+Released: 2026-12-30
+
+### Patch Changes
+
+- 832db75: TableLoader on right-to-left pages and in forced colours
+  
+  - The placeholder mirrors with the table it stands in for: the first column is on the right, and each cell's marks start at its right edge. It used to keep the left-to-right layout, so wide and narrow columns changed sides when the data arrived.
+  - Setting `columns` after the loader is created also updates the outline shown in forced colours. It used to keep the old columns.
+- 4db4e95: TableLoader's server markup draws squares, dashes and custom marks. Before, it showed round dots until JavaScript loaded.
+- Updated dependencies [9e39d9b]
+- Updated dependencies [0750126]
+- Updated dependencies [feb0d77]
+- Updated dependencies [deb3cd3]
+- Updated dependencies [fe96299]
+- Updated dependencies [e083efb]
+- Updated dependencies [c893de5]
+- Updated dependencies [05ae60d]
+- Updated dependencies [832db75]
+- Updated dependencies [6ff612d]
+- Updated dependencies [4d38433]
+- Updated dependencies [e307707]
+- Updated dependencies [4db4e95]
+- Updated dependencies [6e0e33e]
+- Updated dependencies [02d9789]
+- Updated dependencies [a725f10]
+  - dotquilt@0.4.0
+
 ## 0.3.0
 
 Released: 2026-12-04
