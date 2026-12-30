@@ -383,9 +383,13 @@ export class TextLoader extends LoadingController<'text'> {
       rect = now;
       scale = this.#scale();
     }
-    const singleLine = (cells: readonly GlyphCell[]) =>
-      cells.every(
-        (cell) => Math.abs(cell.bounds.y - (cells[0]?.bounds.y ?? 0)) < 1,
+    // A character from a fallback font, often a currency sign, sits a little
+    // higher or lower than the rest; one on another line sits much lower.
+    const singleLine = ([first, ...rest]: readonly GlyphCell[]) =>
+      rest.every(
+        ({ bounds }) =>
+          !!first &&
+          Math.abs(bounds.y - first.bounds.y) < first.bounds.height / 2,
       );
     const count = Math.max(
       maskCells.length * 35,
