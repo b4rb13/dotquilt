@@ -1,4 +1,10 @@
-import type { Animations, LoadingState, RevealTarget, Timing } from 'dotquilt';
+import type {
+  Animations,
+  LoadingState,
+  RefreshEffect,
+  RevealTarget,
+  Timing,
+} from 'dotquilt';
 import {
   type LoadingRegion as NativeLoadingRegion,
   type RegionPreset,
@@ -34,6 +40,8 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
     delay: Number,
     /** Milliseconds a placeholder stays once shown. */
     minDisplay: Number,
+    /** `changes` shows which values changed when a refresh lands. */
+    refreshEffect: String as PropType<RefreshEffect>,
     timing: Object as PropType<Timing>,
     animations: Object as PropType<Pick<Animations<'region'>, 'handoff'>>,
     preset: Object as PropType<RegionPreset>,
@@ -50,6 +58,7 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
         cycle: props.cycle,
         delay: props.delay,
         minDisplay: props.minDisplay,
+        refreshEffect: props.refreshEffect,
         timing: props.timing,
         animations: props.animations,
         preset: props.preset,

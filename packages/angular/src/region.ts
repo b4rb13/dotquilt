@@ -6,7 +6,13 @@ import {
   input,
   ViewEncapsulation,
 } from '@angular/core';
-import type { Animations, LoadingState, RevealTarget, Timing } from 'dotquilt';
+import type {
+  Animations,
+  LoadingState,
+  RefreshEffect,
+  RevealTarget,
+  Timing,
+} from 'dotquilt';
 import {
   type LoadingRegion as NativeLoadingRegion,
   type RegionPreset,
@@ -69,6 +75,8 @@ export class LoadingRegion extends Loader<NativeLoadingRegion> {
   readonly delay = input<number>();
   /** Milliseconds a placeholder stays once shown. */
   readonly minDisplay = input<number>();
+  /** `changes` shows which values changed when a refresh lands. */
+  readonly refreshEffect = input<RefreshEffect>();
   readonly timing = input<Timing>();
   readonly animations = input<Pick<Animations<'region'>, 'handoff'>>();
   readonly preset = input<RegionPreset>();
@@ -82,6 +90,7 @@ export class LoadingRegion extends Loader<NativeLoadingRegion> {
       cycle: this.cycle(),
       delay: this.delay(),
       minDisplay: this.minDisplay(),
+      refreshEffect: this.refreshEffect(),
       timing: this.timing(),
       animations: this.animations(),
       preset: this.preset(),

@@ -592,7 +592,7 @@ function Refresh() {
     <Case
       id="refresh"
       title="Refresh"
-      note="Content that is already there stays readable while a newer version loads."
+      note="Content that is already there stays readable while a newer version loads. Then only what changed shows as marks."
     >
       <button
         type="button"
@@ -608,11 +608,24 @@ function Refresh() {
         timing={timing}
         cycle={String(refreshing ? version + 1 : version)}
         state={refreshing ? 'refreshing' : 'ready'}
+        refreshEffect="changes"
         placeholder={null}
       >
-        <p className="rounded-xl border p-4 text-sm">
-          Report version {version}: {pick(products, version)[0]} sold best.
-        </p>
+        <dl className="grid gap-3 rounded-xl border p-4 text-sm">
+          {(
+            [
+              ['Best seller', pick(products, version)[0]],
+              ['Orders today', String(312 + version * 7)],
+              ['Returns', '4'],
+              ['Report', `Version ${version}`],
+            ] as const
+          ).map(([name, value]) => (
+            <div key={name} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="font-medium tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </LoadingRegion>
     </Case>
   );

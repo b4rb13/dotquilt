@@ -1,4 +1,6 @@
 export type LoadingState = 'pending' | 'refreshing' | 'ready';
+/** What a region shows when a refresh lands: nothing, or the values that changed. */
+export type RefreshEffect = 'none' | 'changes';
 export type Motion = 'system' | 'paused';
 /** The shape loaders draw: round dots (default), dashes or squares (design/SPEC.md). */
 export type Mark = 'dot' | 'dash' | 'square';
