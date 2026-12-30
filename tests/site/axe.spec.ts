@@ -13,12 +13,14 @@ for (const colorScheme of ['light', 'dark'] as const)
       await page.goto(path);
       // Not 'networkidle': Firefox on a busy machine may never report it.
       await page.evaluate(() => document.fonts.ready.then(() => {}));
-      // Expressive Code makes the samples that scroll focusable a moment after
-      // the page loads.
+      // Scripts make the code samples that scroll focusable a moment after the
+      // page loads.
       await expect
         .poll(() =>
           page
-            .locator('.expressive-code pre:not([tabindex])')
+            .locator(
+              '.expressive-code pre:not([tabindex]), .proof-code:not([tabindex]), .sl-markdown-content table:not([tabindex])',
+            )
             .evaluateAll(
               (blocks) =>
                 blocks.filter((pre) => pre.scrollWidth > pre.clientWidth)
