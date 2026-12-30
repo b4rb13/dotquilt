@@ -76,11 +76,24 @@ export function composedParent(node: Node): Node | null {
     null
   );
 }
+/** Whether motion is off for `host`, by itself or anything around it. */
 export function motionRestricted(host: HTMLElement): boolean {
-  return [host, ...ancestors(host)].some((element) =>
-    element.matches(
-      '[hidden],[data-dotquilt-offscreen],[data-dotquilt-disabled],[data-dotquilt-paused],[motion]:not([motion=system])',
-    ),
+  return (
+    host.hasAttribute('data-dotquilt-offscreen') || handoffRestricted(host)
+  );
+}
+/**
+ * The same, but `host` itself may be out of view: a region hands over all its
+ * loaders together, also one below the fold or cut off as the region shrinks.
+ */
+export function handoffRestricted(host: HTMLElement): boolean {
+  const off =
+    '[hidden],[data-dotquilt-disabled],[data-dotquilt-paused],[motion]:not([motion=system])';
+  return (
+    host.matches(off) ||
+    ancestors(host).some((element) =>
+      element.matches(`${off},[data-dotquilt-offscreen]`),
+    )
   );
 }
 export function ancestors(host: HTMLElement): HTMLElement[] {

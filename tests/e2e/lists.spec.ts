@@ -269,6 +269,22 @@ const sizes: [string, Resize][] = [
     { loader: chart, content: message, animation: wipe },
   ],
   [
+    'two charts for a shorter one',
+    {
+      loader: `${chart}${chart}`,
+      content: drawing(80),
+      animation: 'dotquilt/coordinated',
+    },
+  ],
+  [
+    'two charts for a taller one',
+    {
+      loader: `${chart}${chart}`,
+      content: drawing(500),
+      animation: 'dotquilt/coordinated',
+    },
+  ],
+  [
     'one block for a longer text',
     { loader: skeleton, content: rows(8), animation: morph },
   ],
@@ -285,6 +301,22 @@ for (const [name, options] of sizes)
     expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
   });
 
+test('a header only screen readers get is not a row to pair with', async ({
+  page,
+}) => {
+  const hidden =
+    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+  const seen = await resize(page, {
+    loader: table,
+    content: rows(2).replace(
+      '<tbody>',
+      `<thead style="${hidden}"><tr><th>Name</th></tr></thead><tbody>`,
+    ),
+    animation: morph,
+  });
+  expect(seen.slanted).toBe(0);
+});
+
 for (const count of [2, 9])
   test(`a table's rows stay rows on the way to ${count}`, async ({ page }) => {
     const seen = await resize(page, {
@@ -294,6 +326,56 @@ for (const count of [2, 9])
     });
     expect(seen.slanted).toBe(0);
   });
+
+test('a shrinking chart never shows over what follows it', async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== 'e2e-chromium',
+    'reads pixels, in one engine',
+  );
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  // White on white, so any other pixel below the region is a mark.
+  await page.evaluate(
+    async ({ chart, content }) => {
+      const stage = document.getElementById('stage') as HTMLElement;
+      document.body.style.background = '#fff';
+      stage.style.width = '600px';
+      stage.innerHTML = `<dotquilt-region state="pending" aria-label="Revenue"><div slot="placeholder">${chart}</div></dotquilt-region><footer style="height:200px"></footer>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      region.insertAdjacentHTML('beforeend', content);
+      region.update({ state: 'ready', timing: { duration: 3000 } });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      for (const animation of document.getAnimations()) animation.pause();
+      for (const animation of region.getAnimations())
+        animation.currentTime = 1900;
+    },
+    { chart, content: drawing(60) },
+  );
+  const footer = await page.locator('footer').boundingBox();
+  if (!footer) throw new Error('no footer');
+  const shot = await page.screenshot({
+    clip: { x: footer.x, y: footer.y + 2, width: 600, height: 120 },
+  });
+  const inked = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    return context
+      .getImageData(0, 0, canvas.width, canvas.height)
+      .data.filter((value) => value < 250).length;
+  }, shot.toString('base64'));
+  expect(inked).toBe(0);
+});
 
 test('the page follows images that load without a size', async ({ page }) => {
   await page.goto('/?component=region');

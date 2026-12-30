@@ -572,16 +572,15 @@ const tableLoader = (participants: readonly HTMLElement[]) =>
     ? participants[0]
     : undefined;
 
-/** A real table's rows, header first, without those of tables inside it. */
+/** A real table's rows you can see, header first, without tables in tables. */
 const tableRows = (
   elements: readonly Element[],
-  boxOf: (element: Element) => LocalBox,
+  shown: (element: Element) => boolean,
 ): Element[] =>
   elements
     .flatMap((element) => [...element.querySelectorAll('tr,[role=row]')])
     .filter(
-      (row) =>
-        !row.parentElement?.closest('tr,[role=row]') && boxOf(row).height >= 2,
+      (row) => !row.parentElement?.closest('tr,[role=row]') && shown(row),
     );
 
 /** A table loader's parts, row by row from the top. */
@@ -645,14 +644,19 @@ export function planMorph(
     list = undefined;
   // A table loader is one element, so its rows pair by where they are drawn.
   const table = list ? undefined : tableLoader(participants);
-  const rows = table ? tableRows(elements, boxOf) : [];
+  const clips = clipCache(region, origin);
+  const rows = table
+    ? tableRows(
+        elements,
+        (row) => !!visiblePart(boxOf(row), row, region, clips, true),
+      )
+    : [];
   const loaderRows = table ? byRow(partsOf(table, origin)) : [];
   const drawnRows = rows.length ? loaderRows : [];
   const real = list?.to ?? rows;
   const count = Math.min(list?.from.length ?? drawnRows.length, real.length);
   const far = new Set<Node>(real.filter((item) => !near(place(item))));
 
-  const clips = clipCache(region, origin);
   const area = Math.max(1, width * origin.height);
   const runs = textRuns(nodes, origin, region, clips, far).filter(near);
   const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
