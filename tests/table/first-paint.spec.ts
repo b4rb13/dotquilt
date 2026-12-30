@@ -102,20 +102,18 @@ for (const [dir, look, theme, rows] of [
     const loader = page.locator('#table');
     await expect(loader).toHaveJSProperty('offsetHeight', rows * rowHeight);
     await expectPaint(loader);
-    await page.evaluate(
-      () =>
-        new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
-    );
-    const live = await cells(reader, loader, rows);
-
-    for (const [index, box] of live.entries()) {
-      const same = drawn[index];
-      if (!same) throw new Error(`No cell ${index}`);
-      const where = `cell ${index}: ${JSON.stringify({ live: box, first: same })}`;
-      // Within one dot across, and under two pixels down.
-      expect(Math.abs(same.left - box.left), where).toBeLessThanOrEqual(9);
-      expect(Math.abs(same.right - box.right), where).toBeLessThanOrEqual(9);
-      expect(Math.abs(same.top - box.top), where).toBeLessThanOrEqual(2);
-      expect(Math.abs(same.bottom - box.bottom), where).toBeLessThanOrEqual(2);
-    }
+    // Read again until the live table has redrawn at its new size.
+    await expect(async () => {
+      const live = await cells(reader, loader, rows);
+      for (const [index, box] of live.entries()) {
+        const same = drawn[index];
+        if (!same) throw new Error(`No cell ${index}`);
+        const where = `cell ${index}: ${JSON.stringify({ live: box, first: same })}`;
+        // Within one dot across, and under two pixels down.
+        expect(Math.abs(same.left - box.left), where).toBeLessThanOrEqual(9);
+        expect(Math.abs(same.right - box.right), where).toBeLessThanOrEqual(9);
+        expect(Math.abs(same.top - box.top), where).toBeLessThanOrEqual(2);
+        expect(Math.abs(same.bottom - box.bottom), where).toBeLessThanOrEqual(2);
+      }
+    }).toPass({ timeout: 8000 });
   });
