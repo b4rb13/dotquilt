@@ -98,9 +98,6 @@ jobs:
       # need. Installing those from the Ubuntu mirror could take 25 minutes.
       image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-resolute
       options: --init --ipc=host
-      env:
-        # Firefox won't start when the home folder belongs to another user.
-        HOME: /root
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -120,6 +117,8 @@ jobs:
       - name: Browser tests (${{ matrix.browser }})
         env:
           ALL_BROWSERS: '1'
+          # GitHub's home folder belongs to another user, and Firefox refuses it.
+          HOME: /root
         run: bunx --no-install playwright test --project='*-${{ matrix.browser }}' --shard=${{ matrix.shard }}/3
       - name: Upload Playwright report
         if: ${{ failure() }}
@@ -140,9 +139,6 @@ jobs:
       # need. Installing those from the Ubuntu mirror could take 25 minutes.
       image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-resolute
       options: --init --ipc=host
-      env:
-        # Firefox won't start when the home folder belongs to another user.
-        HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -161,6 +157,8 @@ jobs:
       - name: Site browser tests (${{ matrix.browser }})
         env:
           ALL_BROWSERS: '1'
+          # GitHub's home folder belongs to another user, and Firefox refuses it.
+          HOME: /root
         run: bunx --no-install playwright test --project=site-${{ matrix.browser }}
       - name: Upload Playwright report
         if: ${{ failure() }}
