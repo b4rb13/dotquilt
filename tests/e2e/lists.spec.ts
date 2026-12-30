@@ -163,3 +163,263 @@ for (const to of [2, 6, 9])
     const seen = await handOver(page, { from: 6, to });
     expect(seen.strays).toBe(0);
   });
+
+interface Resize {
+  loader: string;
+  content: string;
+  /** What the handoff is meant to be. */
+  animation: string;
+  region?: string;
+}
+const rows = (count: number) =>
+  `<table style="width:100%;border-collapse:collapse"><tbody>${'<tr style="height:32px"><td>Atlas redesign</td><td>Ana</td><td>$4,200</td></tr>'.repeat(count)}</tbody></table>`;
+const drawing = (height: number) =>
+  `<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="display:block;width:100%;height:${height}px"><path d="M0 80 50 20 100 40" fill="none" stroke="#000"/></svg>`;
+const table = '<dotquilt-table-loader rows="5"></dotquilt-table-loader>';
+const chart =
+  '<dotquilt-chart-loader variant="line" style="height:160px"></dotquilt-chart-loader>';
+const skeleton =
+  '<dotquilt-skeleton-block style="height:120px"></dotquilt-skeleton-block>';
+const message = '<p>No projects yet</p>';
+
+/** Hands one loader over to content of another height. */
+async function resize(page: Page, { loader, content, region = '' }: Resize) {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  return page.evaluate(
+    async ({ loader, content, region }) => {
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      const stage = document.getElementById('stage') as HTMLElement;
+      stage.style.width = '600px';
+      stage.innerHTML = `<dotquilt-region state="pending" aria-label="Projects" ${region}><div slot="placeholder">${loader}</div></dotquilt-region><footer>After it</footer>`;
+      const host = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      const footer = stage.querySelector('footer') as HTMLElement;
+      const events: string[] = [];
+      for (const type of ['handoff-start', 'handoff-end', 'error'])
+        host.addEventListener(`dotquilt-${type}`, (event) => {
+          const { animation, reason, code } = (event as CustomEvent).detail;
+          events.push(
+            [type, animation, reason ?? code].filter(Boolean).join(' '),
+          );
+        });
+      for (let i = 0; i < 12; i++) await frame();
+      const top = () => footer.getBoundingClientRect().top;
+      const start = top();
+      host.insertAdjacentHTML('beforeend', content);
+      host.update({ state: 'ready', timing: { duration: 1600 } });
+      const tops: number[] = [];
+      let below = 0,
+        slanted = 0;
+      const began = performance.now();
+      while (
+        !events.some((event) => event.startsWith('handoff-end')) &&
+        performance.now() - began < 8000
+      ) {
+        await frame();
+        tops.push(top());
+        const box = host.getBoundingClientRect();
+        for (const mark of host.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-morph] > circle',
+        ) ?? []) {
+          const y = Number(mark.getAttribute('cy'));
+          if (Number(mark.getAttribute('opacity')) < 0.05) continue;
+          if (y > box.height + 1) below++;
+          // A row's marks stay in its band, 32 px tall.
+          const middle = ((y % 32) + 32) % 32;
+          if (middle < 6 || middle > 26) slanted++;
+        }
+      }
+      for (let i = 0; i < 3; i++) await frame();
+      return {
+        events,
+        start,
+        end: top(),
+        between: new Set(tops.map(Math.round)).size,
+        last: tops.at(-1) ?? 0,
+        below,
+        slanted,
+      };
+    },
+    { loader, content, region },
+  );
+}
+
+const morph = 'dotquilt/morph';
+const wipe = 'dotquilt/chart/morph-wipe';
+const sizes: [string, Resize][] = [
+  [
+    'a table with more rows',
+    { loader: table, content: rows(9), animation: morph },
+  ],
+  [
+    'a table with fewer rows',
+    { loader: table, content: rows(2), animation: morph },
+  ],
+  [
+    'a table with no rows',
+    { loader: table, content: message, animation: morph },
+  ],
+  ['a taller chart', { loader: chart, content: drawing(260), animation: wipe }],
+  ['a shorter chart', { loader: chart, content: drawing(80), animation: wipe }],
+  [
+    'a chart with nothing to show',
+    { loader: chart, content: message, animation: wipe },
+  ],
+  [
+    'two charts for a shorter one',
+    {
+      loader: `${chart}${chart}`,
+      content: drawing(80),
+      animation: 'dotquilt/coordinated',
+    },
+  ],
+  [
+    'two charts for a taller one',
+    {
+      loader: `${chart}${chart}`,
+      content: drawing(500),
+      animation: 'dotquilt/coordinated',
+    },
+  ],
+  [
+    'one block for a longer text',
+    { loader: skeleton, content: rows(8), animation: morph },
+  ],
+];
+for (const [name, options] of sizes)
+  test(`${name} moves the page smoothly`, async ({ page }) => {
+    const seen = await resize(page, options);
+    expect(seen.events).toEqual([
+      `handoff-start ${options.animation}`,
+      `handoff-end ${options.animation} complete`,
+    ]);
+    expect(Math.abs(seen.end - seen.start)).toBeGreaterThan(20);
+    expect(seen.between).toBeGreaterThan(6);
+    expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
+  });
+
+test('a header only screen readers get is not a row to pair with', async ({
+  page,
+}) => {
+  const hidden =
+    'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+  const seen = await resize(page, {
+    loader: table,
+    content: rows(2).replace(
+      '<tbody>',
+      `<thead style="${hidden}"><tr><th>Name</th></tr></thead><tbody>`,
+    ),
+    animation: morph,
+  });
+  expect(seen.slanted).toBe(0);
+});
+
+for (const count of [2, 9])
+  test(`a table's rows stay rows on the way to ${count}`, async ({ page }) => {
+    const seen = await resize(page, {
+      loader: table,
+      content: rows(count),
+      animation: morph,
+    });
+    expect(seen.slanted).toBe(0);
+  });
+
+test('a shrinking chart never shows over what follows it', async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name !== 'e2e-chromium',
+    'reads pixels, in one engine',
+  );
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  // White on white, so any other pixel below the region is a mark.
+  await page.evaluate(
+    async ({ chart, content }) => {
+      const stage = document.getElementById('stage') as HTMLElement;
+      document.body.style.background = '#fff';
+      stage.style.width = '600px';
+      stage.innerHTML = `<dotquilt-region state="pending" aria-label="Revenue"><div slot="placeholder">${chart}</div></dotquilt-region><footer style="height:200px"></footer>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      region.insertAdjacentHTML('beforeend', content);
+      region.update({ state: 'ready', timing: { duration: 3000 } });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      for (const animation of document.getAnimations()) animation.pause();
+      for (const animation of region.getAnimations())
+        animation.currentTime = 1900;
+    },
+    { chart, content: drawing(60) },
+  );
+  const footer = await page.locator('footer').boundingBox();
+  if (!footer) throw new Error('no footer');
+  const shot = await page.screenshot({
+    clip: { x: footer.x, y: footer.y + 2, width: 600, height: 120 },
+  });
+  const inked = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    return context
+      .getImageData(0, 0, canvas.width, canvas.height)
+      .data.filter((value) => value < 250).length;
+  }, shot.toString('base64'));
+  expect(inked).toBe(0);
+});
+
+test('the page follows images that load without a size', async ({ page }) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const seen = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<dotquilt-region state="pending" aria-label="Photo"><div slot="placeholder"><dotquilt-skeleton-block style="height:120px"></dotquilt-skeleton-block></div></dotquilt-region><footer>After it</footer>';
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    const footer = stage.querySelector('footer') as HTMLElement;
+    for (let i = 0; i < 6; i++) await frame();
+    region.insertAdjacentHTML(
+      'beforeend',
+      '<div class="photo"><p>A photo</p><div class="late"></div></div>',
+    );
+    const photo = region.querySelector('.photo') as HTMLElement;
+    let done = false;
+    region.addEventListener('dotquilt-handoff-end', () => {
+      done = true;
+    });
+    region.update({ state: 'ready', timing: { duration: 1600 } });
+    const began = performance.now();
+    const tops: number[] = [];
+    let covered = 0;
+    while (!done && performance.now() - began < 8000) {
+      await frame();
+      if (performance.now() - began > 500)
+        (photo.querySelector('.late') as HTMLElement).style.height = '300px';
+      const top = footer.getBoundingClientRect().top;
+      tops.push(top);
+      if (performance.now() - began > 1300)
+        covered = Math.max(covered, photo.getBoundingClientRect().bottom - top);
+    }
+    for (let i = 0; i < 3; i++) await frame();
+    return {
+      covered,
+      last: tops.at(-1) ?? 0,
+      end: footer.getBoundingClientRect().top,
+    };
+  });
+  expect(seen.covered).toBeLessThan(4);
+  expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
+});

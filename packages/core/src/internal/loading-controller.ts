@@ -671,6 +671,8 @@ export abstract class LoadingController<
               extra: [],
             };
       this.#work.animations.push(outgoing, incoming, ...extra);
+      if (!driver?.paints)
+        this.#work.animations.push(...this.makeRoom(placeholder, duration));
       this.#work.incoming = incoming;
       driver?.attach?.(outgoing, incoming);
       outgoing.onfinish = () => {
@@ -704,6 +706,13 @@ export abstract class LoadingController<
       this.report('animation-failed', 'animations');
       this.#finish('end', 'fallback');
     }
+  }
+  /** Animates the host's own size over a handoff, for hosts that hold content. */
+  protected makeRoom(
+    _placeholder: HTMLElement,
+    _duration: number,
+  ): Animation[] {
+    return [];
   }
   /**
    * The driver paints both layers itself (morph.ts); these only keep the

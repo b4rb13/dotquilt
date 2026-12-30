@@ -98,7 +98,8 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle`. `faint`
 - **Lit while travelling.** A moving mark takes the teal accent, as if the idle glow carried it, and settles to ink (62%) on arrival. Teal stays brief and sparing.
 - **Hand over (from ~46%).** The content wipes in along a soft 36 px front at the idle glow's 104° angle, so lower lines follow a little later; right-to-left text wipes from the right. Marks leave exactly where the front passes them, and the placeholder's own shapes (a bubble) give way along the same front.
 - **Lists and grids.** Placeholder and real items pair in order, and marks stay in their own card. Spare placeholder cards fade where they are, the last one first. Real cards beyond the placeholders open in their own place, marks included, as the region makes room. When an empty state replaces a list, nothing takes shape: the cards fade and the content wipes in sooner.
-- **Height glides.** The region moves from the placeholder's height to the content's over about half the handoff (sine), so what follows it never jumps. When it shrinks, it waits for the spare cards to fade first.
+- **Height glides.** The region moves from the placeholder's height to the content's over about half the handoff (sine), so what follows it never jumps. When it shrinks, it waits for the spare cards to fade first. Charts, dissolves, fades and custom handoffs glide the same way; one shorter than about 650 ms spends most of its time on it.
+- **Tables pair row by row,** header first. Spare rows fade where they are, extra rows appear in their own place, and a message that replaces the table waits for its marks to fade.
 - Total 1.1 s, as before. It must never jump, at the start or at the end.
 - `dissolve()` (marks dim, shrink and drift up; content rises 5 px as a 2 px blur clears) stays available as an alternative.
 
