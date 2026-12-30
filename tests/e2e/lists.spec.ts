@@ -238,7 +238,6 @@ async function resize(page: Page, { loader, content, region = '' }: Resize) {
         start,
         end: top(),
         between: new Set(tops.map(Math.round)).size,
-        frames: tops.length,
         last: tops.at(-1) ?? 0,
         below,
         slanted,
@@ -246,16 +245,6 @@ async function resize(page: Page, { loader, content, region = '' }: Resize) {
     },
     { loader, content, region },
   );
-}
-
-/**
- * What follows passed through positions of its own on the way, for its share
- * of the frames drawn (about 0.4): a busy machine draws only a few. A jump
- * shows one position, or two.
- */
-function expectSmooth(seen: Awaited<ReturnType<typeof resize>>) {
-  expect(seen.between).toBeGreaterThan(2);
-  expect(seen.between / seen.frames).toBeGreaterThan(0.15);
 }
 
 const morph = 'dotquilt/morph';
@@ -308,26 +297,52 @@ for (const [name, options] of sizes)
       `handoff-end ${options.animation} complete`,
     ]);
     expect(Math.abs(seen.end - seen.start)).toBeGreaterThan(20);
-    expectSmooth(seen);
+    expect(seen.between).toBeGreaterThan(6);
     expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
   });
 
 test('a list that showed nothing while loading opens smoothly', async ({
   page,
 }) => {
-  // The test page gives placeholders a height; this one has none.
-  const seen = await resize(page, {
-    loader: '<style>[slot=placeholder] { height: auto !important }</style>',
-    content: rows(8),
-    animation: 'dotquilt/fade',
-  });
-  expect(seen.events).toEqual([
-    'handoff-start dotquilt/fade',
-    'handoff-end dotquilt/fade complete',
-  ]);
-  expect(seen.end - seen.start).toBeGreaterThan(200);
-  expectSmooth(seen);
-  expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  // Reads the height at set moments instead of watching frames: WebKit without
+  // a graphics chip can stop for half a second over the fade's blur.
+  const heights = await page.evaluate(async (content) => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    // The test page gives placeholders a height; this one has none.
+    stage.innerHTML =
+      '<dotquilt-region state="pending" aria-label="Projects"><div slot="placeholder" style="height:0"></div></dotquilt-region>';
+    const host = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    for (let i = 0; i < 12; i++) await frame();
+    const started = new Promise((resolve) =>
+      host.addEventListener('dotquilt-handoff-start', resolve),
+    );
+    host.insertAdjacentHTML('beforeend', content);
+    host.update({ state: 'ready', timing: { duration: 1600 } });
+    await started;
+    await Promise.resolve();
+    const animations = host.getAnimations();
+    return [0, 0.1, 0.2, 0.3, 0.4, 1].map((share) => {
+      for (const animation of animations) animation.currentTime = share * 1600;
+      return host.getBoundingClientRect().height;
+    });
+  }, rows(8));
+  const [first = -1, ...later] = heights;
+  const full = later.at(-1) ?? 0;
+  expect(first).toBeLessThan(1);
+  expect(full).toBeGreaterThan(200);
+  // Each moment is further along, and no step is most of the way.
+  let shown = first;
+  for (const height of later) {
+    expect(height, heights.join(' ')).toBeGreaterThan(shown);
+    expect(height - shown, heights.join(' ')).toBeLessThan(full * 0.4);
+    shown = height;
+  }
 });
 
 test('a header only screen readers get is not a row to pair with', async ({

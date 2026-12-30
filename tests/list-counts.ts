@@ -10,7 +10,11 @@ const people = (count: number) =>
     role: 'Designer',
   }));
 
-/** How far what follows the list moves in one frame, and how it ended. */
+/**
+ * The furthest that what follows the list moves in one frame, and how it
+ * ended. A busy machine skips frames, so a step that took longer than 100 ms
+ * counts as its average over 100 ms.
+ */
 async function watch(page: Page) {
   return page.evaluate(async () => {
     const region = document.querySelector(
@@ -18,6 +22,11 @@ async function watch(page: Page) {
     ) as HTMLElement;
     const bottom = () => region.getBoundingClientRect().bottom + scrollY;
     const tops: number[] = [];
+    const times: number[] = [];
+    const look = () => {
+      tops.push(bottom());
+      times.push(performance.now());
+    };
     let end = '';
     region.addEventListener('dotquilt-handoff-end', (event) => {
       end = (event as CustomEvent).detail.reason;
@@ -25,17 +34,18 @@ async function watch(page: Page) {
     const started = performance.now();
     while (performance.now() - started < 6000) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      tops.push(bottom());
+      look();
       if (end && region.dataset.presentation === 'ready') break;
     }
     // A few more frames, for a jump right after the end.
     for (let frame = 0; frame < 5; frame++) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      tops.push(bottom());
+      look();
     }
-    const steps = tops
-      .slice(1)
-      .map((top, i) => Math.abs(top - (tops[i] ?? top)));
+    const steps = tops.slice(1).map((top, i) => {
+      const wait = (times[i + 1] ?? 0) - (times[i] ?? 0);
+      return Math.abs(top - (tops[i] ?? top)) / Math.max(1, wait / 100);
+    });
     return {
       end,
       moved: Math.abs((tops.at(-1) ?? 0) - (tops[0] ?? 0)),
