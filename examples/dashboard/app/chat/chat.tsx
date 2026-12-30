@@ -159,9 +159,10 @@ export function Chat() {
           ),
         )}
       </ol>
-      <div ref={end} />
+      <div ref={end} className="scroll-mb-44" />
 
-      <div className="mt-6 grid gap-3">
+      {/* Always in reach, however long the conversation is. */}
+      <div className="sticky bottom-0 -mx-4 -mb-8 mt-6 grid gap-3 border-t bg-background px-4 pt-3 pb-4">
         <div className="flex flex-wrap gap-2">
           {scripts.map(({ prompt }) => (
             <button

@@ -2,6 +2,8 @@
 interface Client {
   host: HTMLElement;
   changed(): void;
+  /** The browser's first word on the host's place: it is out of view. */
+  unseen?(): void;
   visible?: boolean | undefined;
 }
 interface Subscription {
@@ -107,6 +109,7 @@ export function subscribe(client: Client): Subscription {
         notifyWatchers(target);
       }
     });
+    const placed = new WeakSet<Element>();
     const intersection = new win.IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -114,6 +117,10 @@ export function subscribe(client: Client): Subscription {
             'data-dotquilt-offscreen',
             !entry.intersectionRatio,
           );
+          if (!placed.has(entry.target) && !entry.intersectionRatio)
+            for (const c of watchers.get(entry.target) ?? [])
+              if (c.host === entry.target) c.unseen?.();
+          placed.add(entry.target);
           notifyWatchers(entry.target);
         }
       },

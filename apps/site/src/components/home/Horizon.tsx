@@ -36,17 +36,24 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
     if (!box || !words || !board || !field || !plot) return;
     const still = calm();
     const stop = drawField(field, plot, () => progress.current);
+    // It draws once the page has its code, so it comes in softly.
+    if (stop && !still)
+      field.parentElement?.animate(
+        { opacity: [0, 1] },
+        { duration: 900, easing: 'cubic-bezier(.33,0,.2,1)' },
+      );
     const follow = () => {
       const raw =
         -box.getBoundingClientRect().top / (box.offsetHeight - innerHeight);
       // With reduced motion there are two states, and no travel between them.
       const at = still ? Number(raw > 0.35) : clamp(raw);
       progress.current = at;
-      const left = 1 - clamp(at / 0.22);
+      // The headline has left before the caption takes its place.
+      const left = 1 - clamp(at / 0.14);
       words.style.opacity = String(left);
       words.style.translate = `0 ${(left - 1) * 60}px`;
       words.inert = left < 0.3;
-      const shown = clamp((at - 0.13) / 0.2);
+      const shown = clamp((at - 0.15) / 0.18);
       board.style.opacity = String(shown);
       board.style.translate = `0 ${(1 - shown) * 40}px`;
       board.inert = shown < 0.5;

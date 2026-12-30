@@ -29,7 +29,7 @@ export interface DataTableProps<Row> {
   rowKey: keyof Row & string;
   /** How many rows the placeholder shows. */
   placeholderRows?: number;
-  /** Names the current request, so a stale answer can't settle a newer one. */
+  /** Names the current request: a new name starts a new load. */
   cycle?: string;
 }
 

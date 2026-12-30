@@ -308,6 +308,12 @@ export abstract class ManagedElement<
         this.forget();
         this.environmentChanged();
       },
+      // The motion window opened before anyone knew where the loader is. Below
+      // the fold it waits, so whoever scrolls there still sees it move.
+      unseen: () => {
+        this.ownActivity.started = undefined;
+        this.clearDeadline();
+      },
     });
     this.#motionChanged();
   }

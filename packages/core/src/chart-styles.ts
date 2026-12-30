@@ -20,7 +20,7 @@ export const chartStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
 // (`:state(unstyled)`); browsers without custom states ignore that part.
 export const staticChartStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `:where(dotquilt-chart-loader:is(:not(:defined),:state(unstyled))){display:block;position:relative;width:100%;height:12rem;overflow:hidden}dotquilt-chart-loader:is(:not(:defined),:state(unstyled))[hidden]{display:none}dotquilt-chart-loader:is(:not(:defined),:state(unstyled)) [data-dotquilt-static]{position:absolute;inset:0;gap:${markGap};${dotGrid('0 0')};opacity:${staticOpacity}}@media(forced-colors:active){dotquilt-chart-loader:is(:not(:defined),:state(unstyled)) [data-dotquilt-static]{border:1px dotted CanvasText}}`,
+    `@layer base{:where(dotquilt-chart-loader:is(:not(:defined),:state(unstyled))){display:block;position:relative;width:100%;height:12rem;overflow:hidden}}dotquilt-chart-loader:is(:not(:defined),:state(unstyled))[hidden]{display:none}dotquilt-chart-loader:is(:not(:defined),:state(unstyled)) [data-dotquilt-static]{position:absolute;inset:0;gap:${markGap};${dotGrid('0 0')};opacity:${staticOpacity}}@media(forced-colors:active){dotquilt-chart-loader:is(:not(:defined),:state(unstyled)) [data-dotquilt-static]{border:1px dotted CanvasText}}`,
   ]);
 
 // A mark's rules ship only with markup that uses it (renderStatic), so pages

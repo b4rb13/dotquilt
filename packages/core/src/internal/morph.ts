@@ -453,6 +453,7 @@ function pair<A, B>(
 /** A card or bubble that grows into the content's own. */
 interface Shell {
   readonly element: HTMLElement;
+  readonly target: HTMLElement;
   readonly from: Box;
   readonly to: Box;
 }
@@ -835,7 +836,7 @@ export function planMorph(
         Math.abs(from.y - to.y) >
       1
     )
-      shells.push({ element, from, to });
+      shells.push({ element, target, from, to });
   };
   if (list)
     for (let i = 0; i < count; i++)
@@ -1155,6 +1156,7 @@ export function createMorph(
     span: 0.48,
   };
   let shown = before,
+    clock = 0,
     progress = 0;
   // Images without a size grow the content when they load: follow it.
   const growth = new ResizeObserver(() => {
@@ -1166,6 +1168,23 @@ export function createMorph(
       start: progress,
       span: clamp(1 - progress, 0.05, 0.3),
     };
+  });
+  // A streamed reply is ready with its first words, and grows from there. The
+  // rest of the handoff then takes `hurry` ms, and the bubble and the region
+  // follow the text instead of holding the size it began with.
+  const hurry = 260;
+  const streams =
+    participants.length > 0 &&
+    participants.every((part) => part.localName === 'dotquilt-typing-dots');
+  const written = () =>
+    contentNodes(region).reduce(
+      (sum, node) => sum + (node.textContent?.length ?? 0),
+      0,
+    );
+  const first = streams ? written() : 0;
+  let grew: number | undefined;
+  const writing = new MutationObserver(() => {
+    if (grew === undefined && current() && written() > first) grew = clock;
   });
   const stretch = createEffect(region, own);
   const origin = hostBox(region);
@@ -1183,8 +1202,13 @@ export function createMorph(
   const wipeStart = plan.replaced ? 0.16 : morphTiming.wipeStart;
   let release: (() => void) | undefined;
   let hidden = false;
-  const draw = (p: number) => {
+  const draw = (time: number) => {
     if (!current()) return;
+    clock = time;
+    const p =
+      grew === undefined
+        ? time
+        : mix(grew, 1, clamp(((time - grew) * duration) / hurry));
     // The placeholder's own marks hide while the overlay draws them. Created
     // on the first frame, once the controller owns this handoff's animations.
     if (!hidden) {
@@ -1197,8 +1221,10 @@ export function createMorph(
           ),
         );
     }
+    const reach =
+      grew === undefined ? span : front(origin.width, content.offsetHeight);
     const at =
-      -edge + (span + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
+      -edge + (reach + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
       `linear-gradient(${plan.rtl ? 256 : 104}deg,${from} ${(at - edge - shift).toFixed(1)}px,${to} ${(at - shift).toFixed(1)}px)`;
     progress = p;
@@ -1208,7 +1234,8 @@ export function createMorph(
       sine((p - glide.start) / glide.span),
     );
     shown = height;
-    if (Math.abs(glide.to - glide.from) > 1)
+    if (grew !== undefined) stretch({});
+    else if (Math.abs(glide.to - glide.from) > 1)
       stretch({
         boxSizing: 'border-box',
         height: `${(height + frame).toFixed(1)}px`,
@@ -1229,9 +1256,10 @@ export function createMorph(
     });
     for (const shell of shells) {
       const q = settle(p / (wipeStart + 0.1));
-      const { from, to } = shell;
-      const w = mix(from.w, to.w, q),
-        h = mix(from.h, to.h, q);
+      const { from, to, target } = shell;
+      const grown = grew !== undefined;
+      const w = mix(from.w, grown ? target.offsetWidth : to.w, q),
+        h = mix(from.h, grown ? target.offsetHeight : to.h, q);
       shell.draw({
         width: `${w.toFixed(1)}px`,
         height: `${h.toFixed(1)}px`,
@@ -1257,12 +1285,16 @@ export function createMorph(
       const stay = clamp(
         (front(plan.rtl ? plan.width - x : x, y) - at + edge) / edge,
       );
+      // A mark with no place in shorter content leaves before the card's edge
+      // reaches it.
+      const room =
+        item.dies && glide.to < glide.from ? clamp((height - y) / 12) : 1;
       paint.place(
         index,
         x,
         y,
         mix(item.from.r, item.r, q),
-        opacity * stay,
+        opacity * stay * room,
         // Lit while travelling, as if the idle glow carried it; ink on arrival.
         !item.holds && q > 0.08 && q < 0.82,
       );
@@ -1278,11 +1310,18 @@ export function createMorph(
     activate(callback) {
       release ??= frames(region, callback);
       growth.observe(content);
+      if (streams)
+        writing.observe(region, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
     },
     dispose() {
       release?.();
       release = undefined;
       growth.disconnect();
+      writing.disconnect();
       paint.dispose();
       extras.dispose();
       budget.close();

@@ -264,7 +264,13 @@ export function Chat({
 }
 
 /** A drawn stand-in for a photo. */
-function Hills({ hue, height }: { hue: number; height: number | string }) {
+export function Hills({
+  hue,
+  height,
+}: {
+  hue: number;
+  height: number | string;
+}) {
   const tone = (l: number, c: number, turn = 0) =>
     `oklch(${l} ${c} ${hue + turn})`;
   return (
@@ -310,10 +316,17 @@ export function Place({
       aria-label={name}
       {...region(load)}
       placeholder={
-        <div className="grid gap-3.5">
+        <div className="grid gap-3">
           <SkeletonBlock {...marks} style={{ height }} />
-          <SkeletonLine {...marks} style={{ width: '72%' }} />
-          <SkeletonLine {...marks} style={{ width: '44%' }} />
+          {/* Each line in the box of the text it stands for: 20 px. */}
+          <div className="grid">
+            <div className="flex h-5 items-center">
+              <SkeletonLine {...marks} style={{ width: '72%' }} />
+            </div>
+            <div className="flex h-5 items-center">
+              <SkeletonLine {...marks} style={{ width: '44%' }} />
+            </div>
+          </div>
         </div>
       }
     >

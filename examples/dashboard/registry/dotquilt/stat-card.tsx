@@ -16,7 +16,7 @@ export interface StatCardProps {
   mask?: string;
   /** A line under the figure, such as "+12% from last month". */
   hint?: string;
-  /** Names the current request, so a stale answer can't settle a newer one. */
+  /** Names the current request: a new name starts a new load. */
   cycle?: string;
 }
 
@@ -48,7 +48,16 @@ export function StatCard({
       </CardHeader>
       {hint ? (
         <CardFooter className="text-sm text-muted-foreground">
-          {hint}
+          {/* It compares a figure, so it waits for one, in its own place. */}
+          <span
+            className={
+              value === undefined
+                ? 'invisible opacity-0'
+                : 'transition-opacity delay-500 duration-500'
+            }
+          >
+            {hint}
+          </span>
         </CardFooter>
       ) : null}
     </Card>

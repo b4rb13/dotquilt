@@ -16,7 +16,7 @@ export interface ChartCardProps {
   values?: readonly number[];
   /** The chart's height in pixels. */
   height?: number;
-  /** Names the current request, so a stale answer can't settle a newer one. */
+  /** Names the current request: a new name starts a new load. */
   cycle?: string;
 }
 

@@ -1,5 +1,4 @@
 'use client';
-import { useEffect, useState } from 'react';
 
 // Set `aria-disabled`, not `disabled`, on a button that switches itself off:
 // `disabled` would drop the keyboard's place on the page.
@@ -8,20 +7,15 @@ export const buttonClass =
 
 /** Switches shadcn's light and dark themes (the `.dark` class). */
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains('dark'));
-  }, []);
   return (
     <button
       type="button"
       className={buttonClass}
-      onClick={() => {
-        document.documentElement.classList.toggle('dark', !dark);
-        setDark(!dark);
-      }}
+      onClick={() => document.documentElement.classList.toggle('dark')}
     >
-      {dark ? 'Light theme' : 'Dark theme'}
+      {/* CSS picks the words, so the server's page is right in both themes. */}
+      <span className="dark:hidden">Dark theme</span>
+      <span className="hidden dark:inline">Light theme</span>
     </button>
   );
 }

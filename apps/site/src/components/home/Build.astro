@@ -274,6 +274,10 @@ const tabs = [
       align-items: center;
       min-height: 44px;
     }
+    /* The button sits on the first line, so the code leaves it room. */
+    .code :global(.expressive-code pre) {
+      padding-inline-end: 52px;
+    }
     .code :global(.copy button) {
       width: 44px;
       height: 44px;

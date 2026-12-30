@@ -9,7 +9,7 @@ export interface ChatReplyProps {
   reply?: ReactNode;
   /** Names the reply for assistive technology. */
   label?: string;
-  /** Names the current message, so a stale answer can't settle a newer one. */
+  /** Names the current message: a new name starts a new load. */
   cycle?: string;
 }
 

@@ -16,10 +16,11 @@ export const skeletonStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
 ]);
 export { regionCss, regionStyles } from './region-styles.js';
 
-// Static markup never runs idle, pointer or custom-drawing effects.
+// Static markup never runs idle, pointer or custom-drawing effects. The host's
+// own rule is in the `base` layer: see static-catalog-styles.ts.
 export const staticSkeletonStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `dotquilt-skeleton-block{display:block;width:100%;height:1em;position:relative;border-radius:var(--dotquilt-radius,.375rem);overflow:hidden}dotquilt-skeleton-block [data-dotquilt-static]{position:absolute;inset:0;${dotGrid()};opacity:${restOpacity}}@media(forced-colors:active){dotquilt-skeleton-block [data-dotquilt-static]{border:1px dotted CanvasText}}`,
+    `@layer base{dotquilt-skeleton-block{display:block;width:100%;height:1em;position:relative;border-radius:var(--dotquilt-radius,.375rem);overflow:hidden}}dotquilt-skeleton-block [data-dotquilt-static]{position:absolute;inset:0;${dotGrid()};opacity:${restOpacity}}@media(forced-colors:active){dotquilt-skeleton-block [data-dotquilt-static]{border:1px dotted CanvasText}}`,
   ]);
 
 // A mark's rules ship only with markup that uses it (renderStatic), so pages

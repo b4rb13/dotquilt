@@ -52,6 +52,20 @@ Use TypingDots as a region's placeholder, inside the same bubble your message wi
 
 TypingDots are decorative: they have no state of their own. On their own, outside a region, they keep their wave for four seconds and then rest.
 
+## Streamed replies
+
+Set the region `ready` as soon as the first words arrive, and keep adding text. The bubble opens around the dots and follows the text as it grows, so nobody waits for the whole answer.
+
+```tsx
+<LoadingRegion
+  aria-label="Assistant reply"
+  state={text ? 'ready' : 'pending'}
+  placeholder={<div className="bubble"><TypingDots /></div>}
+>
+  {text && <div className="bubble">{text}</div>}
+</LoadingRegion>
+```
+
 ## Accessibility
 
 - **The dots are decoration.** They are hidden from assistive technology, so screen readers don't read them.

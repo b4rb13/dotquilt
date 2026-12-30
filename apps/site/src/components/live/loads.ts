@@ -38,16 +38,21 @@ export interface Load {
 /**
  * Requests that answer after `delays` ms, once `go` is true. The page arrives
  * waiting; a visitor who prefers less motion gets the content at once, and
- * `reload` always plays. `hold` keeps every request waiting.
+ * `reload` always plays, in view or not. `hold` keeps every request waiting,
+ * and once it lets go they answer after `again` ms.
  */
 export function useLoads(
   delays: readonly number[],
-  { hold = false, go = true } = {},
+  {
+    hold = false,
+    go = true,
+    again = delays,
+  }: { hold?: boolean; go?: boolean; again?: readonly number[] } = {},
 ) {
   const [state, set] = useState({ cycle: 0, ready: delays.map(() => false) });
-  const latest = useRef(delays);
+  const latest = useRef({ delays, again });
   useEffect(() => {
-    latest.current = delays;
+    latest.current = { delays, again };
   });
   const reload = useCallback(
     () =>
@@ -70,8 +75,8 @@ export function useLoads(
   }, [hold]);
   const { cycle } = state;
   useEffect(() => {
-    if (hold || !go) return;
-    const timers = latest.current.map((ms, i) =>
+    if (hold || !(go || cycle)) return;
+    const timers = latest.current[cycle ? 'again' : 'delays'].map((ms, i) =>
       setTimeout(
         () =>
           set((now) =>
