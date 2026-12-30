@@ -27,10 +27,13 @@ jobs:
     outputs:
       runtime: ${{ steps.scope.outputs.runtime }}
       site: ${{ steps.scope.outputs.site }}
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - id: playwright
+        run: echo "version=$(jq -er '.devDependencies["@playwright/test"]' package.json)" >> "$GITHUB_OUTPUT"
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
@@ -90,6 +93,14 @@ jobs:
     needs: changes
     if: github.event_name != 'push' && needs.changes.outputs.runtime == 'true'
     runs-on: ubuntu-latest
+    container:
+      # Playwright's own image holds the browsers and every system library they
+      # need. Installing those from the Ubuntu mirror could take 25 minutes.
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-resolute
+      options: --init --ipc=host
+      env:
+        # Firefox won't start when the home folder belongs to another user.
+        HOME: /root
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -105,11 +116,6 @@ jobs:
         with:
           node-version: '24'
       - run: bun install --frozen-lockfile --ignore-scripts
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('bun.lock') }}
-      - run: bunx --no-install playwright install --with-deps ${{ matrix.browser }}
       - name: Build
         run: bun run build
       - name: Browser tests (${{ matrix.browser }})
@@ -130,6 +136,14 @@ jobs:
     needs: changes
     if: github.event_name != 'push' && needs.changes.outputs.runtime != 'true' && needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
+    container:
+      # Playwright's own image holds the browsers and every system library they
+      # need. Installing those from the Ubuntu mirror could take 25 minutes.
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-resolute
+      options: --init --ipc=host
+      env:
+        # Firefox won't start when the home folder belongs to another user.
+        HOME: /root
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -144,11 +158,6 @@ jobs:
         with:
           node-version: '24'
       - run: bun install --frozen-lockfile --ignore-scripts
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('bun.lock') }}
-      - run: bunx --no-install playwright install --with-deps ${{ matrix.browser }}
       - name: Build
         run: bun run build
       - name: Site browser tests (${{ matrix.browser }})
