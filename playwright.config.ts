@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { base, browsers } from './playwright.base.config';
 
 // Main browser suite. Runs against the workspace build: `bun run build` first.
 //   bun run test:e2e                 Chromium only (day to day)
@@ -10,15 +11,10 @@ import { defineConfig } from '@playwright/test';
 //           restrictions, CSP, static output, cleanup)
 // Suites ported from the legacy runner. Each keeps its own fixture server,
 // which builds its client from the workspace packages at startup.
-type Origin = {
-  origin: string;
-  localStorage: { name: string; value: string }[];
-};
 const suites: {
   name: string;
   port: number;
   viewport?: { width: number; height: number };
-  storageState?: { cookies: []; origins: Origin[] };
 }[] = [
   { name: 'coordination', port: 4201, viewport: { width: 1100, height: 1600 } },
   { name: 'presets', port: 4198 },
@@ -32,22 +28,6 @@ const suites: {
   { name: 'react', port: 4191 },
   { name: 'm4', port: 4194 },
   { name: 'layout', port: 4207, viewport: { width: 320, height: 2400 } },
-  // The built docs site (apps/site).
-  {
-    name: 'site',
-    port: 4331,
-    // The site is dark until a visitor chooses. This is the "Auto" choice, so
-    // tests can switch schemes with `colorScheme`.
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: 'http://127.0.0.1:4331',
-          localStorage: [{ name: 'starlight-theme', value: '' }],
-        },
-      ],
-    },
-  },
 ];
 // Example apps built by `bun run build`, each tested in tests/<name>.
 const apps = [
@@ -60,25 +40,10 @@ const apps = [
   // Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders.
   { name: 'libraries', port: 4365 },
 ];
-const browsers = (
-  process.env.ALL_BROWSERS ? ['chromium', 'firefox', 'webkit'] : ['chromium']
-) as ('chromium' | 'firefox' | 'webkit')[];
 
 export default defineConfig({
   metadata: { artifactSha256: 'workspace' },
-  timeout: 20000,
-  forbidOnly: !!process.env.CI,
-  // CI runners have 2 cores; the default would use one worker.
-  ...(process.env.CI ? { workers: 2 } : {}),
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  // Screenshot baselines are Chromium's, generated on macOS; CI on Linux
-  // renders fonts differently, so CI skips pixel comparisons and keeps layout
-  // assertions. Firefox and WebKit have no baselines (see their projects).
-  ignoreSnapshots: !!process.env.CI,
-  updateSnapshots: 'missing',
-  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
-  use: { headless: true, reducedMotion: 'no-preference' },
+  ...base,
   // Firefox and WebKit draw text and edges differently, so they skip pixel
   // comparisons everywhere and keep every layout assertion. Don't commit
   // baselines for them.
@@ -106,7 +71,6 @@ export default defineConfig({
           browserName,
           baseURL: `http://127.0.0.1:${suite.port}`,
           ...(suite.viewport ? { viewport: suite.viewport } : {}),
-          ...(suite.storageState ? { storageState: suite.storageState } : {}),
         },
       })),
       ...apps.map((app) => ({

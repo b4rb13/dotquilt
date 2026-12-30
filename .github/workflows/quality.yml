@@ -13,10 +13,11 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
-  # What changed decides what runs:
-  #   docs only (Markdown, docs/, design/)  nothing else
-  #   the site only (apps/site, examples)   checks + the site's browser tests
-  #   anything else (packages, tests, ...)  checks + every browser test, in 3 shards
+  # What changed decides what runs (scripts/ci-scope.ts):
+  #   the packages (packages, tests, example apps)  the package jobs
+  #   the website (apps/site, tests/site)           the site jobs
+  #   a release, or what both use                   both
+  #   prose only                                    nothing else
   # Browser tests run in Chromium, Firefox and WebKit, each engine in its own
   # jobs, side by side, so all three take about as long as one.
   # A merge to main runs the checks only: its pull request already ran the
@@ -25,13 +26,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      runtime: ${{ steps.scope.outputs.runtime }}
+      packages: ${{ steps.scope.outputs.packages }}
       site: ${{ steps.scope.outputs.site }}
       playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - id: playwright
         run: echo "version=$(jq -er '.devDependencies["@playwright/test"]' package.json)" >> "$GITHUB_OUTPUT"
       - id: scope
@@ -40,32 +44,22 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BASE: ${{ github.event.before }}
         run: |
+          # Without this, a crash here would look like nothing to run.
+          set -o pipefail
           base="$PUSH_BASE"
           [ "$EVENT" = pull_request ] && base="$PR_BASE"
           if [ "$EVENT" = workflow_dispatch ] || [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            echo "runtime=true" >> "$GITHUB_OUTPUT"
-            echo "site=true" >> "$GITHUB_OUTPUT"
             echo "Running everything ($EVENT)."
+            bun scripts/ci-scope.ts --all | tee -a "$GITHUB_OUTPUT"
             exit 0
           fi
-          runtime=false
-          site=false
-          while IFS= read -r file; do
-            case "$file" in
-              '') ;;
-              *.md | docs/* | design/* | .agents/* | LICENSE) ;;
-              apps/site/* | examples/site/* | tests/site/*) site=true ;;
-              *) runtime=true ;;
-            esac
-          done < <(git diff --name-only "$base" HEAD)
-          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
-          echo "site=$site" >> "$GITHUB_OUTPUT"
-          echo "runtime=$runtime site=$site, from:"
-          git diff --name-only "$base" HEAD
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          bun scripts/ci-scope.ts < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
 
-  checks:
+  packages-checks:
+    name: packages (checks)
     needs: changes
-    if: needs.changes.outputs.runtime == 'true' || needs.changes.outputs.site == 'true'
+    if: needs.changes.outputs.packages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -80,18 +74,18 @@ jobs:
       - name: Lint
         run: bun run lint
       - name: Build
-        run: bun run build
+        run: bun run build:packages
       - name: Typecheck
-        run: bun run check
+        run: bun run check:packages
       - name: Unit tests
-        run: bun run test
+        run: bun run test:packages
       - name: Size report
         run: bun run size
 
-  browser:
-    name: browser (${{ matrix.browser }} ${{ matrix.shard }})
+  packages-browser:
+    name: packages (${{ matrix.browser }} ${{ matrix.shard }})
     needs: changes
-    if: github.event_name != 'push' && needs.changes.outputs.runtime == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.packages == 'true'
     runs-on: ubuntu-latest
     container:
       # Playwright's own image holds the browsers and every system library they
@@ -113,7 +107,7 @@ jobs:
       - run: npm install --global "bun@$(cat .bun-version)"
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Build
-        run: bun run build
+        run: bun run build:packages
       - name: Browser tests (${{ matrix.browser }})
         env:
           ALL_BROWSERS: '1'
@@ -124,26 +118,51 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
+          name: playwright-report-packages-${{ matrix.browser }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
 
-  site:
-    name: site (${{ matrix.browser }})
+  site-checks:
+    name: site (checks)
     needs: changes
-    if: github.event_name != 'push' && needs.changes.outputs.runtime != 'true' && needs.changes.outputs.site == 'true'
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Lint
+        run: bun run lint
+      - name: Build
+        run: bun run build:site
+      - name: Typecheck
+        run: bun run check:site
+      - name: Unit tests
+        run: bun run test:site
+
+  site-browser:
+    name: site (${{ matrix.browser }} ${{ matrix.shard }})
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     container:
       # Playwright's own image holds the browsers and every system library they
       # need. Installing those from the Ubuntu mirror could take 25 minutes.
       image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-resolute
       options: --init --ipc=host
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -153,18 +172,18 @@ jobs:
       - run: npm install --global "bun@$(cat .bun-version)"
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Build
-        run: bun run build
-      - name: Site browser tests (${{ matrix.browser }})
+        run: bun run build:site
+      - name: Browser tests (${{ matrix.browser }})
         env:
           ALL_BROWSERS: '1'
           # GitHub's home folder belongs to another user, and Firefox refuses it.
           HOME: /root
-        run: bunx --no-install playwright test --project=site-${{ matrix.browser }}
+        run: bunx --no-install playwright test --config playwright.site.config.ts --project='site-${{ matrix.browser }}' --shard=${{ matrix.shard }}/2
       - name: Upload Playwright report
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-site-${{ matrix.browser }}
+          name: playwright-report-site-${{ matrix.browser }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -174,7 +193,7 @@ jobs:
   # rule can't name them: this job passes when every job that ran passed.
   all:
     name: All checks
-    needs: [changes, checks, browser, site]
+    needs: [changes, packages-checks, packages-browser, site-checks, site-browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

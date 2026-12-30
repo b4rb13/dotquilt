@@ -136,16 +136,29 @@ const links = [
   import { registerTextLoader, type TextLoader } from 'dotquilt/text';
 
   // Safari doesn't let the keyboard reach a table or code sample that scrolls
-  // sideways, so each is a tab stop for as long as it has more to show.
+  // sideways, so each is a tab stop for as long as it has more to show. Its
+  // content is watched too: a web font that arrives late widens the content
+  // and leaves the box as it was. (Expressive Code watches only its boxes.)
   const scrolls = new ResizeObserver((entries) => {
-    for (const { target } of entries)
-      if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0');
-      else target.removeAttribute('tabindex');
+    for (const box of new Set(
+      entries.map(({ target }) => target.closest('pre, table, .proof-code')),
+    )) {
+      if (!box) continue;
+      const code = box.matches('pre');
+      if (box.scrollWidth > box.clientWidth) {
+        box.setAttribute('tabindex', '0');
+        if (code) box.setAttribute('role', 'region');
+      } else {
+        box.removeAttribute('tabindex');
+        if (code) box.removeAttribute('role');
+      }
+    }
   });
   for (const box of document.querySelectorAll(
-    '.sl-markdown-content table, .proof-code',
+    '.sl-markdown-content table, .proof-code, .expressive-code pre',
   ))
-    scrolls.observe(box);
+    for (const watched of [box, ...box.children, ...box.querySelectorAll('.ec-line')])
+      scrolls.observe(watched);
 
   registerTextLoader();
   const wordmark = document.querySelector<TextLoader>('[data-wordmark]');
