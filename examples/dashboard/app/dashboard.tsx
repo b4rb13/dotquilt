@@ -97,6 +97,9 @@ export function Dashboard() {
           <Link href="/chat" className={buttonClass}>
             Chat
           </Link>
+          <Link href="/lab" className={buttonClass}>
+            Lab
+          </Link>
           <ThemeToggle />
         </div>
       </header>

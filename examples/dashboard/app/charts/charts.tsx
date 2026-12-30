@@ -12,7 +12,7 @@ interface Month {
   revenue: number;
 }
 
-const months: readonly Month[] = [
+export const months: readonly Month[] = [
   { month: 'Jan', revenue: 18 },
   { month: 'Feb', revenue: 26 },
   { month: 'Mar', revenue: 22 },
@@ -28,15 +28,25 @@ const config = {
 // Bars while it waits. The default is a line, for every variant.
 const animations = { idle: bars() };
 
-function RevenueBars({ data }: { data?: readonly Month[] | undefined }) {
+export interface RevenueProps {
+  data?: readonly Month[] | undefined;
+  mark?: 'dot' | 'dash' | 'square';
+  timing?: { duration: number } | undefined;
+  cycle?: string;
+}
+
+export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
   const chart = useRef<HTMLDivElement>(null);
   return (
     <LoadingRegion
       aria-label="Revenue bars"
+      timing={timing}
+      cycle={cycle}
       state={data ? 'ready' : 'pending'}
       placeholder={
         <ChartLoader
           variant="bar"
+          mark={mark}
           animations={animations}
           targetProvider={barTarget(
             () => chart.current,
@@ -67,14 +77,17 @@ function RevenueBars({ data }: { data?: readonly Month[] | undefined }) {
   );
 }
 
-function RevenueLine({ data }: { data?: readonly Month[] | undefined }) {
+export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
   const chart = useRef<HTMLDivElement>(null);
   return (
     <LoadingRegion
       aria-label="Revenue line"
+      timing={timing}
+      cycle={cycle}
       state={data ? 'ready' : 'pending'}
       placeholder={
         <ChartLoader
+          mark={mark}
           targetProvider={lineTarget(
             () => chart.current,
             '.recharts-line-curve',
