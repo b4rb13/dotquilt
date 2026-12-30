@@ -625,7 +625,7 @@ export const elements: readonly ElementSpec[] = [
         name: 'refreshEffect',
         attribute: 'refresh-effect',
         type: "'none' | 'changes'",
-        default: 'none',
+        default: "'none'",
         description:
           'What shows when a refresh lands. `changes` draws a short run of marks where a value changed, and the new value comes in as they leave; everything else stays still.',
       },
