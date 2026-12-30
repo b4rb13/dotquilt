@@ -96,7 +96,9 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
         target &&
         !provider &&
         input === emptyChartInput &&
-        owner?.querySelector(':scope > :not([slot]) :is(svg,canvas)')
+        owner?.querySelector(
+          ':is(:scope > :not([slot]), :scope > :not([slot]) *):is(svg,canvas)',
+        )
       )
         this.report('missing-target', 'target');
       return input;

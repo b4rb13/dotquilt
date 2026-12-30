@@ -421,6 +421,66 @@ test('a shrinking chart never shows over what follows it', async ({
   expect(inked).toBe(0);
 });
 
+test('a message in place of a list with avatars leaves no marks behind', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  await page.evaluate(() => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    document.body.style.background = '#fff';
+    const row =
+      '<li style="display:flex;gap:12px;padding:6px 0"><dotquilt-skeleton-circle style="width:40px;height:40px"></dotquilt-skeleton-circle><dotquilt-skeleton-text lines="2" style="width:200px"></dotquilt-skeleton-text></li>';
+    stage.style.width = '600px';
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team"><ul slot="placeholder" style="list-style:none;margin:0;padding:0;height:auto">${row.repeat(6)}</ul></dotquilt-region><footer style="height:300px"></footer>`;
+  });
+  const pictures: string[] = [];
+  await page.waitForTimeout(400);
+  const box = await page.locator('footer').boundingBox();
+  if (!box) throw new Error('no footer');
+  await page.evaluate(() => {
+    const region = document.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    region.insertAdjacentHTML('beforeend', '<p>No one here yet.</p>');
+    region.update({ state: 'ready', timing: { duration: 3000 } });
+  });
+  let last = box.y;
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(150);
+    // What follows only moves up, so all below its edge now is white by the
+    // time of the picture.
+    const edge = await page.locator('footer').boundingBox();
+    if (!edge) throw new Error('no footer');
+    last = edge.y;
+    const shot = await page.screenshot({
+      clip: { x: edge.x, y: edge.y + 2, width: 600, height: 290 },
+    });
+    pictures.push(shot.toString('base64'));
+  }
+  expect(last).toBeLessThan(box.y - 40);
+  const inked = await page.evaluate(
+    (pictures) =>
+      Promise.all(
+        pictures.map(async (data) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${data}`;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+          context.drawImage(image, 0, 0);
+          return context
+            .getImageData(0, 0, canvas.width, canvas.height)
+            .data.filter((value) => value < 250).length;
+        }),
+      ),
+    pictures,
+  );
+  expect(inked).toEqual(pictures.map(() => 0));
+});
+
 test('the page follows images that load without a size', async ({ page }) => {
   await page.goto('/?component=region');
   await page.waitForFunction(() => document.body.dataset.ready === 'true');

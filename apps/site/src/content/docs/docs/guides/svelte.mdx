@@ -42,6 +42,18 @@ A `TextLoader`'s value is a snippet, whose text the server can't read ahead of t
 
 <Code code={totalSvelte} lang="svelte" title="src/lib/RevenueTotal.svelte" />
 
+## Charts
+
+Put a `<ChartLoader>` in the placeholder, at the chart's height. From 0.5.0, `target` names the shapes your chart draws in SVG, and the marks glide onto them:
+
+```svelte
+{#snippet placeholder()}
+  <ChartLoader variant="line" target=".chart path" style="height: 160px" />
+{/snippet}
+```
+
+Before that, or for a chart on a canvas, a `targetProvider` says where the line will be: see the Svelte example in [ChartLoader](/docs/components/chart-loader/).
+
 ## Events and the element
 
 Events are callback props: `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`, each with the native `CustomEvent`. `event.detail.reason` says how a handoff ended. `bind:element` gives you the native element, if you need its methods.

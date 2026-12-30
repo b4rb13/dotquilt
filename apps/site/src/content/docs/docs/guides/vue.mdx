@@ -56,6 +56,8 @@ Functions such as `target-provider` and custom animations stay in the browser, s
 
 <Code code={chartVue} lang="vue" title="components/RevenueChart.vue" />
 
+From 0.5.0, a chart drawn in SVG can do without the function: `<ChartLoader target=".chart path" />` names its shapes. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 
 ## Events and the element

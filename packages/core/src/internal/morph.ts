@@ -631,17 +631,24 @@ export function planMorph(
   ];
   const elements = nodes.filter((node) => node instanceof Element);
   let list = listItems(roots, elements, participants, boxOf, shellOf);
-  // Lines that aren't a list on the other side are a paragraph, not items.
+  const clips = clipCache(region, origin);
+  const picture = 'dotquilt-skeleton-block,dotquilt-skeleton-circle';
+  // Lines that aren't a list on the other side are a paragraph, not items, and
+  // so are rows with a picture, unless a message took their place.
   if (
     list &&
     !list.to.length &&
     !list.from.some((item) => item.matches('dotquilt-skeleton-block')) &&
-    !shellOf(list.from[0])
+    !shellOf(list.from[0]) &&
+    !(
+      list.from.every((item) => item.querySelector(picture)) &&
+      textRuns(nodes, origin, region, clips, new Set()).length <
+        list.from.length
+    )
   )
     list = undefined;
   // A table loader is one element, so its rows pair by where they are drawn.
   const table = list ? undefined : tableLoader(participants);
-  const clips = clipCache(region, origin);
   const rows = table
     ? tableRows(
         elements,
@@ -1146,7 +1153,6 @@ export function createMorph(
       draw: createEffect(shell.element, own),
     };
   });
-  const leaving = plan.spare.map((element) => createEffect(element, own));
   // The region's own height: spare items are gone before it closes over them,
   // and it has opened before the front reaches the new ones.
   let glide = {
@@ -1188,6 +1194,14 @@ export function createMorph(
   });
   const stretch = createEffect(region, own);
   const origin = hostBox(region);
+  const leaving = plan.spare.map((element) => {
+    const { top, height } = localBox(element, origin);
+    return {
+      fade: createEffect(element, own),
+      bottom: top - origin.top + height,
+      size: Math.max(1, height),
+    };
+  });
   const offset = (element: HTMLElement) => {
     const box = localBox(element, origin);
     return plan.rtl
@@ -1246,12 +1260,16 @@ export function createMorph(
       clipPath: `inset(-40px -40px ${(before + room - height - 40 * Number(height >= before)).toFixed(1)}px)`,
     });
     extras.draw(p, height + frame, wipe('#0000', '#000', 0));
-    leaving.forEach((effect, i) => {
+    leaving.forEach(({ fade, bottom, size }, i) => {
       // The last one leaves first, as the list closes up.
       const wait =
         0.1 * (1 - (i + 1) / leaving.length) + (plan.replaced ? 0.08 : 0);
-      effect({
-        opacity: 1 - sine((p - wait) / (plan.replaced ? 0.36 : 0.24)),
+      // Gone before a closing region's edge would cut its marks.
+      const cut = Math.min(bottom, before) - height;
+      fade({
+        opacity:
+          (1 - sine((p - wait) / (plan.replaced ? 0.36 : 0.24))) *
+          clamp(1 - cut / Math.min(size / 4, 12)),
       });
     });
     for (const shell of shells) {
@@ -1288,7 +1306,9 @@ export function createMorph(
       // A mark with no place in shorter content leaves before the card's edge
       // reaches it.
       const room =
-        item.dies && glide.to < glide.from ? clamp((height - y) / 12) : 1;
+        (item.dies || item.holds) && glide.to < glide.from
+          ? clamp((height - y) / clamp(before - y, 1, 12))
+          : 1;
       paint.place(
         index,
         x,

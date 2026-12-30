@@ -28,7 +28,7 @@ export interface LoadingRegionProps
   placeholder?: ReactNode;
   refreshIndicator?: ReactNode;
   state?: LoadingState | undefined;
-  cycle?: string | undefined;
+  cycle?: string | number | undefined;
   /** Milliseconds to wait before showing the placeholder. */
   delay?: number | undefined;
   /** Milliseconds a placeholder stays once shown. */

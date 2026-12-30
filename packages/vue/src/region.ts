@@ -35,7 +35,7 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
       type: String as PropType<LoadingState>,
       default: 'ready',
     },
-    cycle: String,
+    cycle: [String, Number],
     /** Milliseconds to wait before showing the placeholder. */
     delay: Number,
     /** Milliseconds a placeholder stays once shown. */

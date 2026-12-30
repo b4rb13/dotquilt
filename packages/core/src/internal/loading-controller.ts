@@ -164,7 +164,7 @@ export abstract class LoadingController<
     const value = Number(this.getAttribute(name) ?? 0);
     return Number.isFinite(value) && value >= 0 ? Math.min(10000, value) : 0;
   }
-  set cycle(value: string | undefined) {
+  set cycle(value: string | number | undefined) {
     if (value === undefined) this.removeAttribute('cycle');
     else this.setAttribute('cycle', String(value));
   }
@@ -238,7 +238,7 @@ export abstract class LoadingController<
   }
   update(patch: {
     readonly state?: LoadingState;
-    readonly cycle?: string | undefined;
+    readonly cycle?: string | number | undefined;
     readonly timing?: Timing | undefined;
     readonly animations?: OwnerAnimations<F> | undefined;
     readonly revealTargets?: readonly RevealTarget[];
@@ -410,7 +410,17 @@ export abstract class LoadingController<
     )
       this.contentChanged();
   };
+  /** The control in the content that last had focus. */
+  #focused: Node | undefined;
   #onFocus = (event: Event): void => {
+    if (event.type === 'focusin') this.#focused = event.target as Node;
+    // Browsers disagree on the events of a control that is removed while it has
+    // focus, so only one that is still here has really lost it.
+    else if (event.type === 'focusout')
+      queueMicrotask(() => {
+        if (this.#focused?.isConnected && !activeWithin(this))
+          this.#focused = undefined;
+      });
     if (event.type === 'pointerdown')
       this.setAttribute('data-dotquilt-focus', 'pointer');
     else if (event.type === 'keydown')
@@ -425,6 +435,19 @@ export abstract class LoadingController<
     if (event.type === 'focusin' && this.#work && activeWithin(this))
       this.#finish('end', 'focus');
   };
+  /**
+   * Whether focus would be lost with the content: it is inside, or its control
+   * was removed as the load began, as a Retry button often is.
+   */
+  #losesFocus(content: HTMLElement): boolean {
+    const { activeElement, body } = this.ownerDocument;
+    return (
+      activeWithin(content) ||
+      (!!this.#focused &&
+        !this.#focused.isConnected &&
+        (!activeElement || activeElement === body))
+    );
+  }
   #releaseTabIndex(): void {
     if (this.#temporaryTabIndex) {
       this.#temporaryTabIndex = false;
@@ -488,7 +511,7 @@ export abstract class LoadingController<
     if (
       state === 'pending' &&
       this.#previous !== 'pending' &&
-      activeWithin(content)
+      this.#losesFocus(content)
     ) {
       // A permanent negative tabindex also excludes slotted controls from Tab.
       if (!this.hasAttribute('tabindex')) {

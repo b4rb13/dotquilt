@@ -41,6 +41,14 @@ While pending, the region is as tall as the taller of the two: your content is l
 
 While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
 
+When one button refreshes a whole page, a row over every card is too much. Keep it on the main region and hide the others:
+
+```css
+.quiet::part(refresh-thread) {
+  display: none;
+}
+```
+
 ### Show what changed
 
 After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. Everything else stays still:
@@ -105,7 +113,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `state` | `state` | `pending` \| `refreshing` \| `ready` | `ready` | Whether the content is loading. |
-| `cycle` | `cycle` | string | | Names one load. A new name starts a new load, even when the state stays the same. |
+| `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |

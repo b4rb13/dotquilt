@@ -27,7 +27,7 @@ interface Props extends Omit<HostProps<NativeLoadingRegion>, 'placeholder'> {
   /** Your own cue while refreshing, in place of the row of marks. */
   refreshIndicator?: Snippet | undefined;
   state?: LoadingState | undefined;
-  cycle?: string | undefined;
+  cycle?: string | number | undefined;
   /** Milliseconds to wait before showing the placeholder. */
   delay?: number | undefined;
   /** Milliseconds a placeholder stays once shown. */

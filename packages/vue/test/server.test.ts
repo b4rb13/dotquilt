@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { defineMark } from 'dotquilt/marks';
 import { staticTableLayout } from 'dotquilt/wrapper';
 import { createSSRApp, h } from 'vue';
@@ -198,4 +198,12 @@ test("SkeletonText's fit is in the server HTML", async () => {
     'fit="text"',
   );
   expect(await render(() => h(SkeletonText))).not.toMatch(/ fit=/);
+});
+
+test('cycle takes a page or a counter as it is', async () => {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {});
+  await render(() => h(LoadingRegion, { state: 'pending', cycle: 0 }));
+  await render(() => h(TextLoader, { state: 'pending', cycle: 2 }));
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
 });
