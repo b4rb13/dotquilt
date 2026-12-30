@@ -113,7 +113,9 @@ for (const [dir, look, theme, rows] of [
         expect(Math.abs(same.left - box.left), where).toBeLessThanOrEqual(9);
         expect(Math.abs(same.right - box.right), where).toBeLessThanOrEqual(9);
         expect(Math.abs(same.top - box.top), where).toBeLessThanOrEqual(2);
-        expect(Math.abs(same.bottom - box.bottom), where).toBeLessThanOrEqual(2);
+        expect(Math.abs(same.bottom - box.bottom), where).toBeLessThanOrEqual(
+          2,
+        );
       }
     }).toPass({ timeout: 8000 });
   });

@@ -9,6 +9,38 @@
       ],
       "port": 4310,
       "url": "http://127.0.0.1:4310"
+    },
+    {
+      "name": "site-dev",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd",
+        "apps/site",
+        "dev"
+      ],
+      "port": 4330,
+      "url": "http://127.0.0.1:4330"
+    },
+    {
+      "name": "phase-4b-review",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "/Users/derenikkhachatryan/WebstormProjects/dot-loaders/.claude/worktrees/one-copy/.artifacts/review/server.ts"
+      ],
+      "port": 4320,
+      "url": "http://127.0.0.1:4320"
+    },
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "run",
+        "--cwd",
+        "examples/dashboard",
+        "start"
+      ],
+      "port": 4364
     }
   ]
 }
