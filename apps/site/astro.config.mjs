@@ -63,6 +63,8 @@ export default defineConfig({
         Footer: './src/components/site/Footer.astro',
         // On docs pages, a "Copy page" button beside the title (Markdown).
         PageTitle: './src/components/site/PageTitle.astro',
+        // Places to go in the search box while it has no results.
+        Search: './src/components/site/Search.astro',
       },
       expressiveCode: {
         themes: [codeTheme],
