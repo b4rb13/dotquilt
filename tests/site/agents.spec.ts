@@ -149,8 +149,17 @@ test('the setup prompt is served as Markdown, linked for agents, and copied in o
   ])
     expect(prompt).toContain(phase);
   expect(prompt).toContain('Stop here and wait for the answers.');
-  // The index points agents to it, and says how to install.
+  // Every docs page it sends the assistant to exists: full addresses, and the
+  // bare file names, which stand in one of the two folders it names.
   const index = await (await request.get('/llms.txt')).text();
+  const pages = [...prompt.matchAll(/(?<=[/`])[\w-]+\.md\b/g)].map(
+    ([name]) => name,
+  );
+  expect(new Set(pages).size).toBeGreaterThan(14);
+  for (const name of new Set(pages))
+    if (!['setup-prompt.md', 'upgrade-prompt.md'].includes(name))
+      expect(index, name).toContain(`/${name})`);
+  // The index points agents to it, and says how to install.
   expect(index).toContain('https://dotquilt.dev/setup-prompt.md');
   expect(index).toContain('npm install dotquilt');
   expect(index).not.toContain('not yet on npm');
