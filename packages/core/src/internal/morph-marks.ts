@@ -8,6 +8,7 @@ import {
   type MarkShape,
   markBox,
   markColor,
+  shapes,
 } from './marks.js';
 import { clamp } from './math.js';
 
@@ -124,6 +125,24 @@ export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
     const opacity = +win.getComputedStyle(surface).opacity || 0;
     const r = look.mark === 'dot' ? shape.size / 2 : dotRadius;
     const seeds: Seed[] = [];
+    // A circle shows only its whole marks (wholeCircle in marks.ts), which a
+    // clip leaves standing.
+    const whole =
+      name === 'dotquilt-skeleton-circle' &&
+      own.width < 13 * shape.down &&
+      !!win.CSS?.supports?.('width', 'round(down, 1cqmin, 1px)');
+    const { dash } = shapes;
+    const [reach, corner] =
+      look.mark === 'dash'
+        ? [dash.width / 2 - dash.radius, dash.radius]
+        : [
+            0,
+            look.mark === 'dot'
+              ? r
+              : look.mark === 'square'
+                ? 2.4
+                : shape.across * 0.34,
+          ];
     // Lines end on their last whole mark where CSS round() trims them.
     const end =
       (name === 'dotquilt-skeleton-line' ||
@@ -154,7 +173,13 @@ export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
         if (
           cover < 0.35 ||
           x + shape.columnStep / 2 > end + 0.01 ||
-          !inside(clip, px, py, -r * 0.4)
+          (whole
+            ? Math.hypot(
+                Math.abs(px - clip.x - clip.w / 2) + reach,
+                py - clip.y - clip.h / 2,
+              ) >
+              clip.w / 2 - corner + 0.1
+            : !inside(clip, px, py, -r * 0.4))
         )
           continue;
         seeds.push({ x: px, y: py, r, o: opacity * cover, ...look });

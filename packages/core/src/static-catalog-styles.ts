@@ -16,6 +16,8 @@ import {
   typingGap,
   typingShapes,
   typingSize,
+  wholeCircle,
+  wholeCircleMarks,
 } from './internal/marks.js';
 
 const staticDots = `${dotGrid()};opacity:${restOpacity}`;
@@ -24,10 +26,11 @@ export const staticLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     `dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-line', '[data-dotquilt-static]', ['dot'])}`,
   ]);
-export const staticCircleStyles: readonly string[] =
-  /* @__PURE__ */ Object.freeze([
-    `dotquilt-skeleton-circle{display:block;width:2.5rem;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;${circleEdge}}@media(forced-colors:active){dotquilt-skeleton-circle{mask:none}}dotquilt-skeleton-circle [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticDots}}@media(forced-colors:active){dotquilt-skeleton-circle [data-dotquilt-static]{border:1px dotted CanvasText}}`,
-  ]);
+// Built inside a pure call, so bundlers drop it from loaders without a circle.
+export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
+  Object.freeze([
+    `dotquilt-skeleton-circle{display:block;width:2.5rem;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;${circleEdge}}@media(forced-colors:active){dotquilt-skeleton-circle{mask:none}}dotquilt-skeleton-circle [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticDots}}@media(forced-colors:active){dotquilt-skeleton-circle [data-dotquilt-static]{border:1px dotted CanvasText}}${wholeCircle('dotquilt-skeleton-circle', '[data-dotquilt-static]')}`,
+  ]))();
 // While the external stylesheet loads (`:state(unstyled)`), a slot projects the
 // fallback and sits between it and the host, so `gap: inherit` would not reach
 // the host's gap; the fallback then uses the host's default gap directly.
@@ -66,15 +69,19 @@ export const staticLineMarkStyles: readonly string[] =
     ),
   ]);
 const staticCircle = 'dotquilt-skeleton-circle [data-dotquilt-static]';
-export const staticCircleMarkStyles: readonly string[] =
-  /* @__PURE__ */ Object.freeze([
+export const staticCircleMarkStyles: readonly string[] = /* @__PURE__ */ (() =>
+  Object.freeze([
     markShapes(
       (mark) => `dotquilt-skeleton-circle[mark=${mark}]`,
       '[data-dotquilt-static]',
     ) +
       customTiles(staticCircle) +
-      customCircle(staticCircle),
-  ]);
+      customCircle(staticCircle) +
+      wholeCircleMarks(
+        (mark) => `dotquilt-skeleton-circle${mark ? `[mark=${mark}]` : ''}`,
+        '[data-dotquilt-static]',
+      ),
+  ]))();
 export const staticTextMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     markShapes(

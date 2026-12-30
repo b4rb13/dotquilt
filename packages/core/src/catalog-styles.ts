@@ -9,6 +9,8 @@ import {
   lineTrim,
   markLineHeights,
   markShapes,
+  wholeCircle,
+  wholeCircleMarks,
 } from './internal/marks.js';
 import { skeletonStyles } from './styles.js';
 
@@ -20,12 +22,13 @@ export const skeletonLineStyles: readonly string[] =
       customLine(':host(:state(custom-mark))', '.surface'),
     ),
   );
-export const skeletonCircleStyles: readonly string[] =
-  /* @__PURE__ */ Object.freeze(
-    /* @__PURE__ */ skeletonStyles.concat(
-      `:host{width:2.5rem;height:auto;aspect-ratio:1;border-radius:50%;${circleEdge}}${customCircle(':host .surface')}@media(forced-colors:active){:host{mask:none}}`,
+// Built inside a pure call, so bundlers drop it from loaders without a circle.
+export const skeletonCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
+  Object.freeze(
+    skeletonStyles.concat(
+      `:host{width:2.5rem;height:auto;aspect-ratio:1;border-radius:50%;${circleEdge}}${customCircle(':host .surface')}@media(forced-colors:active){:host{mask:none}}${wholeCircle(':host', '.surface', 'svg[data-dotquilt-dissolve]')}${wholeCircleMarks((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.surface', 'svg[data-dotquilt-dissolve]')}:host>svg:not([data-dotquilt-dissolve]){${circleEdge}}`,
     ),
-  );
+  ))();
 export const skeletonTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ skeletonStyles.concat(

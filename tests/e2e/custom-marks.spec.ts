@@ -132,9 +132,10 @@ const expected: Record<Decoration, Awaited<ReturnType<typeof drawing>>> = {
     rows: [],
     outside: [],
   },
-  // A circle's tiles fill its box; its edge fades them (customCircle).
+  // A circle keeps whole tiles a little inside its box (wholeCircle), which
+  // here is one less each way.
   'skeleton-circle': {
-    tiles: [[0, 0, 360, 180]],
+    tiles: [[9, 9, 342, 162]],
     lines: [],
     painted: [],
     rows: [],
