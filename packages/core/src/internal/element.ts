@@ -359,7 +359,9 @@ export abstract class ManagedElement<
     clearTimeout(this.deadline);
     this.deadline = undefined;
   }
+  /** Starts the motion window, unless it runs, and renders again as it ends. */
   protected arm(activity: Activity): void {
+    if (activity.started !== undefined && this.deadline) return;
     this.clearDeadline();
     if (activity.started === undefined) activity.started = now(this);
     this.deadline = setTimeout(
@@ -430,9 +432,11 @@ export abstract class ManagedElement<
   }
   /**
    * A new loading cycle in `owner`: failures while loading may report again,
-   * from the owner and from every loader inside it.
+   * from the owner and from every loader inside it, and its idle motion gets
+   * a window of its own.
    */
-  protected static newCycle(owner: Element): void {
+  protected static newCycle(owner: ManagedElement<PresetKind>): void {
+    owner.ownActivity.started = undefined;
     for (const element of [owner, ...owner.querySelectorAll('*')])
       if (#issues in element)
         for (const key of element.#issues)

@@ -1,6 +1,7 @@
 import type { AnimationBinding, AnimationFamily } from '../animations.js';
 import { curves, peakOpacity, restOpacity } from './marks.js';
 import type { Runner } from './runner.js';
+import { playOn } from './time.js';
 
 /** Sine in-out, the curve the spec gives marks and the idle glow. */
 const sine = curves.sine;
@@ -47,7 +48,11 @@ export function createPulse(
         const period =
           ((binding?.options as { periodMs?: number } | undefined)?.periodMs ??
             glowPeriod) / speed;
-        if (glow?.effect?.getTiming().duration === period) return;
+        if (glow?.effect?.getTiming().duration === period) {
+          playOn(glow, remaining);
+          playOn(breath, remaining);
+          return;
+        }
         stop();
         // `:scope` matches nothing in ShadowRoot.querySelector; walk the children.
         const layer = [...(host.shadowRoot?.children ?? [])].find((child) =>

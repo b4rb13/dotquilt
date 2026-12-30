@@ -100,7 +100,6 @@ export abstract class LoadingController<
   #batching = false;
   #previous: LoadingState = 'ready';
   #participants: string | undefined;
-  #settled = true;
   #work: RunningHandoff | undefined;
   #wrappers: Layers | undefined;
   #bindings: Animations<F> = {};
@@ -539,10 +538,6 @@ export abstract class LoadingController<
     }
     if (revision !== this.#revision) return;
     if (state !== 'ready') {
-      if (this.#settled) {
-        this.ownActivity.started = undefined;
-        this.#settled = false;
-      }
       // Rich placeholders rebuild when the loading state or cycle changes;
       // other re-renders (e.g. an ancestor class change) leave them alone,
       // since they receive their own size and style notifications.
@@ -555,7 +550,6 @@ export abstract class LoadingController<
     }
     this.#participants = undefined;
     if (handingOff) this.#start(revision, w);
-    else this.#settled = true;
   }
   /** Runs `task` after `ms`, replacing any earlier timer. */
   #later(ms: number, task: () => void): void {
@@ -812,7 +806,6 @@ export abstract class LoadingController<
       this.state === 'ready'
     ) {
       this.setAttribute('data-presentation', 'ready');
-      this.#settled = true;
       this.clearDeadline();
     }
     emit(this, `dotquilt-handoff-${outcome}`, { ...work.detail, reason });

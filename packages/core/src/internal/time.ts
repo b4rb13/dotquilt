@@ -13,3 +13,15 @@ export const remaining = (host: HTMLElement, activity: Activity): number =>
   activity.started === undefined
     ? motionLimit
     : Math.max(0, motionLimit - (now(host) - activity.started));
+/**
+ * Lets a running idle effect play on for `left` more milliseconds, from where
+ * it is: a new load during a load has a window of its own.
+ */
+export const playOn = (effect: Animation | undefined, left: number): void => {
+  const timing = effect?.effect;
+  timing?.updateTiming({
+    iterations:
+      (Number(effect?.currentTime) + left) /
+      Number(timing.getTiming().duration),
+  });
+};

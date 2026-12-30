@@ -478,7 +478,7 @@ export class TextLoader extends LoadingController<'text'> {
       Reflect.deleteProperty(this, pointer);
     if (!moving) this.clearDeadline();
     this.#runner?.draw(binding, !moving, this.speed);
-    if (moving && this.deadline === undefined) this.arm(this.activity);
+    if (moving) this.arm(this.activity);
   };
   protected override render(): void {
     if (this.state !== 'pending') {
