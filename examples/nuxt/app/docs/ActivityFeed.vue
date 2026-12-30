@@ -39,6 +39,7 @@ onMounted(() => {
 onUnmounted(() => latest?.abort());
 
 function refresh() {
+  if (refreshing.value) return;
   refreshing.value = true;
   // A failed refresh keeps the feed you already have.
   load()
@@ -51,7 +52,8 @@ function refresh() {
 
 <template>
   <section>
-    <button type="button" :disabled="refreshing" @click="refresh">
+    <!-- aria-disabled, unlike disabled, keeps the keyboard focus here. -->
+    <button type="button" :aria-disabled="refreshing" @click="refresh">
       Refresh
     </button>
     <!-- Pending hides the content; refreshing keeps it visible and usable. -->

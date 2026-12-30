@@ -118,6 +118,33 @@ test('every preview load hands over with the full animation', async ({
   expect(errors).toEqual([]);
 });
 
+// A button that switches itself off would drop the keyboard's place.
+test('the preview buttons keep the keyboard focus through a load', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/skeleton/');
+  const preview = page.locator('[data-preview]').first();
+  const status = preview.getByRole('status');
+  const start = preview.getByRole('button', { name: 'Start loading' });
+  const reveal = preview.getByRole('button', { name: 'Reveal' });
+  const region = preview.locator('dotquilt-region');
+  await expect(status).toHaveText('Ready', { timeout: 5000 });
+
+  await start.press('Enter');
+  await expect(status).toHaveText('Loading');
+  const cycle = await region.getAttribute('cycle');
+  await start.press('Enter');
+  await expect(status).toHaveText('Ready', { timeout: 5000 });
+  await expect(start).toBeFocused();
+  // The press while it was loading started nothing new.
+  await expect(region).toHaveAttribute('cycle', String(cycle));
+
+  await start.press('Enter');
+  await reveal.press('Enter');
+  await expect(status).toHaveText('Ready');
+  await expect(reveal).toBeFocused();
+});
+
 for (const name of components.slice(1))
   test(`the ${name} preview loads by itself and hands over with the full animation`, async ({
     page,

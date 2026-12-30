@@ -5,7 +5,8 @@ import { pages } from './pages';
 
 async function open(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForLoadState('networkidle');
+  // Not 'networkidle': Firefox on a busy machine may never report it.
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
 }
 
 /** Text whose contrast with what is behind it is under AA (4.5:1, 3:1 large). */

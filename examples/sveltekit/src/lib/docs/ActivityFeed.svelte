@@ -37,6 +37,7 @@ $effect(() => {
 });
 
 function refresh() {
+  if (refreshing) return;
   refreshing = true;
   // A failed refresh keeps the feed you already have.
   load()
@@ -48,7 +49,10 @@ function refresh() {
 </script>
 
 <section>
-  <button type="button" onclick={refresh} disabled={refreshing}>Refresh</button>
+  <!-- aria-disabled, unlike disabled, keeps the keyboard focus here. -->
+  <button type="button" onclick={refresh} aria-disabled={refreshing}>
+    Refresh
+  </button>
   <!-- Pending hides the content; refreshing keeps it visible and usable. -->
   <LoadingRegion
     aria-label="Recent activity"

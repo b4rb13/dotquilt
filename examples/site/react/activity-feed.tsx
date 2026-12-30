@@ -36,6 +36,7 @@ export function ActivityFeed() {
   }, [load]);
 
   function refresh() {
+    if (refreshing) return;
     setRefreshing(true);
     // A failed refresh keeps the feed you already have.
     load()
@@ -45,7 +46,8 @@ export function ActivityFeed() {
 
   return (
     <section>
-      <button type="button" onClick={refresh} disabled={refreshing}>
+      {/* aria-disabled, unlike disabled, keeps the keyboard focus here. */}
+      <button type="button" onClick={refresh} aria-disabled={refreshing}>
         Refresh
       </button>
       <LoadingRegion

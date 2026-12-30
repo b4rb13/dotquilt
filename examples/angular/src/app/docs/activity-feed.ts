@@ -24,7 +24,12 @@ async function fetchActivity(signal: AbortSignal): Promise<string[]> {
   imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText],
   template: `
     <section>
-      <button type="button" (click)="refresh()" [disabled]="refreshing()">
+      <!-- aria-disabled, unlike disabled, keeps the keyboard focus here. -->
+      <button
+        type="button"
+        (click)="refresh()"
+        [attr.aria-disabled]="refreshing()"
+      >
         Refresh
       </button>
       <!-- Pending hides the content; refreshing keeps it visible and usable. -->
@@ -70,6 +75,7 @@ export class ActivityFeed {
   }
 
   protected refresh() {
+    if (this.refreshing()) return;
     this.refreshing.set(true);
     // A failed refresh keeps the feed you already have.
     this.load()

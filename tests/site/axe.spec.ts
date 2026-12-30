@@ -11,13 +11,16 @@ for (const colorScheme of ['light', 'dark'] as const)
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
-      // Expressive Code makes the samples that scroll focusable a moment after
-      // the page loads.
+      // Not 'networkidle': Firefox on a busy machine may never report it.
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
+      // Scripts make the code samples that scroll focusable a moment after the
+      // page loads.
       await expect
         .poll(() =>
           page
-            .locator('.expressive-code pre:not([tabindex])')
+            .locator(
+              '.expressive-code pre:not([tabindex]), .proof-code:not([tabindex]), .sl-markdown-content table:not([tabindex])',
+            )
             .evaluateAll(
               (blocks) =>
                 blocks.filter((pre) => pre.scrollWidth > pre.clientWidth)

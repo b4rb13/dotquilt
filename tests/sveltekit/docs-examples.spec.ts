@@ -146,7 +146,7 @@ test('refreshing the activity feed keeps the list visible, then settles', async 
     timeout: 5000,
   });
   const refresh = page.getByRole('button', { name: 'Refresh' });
-  await refresh.click();
+  await refresh.press('Enter');
   await expect(feed).toHaveAttribute('data-presentation', 'refreshing');
   await expect(refresh).toBeDisabled();
   // The list you already have stays visible and readable meanwhile.
@@ -156,6 +156,8 @@ test('refreshing the activity feed keeps the list visible, then settles', async 
     timeout: 5000,
   });
   await expect(refresh).toBeEnabled();
+  // `disabled` would have dropped the keyboard's place.
+  await expect(refresh).toBeFocused();
   expect(problems).toEqual([]);
 });
 

@@ -597,7 +597,7 @@ function Refresh() {
       <button
         type="button"
         className={buttonClass}
-        disabled={refreshing}
+        aria-disabled={refreshing}
         onClick={() => setRefreshing(true)}
       >
         Refresh
