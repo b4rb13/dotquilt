@@ -492,6 +492,11 @@ const nav = ['Overview', 'Invoices', 'Customers', 'Reports', 'Settings'];
     opacity: 1;
     translate: 0 0;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .delta {
+      transition: none;
+    }
+  }
   .delta-chip {
     padding: 0.125rem 0.4375rem;
     border-radius: 999px;

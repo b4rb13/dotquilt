@@ -174,10 +174,21 @@ const {
     cursor: pointer;
     transition:
       background var(--dq-duration-ui) var(--dq-ease-settle),
-      border-color var(--dq-duration-ui) var(--dq-ease-settle);
+      border-color var(--dq-duration-ui) var(--dq-ease-settle),
+      scale var(--dq-duration-ui) var(--dq-ease-settle);
   }
   .dq-button:hover:not(:disabled) {
     background: var(--dq-subtle);
+  }
+  @media (hover: hover) {
+    .dq-button:not(.primary):hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dq-button:active:not(:disabled) {
+      scale: 0.97;
+    }
   }
   .dq-button:disabled {
     cursor: default;

@@ -288,6 +288,9 @@ const filters: [Family | 'all', string][] = [
     color: var(--dq-accent);
     text-underline-offset: 3px;
   }
+  .playground-link:hover {
+    text-decoration-thickness: 2px;
+  }
   .code {
     grid-area: code;
     min-width: 0;
@@ -305,6 +308,18 @@ const filters: [Family | 'all', string][] = [
   @media (max-width: 68rem) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* Phones: every control is a comfortable tap. */
+  @media (max-width: 40rem) {
+    .filters button,
+    .actions .home-button {
+      height: 44px;
+    }
+    .playground-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
   }
   @media (max-width: 44rem) {
