@@ -23,6 +23,9 @@ import {
 } from './internal/table-projection.js';
 import { tableStyles } from './table-styles.js';
 import type { Motion, StylePolicy } from './types.js';
+
+export type { Rect } from './animations.js';
+
 export type TableCellKind = 'text' | 'number' | 'badge' | 'date';
 export interface TableColumn {
   readonly kind: TableCellKind;

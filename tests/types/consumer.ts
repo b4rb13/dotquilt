@@ -161,6 +161,7 @@ import {
 import {
   type ChartInput,
   type ChartLoader,
+  type Rect,
   registerChartLoader,
   type TargetProvider,
 } from 'dotquilt/chart';
@@ -168,6 +169,18 @@ import {
 const chart = document.createElement('dotquilt-chart-loader');
 const chartClass: ChartLoader = chart;
 registerChartLoader();
+// A bar helper an app would write: it needs the type of one bar.
+const bar = (x: number, height: number): Rect => ({
+  x,
+  y: 100 - height,
+  width: 8,
+  height,
+});
+export const barProvider: TargetProvider = () => ({
+  kind: 'bar',
+  bars: [bar(0, 40), bar(12, 60)],
+  baseline: 100,
+});
 const chartProvider: TargetProvider = ({ width, height }) => ({
   kind: 'line',
   points: [
@@ -241,11 +254,13 @@ import {
   registerTableLoader,
   type TableInput,
   type TableLoader,
+  type Rect as TableRect,
   type TableTargetProvider,
 } from 'dotquilt/table';
 
 registerTableLoader();
 const table: TableLoader = document.createElement('dotquilt-table-loader');
+export const cellBounds: TableRect = { x: 0, y: 0, width: 80, height: 16 };
 const tableProvider: TableTargetProvider = () => ({ kind: 'table', cells: [] });
 table.update({
   rows: 5,

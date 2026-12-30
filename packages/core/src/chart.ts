@@ -19,6 +19,9 @@ import type { Preset } from './internal/preset.js';
 import { chartPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
 import type { Motion, StylePolicy } from './types.js';
+
+export type { Rect } from './animations.js';
+
 export type ChartVariant = 'line' | 'bar' | 'scatter';
 export interface Point {
   readonly x: number;
