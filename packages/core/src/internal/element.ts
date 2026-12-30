@@ -432,11 +432,9 @@ export abstract class ManagedElement<
   }
   /**
    * A new loading cycle in `owner`: failures while loading may report again,
-   * from the owner and from every loader inside it, and its idle motion gets
-   * a window of its own.
+   * from the owner and from every loader inside it.
    */
-  protected static newCycle(owner: ManagedElement<PresetKind>): void {
-    owner.ownActivity.started = undefined;
+  protected static newCycle(owner: Element): void {
     for (const element of [owner, ...owner.querySelectorAll('*')])
       if (#issues in element)
         for (const key of element.#issues)

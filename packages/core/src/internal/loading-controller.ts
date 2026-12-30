@@ -100,6 +100,8 @@ export abstract class LoadingController<
   #batching = false;
   #previous: LoadingState = 'ready';
   #participants: string | undefined;
+  /** The load is over, so the next one has a motion window of its own. */
+  #settled = true;
   #work: RunningHandoff | undefined;
   #wrappers: Layers | undefined;
   #bindings: Animations<F> = {};
@@ -538,6 +540,10 @@ export abstract class LoadingController<
     }
     if (revision !== this.#revision) return;
     if (state !== 'ready') {
+      if (this.#settled) {
+        this.ownActivity.started = undefined;
+        this.#settled = false;
+      }
       // Rich placeholders rebuild when the loading state or cycle changes;
       // other re-renders (e.g. an ancestor class change) leave them alone,
       // since they receive their own size and style notifications.
@@ -549,6 +555,7 @@ export abstract class LoadingController<
       return;
     }
     this.#participants = undefined;
+    this.#settled = true;
     if (handingOff) this.#start(revision, w);
   }
   /** Runs `task` after `ms`, replacing any earlier timer. */

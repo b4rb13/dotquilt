@@ -15,7 +15,6 @@ import { curves } from './internal/marks.js';
 import type { Preset } from './internal/preset.js';
 import { typingPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
-import { playOn } from './internal/time.js';
 import { typingStyles } from './typing-styles.js';
 
 interface Owner extends HTMLElement {
@@ -172,11 +171,7 @@ export class TypingDots extends ManagedElement<'typing'> {
     this.arm(activity);
     // design/SPEC.md: a calm wave, 1.9 s per cycle, each dot 14% behind.
     const period = 1900 / this.speed;
-    if (this.#effects[0]?.effect?.getTiming().duration === period) {
-      for (const effect of this.#effects)
-        playOn(effect, remaining(this, activity));
-      return;
-    }
+    if (this.#effects[0]?.effect?.getTiming().duration === period) return;
     this.#stop();
     try {
       for (const [index, dot] of root.querySelectorAll('.dot').entries()) {
