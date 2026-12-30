@@ -6,13 +6,11 @@ editUrl: false
 pagefind: false
 hero:
   title: Page not found
-  tagline: There is no page at this address. It may have moved, or the address may be mistyped.
+  tagline: There is no page at this address. It may have moved, or the address has a typo. Try one of these, or search the docs.
 ---
 
-Try one of these, or search the docs with the search box at the top of the page:
+import StartLinks from '../../components/site/StartLinks.astro';
 
-- [Introduction](/docs/): what Dotquilt is and how it works
-- [Installation](/docs/installation/)
-- [Components](/docs/components/skeleton/): Skeleton, TextLoader, ChartLoader, TableLoader, TypingDots and LoadingRegion
-- [Examples](/examples/): every loader in the place it lives
-- [The home page](/)
+<nav class="not-content not-found" aria-label="Good places to start">
+  <StartLinks />
+</nav>
