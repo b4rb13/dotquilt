@@ -63,7 +63,11 @@ export const randomCharacter = (character: string, seed: number) => {
     ? '0123456789'
     : /[a-z]/i.test(character)
       ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-      : character;
+      : /[٠-٩]/.test(character)
+        ? '٠١٢٣٤٥٦٧٨٩'
+        : /[۰-۹]/.test(character)
+          ? '۰۱۲۳۴۵۶۷۸۹'
+          : character;
   return pool[Math.floor(noise(seed) * pool.length)] ?? character;
 };
 function still(context: TextDraw): undefined {
