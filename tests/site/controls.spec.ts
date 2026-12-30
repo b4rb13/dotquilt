@@ -165,6 +165,23 @@ test('playground and example controls are easy to tap on a phone', async ({
   }
 });
 
+test('footer links are easy to tap on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/');
+  const sizes = await page
+    .locator('.site-footer nav a, .site-footer .trust a')
+    .evaluateAll((links) =>
+      links.map((link) => {
+        const { width, height } = link.getBoundingClientRect();
+        return { name: link.textContent?.trim(), width, height };
+      }),
+    );
+  expect(sizes.length).toBeGreaterThan(20);
+  expect(sizes.filter((link) => link.height < 44 || link.width < 44)).toEqual(
+    [],
+  );
+});
+
 test('figures settle at once with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [path, selector] of [
