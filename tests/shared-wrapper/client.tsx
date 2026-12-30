@@ -4,6 +4,7 @@ import type { AnimationFamily } from 'dotquilt/animations';
 import * as chartAnimations from 'dotquilt/animations/chart';
 import * as tableAnimations from 'dotquilt/animations/table';
 import { createElement as h } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 const framework = location.pathname.slice(1);
@@ -455,7 +456,9 @@ await Promise.all(
 function patch(id: string, value: object) {
   if (root) {
     overrides.set(id, { ...overrides.get(id), ...value });
-    root.render(tree());
+    // At once: React's scheduler follows real time, not the page clock the
+    // tests move, so on a busy machine two patches could become one update.
+    flushSync(() => root?.render(tree()));
   } else (document.getElementById(id) as core.LoadingRegion).update(value);
 }
 owner().addEventListener('dotquilt-error', (e) =>

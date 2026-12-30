@@ -12,10 +12,10 @@
     "svelte": 10800
   },
   "SkeletonCircle": {
-    "native": 8600,
-    "react": 11000,
-    "vue": 11700,
-    "svelte": 10800
+    "native": 9400,
+    "react": 12200,
+    "vue": 12700,
+    "svelte": 11900
   },
   "SkeletonText": {
     "native": 9300,
@@ -54,9 +54,9 @@
     "svelte": 15100
   },
   "Everything": {
-    "native": 39500,
-    "react": 44500,
-    "vue": 44100,
-    "svelte": 45500
+    "native": 40300,
+    "react": 45300,
+    "vue": 44800,
+    "svelte": 46300
   }
 }

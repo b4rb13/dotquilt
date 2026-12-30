@@ -161,6 +161,97 @@ export function lineTrim(
  */
 export const circleEdge = `mask:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7),#0000)`;
 
+/** The rows of a circle that `wholeCircle` can count, out from the middle: up to 12 marks across. */
+const circleRows = [0, 1, 2, 3, 4, 5];
+
+/** A CSS length in px as a number. */
+const cssNumber = (length: string) => `tan(atan2(${length},1px))`;
+
+/**
+ * A circle shows only the marks that fit in it whole (design/SPEC.md), at the
+ * pitch of every other placeholder. Its marks are centred, with one in the
+ * middle or none by how many fit across. Every row has a centred box as wide
+ * as its whole marks and as tall as the rows inside it, and the mask `--m`,
+ * all the boxes together, leaves out the marks the edge would cut. It is all
+ * CSS, so server markup has it too. In px, without a unit:
+ *
+ * - `--r` is the circle's radius, and `--a` and `--d` the pitch across and down;
+ * - `--e` is a mark's radius, and `--i` how far a dash's straight part reaches
+ *   to each side of its centre. A little over that, so that a row without room
+ *   gets no width;
+ * - `--u` and `--v` are half a pitch when an even number fits, otherwise 0.
+ *
+ * A last box covers any circle over 12 marks across: it keeps the soft edge
+ * (circleEdge), where a cut mark is one of many. So does any circle in a
+ * browser without CSS round().
+ */
+function circleBoxes(surface: string): string {
+  // `--o` keeps a rounding error from losing a whole mark.
+  const half = (pitch: string) =>
+    `calc((1 - mod(max(1,round(down,2*var(--r)/${pitch} + var(--o),1)),2))*${pitch}/2)`;
+  const rows = circleRows.map((k) => {
+    const down = `${k}*var(--d) + var(--v)`;
+    const across = `sqrt(max(0,pow(var(--r) - var(--e),2) - pow(${down},2))) - var(--i)`;
+    return `linear-gradient(#000 0 0) center/max(0px,(round(down,${across} - var(--u),var(--a)) + var(--u))*2px + var(--a)*1px) calc((${down})*2px + var(--d)*1px) no-repeat`;
+  });
+  return `${surface}{--r:${cssNumber('50cqmin')};--u:${half('var(--a)')};--v:${half('var(--d)')};--m:${rows},linear-gradient(#000 0 0) 0/max(0px,(100cqmin - 13px*var(--d))*99);mask:var(--m)}`;
+}
+
+const circleRules = (rules: readonly string[]) =>
+  `@supports (width:round(down,1cqmin,1px)){@media(forced-colors:none){${rules.join('')}}}`;
+
+/** Where the grid of a circle's marks starts, so that they are centred. */
+const circlePlace =
+  'calc(50cqw + var(--u)*1px - var(--a)*.5px) calc(50cqh + var(--v)*1px - var(--d)*.5px)';
+
+/** A circle's whole dots (circleBoxes). `overlay` is the svg its dissolve draws in. */
+export function wholeCircle(
+  host: string,
+  surface: string,
+  overlay?: string,
+): string {
+  const dots = `${host} ${surface}`;
+  // A small circle's own edge moves out, clear of its whole marks.
+  const edge = 'max(0px,(13px*var(--d) - 200%)*99)';
+  return circleRules([
+    `${host}{container-type:size;--a:${cssNumber(`${markSize} + ${markGap}`)};--d:var(--a);--i:.01;--e:${cssNumber(`${markSize}/2`)};--o:.01;mask-image:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7 + ${edge}),#0000 calc(100% + ${edge}))}`,
+    circleBoxes(overlay ? `${dots},${host}>${overlay}` : dots),
+    `${dots}{background-position:${circlePlace};background-repeat:repeat}`,
+  ]);
+}
+
+/**
+ * A circle's whole squares, dashes and custom marks, over `wholeCircle`.
+ * Squares and dashes are drawn with a mask of their own, so they move to a
+ * layer inside the surface, which the boxes then mask.
+ */
+export function wholeCircleMarks(
+  host: (mark?: keyof typeof shapes) => string,
+  surface: string,
+  overlay?: string,
+): string {
+  const { square, dash } = shapes;
+  const custom = `${host()} ${surface}[data-mark]`;
+  const tiles = `${custom}>svg[data-dotquilt-mark]`;
+  const drawn = overlay ? `${tiles},${custom}~${overlay}` : tiles;
+  const fit = 'max(1em,round(down,100% - .1em,1em))';
+  const marks = ['square', 'dash'] as const;
+  return circleRules([
+    `${host('square')}{--a:${square.across};--e:2.4}`,
+    `${host('dash')}{--a:${dash.across};--d:${dash.down};--i:${dash.width / 2 - dash.radius};--e:${dash.radius}}`,
+    ...marks.map(
+      (mark) =>
+        `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], { position: circlePlace, repeat: 'repeat' }, markColor)}}`,
+    ),
+    `${custom}{mask:none}`,
+    // A custom mark's tiles are their own svg, one pitch to the em. How much
+    // of a tile a mark fills isn't known here, so it counts as two thirds.
+    `${drawn}{--a:${cssNumber('1em')};--d:var(--a);--e:${cssNumber('.34em')};--o:-.1}`,
+    circleBoxes(drawn),
+    `${tiles}{width:${fit};height:${fit}}`,
+  ]);
+}
+
 /**
  * TextLoader's placeholder has 2 px dots at a 6 px pitch; squares and dashes
  * keep that weight. Dashes read as hatching here (design/SPEC.md), but an app
@@ -295,15 +386,6 @@ export function customTiles(surface: string): string {
   const svg = `${surface}>svg[data-dotquilt-mark]`;
   const whole = 'max(1em,round(down,100%,1em))';
   return `${surface}[data-mark]{background:none;mask:none}${svg}{position:absolute;left:50%;top:50%;translate:-50% -50%;overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
-}
-
-/**
- * A circle drawing a custom mark: its whole tiles fill the square inside it,
- * and marks that reach past that square's inscribed circle fade out over a
- * third of a pitch, so the circle's edge never shows a cut mark as a sliver.
- */
-export function customCircle(surface: string): string {
-  return `${surface}>svg[data-dotquilt-mark]{mask:radial-gradient(closest-side,#000 100%,#0000 calc(100% + .35em))}`;
 }
 
 /** Custom-mark tiles laid from the surface's top left, as lines and fields lay their marks. */

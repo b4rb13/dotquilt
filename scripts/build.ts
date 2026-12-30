@@ -38,6 +38,7 @@ import {
   textStyles,
 } from '../packages/core/src/text-styles.js';
 import { customElementsManifest, webTypes } from './element-manifest.js';
+import { sharedSheet } from './shared-sheet.js';
 import { skeletonSheet } from './skeleton-sheet.js';
 
 const root = resolve(import.meta.dir, '..');
@@ -92,7 +93,7 @@ for (const [name, css] of Object.entries({
   chart: [...chartStyles, ...staticChartStyles, ...staticChartMarkStyles],
   table: [...tableStyles, ...staticTableStyles],
 }))
-  await writeFile(resolve(cwd, `dist/${name}.css`), css.join('\n'));
+  await writeFile(resolve(cwd, `dist/${name}.css`), sharedSheet(css));
 
 await writeFile(
   resolve(cwd, 'dist/skeleton-family.css'),

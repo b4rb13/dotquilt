@@ -202,6 +202,9 @@ export function dissolveSkeleton(
   const svg = node('svg', {
     'aria-hidden': 'true',
     'data-dotquilt-dissolve': '',
+    // One pitch to the em, as a custom mark's tiles have it: a circle's rules
+    // count its marks from that (wholeCircleMarks).
+    ...(typeof mark !== 'string' && { 'font-size': shapes[0]?.across ?? 0 }),
   });
   let resize: ResizeObserver | undefined;
   let closed = false;

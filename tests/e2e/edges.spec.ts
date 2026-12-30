@@ -77,28 +77,105 @@ test('a skeleton line ends on its last whole mark, not a mark cut in half', asyn
   expect(columns(90.5, 94.5)).toBeLessThan(0.01);
 });
 
-test('a skeleton circle shows no slivers of the marks its edge cuts', async ({
+/** Every separate mark in a picture: its box, in CSS px. */
+function marksIn(pixels: number[][], scale: number) {
+  const seen = new Set<number>();
+  const width = pixels[0]?.length ?? 0;
+  const dark = (x: number, y: number) => (pixels[y]?.[x] ?? 0) > 0.06;
+  const marks: { w: number; h: number }[] = [];
+  for (let y = 0; y < pixels.length; y++)
+    for (let x = 0; x < width; x++) {
+      if (!dark(x, y) || seen.has(y * width + x)) continue;
+      const box = [x, x, y, y] as [number, number, number, number];
+      const queue: [number, number][] = [[x, y]];
+      seen.add(y * width + x);
+      for (let next = queue.pop(); next; next = queue.pop()) {
+        const [cx, cy] = next;
+        box[0] = Math.min(box[0], cx);
+        box[1] = Math.max(box[1], cx);
+        box[2] = Math.min(box[2], cy);
+        box[3] = Math.max(box[3], cy);
+        for (const [nx, ny] of [
+          [cx + 1, cy],
+          [cx - 1, cy],
+          [cx, cy + 1],
+          [cx, cy - 1],
+        ] as [number, number][])
+          if (dark(nx, ny) && !seen.has(ny * width + nx)) {
+            seen.add(ny * width + nx);
+            queue.push([nx, ny]);
+          }
+      }
+      marks.push({
+        w: (box[1] - box[0] + 1) / scale,
+        h: (box[3] - box[2] + 1) / scale,
+      });
+    }
+  return marks;
+}
+
+// How many whole marks fit at each size, at the pitch of every placeholder.
+const whole = {
+  dot: { 20: 4, 24: 4, 28: 5, 32: 9, 40: 12, 48: 21, 64: 37, 72: 44, 96: 80 },
+  square: { 24: 4, 32: 9, 40: 12, 64: 37 },
+  dash: { 24: 2, 32: 6, 40: 8, 64: 20 },
+};
+for (const mark of ['dot', 'square', 'dash'] as const)
+  test(`a skeleton circle draws only whole marks: ${mark}`, async ({
+    page,
+  }) => {
+    await open(page);
+    const [w, h] = { dot: [4.4, 4.4], square: [4, 4], dash: [9.4, 3.4] }[
+      mark
+    ] as [number, number];
+    for (const [size, count] of Object.entries(whole[mark])) {
+      await build(
+        page,
+        `<div style="background:#fff;width:${size}px"><dotquilt-skeleton-circle id="circle" mark="${mark}" style="width:${size}px;height:${size}px"></dotquilt-skeleton-circle></div>`,
+      );
+      const pixels = await darkness(page, page.locator('#circle'));
+      const marks = marksIn(pixels, pixels.length / Number(size));
+      expect(marks.length, `${size} px`).toBe(count);
+      for (const one of marks) {
+        expect(Math.abs(one.w - w), `${size} px`).toBeLessThan(1.7);
+        expect(Math.abs(one.h - h), `${size} px`).toBeLessThan(1.7);
+      }
+    }
+  });
+
+test('a large skeleton circle fades the marks its edge cuts', async ({
   page,
 }) => {
   await open(page);
   await build(
     page,
-    '<div style="background:#fff;padding:0;width:48px"><dotquilt-skeleton-circle id="circle" style="width:48px;height:48px"></dotquilt-skeleton-circle></div>',
+    '<div style="background:#fff;width:180px"><dotquilt-skeleton-circle id="circle" style="width:180px;height:180px"></dotquilt-skeleton-circle></div>',
   );
   const pixels = await darkness(page, page.locator('#circle'));
   const size = pixels.length;
-  const centre = size / 2,
-    radius = size / 2;
+  const radius = size / 2;
   let inner = 0,
     ring = 0;
   for (const [y, row] of pixels.entries())
     for (const [x, value] of row.entries()) {
-      const d = Math.hypot(x + 0.5 - centre, y + 0.5 - centre);
+      const d = Math.hypot(x + 0.5 - radius, y + 0.5 - radius);
       if (d < radius * 0.7) inner = Math.max(inner, value);
-      else if (d > radius - (1.5 * size) / 48 && d < radius)
+      else if (d > radius - (1.5 * size) / 180 && d < radius)
         ring = Math.max(ring, value);
     }
   expect(inner).toBeGreaterThan(0.08);
+  // It is as round as its box: its marks reach every side.
+  const drawn = (value: number) => value > 0.02;
+  const reach = (12 * size) / 180;
+  const column = (x: number) => pixels.map((row) => row[x] ?? 0);
+  const near = (line: (at: number) => number[]) =>
+    Array.from({ length: Math.round(reach) }, (_, at) => line(at)).some(
+      (values) => values.some(drawn),
+    );
+  expect(near((at) => pixels[at] ?? [])).toBe(true);
+  expect(near((at) => pixels[size - 1 - at] ?? [])).toBe(true);
+  expect(near(column)).toBe(true);
+  expect(near((at) => column(size - 1 - at))).toBe(true);
   // A mark cut by the edge would be as dark as one inside.
   expect(ring).toBeLessThan(inner * 0.5);
 });
