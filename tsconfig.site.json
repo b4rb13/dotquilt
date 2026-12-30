@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "playwright.site.config.ts",
+    "tests/site/**/*.ts",
+    "examples/site/**/*.ts",
+    "examples/site/**/*.tsx",
+    "scripts/site-*.ts"
+  ],
+  "exclude": []
+}

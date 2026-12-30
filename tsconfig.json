@@ -28,6 +28,10 @@
     "examples/dashboard",
     "examples/nuxt",
     "examples/sveltekit",
-    "examples/libraries"
+    "examples/libraries",
+    "playwright.site.config.ts",
+    "tests/site",
+    "examples/site",
+    "scripts/site-*.ts"
   ]
 }

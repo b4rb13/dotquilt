@@ -55,3 +55,36 @@ test('the keyboard reaches a table that scrolls, and skips one that fits', async
     if (await fits.evaluate((e) => e.scrollWidth <= e.clientWidth))
       await expect(fits).not.toHaveAttribute('tabindex');
 });
+
+// Its box fits at first; then the content grows and the box doesn't, as when
+// the web font arrives after the first look.
+for (const [kind, path, box, inner] of [
+  ['table', '/docs/stability/', '.sl-markdown-content > table', 'td'],
+  [
+    'code sample',
+    '/docs/guides/react/',
+    '.expressive-code pre',
+    '.ec-line .code',
+  ],
+] as const)
+  test(`a ${kind} whose content outgrows it later becomes a tab stop`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(path);
+    // Past the code samples' own first look, 250 ms after the page loads.
+    await page.waitForTimeout(600);
+    const fits = page.locator(`${box}:not([tabindex])`);
+    await fits
+      .filter({ visible: true })
+      .first()
+      .evaluate((element) => element.setAttribute('data-grows', ''));
+    const grown = page.locator('[data-grows]');
+    await grown
+      .locator(inner)
+      .first()
+      .evaluate((element) => {
+        (element as HTMLElement).style.paddingInlineEnd = '2000px';
+      });
+    await expect(grown).toHaveAttribute('tabindex', '0');
+  });
