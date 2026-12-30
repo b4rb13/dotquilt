@@ -117,7 +117,7 @@ function marksIn(pixels: number[][], scale: number) {
 
 // How many whole marks fit at each size, at the pitch of every placeholder.
 // Dots shrink with a circle under 45 px, so it's round however small, and move
-// a little closer at 56 and 72 px, where it would otherwise come to a point.
+// 1 px closer at 56 and 72 px, where it would otherwise come to a point.
 const whole = {
   dot: {
     20: 21,
@@ -125,9 +125,9 @@ const whole = {
     32: 21,
     40: 21,
     48: 21,
-    56: 32,
+    56: 37,
     64: 37,
-    72: 52,
+    72: 57,
     96: 80,
   },
   square: { 24: 4, 32: 9, 40: 12, 64: 37 },
@@ -159,6 +159,26 @@ for (const mark of ['dot', 'square', 'dash'] as const)
       }
     }
   });
+
+test('nothing shows between the marks of a skeleton circle and its edge', async ({
+  page,
+}) => {
+  await open(page);
+  await build(
+    page,
+    '<div style="background:#fff;width:40px"><dotquilt-skeleton-circle id="circle" mark="square" style="width:40px;height:40px"></dotquilt-skeleton-circle></div>',
+  );
+  const pixels = await darkness(page, page.locator('#circle'));
+  const middle = pixels.length / 2;
+  let rim = 0;
+  for (const [y, row] of pixels.entries())
+    for (const [x, dark] of row.entries()) {
+      const out = Math.hypot(x + 0.5 - middle, y + 0.5 - middle) / middle;
+      if (out > 0.95) rim = Math.max(rim, dark);
+    }
+  // WebKit drew a hairline there, along the round clip.
+  expect(rim).toBeLessThan(0.005);
+});
 
 test('a large skeleton circle fades the marks its edge cuts', async ({
   page,
