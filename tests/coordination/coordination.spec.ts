@@ -46,6 +46,12 @@ async function open(page: Page, framework: string) {
       }),
   );
   await expect(page.locator('[data-dotquilt-offscreen]')).toHaveCount(0);
+  // From here only runFor moves a handoff, however long a check takes.
+  await pauseClock(page);
+  for (const id of await page
+    .locator('dotquilt-region')
+    .evaluateAll((regions) => regions.map((region) => region.id)))
+    await holdHandoff(page, id);
 }
 const pageErrors = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
@@ -166,9 +172,6 @@ for (const framework of ['native', 'react']) {
     page,
   }) => {
     await open(page, framework);
-    await pauseClock(page);
-    await holdHandoff(page, 'parent');
-    await holdHandoff(page, 'chart-region');
     await patch(page, 'parent', { state: 'ready' });
     await page.clock.runFor(80);
     await patch(page, 'chart-region', { state: 'ready' });
@@ -429,8 +432,6 @@ for (const framework of ['native', 'react']) {
     page,
   }) => {
     await open(page, framework);
-    await pauseClock(page);
-    await holdHandoff(page, 'chart-region');
     await patch(page, 'parent', { state: 'ready', timing: { duration: 0 } });
     await page.clock.runFor(50);
     await page.evaluate(() =>
