@@ -146,6 +146,7 @@ site-search button[data-open-modal]:hover {
 
 /* Tabs over code answer the pointer like the site's other choices. */
 starlight-tabs .tab > [role="tab"] {
+  white-space: nowrap;
   transition:
     color var(--dq-duration-ui) var(--dq-ease-settle),
     box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
@@ -180,8 +181,7 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   font-weight: 500;
 }
 
-/* The 404 page's links sit under its centred headline. */
+/* The 404 page's links line up with its headline. */
 .not-found {
-  max-width: 40rem;
-  margin: 1.5rem auto 4rem;
+  margin: 1.5rem 0 4rem;
 }

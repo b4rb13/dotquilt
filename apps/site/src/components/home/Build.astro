@@ -81,12 +81,56 @@ const native = `<dotquilt-region state="pending" aria-label="Revenue">
   // …fill in your content, then:
   region.update({ state: 'ready' });
 </script>`;
+// Sizes: `bun run size` (native elements, minified and gzipped), rounded up.
 const facts = [
-  ['5.6 KB', 'the smallest component, compressed'],
-  ['40 KB', 'all nine together'],
-  ['5 packages', 'React, Vue, Svelte, Angular, HTML'],
-  ['SSR', 'drawn before JavaScript runs'],
+  [
+    'About 17 KB',
+    'for text placeholders and a region, compressed, and 9 KB more when content first lands',
+  ],
+  [
+    'About 39 KB',
+    'for all nine components; a page loads only the ones it uses',
+  ],
+  ['Any framework', 'React, Vue, Svelte and Angular packages, or plain HTML'],
+  ['Server rendered', 'placeholders are drawn before JavaScript runs'],
 ];
+const tabs = [
+  {
+    label: 'React',
+    packages: '@dotquilt/react dotquilt',
+    code: react,
+    lang: 'tsx',
+    title: 'Summary.tsx',
+  },
+  {
+    label: 'Vue',
+    packages: '@dotquilt/vue dotquilt',
+    code: vue,
+    lang: 'vue',
+    title: 'Summary.vue',
+  },
+  {
+    label: 'Svelte',
+    packages: '@dotquilt/svelte dotquilt',
+    code: svelte,
+    lang: 'svelte',
+    title: 'Summary.svelte',
+  },
+  {
+    label: 'Angular',
+    packages: '@dotquilt/angular dotquilt',
+    code: angular,
+    lang: 'ts',
+    title: 'summary.ts',
+  },
+  {
+    label: 'HTML',
+    packages: 'dotquilt',
+    code: native,
+    lang: 'html',
+    title: 'index.html',
+  },
+] as const;
 ---
 
 <section class="build not-content" aria-labelledby="build-title">
@@ -94,7 +138,8 @@ const facts = [
     <h2 id="build-title">Wrap it once.</h2>
     <p class="lead">
       Put your content in a region and a loader in its place. Dotquilt reads
-      your real table, chart or text and does the rest.
+      your real text and tables by itself. A chart needs one function that says
+      where its line is.
     </p>
     <dl>
       {
@@ -117,21 +162,14 @@ const facts = [
   </div>
   <div class="code">
     <Tabs syncKey="framework">
-      <TabItem label="React">
-        <Code code={react} lang="tsx" title="Summary.tsx" />
-      </TabItem>
-      <TabItem label="Vue">
-        <Code code={vue} lang="vue" title="Summary.vue" />
-      </TabItem>
-      <TabItem label="Svelte">
-        <Code code={svelte} lang="svelte" title="Summary.svelte" />
-      </TabItem>
-      <TabItem label="Angular">
-        <Code code={angular} lang="ts" title="summary.ts" />
-      </TabItem>
-      <TabItem label="HTML">
-        <Code code={native} lang="html" title="index.html" />
-      </TabItem>
+      {
+        tabs.map(({ label, packages, code, lang, title }) => (
+          <TabItem label={label}>
+            <Code code={`npm install ${packages}`} lang="sh" frame="none" />
+            <Code code={code} lang={lang} title={title} />
+          </TabItem>
+        ))
+      }
     </Tabs>
     <p class="next">
       <a href="/playground/">Design your own loader</a>

@@ -23,7 +23,7 @@ Checked on 30 November 2026. Sizes are minified and gzipped, measured the same w
 | Where skeletons come from | captured from your running app by `npx boneyard-js build` or the Vite plugin, saved as `.bones.json` files | the placeholder you place; the handoff reads your live layout |
 | When your layout changes | capture again (incremental, or on every change with the Vite plugin) | nothing to do |
 | Install | `playwright` is a dependency ([about 19 MB unpacked](https://registry.npmjs.org/playwright-core)), and capturing needs Chromium | no runtime dependencies |
-| Size of the React component | about 3.5 KB, plus your captured data | 10.1 KB for SkeletonText, 13.1 KB for LoadingRegion, plus 6 KB loaded later |
+| Size of the React component | about 3.5 KB, plus your captured data | about 11 KB for SkeletonText, 14 KB for LoadingRegion, plus 9 KB loaded later |
 | Animations | pulse, shimmer, solid, with stagger | a glow over the marks that stops after four seconds, and chart animations |
 | How loading ends | the skeleton goes, or fades out (300 ms) over your content | the marks take the content's shape, then the content wipes in (about a second) |
 | Pending content | hidden (`visibility: hidden`) and `aria-busy` | inert, hidden from assistive technology and `aria-busy`; focus is kept |

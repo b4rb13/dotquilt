@@ -9,7 +9,11 @@ hero:
 
 import '../../styles/ui.css';
 import Build from '../../components/home/Build.astro';
+import Handled from '../../components/home/Handled.astro';
+import { Handoff } from '../../components/home/Handoff';
 import { Hold } from '../../components/home/Hold';
 
 <div class="ui not-content"><Hold client:visible={{ rootMargin: '400px' }} /></div>
+<div class="ui not-content"><Handoff client:visible={{ rootMargin: '400px' }} /></div>
+<Handled />
 <Build />

@@ -1,16 +1,19 @@
 /**
  * The home page's first screen: a landscape of dots that flattens as the page
- * scrolls, becomes a chart's placeholder, then hands over to the chart while
- * the cards around it load.
+ * scrolls into a chart's placeholder. From there it is the library at work: a
+ * real ChartLoader takes over, and hands over while the cards around it load.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Install } from '@/components/live/copy';
-import { line, WEEKS } from '@/components/live/data';
-import { Activity, Chat, Total } from '@/components/live/demos';
+import { WEEKS } from '@/components/live/data';
+import { Activity, Chat, Line, Total } from '@/components/live/demos';
 import { calm } from '@/components/live/loads';
 import { Tile } from '@/components/live/tile';
 import { drawField } from './field';
 
+/** Where the landscape has become the placeholder, and where the data lands. */
+const FLAT = 0.5;
+const LANDS = 0.68;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function Horizon({ title, lead }: { title: string; lead: string }) {
@@ -18,36 +21,40 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
   const copy = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const chart = useRef<HTMLDivElement>(null);
-  const drawn = useRef<SVGSVGElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const progress = useRef(0);
   const [load, setLoad] = useState({ ready: true, cycle: 0 });
 
   useEffect(() => {
-    const [box, words, board, picture] = [
+    const [box, words, board, field, plot] = [
       stage.current,
       copy.current,
       panel.current,
-      drawn.current,
+      canvas.current,
+      chart.current,
     ];
-    if (!box || !words || !board || !picture) return;
+    if (!box || !words || !board || !field || !plot) return;
     const still = calm();
+    const stop = drawField(field, plot, () => progress.current);
     const follow = () => {
       const raw =
         -box.getBoundingClientRect().top / (box.offsetHeight - innerHeight);
       // With reduced motion there are two states, and no travel between them.
       const at = still ? Number(raw > 0.35) : clamp(raw);
       progress.current = at;
-      const left = 1 - clamp(at / 0.18);
+      const left = 1 - clamp(at / 0.22);
       words.style.opacity = String(left);
       words.style.translate = `0 ${(left - 1) * 60}px`;
       words.inert = left < 0.3;
-      const shown = clamp((at - 0.27) / 0.2);
+      const shown = clamp((at - 0.13) / 0.2);
       board.style.opacity = String(shown);
       board.style.translate = `0 ${(1 - shown) * 40}px`;
       board.inert = shown < 0.5;
-      picture.style.clipPath = `inset(-10% ${100 - clamp((at - 0.76) / 0.18) * 100}% -10% 0)`;
-      const ready = at > 0.74;
+      // Without WebGL there is no landscape: the loader is there throughout.
+      const real = stop ? clamp((at - FLAT) / 0.1) : 1;
+      plot.style.opacity = String(real);
+      field.style.opacity = String(1 - real);
+      const ready = at > LANDS;
       setLoad((now) =>
         ready === now.ready
           ? now
@@ -60,17 +67,14 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
     return () => {
       removeEventListener('scroll', follow);
       removeEventListener('resize', follow);
+      stop?.();
     };
-  }, []);
-  useEffect(() => {
-    if (canvas.current && chart.current)
-      return drawField(canvas.current, chart.current, () => progress.current);
   }, []);
 
   return (
     <section
       ref={stage}
-      className="horizon relative h-[320vh] motion-reduce:h-[200vh]"
+      className="horizon relative h-[270vh] motion-reduce:h-[200vh]"
       data-horizon
     >
       <div className="horizon-view sticky top-(--sl-nav-height) h-[calc(100svh-var(--sl-nav-height))] overflow-hidden">
@@ -82,21 +86,28 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
           data-panel
         >
           <div className="grid w-full max-w-300 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <p
+              className="display grid text-2xl md:text-3xl lg:col-span-2"
+              data-caption
+            >
+              {[
+                ['While it loads, dots hold its shape.', !load.ready],
+                ['When it lands, they turn into it.', load.ready],
+              ].map(([text, on]) => (
+                <span
+                  key={String(text)}
+                  className={`col-start-1 row-start-1 transition-opacity ease-settle ${on ? 'delay-200 duration-500' : 'opacity-0 duration-200'}`}
+                >
+                  {text}
+                </span>
+              ))}
+            </p>
             <Tile title="Revenue" note="Last 12 weeks, example data">
               <p className="mb-5 text-4xl font-medium tracking-tight md:text-5xl">
-                <Total {...load} value="$48,210" label="Revenue" />
+                <Total {...load} value="$431,000" label="Revenue" />
               </p>
-              <div ref={chart} className="h-[min(38svh,340px)]">
-                <svg
-                  ref={drawn}
-                  className="series size-full overflow-visible"
-                  viewBox="0 0 300 100"
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label="Revenue by week, rising"
-                >
-                  <path d={line(WEEKS, 300, 100)} />
-                </svg>
+              <div ref={chart}>
+                <Line {...load} values={WEEKS} height="min(36svh, 340px)" />
               </div>
             </Tile>
             <div className="grid gap-4 max-lg:hidden">
@@ -127,14 +138,21 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
             {title}
           </h1>
           <div className="mt-7 flex flex-wrap items-end justify-between gap-6">
-            <p className="max-w-[40ch] text-lg/7 text-muted-foreground">
-              {lead}
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <a className="home-button primary large" href="/docs/">
+            <div className="max-w-[40ch]">
+              <p className="text-lg/7 text-muted-foreground">{lead}</p>
+              <p className="mt-3 text-sm/6">
+                Free and MIT licensed. For React, Vue, Svelte, Angular and plain
+                HTML.
+              </p>
+            </div>
+            <div className="flex max-w-full flex-wrap gap-3">
+              <a
+                className="home-button primary large"
+                href="/docs/installation/"
+              >
                 Get started
               </a>
-              <Install className="bg-background max-sm:hidden" />
+              <Install className="bg-background" />
             </div>
           </div>
         </div>

@@ -12,6 +12,8 @@
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 /* The states shadcn's components style (from shadcn/tailwind.css). */
+/* Room for something that stays on screen while the page scrolls. */
+@custom-variant tall (@media (min-height: 600px));
 @custom-variant data-checked {
   &:where([data-state="checked"]),
   &:where([data-checked]:not([data-checked="false"])) {
@@ -92,14 +94,15 @@
   color: var(--dq-ink);
 }
 
-/* What Tailwind's own reset would do, inside the islands only. */
+/* What Tailwind's own reset would do, inside the islands only.
+   The code blocks the page hands to an app keep Starlight's own styles. */
 @layer base {
   .ui,
-  .ui :where(*, ::before, ::after) {
+  .ui :where(*:not([data-app-code] *)) {
     box-sizing: border-box;
     border: 0 solid var(--border);
   }
-  .ui :where(*) {
+  .ui :where(*:not([data-app-code] *)) {
     margin: 0;
     padding: 0;
   }
@@ -108,17 +111,17 @@
     font-weight: inherit;
     text-wrap: balance;
   }
-  .ui :where(p) {
+  .ui :where(p):where(:not([data-app-code] *)) {
     text-wrap: pretty;
   }
-  .ui :where(ul) {
+  .ui :where(ul):where(:not([data-app-code] *)) {
     list-style: none;
   }
-  .ui :where(a) {
+  .ui :where(a):where(:not([data-app-code] *)) {
     color: inherit;
     text-decoration: none;
   }
-  .ui :where(button) {
+  .ui :where(button):where(:not([data-app-code] *)) {
     border-radius: 0;
     background: transparent;
     color: inherit;
@@ -134,7 +137,7 @@
     border-color: inherit;
     text-indent: 0;
   }
-  .ui :where(pre, code) {
+  .ui :where(pre, code):where(:not([data-app-code] *)) {
     font-family: var(--dq-font-mono);
   }
   .ui :where(:focus-visible) {

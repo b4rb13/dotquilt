@@ -293,12 +293,12 @@ export function Workbench() {
     >
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <section
-          className="controls lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1"
+          className="controls lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1 max-lg:tall:**:scroll-mt-100"
           aria-label="Settings"
           data-controls
         >
-          <Card className="scrollbar-thin lg:max-h-[calc(100svh-var(--sl-nav-height)-32px)] lg:overflow-y-auto">
-            <CardContent className="grid gap-5">
+          <Card className="gap-0 py-0 lg:max-h-[calc(100svh-var(--sl-nav-height)-32px)]">
+            <CardContent className="scrollbar-thin grid min-h-0 gap-5 py-4 lg:overflow-y-auto">
               <Choice
                 label="Component"
                 value={component}
@@ -400,6 +400,16 @@ export function Workbench() {
                 {component === 'typing' && range('count', 'Dots', String)}
                 {range('delay', 'Slowest request', seconds)}
               </div>
+              <button
+                type="button"
+                className="justify-self-start text-[13px] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
+                onClick={() => setSettings(defaults)}
+              >
+                Reset to defaults
+              </button>
+            </CardContent>
+            {/* Always in reach: the options above scroll behind a soft edge. */}
+            <div className="relative grid gap-3 border-t p-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:mb-px before:h-10 before:bg-linear-to-t before:from-card max-lg:before:hidden">
               <div className="flex min-h-8 items-center justify-between text-sm max-md:min-h-11">
                 <span id="pg-keep">Keep everything loading</span>
                 <Switch
@@ -422,19 +432,16 @@ export function Workbench() {
                 <IconPlayerPlay />
                 Load everything again
               </Button>
-              <button
-                type="button"
-                className="justify-self-start text-[13px] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
-                onClick={() => setSettings(defaults)}
-              >
-                Reset to defaults
-              </button>
-            </CardContent>
+            </div>
           </Card>
         </section>
 
         <div className="grid min-w-0 gap-4 max-lg:contents">
-          <Card className="gap-0 py-0" role="region" aria-label="Live preview">
+          <Card
+            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)]"
+            role="region"
+            aria-label="Live preview"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b py-2 ps-5 pe-2">
               <span
                 role="status"
@@ -464,7 +471,7 @@ export function Workbench() {
                 </Button>
               </div>
             </div>
-            <div className="grid min-h-90 place-items-center px-5 py-8 max-md:min-h-72">
+            <div className="grid min-h-90 place-items-center px-5 py-8 max-lg:min-h-64 max-lg:py-4">
               <div
                 className="w-full max-w-120"
                 data-demo={component}
@@ -536,9 +543,9 @@ export function Workbench() {
           <Tile title="Assistant">
             <Chat {...card(1)} />
           </Tile>
-          <Tile title="Revenue this month">
+          <Tile title="Revenue this week">
             <p className="text-5xl font-medium tracking-tight">
-              <Total {...card(2)} label="Revenue this month" />
+              <Total {...card(2)} label="Revenue this week" />
             </p>
           </Tile>
           <Tile title="Invoices" note="4 of 104">

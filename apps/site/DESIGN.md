@@ -31,6 +31,12 @@ typography:
   mono:
     fontFamily: "Geist Mono Variable, Menlo, monospace"
     fontSize: "0.8125rem"
+  social-card:
+    fontFamily: "Inter, sans-serif"
+    fontWeight: 500
+  social-card-mono:
+    fontFamily: "Geist Mono, monospace"
+    fontWeight: 500
 rounded:
   sm: "8px"
   md: "14px"
@@ -40,6 +46,8 @@ rounded:
 # Dotquilt site design: "Horizon"
 
 The decisions and the light palette are in [design/SPEC.md](../../design/SPEC.md); values are in [design/tokens.css](../../design/tokens.css). This file says how the site applies them. The colours above are the dark theme, the one a first visit sees.
+
+The social cards (`src/lib/og.ts`) are drawn at build time from the fixed-weight files of the same two faces, so they are named without "Variable".
 
 ## Overview
 

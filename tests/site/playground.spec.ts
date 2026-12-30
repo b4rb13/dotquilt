@@ -191,3 +191,35 @@ test('the wall follows the settings, and can be kept loading', async ({
   await keep.click();
   await expect.poll(waiting).toBe(0);
 });
+
+test('copied chart code says where the real chart is', async ({ page }) => {
+  await page.goto('/playground/?component=chart&variant=bar');
+  const playground = page.locator('[data-playground]');
+  const code = playground.locator('[data-code-out]');
+  await expect(code).toContainText('targetProvider={target}');
+  await expect(code).toContainText('bars: barRects(data, width, height)');
+  await playground.getByRole('tab', { name: 'HTML' }).click();
+  await expect(code).toContainText('.targetProvider = ({ width, height }) =>');
+});
+
+test('the load buttons are always in reach on a desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/playground/');
+  await page
+    .locator('.controls')
+    .evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
+  await expect(
+    page.getByRole('button', { name: 'Load everything again' }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test('the preview stays on a phone while its settings scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/playground/');
+  await page.getByRole('slider').last().scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole('region', { name: 'Live preview' }),
+  ).toBeInViewport({ ratio: 1 });
+});

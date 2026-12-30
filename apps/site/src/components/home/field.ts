@@ -1,25 +1,25 @@
 /**
  * The home page's landscape of dots, drawn with WebGL: hills that flatten into
- * a chart's placeholder as the page scrolls, then hand over to the chart.
+ * a chart's placeholder as the page scrolls. There a real ChartLoader takes over.
  */
-import { points, WEEKS } from '../live/data';
 import { calm } from '../live/loads';
 
 const COLUMNS = 160;
 const ROWS = 72;
+const SAMPLES = 32;
 
 const vertex = `#version 300 es
 precision highp float;
-uniform float time, progress, wipe, aspect, ratio;
+uniform float time, progress, aspect, ratio;
 uniform vec2 pointer;
 uniform vec4 box;
-uniform float series[12];
+uniform float series[${SAMPLES}];
 uniform vec3 mark, glow;
 out vec4 colour;
 
 float chart(float u) {
-  float x = u * 11.;
-  int i = int(min(floor(x), 10.));
+  float x = u * ${SAMPLES - 1}.;
+  int i = int(min(floor(x), ${SAMPLES - 2}.));
   return mix(series[i], series[i + 1], x - float(i));
 }
 void main() {
@@ -39,7 +39,7 @@ void main() {
   float near = exp(-dot(away, away) * 16.);
   hill.y += near * .05;
   // The chart: the same dots in a grid under its line.
-  float s = clamp((progress - .06 - u * .2) / .46, 0., 1.);
+  float s = clamp((progress - .02 - u * .14) / .34, 0., 1.);
   s = s < .5 ? 4. * s * s * s : 1. - pow(-2. * s + 2., 3.) / 2.;
   float level = chart(u);
   vec2 grid = vec2(box.x + u * box.z, box.y + v * box.w);
@@ -49,11 +49,10 @@ void main() {
   float crest = clamp(smoothstep(.15, 1.25, h) + near * .9, 0., 1.);
   float asHill = mix(.2, 1., crest)
     * smoothstep(12.2, 8.5, z) * smoothstep(1.1, 1.7, z);
-  float asChart = under * keep * mix(.16 + .3 * v / max(level, .01), 1., on);
-  float gone = mix(1., smoothstep(wipe - .12, wipe, u), step(.001, wipe));
+  float asChart = under * keep * mix(.24, .8, on);
   colour = vec4(
-    mix(mix(mark, glow, crest), mix(mark, glow, max(on, .25)), s),
-    mix(asHill, asChart, s) * gone);
+    mix(mix(mark, glow, crest), mark, s),
+    mix(asHill, asChart, s));
   gl_Position = vec4(mix(hill, grid, s), 0., 1.);
   gl_PointSize = ratio * mix(clamp(9.5 / z + crest * 1.6, 1.5, 8.),
     mix(3.4, 5.2, on), s);
@@ -96,34 +95,46 @@ function channels(colour: string): [number, number, number] {
   return [r / 255, g / 255, b / 255];
 }
 
+/**
+ * Where the ChartLoader's waiting line comes to rest, from 0 at the bottom to
+ * 1 at the top, so the dots land on the placeholder and not on the answer.
+ */
+const resting = (u: number) =>
+  // The runtime's still picture (its chart-math.ts, at time zero).
+  1 -
+  0.92 *
+    (0.5 +
+      0.2 * Math.sin(2.2 * Math.PI * u) +
+      0.07 * Math.sin(5.8 * Math.PI * u));
+
 /** How long the hills keep drifting on their own, and how long they ease out. */
 const REST = 4000;
 const EASE = 2000;
 
 /**
- * Draws the field on `canvas`. `progress` runs from hills (0) to the chart
- * handed over (1); `chart` is where the chart sits. The hills drift for four
- * seconds after the last scroll or pointer move, then rest and draw nothing.
+ * Draws the field on `canvas`. `progress` runs from hills (0) to a chart in
+ * the box of `chart` (0.5 and later). The hills drift for four seconds after
+ * the last scroll or pointer move, then rest and draw nothing. Returns null
+ * without WebGL.
  */
 export function drawField(
   canvas: HTMLCanvasElement,
   chart: HTMLElement,
   progress: () => number,
-): () => void {
+): (() => void) | null {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     antialias: false,
     premultipliedAlpha: true,
   });
   const program = gl && compile(gl);
-  if (!gl || !program) return () => {};
+  if (!gl || !program) return null;
   const off = new AbortController();
   const passive = { passive: true, signal: off.signal };
   const at = (name: string) => gl.getUniformLocation(program, name);
   const uniforms = {
     time: at('time'),
     progress: at('progress'),
-    wipe: at('wipe'),
     aspect: at('aspect'),
     ratio: at('ratio'),
     pointer: at('pointer'),
@@ -138,7 +149,7 @@ export function drawField(
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1fv(
     at('series'),
-    points(WEEKS, 1, 1).map((point) => 1 - point.y),
+    Array.from({ length: SAMPLES }, (_, i) => resting(i / (SAMPLES - 1))),
   );
 
   const still = calm();
@@ -172,7 +183,6 @@ export function drawField(
     );
     gl.uniform1f(uniforms.time, clock);
     gl.uniform1f(uniforms.progress, p);
-    gl.uniform1f(uniforms.wipe, Math.max(0, (p - 0.76) / 0.18) * 1.14);
     gl.uniform2f(uniforms.pointer, ...pointer);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

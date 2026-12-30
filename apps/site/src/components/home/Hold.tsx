@@ -1,13 +1,20 @@
-/** Four cards that load for as long as one button is held. */
+/** Five cards, each named after its component, that load for as long as one button is held. */
 import { type KeyboardEvent, useRef, useState } from 'react';
-import { Activity, Bars, Invoices, Line, Total } from '@/components/live/demos';
+import {
+  Activity,
+  Bars,
+  Chat,
+  Invoices,
+  Line,
+  Total,
+} from '@/components/live/demos';
 import { useLoads, useSeen } from '@/components/live/loads';
 import { Tile } from '@/components/live/tile';
 
 export function Hold() {
   const wall = useRef<HTMLDivElement>(null);
   const [held, setHeld] = useState(false);
-  const loads = useLoads([900, 1200, 1500, 1800, 1050], {
+  const loads = useLoads([900, 1200, 1500, 1800, 1050, 1350], {
     hold: held,
     go: useSeen(wall, '0px 0px -20% 0px'),
   });
@@ -61,22 +68,45 @@ export function Hold() {
           </span>
         </button>
       </div>
-      <div ref={wall} className="grid gap-4 md:grid-cols-6">
-        <Tile title="Revenue by week" className="md:col-span-4">
+      <div ref={wall} className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+        <Tile
+          title="Revenue by week"
+          docs={['ChartLoader', '/docs/components/chart-loader/']}
+          className="md:col-span-2 lg:col-span-4"
+        >
           <Line {...loads.at(3)} height={240} />
         </Tile>
-        <Tile title="This month" className="md:col-span-2">
+        <Tile
+          title="This week"
+          docs={['TextLoader', '/docs/components/text-loader/']}
+          className="md:col-span-2"
+        >
           <div className="grid h-full content-between gap-6">
             <p className="text-5xl font-medium tracking-tight">
-              <Total {...loads.at(0)} label="Revenue this month" />
+              <Total {...loads.at(0)} label="Revenue this week" />
             </p>
             <Bars {...loads.at(1)} />
           </div>
         </Tile>
-        <Tile title="Activity" className="md:col-span-2">
+        <Tile
+          title="Activity"
+          docs={['Skeleton', '/docs/components/skeleton/']}
+          className="lg:col-span-2"
+        >
           <Activity {...loads.at(4)} />
         </Tile>
-        <Tile title="Invoices" className="md:col-span-4">
+        <Tile
+          title="Assistant"
+          docs={['TypingDots', '/docs/components/typing-dots/']}
+          className="lg:col-span-2"
+        >
+          <Chat {...loads.at(5)} />
+        </Tile>
+        <Tile
+          title="Invoices"
+          docs={['TableLoader', '/docs/components/table-loader/']}
+          className="md:col-span-2"
+        >
           <Invoices {...loads.at(2)} />
         </Tile>
       </div>

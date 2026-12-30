@@ -31,7 +31,7 @@ type Marks = Pick<
 /** One card: its load, and how its marks look and move. */
 export interface DemoProps extends Load {
   marks?: Marks;
-  height?: number;
+  height?: number | string;
 }
 
 const region = ({ cycle, ready }: Load) => ({
@@ -65,8 +65,13 @@ export function Total({
   );
 }
 
-export function Line({ height = 180, marks, ...load }: DemoProps) {
-  const values = series(load.cycle);
+export function Line({
+  height = 180,
+  values: own,
+  marks,
+  ...load
+}: DemoProps & { values?: readonly number[] }) {
+  const values = own ?? series(load.cycle);
   return (
     <LoadingRegion
       aria-label="Revenue by week"
@@ -259,7 +264,7 @@ export function Chat({
 }
 
 /** A drawn stand-in for a photo. */
-function Hills({ hue, height }: { hue: number; height: number }) {
+function Hills({ hue, height }: { hue: number; height: number | string }) {
   const tone = (l: number, c: number, turn = 0) =>
     `oklch(${l} ${c} ${hue + turn})`;
   return (

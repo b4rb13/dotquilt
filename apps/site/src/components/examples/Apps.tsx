@@ -2,6 +2,8 @@
  * Whole app screens. Each part waits for its own request, and the strip below
  * a screen shows when each one lands.
  */
+
+import { LoadingRegion, SkeletonLine } from '@dotquilt/react';
 import {
   IconDeviceDesktop,
   IconDeviceMobile,
@@ -39,7 +41,16 @@ const Finance = ({ loads }: { loads: Loads }) => (
         <p className="text-3xl font-medium tracking-tight">
           <Total {...loads.at(0)} value={value} label={name} />
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">{note}</p>
+        {/* The change belongs to the figure, so it waits with it. */}
+        <LoadingRegion
+          aria-label={`${name}, change`}
+          state={loads.at(0).ready ? 'ready' : 'pending'}
+          cycle={String(loads.cycle)}
+          className="mt-1"
+          placeholder={<SkeletonLine style={{ width: '7rem' }} />}
+        >
+          <p className="text-sm text-muted-foreground">{note}</p>
+        </LoadingRegion>
       </Tile>
     ))}
     <Tile title="Revenue by week" className="@3xl:col-span-4">
@@ -261,6 +272,9 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
           </Button>
         </div>
       </div>
+      <div className="mb-5" hidden={!open} data-app-code>
+        {code}
+      </div>
       <div
         ref={box}
         className="overflow-hidden rounded-xl border bg-[radial-gradient(var(--input)_1px,transparent_1.4px)] bg-size-[14px_14px]"
@@ -292,9 +306,6 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
             </li>
           ))}
         </ul>
-      </div>
-      <div className="mt-4" hidden={!open} data-app-code>
-        {code}
       </div>
     </section>
   );

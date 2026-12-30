@@ -28,10 +28,95 @@ test('the first screen says what Dotquilt is and leads to the docs', async ({
   await expect(page.getByText('Skeleton loaders made of dots.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Get started' })).toHaveAttribute(
     'href',
-    '/docs/',
+    '/docs/installation/',
   );
+  await expect(page.getByText('Free and MIT licensed.')).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
+});
+
+test('the install command follows the chosen framework', async ({ page }) => {
+  await page.goto('/');
+  const install = page.locator('[data-install]');
+  await expect(install.locator('code')).toHaveText(
+    'npm install @dotquilt/react dotquilt',
+  );
+  await expect(async () => {
+    await install.getByLabel('Framework').selectOption('HTML');
+    await expect(install.locator('code')).toHaveText('npm install dotquilt', {
+      timeout: 500,
+    });
+  }).toPass();
+});
+
+test('the hero chart is a real loader that hands over to the chart', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const chart = page.locator('[data-panel] dotquilt-chart-loader');
+  await expect(async () => {
+    await scrollStory(page, 0.62);
+    await expect(chart).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.evaluate(() =>
+    document.addEventListener(
+      'dotquilt-handoff-end',
+      (event) => {
+        const { reason } = (event as CustomEvent<{ reason: string }>).detail;
+        if ((event.target as Element).querySelector('dotquilt-chart-loader'))
+          document.body.dataset.chart = reason;
+      },
+      true,
+    ),
+  );
+  await scrollStory(page, 1);
+  await expect(page.locator('body')).toHaveAttribute('data-chart', 'complete');
+});
+
+test('the handoff can be slowed, and refreshing keeps the content', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const section = page.locator('[data-handoff]');
+  const region = section.locator('dotquilt-region');
+  await region.scrollIntoViewIfNeeded();
+  await expect(region).toHaveJSProperty('state', 'ready', { timeout: 8000 });
+  await section.getByRole('button', { name: 'Third' }).click();
+  await expect(region).toHaveJSProperty('state', 'pending');
+  await expect(region).toHaveJSProperty('state', 'ready', { timeout: 8000 });
+  await section.getByRole('button', { name: 'Refresh' }).click();
+  await expect(region).toHaveJSProperty('state', 'refreshing');
+  await expect(
+    section.getByRole('heading', { name: 'Inês Costa' }),
+  ).toBeVisible();
+});
+
+test('every component and promise on the page leads to its docs', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const links = await page
+    .locator('[data-wall] a, [data-handoff] a, .handled a')
+    .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).pathname));
+  expect(links).toEqual(
+    expect.arrayContaining(
+      [
+        'components/chart-loader',
+        'components/text-loader',
+        'components/skeleton',
+        'components/typing-dots',
+        'components/table-loader',
+        'components/loading-region',
+        'guides/motion',
+        'guides/server-rendering',
+        'guides/csp',
+      ].map((path) => `/docs/${path}/`),
+    ),
+  );
+  for (const link of new Set(links))
+    expect((await request.get(link)).status(), link).toBe(200);
 });
 
 test('scrolling turns the landscape into a chart that loads, then arrives', async ({
@@ -47,17 +132,17 @@ test('scrolling turns the landscape into a chart that loads, then arrives', asyn
     await expect(panel).toHaveCSS('opacity', '1', { timeout: 500 });
   }).toPass();
   await expect(panel).toHaveJSProperty('inert', false);
-  expect(await states(page, '[data-panel]')).toEqual(['pending', 'pending']);
+  expect(await states(page, '[data-panel]')).toEqual(Array(3).fill('pending'));
   await scrollStory(page, 1);
   await expect
     .poll(() => states(page, '[data-panel]'))
-    .toEqual(['ready', 'ready']);
-  await expect(panel.locator('dotquilt-text-loader')).toContainText('$48,210');
+    .toEqual(Array(3).fill('ready'));
+  await expect(panel.locator('dotquilt-text-loader')).toContainText('$431,000');
   // Scrolling back starts the load again.
   await scrollStory(page, 0.6);
   await expect
     .poll(() => states(page, '[data-panel]'))
-    .toEqual(['pending', 'pending']);
+    .toEqual(Array(3).fill('pending'));
 });
 
 test('with reduced motion the content is there without a load', async ({
@@ -73,12 +158,12 @@ test('with reduced motion the content is there without a load', async ({
     });
   }).toPass();
   await expect(page.locator('[data-panel] dotquilt-text-loader')).toContainText(
-    '$48,210',
+    '$431,000',
   );
   await page.locator('[data-wall]').scrollIntoViewIfNeeded();
   await expect
     .poll(() => states(page, '[data-wall]'))
-    .toEqual(Array(4).fill('ready'));
+    .toEqual(Array(5).fill('ready'));
 });
 
 test('the page fits the window from small phones to desktops', async ({
@@ -110,7 +195,7 @@ for (const width of [320, 390, 1024, 1280])
     await wall.locator('dotquilt-region').first().scrollIntoViewIfNeeded();
     await expect
       .poll(() => states(page, '[data-wall]'), { timeout: 8000 })
-      .toEqual(Array(4).fill('ready'));
+      .toEqual(Array(5).fill('ready'));
     const before = await height();
     await button.scrollIntoViewIfNeeded();
     await button.hover();
@@ -118,13 +203,13 @@ for (const width of [320, 390, 1024, 1280])
     await expect(button).toHaveText('Release to load');
     // Held past the slowest request, everything still waits.
     await page.waitForTimeout(2200);
-    expect(await states(page, '[data-wall]')).toEqual(Array(4).fill('pending'));
+    expect(await states(page, '[data-wall]')).toEqual(Array(5).fill('pending'));
     expect(await height()).toBe(before);
     await page.mouse.up();
     await expect(button).toHaveText('Press and hold');
     await expect
       .poll(() => states(page, '[data-wall]'), { timeout: 8000 })
-      .toEqual(Array(4).fill('ready'));
+      .toEqual(Array(5).fill('ready'));
     expect(await height()).toBe(before);
   });
 

@@ -29,11 +29,13 @@ test('the dashboard resolves part by part, each with the full handoff', async ({
   await page.goto('/examples/');
   const board = page.locator('#dashboard');
   const handoffs = await recordHandoffs(page, '#dashboard');
-  // Three totals, the chart, the feed and the invoices.
+  // Three totals with their changes, the chart, the feed and the invoices.
   await expect
     .poll(handoffs, { timeout: 8000 })
-    .toEqual(Array(6).fill('complete'));
-  await expect(board.getByText('Northwind').first()).toBeVisible();
+    .toEqual(Array(9).fill('complete'));
+  await expect(
+    board.locator('[data-screen]').getByText('Northwind').first(),
+  ).toBeVisible();
   expect(
     await board
       .locator('dotquilt-text-loader')
@@ -68,9 +70,30 @@ test('an app loads again at the chosen speed, on the chosen screen', async ({
   await board.getByRole('button', { name: 'Load again' }).click();
   await expect(total).toHaveAttribute('state', 'pending');
   await board.getByRole('button', { name: 'Code' }).click();
-  await expect(board.locator('[data-app-code]')).toContainText(
-    "from '@dotquilt/react'",
-  );
+  const code = board.locator('[data-app-code]');
+  await expect(code).toContainText('FinanceOverview');
+  // Above the app, so opening it is seen, and never wider than the page.
+  const [codeBox, screenBox] = await Promise.all([
+    code.boundingBox(),
+    board.locator('[data-screen]').boundingBox(),
+  ]);
+  expect(codeBox?.y).toBeLessThan(screenBox?.y ?? 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(390);
+});
+
+test("each app's code is the code of that app", async ({ page }) => {
+  await page.goto('/examples/');
+  for (const [app, component] of [
+    ['dashboard', 'FinanceOverview'],
+    ['inbox', 'AssistantThread'],
+    ['stays', 'StayGrid'],
+  ])
+    await expect(page.locator(`#${app} [data-app-code]`)).toContainText(
+      `function ${component}`,
+    );
 });
 
 test('a recipe loads when it scrolls into view and again on request', async ({

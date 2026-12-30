@@ -39,21 +39,48 @@ export function Copy({
   );
 }
 
-/** A command on one line, ready to copy. */
-export const Install = ({
-  command = 'npm install dotquilt',
-  className,
-}: {
-  command?: string;
-  className?: string;
-}) => (
-  <div
-    className={cn(
-      'flex h-11 w-fit max-w-full items-center gap-2 rounded-lg border bg-card ps-4 pe-1 font-mono text-[13px]',
-      className,
-    )}
-  >
-    <span className="truncate">{command}</span>
-    <Copy text={command} label="Copy the command" className="max-sm:size-9" />
-  </div>
-);
+const PACKAGES = {
+  React: '@dotquilt/react dotquilt',
+  Vue: '@dotquilt/vue dotquilt',
+  Svelte: '@dotquilt/svelte dotquilt',
+  Angular: '@dotquilt/angular dotquilt',
+  HTML: 'dotquilt',
+} as const;
+
+/** The install command for the visitor's framework, ready to copy. */
+export function Install({ className }: { className?: string }) {
+  const [framework, setFramework] = useState<keyof typeof PACKAGES>('React');
+  const command = `npm install ${PACKAGES[framework]}`;
+  return (
+    <div
+      className={cn(
+        'flex min-h-11 w-fit max-w-full items-center rounded-lg border border-input bg-card pe-1 font-mono text-[13px]',
+        className,
+      )}
+      data-install
+    >
+      <select
+        aria-label="Framework"
+        value={framework}
+        onChange={(event) =>
+          setFramework(event.target.value as keyof typeof PACKAGES)
+        }
+        className="shrink-0 self-stretch cursor-pointer rounded-s-lg border-e bg-transparent ps-3 pe-1 font-sans text-foreground"
+      >
+        {Object.keys(PACKAGES).map((name) => (
+          <option key={name} className="bg-card text-foreground">
+            {name}
+          </option>
+        ))}
+      </select>
+      <code className="truncate px-3 max-sm:px-2.5 max-sm:py-1.5 max-sm:text-xs/4 max-sm:text-wrap">
+        {command}
+      </code>
+      <Copy
+        text={command}
+        label="Copy the command"
+        className="ms-auto max-sm:size-9"
+      />
+    </div>
+  );
+}
