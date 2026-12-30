@@ -148,7 +148,7 @@ test('playground and example controls are easy to tap on a phone', async ({
   for (const [path, selector] of [
     [
       '/playground/',
-      '.bar-actions .home-button, .choices span, .tabs button, .ghost, .reset, .swatches span',
+      '.bar-actions .home-button, .choices span, .tabs button, .ghost, .reset, .swatches span, input[type=range]',
     ],
     ['/examples/', '.filters button, .actions .home-button, .playground-link'],
   ] as const) {
@@ -195,5 +195,123 @@ test('figures settle at once with reduced motion', async ({ page }) => {
       (await style(figure, ['transition-duration'])).replace(/[\s,]|0s/g, ''),
       path,
     ).toBe('');
+  }
+});
+
+test('sliders fill up to their value, wherever it comes from', async ({
+  page,
+}) => {
+  /** Sliders whose fill ends somewhere else than their value. */
+  const wrong = () =>
+    page.locator('input[type=range]').evaluateAll((sliders) =>
+      (sliders as HTMLInputElement[])
+        .filter((slider) => {
+          const [min, max, value] = [slider.min, slider.max, slider.value].map(
+            Number,
+          ) as [number, number, number];
+          const fill = Number(slider.style.getPropertyValue('--along') || NaN);
+          return !(Math.abs(fill - (value - min) / (max - min)) < 0.001);
+        })
+        .map((slider) => slider.id),
+    );
+  await page.goto('/playground/?size=6&delay=4000');
+  await expect(page.locator('#pg-size')).toHaveValue('6');
+  expect(await wrong()).toEqual([]);
+  await page.locator('#pg-gap').press('ArrowRight');
+  await page.locator('[data-tune] input[type=range]').first().press('End');
+  expect(await wrong()).toEqual([]);
+  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(page.locator('#pg-size')).toHaveValue('4.4');
+  expect(await wrong()).toEqual([]);
+
+  await page.goto('/');
+  expect(await wrong()).toEqual([]);
+  await page.locator('#vc-dot-size').scrollIntoViewIfNeeded();
+  await page.locator('#vc-dot-size').press('ArrowRight');
+  await expect(page.locator('[data-size-out]')).toHaveText('4.6 px');
+  expect(await wrong()).toEqual([]);
+});
+
+test('each choice in the playground is as large as its button', async ({
+  page,
+}) => {
+  await page.goto('/playground/');
+  // Screen readers outline the radio itself. WebKit doesn't stretch one.
+  expect(
+    await page
+      .locator('.controls input[type=radio]')
+      .filter({ visible: true })
+      .evaluateAll((radios) =>
+        (radios as HTMLInputElement[])
+          .filter((radio) => {
+            const [own, label] = [radio, radio.closest('label')].map((e) =>
+              e?.getBoundingClientRect(),
+            );
+            return (
+              Math.abs((own?.width ?? 0) - (label?.width ?? 1)) > 1 ||
+              Math.abs((own?.height ?? 0) - (label?.height ?? 1)) > 1
+            );
+          })
+          .map((radio) => radio.value),
+      ),
+  ).toEqual([]);
+});
+
+test('a slider moved before the page is ready keeps its value', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // The section's script waits until the section is near.
+  await page.locator('#vc-dot-size').evaluate((slider: HTMLInputElement) => {
+    slider.value = '5';
+  });
+  await page.locator('#vc-dot-size').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-size-out]')).toHaveText('5 px');
+  await expect(page.locator('.yours')).toContainText(
+    '--dotquilt-dot-size: 5px;',
+  );
+});
+
+test('a high-contrast theme still shows what is selected', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  for (const [path, least] of [
+    ['/', 5],
+    ['/examples/', 1],
+    ['/playground/', 8],
+  ] as const) {
+    await page.goto(path);
+    const { count, hidden } = await page.evaluate(() => {
+      const look = (element: Element) => {
+        const { backgroundColor, color, boxShadow } = getComputedStyle(element);
+        return [backgroundColor, color, boxShadow].join();
+      };
+      const shown = (input: Element) =>
+        input.matches('input') ? input.nextElementSibling : input;
+      let count = 0;
+      const hidden: string[] = [];
+      for (const chosen of document.querySelectorAll(
+        '[role=radio][aria-checked=true],[role=tab][aria-selected=true],[aria-pressed=true],input[type=radio]:checked',
+      )) {
+        const other = chosen.matches('input')
+          ? document.querySelector(
+              `input[name="${(chosen as HTMLInputElement).name}"]:not(:checked)`,
+            )
+          : [...(chosen.parentElement?.children ?? [])].find(
+              (peer) => peer !== chosen && peer.localName === chosen.localName,
+            );
+        const [a, b] = [shown(chosen), other && shown(other)];
+        if (!a?.checkVisibility() || !b) continue;
+        count++;
+        if (look(a) === look(b))
+          hidden.push(a.textContent?.trim() || a.outerHTML.slice(0, 80));
+      }
+      return { count, hidden };
+    });
+    expect(hidden, path).toEqual([]);
+    expect(count, path).toBeGreaterThanOrEqual(least);
   }
 });

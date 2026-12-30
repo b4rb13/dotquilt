@@ -4,6 +4,7 @@
  * preview loads again in the new look; hold it to look longer, let go to see
  * that look hand over to real content. The CSS updates beside it.
  */
+import { along } from '../../lib/slider';
 import { chartPath, palettes, series } from './demos';
 import HoldButton from './HoldButton.astro';
 
@@ -65,11 +66,11 @@ const line = chartPath(series[2] ?? [], 320, 112);
       <label class="range" for="vc-dot-size">
         <span>Dot size <output data-size-out>4.4 px</output></span>
         <small class="hint" data-size-hint hidden>Squares and dashes have a fixed size.</small>
-        <input type="range" id="vc-dot-size" min="3.4" max="6" step="0.2" value="4.4" data-size />
+        <input type="range" id="vc-dot-size" min="3.4" max="6" step="0.2" value="4.4" style={`--along: ${along({ min: 3.4, max: 6, value: 4.4 })}`} data-size />
       </label>
       <label class="range" for="vc-pace">
         <span>Idle pace <output data-speed-out>1×</output></span>
-        <input type="range" id="vc-pace" min="0.5" max="2" step="0.25" value="1" data-speed />
+        <input type="range" id="vc-pace" min="0.5" max="2" step="0.25" value="1" style={`--along: ${along({ min: 0.5, max: 2, value: 1 })}`} data-speed />
       </label>
     </div>
 
@@ -136,6 +137,7 @@ const line = chartPath(series[2] ?? [], 320, 112);
     registerSkeletonText,
   } from 'dotquilt/skeleton';
   import { registerTypingDots } from 'dotquilt/typing';
+  import { fillSlider } from '../../lib/slider';
   import { chartPoints, series } from './demos';
   import { Connection, followTheme, onFirstView, reducedMotion, whenNear } from './hold';
 
@@ -245,19 +247,42 @@ const line = chartPath(series[2] ?? [], 320, 112);
       state.color = button.dataset.markColor ?? '';
       state.glow = button.dataset.glowColor ?? '';
     });
-    size?.addEventListener('change', () => {
-      state.size = Number(size.value);
-      const out = root.querySelector('[data-size-out]');
-      if (out) out.textContent = `${state.size} px`;
-      apply();
-    });
-    const speed = root.querySelector<HTMLInputElement>('[data-speed]');
-    speed?.addEventListener('change', () => {
-      state.speed = Number(speed.value);
-      const out = root.querySelector('[data-speed-out]');
-      if (out) out.textContent = `${state.speed}×`;
-      apply();
-    });
+    /** The number follows the drag; the preview follows on release. */
+    const slide = (
+      input: HTMLInputElement | null,
+      selector: string,
+      text: (value: number) => string,
+      choose: (value: number) => void,
+    ) => {
+      input?.addEventListener('input', () => {
+        fillSlider(input);
+        const out = root.querySelector(selector);
+        if (out) out.textContent = text(Number(input.value));
+      });
+      input?.addEventListener('change', () => {
+        choose(Number(input.value));
+        apply();
+      });
+      // Moved before this script was ready, or restored by the browser.
+      if (input && input.value !== input.defaultValue)
+        for (const type of ['input', 'change']) input.dispatchEvent(new Event(type));
+    };
+    slide(
+      size,
+      '[data-size-out]',
+      (value) => `${value} px`,
+      (value) => {
+        state.size = value;
+      },
+    );
+    slide(
+      root.querySelector('[data-speed]'),
+      '[data-speed-out]',
+      (value) => `${value}×`,
+      (value) => {
+        state.speed = value;
+      },
+    );
     root.querySelector('[data-copy-css]')?.addEventListener('click', async (event) => {
       const button = event.currentTarget as HTMLButtonElement;
       try {
@@ -357,10 +382,6 @@ const line = chartPath(series[2] ?? [], 320, 112);
   }
   .range {
     display: block;
-  }
-  .range input {
-    width: 100%;
-    accent-color: var(--dq-ink);
   }
   .range input:disabled {
     opacity: 0.4;
