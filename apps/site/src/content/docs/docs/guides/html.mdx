@@ -116,3 +116,13 @@ By default each element adds its own styles. If your site has a Content Security
 ## Editor support
 
 The package describes every element in `custom-elements.json` (the Custom Elements Manifest) and `web-types.json`. JetBrains IDEs read `web-types.json` and complete the tags and attributes in your HTML; tools that read the Custom Elements Manifest find the other.
+
+VS Code and editors built on it need one line in the project's `.vscode/settings.json` (from 0.5.0):
+
+```json title=".vscode/settings.json"
+{
+  "html.customData": ["./node_modules/dotquilt/dist/vscode.html-custom-data.json"]
+}
+```
+
+Tags, attributes and their choices then complete as you type, with their descriptions on hover.

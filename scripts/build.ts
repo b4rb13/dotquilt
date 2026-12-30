@@ -37,7 +37,11 @@ import {
   staticTextLoaderStyles,
   textStyles,
 } from '../packages/core/src/text-styles.js';
-import { customElementsManifest, webTypes } from './element-manifest.js';
+import {
+  customElementsManifest,
+  vscodeData,
+  webTypes,
+} from './element-manifest.js';
 import { sharedSheet } from './shared-sheet.js';
 import { skeletonSheet } from './skeleton-sheet.js';
 
@@ -126,4 +130,8 @@ await writeFile(
 await writeFile(
   resolve(cwd, 'dist/web-types.json'),
   `${JSON.stringify(webTypes(elements, version), null, 2)}\n`,
+);
+await writeFile(
+  resolve(cwd, 'dist/vscode.html-custom-data.json'),
+  `${JSON.stringify(vscodeData(elements), null, 2)}\n`,
 );

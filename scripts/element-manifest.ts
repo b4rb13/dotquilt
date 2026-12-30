@@ -9,8 +9,9 @@ import type { ElementSpec } from '../packages/core/meta/elements.js';
 
 /**
  * Turns the element descriptions (packages/core/meta/elements.ts) into the
- * two files editors and tools read: a Custom Elements Manifest
- * (`customElements` in package.json) and JetBrains web-types (`web-types`).
+ * files editors and tools read: a Custom Elements Manifest (`customElements`
+ * in package.json), JetBrains web-types (`web-types`) and VS Code's custom
+ * data, which a project names in its `html.customData` setting.
  */
 
 const usage = (element: ElementSpec) =>
@@ -169,5 +170,34 @@ export function webTypes(elements: readonly ElementSpec[], version: string) {
         })),
       },
     },
+  };
+}
+
+/** The choices in a type such as `'dot' | 'dash' | string`: `dot`, `dash`. */
+const choices = (type: string) =>
+  [...type.matchAll(/'([^']+)'/g)].map((match) => match[1] as string);
+
+export function vscodeData(elements: readonly ElementSpec[]) {
+  const markdown = (value: string) => ({ kind: 'markdown', value });
+  return {
+    version: 1.1,
+    tags: elements.map((element) => ({
+      name: element.tag,
+      description: markdown(usage(element)),
+      references: [{ name: 'Dotquilt docs', url: element.docs }],
+      attributes: attributes(element).map((attribute) => {
+        const values = choices(attribute.type?.text ?? '');
+        const initial = attribute.default
+          ? ` Default: ${attribute.default}.`
+          : '';
+        return {
+          name: attribute.name,
+          description: markdown(`${attribute.description}${initial}`),
+          ...(values.length
+            ? { values: values.map((name) => ({ name })) }
+            : {}),
+        };
+      }),
+    })),
   };
 }
