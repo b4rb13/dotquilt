@@ -1,6 +1,10 @@
+import { defineMark } from 'dotquilt/marks';
 import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
 import { registerTableLoader, type TableLoader } from 'dotquilt/table';
 import { install } from './api.js';
+import { flag } from './flag.js';
+
+defineMark('flag', flag);
 
 const mode = new URL(location.href).searchParams.get('mode');
 const table = document.getElementById('table') as TableLoader,

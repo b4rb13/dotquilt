@@ -4,6 +4,7 @@ import {
   SkeletonCircle,
   SkeletonLine,
   SkeletonText,
+  TableLoader,
   TypingDots,
 } from '@dotquilt/angular';
 import { defineMark } from 'dotquilt/marks';
@@ -24,6 +25,7 @@ const ring = defineMark('ring', {
     SkeletonCircle,
     SkeletonLine,
     SkeletonText,
+    TableLoader,
     TypingDots,
   ],
   template: `
@@ -34,6 +36,7 @@ const ring = defineMark('ring', {
     <dotquilt-skeleton-circle data-check="circle" [mark]="ring" />
     <dotquilt-skeleton-text data-check="text" [mark]="ring" [lines]="2" />
     <dotquilt-typing-dots data-check="dots" [mark]="ring" />
+    <dotquilt-table-loader [mark]="ring" />
   `,
 })
 export class MarksPage {

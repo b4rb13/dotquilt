@@ -1,4 +1,6 @@
 import type { TableCell, TableColumn, TableInput } from '../table.js';
+import { customMark } from './custom-marks.js';
+import { type MarkShape, shapes } from './marks.js';
 export const cellKinds = /* @__PURE__ */ Object.freeze([
   'text',
   'number',
@@ -155,6 +157,103 @@ export function tableStaticParts(
     });
   });
 }
+/**
+ * The static table drawing squares, dashes or a custom mark. One pattern tile,
+ * a row tall, holds the cell's marks and fills every bar, so
+ * the markup is as short for any number of rows. The bars are svgs of their
+ * own: a pattern starts at its svg's corner, so each starts on a whole mark,
+ * and the stylesheet ends it on one.
+ */
+export interface StaticTableMarks {
+  readonly id: string;
+  /** The distance between marks across: the font size. */
+  readonly pitch: number;
+  /** The tile's width, in px. */
+  readonly width: number;
+  /** The tile's height, in px. */
+  readonly rowHeight: number;
+  /** Attributes of each `<path>` in the tile. */
+  readonly paths: readonly Readonly<Record<string, string>>[];
+  /** Where each bar starts and how long it is, in percent of the table. */
+  readonly bars: readonly Readonly<{ x: string; width: string }>[];
+}
+export function tableStaticMarks(
+  mark: Exclude<MarkShape, 'dot'>,
+  id: string,
+  rowHeight: number,
+  columns: readonly TableColumn[],
+): StaticTableMarks {
+  const custom = typeof mark !== 'string';
+  const pitch = custom ? mark.pitch : shapes[mark].across;
+  // Two squares to a tile: WebKit rounds a tile to whole pixels. A third, just
+  // before it, comes in where a right-to-left page turns the tile's marks.
+  const width = mark === 'square' ? 2 * pitch : pitch;
+  const middle = rowHeight / 2;
+  let paths: Record<string, string>[];
+  if (custom)
+    paths = [
+      {
+        d: mark.path,
+        fill: 'currentColor',
+        'fill-rule': mark.fillRule,
+        stroke: 'none',
+        transform: mark.transform(pitch / 2, middle, 1),
+      },
+    ];
+  else {
+    // Drawn as strokes, in the outline's own colour: a small square with thick
+    // round corners, or a line with round ends.
+    const { height, down, radius, ...shape } = shapes[mark];
+    const square = mark === 'square';
+    const inner = +(shape.width - 2 * radius).toFixed(2);
+    const left = +((pitch - inner) / 2).toFixed(2);
+    paths = [middle - down / 2, middle + down / 2].map((y) => ({
+      d: square
+        ? [left - pitch, left, left + pitch]
+            .map(
+              (x) =>
+                `M${x} ${+(y - inner / 2).toFixed(2)}h${inner}v${inner}h-${inner}z`,
+            )
+            .join('')
+        : `M${left} ${y}h${inner}`,
+      'stroke-width': String(square ? 2 * radius : height),
+      'stroke-dasharray': 'none',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+    }));
+  }
+  return {
+    id,
+    pitch,
+    width,
+    rowHeight,
+    paths,
+    bars: columnLayout(100, columns).flatMap(({ x, width, kind }) =>
+      staticBars(kind).map(([start, length]) => ({
+        x: `${+(x + width * start).toFixed(2)}%`,
+        width: `${+(width * length).toFixed(2)}%`,
+      })),
+    ),
+  };
+}
+/** What the static table's svg holds for these marks, as markup. */
+export function tableMarksMarkup(marks: StaticTableMarks): string {
+  const paths = marks.paths
+    .map(
+      (path) =>
+        `<path ${Object.entries(path)
+          .map(([name, value]) => `${name}="${value}"`)
+          .join(' ')}></path>`,
+    )
+    .join('');
+  const bars = marks.bars
+    .map(
+      ({ x, width }) =>
+        `<svg x="${x}" width="${width}" overflow="visible"><rect width="100%" height="100%" fill="url(#${marks.id})" stroke="none"></rect></svg>`,
+    )
+    .join('');
+  return `<defs><pattern id="${marks.id}" patternUnits="userSpaceOnUse" width="${marks.width}" height="${marks.rowHeight}"><g>${paths}</g></pattern></defs>${bars}`;
+}
 export function staticTableSVG(
   doc: Document,
   rows: number,
@@ -189,23 +288,33 @@ export interface StaticTableLayout {
   readonly rowHeight: number;
   /** Attributes of each `<path>` in the static outline, in drawing order. */
   readonly parts: readonly Readonly<Record<string, string>>[];
+  /** Set instead of `parts` for squares, dashes and custom marks. */
+  readonly marks?: StaticTableMarks | undefined;
 }
 /**
  * The static table outline for the given options, normalized the same way
  * TableLoader normalizes them. Pure and DOM-free, so framework adapters can
- * render the identical server markup without registering the element.
+ * render the identical server markup without registering the element. For
+ * another mark than the dot, give its name and an id that is unique on the
+ * page; `marks` then holds the drawing, in an svg without a `viewBox`.
  */
 export function staticTableLayout(
   rows = 5,
   rowHeight = 32,
   columns?: readonly TableColumn[],
+  mark?: string,
+  id = '',
 ): StaticTableLayout {
   const normalized = tableColumns(columns);
   const count = tableRows(rows, normalized.length);
   const height = tableHeight(rowHeight);
+  const shape =
+    customMark(mark) ??
+    (mark === 'square' || mark === 'dash' ? mark : undefined);
   return {
     rows: count,
     rowHeight: height,
-    parts: tableStaticParts(count, height, normalized),
+    parts: shape ? [] : tableStaticParts(count, height, normalized),
+    marks: shape && tableStaticMarks(shape, id, height, normalized),
   };
 }

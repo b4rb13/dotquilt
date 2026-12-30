@@ -208,7 +208,9 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
 }
 export {
   type StaticTableLayout,
+  type StaticTableMarks,
   staticTableLayout,
+  tableMarksMarkup,
 } from './internal/table-model.js';
 export function registerTableLoader(): void {
   register('dotquilt-table-loader', TableLoader);

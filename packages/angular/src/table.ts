@@ -24,12 +24,49 @@ import { tableCss } from './styles.generated';
       data-dotquilt-static=""
       width="100%"
       [attr.height]="initial().height"
-      [attr.viewBox]="'0 0 100 ' + initial().height"
-      preserveAspectRatio="none"
+      [attr.viewBox]="initial().layout.marks ? null : '0 0 100 ' + initial().height"
+      [attr.preserveAspectRatio]="initial().layout.marks ? null : 'none'"
+      [attr.font-size]="initial().layout.marks?.pitch ?? null"
       fill="none"
       stroke="currentColor"
       opacity="0.25"
     >
+      @if (initial().layout.marks; as marks) {
+        <svg:defs
+          ><svg:pattern
+            [attr.id]="marks.id"
+            patternUnits="userSpaceOnUse"
+            [attr.width]="marks.width"
+            [attr.height]="marks.rowHeight"
+            ><svg:g>
+              @for (path of marks.paths; track $index) {
+                <svg:path
+                  [attr.d]="path['d']"
+                  [attr.fill]="path['fill'] ?? null"
+                  [attr.fill-rule]="path['fill-rule'] ?? null"
+                  [attr.stroke]="path['stroke'] ?? null"
+                  [attr.transform]="path['transform'] ?? null"
+                  [attr.stroke-width]="path['stroke-width'] ?? null"
+                  [attr.stroke-dasharray]="path['stroke-dasharray'] ?? null"
+                  [attr.stroke-linecap]="path['stroke-linecap'] ?? null"
+                  [attr.stroke-linejoin]="path['stroke-linejoin'] ?? null"
+                />
+              }
+            </svg:g></svg:pattern
+        ></svg:defs>
+        @for (bar of marks.bars; track $index) {
+          <svg:svg
+            [attr.x]="bar.x"
+            [attr.width]="bar.width"
+            overflow="visible"
+            ><svg:rect
+              width="100%"
+              height="100%"
+              [attr.fill]="'url(#' + marks.id + ')'"
+              stroke="none"
+          /></svg:svg>
+        }
+      }
       @for (part of initial().layout.parts; track $index) {
         <svg:path
           [attr.d]="part['d']"
@@ -78,6 +115,8 @@ export class TableLoader extends MarkLoader<NativeTableLoader> {
       this.rows(),
       this.rowHeight(),
       this.columns(),
+      this.mark(),
+      this.markId(0),
     );
     return { layout, height: layout.rows * layout.rowHeight };
   });

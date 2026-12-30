@@ -8,12 +8,14 @@ import {
 } from 'dotquilt/table';
 import {
   staticTableLayout,
+  tableMarksMarkup,
+  wrapperMarkId,
   wrapperPolicy,
   wrapperPolicyAttributes,
   wrapperStatic,
   wrapperTableStyles,
 } from 'dotquilt/wrapper';
-import { defineComponent, h, type PropType } from 'vue';
+import { defineComponent, h, type PropType, useId } from 'vue';
 import { hostProps, loaderEmits, markProp, sheet, useHost } from './host.js';
 
 /** Rows of marks shaped like your columns. */
@@ -41,7 +43,10 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
       props.rows,
       props.rowHeight,
       props.columns,
+      props.mark,
+      wrapperMarkId(useId() ?? ''),
     );
+    const { marks } = layout;
     const height = layout.rows * layout.rowHeight;
     const host = useHost<NativeTableLoader>(
       registerTableLoader,
@@ -84,13 +89,22 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
                 'data-dotquilt-static': '',
                 width: '100%',
                 height,
-                viewBox: `0 0 100 ${height}`,
-                preserveAspectRatio: 'none',
                 fill: 'none',
                 stroke: 'currentColor',
                 opacity: 0.25,
+                ...(marks
+                  ? {
+                      'font-size': marks.pitch,
+                      innerHTML: tableMarksMarkup(marks),
+                    }
+                  : {
+                      viewBox: `0 0 100 ${height}`,
+                      preserveAspectRatio: 'none',
+                    }),
               },
-              layout.parts.map((part) => h('path', { ...part })),
+              marks
+                ? undefined
+                : layout.parts.map((part) => h('path', { ...part })),
             ),
           ]),
         ],

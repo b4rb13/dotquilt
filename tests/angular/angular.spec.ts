@@ -234,9 +234,10 @@ test('a custom mark is drawn in the server HTML, then hydrates and draws in each
   const ids = [...html.matchAll(/<pattern\b[^>]*\sid="([^"]+)"/g)].map(
     (m) => m[1],
   );
-  // Two blocks, a line, a circle and two text lines, each with its own id.
-  expect(ids).toHaveLength(6);
-  expect(new Set(ids).size).toBe(6);
+  // Two blocks, a line, a circle, two text lines and a table, each with its
+  // own id.
+  expect(ids).toHaveLength(7);
+  expect(new Set(ids).size).toBe(7);
   for (const id of ids) expect(html).toContain(`url(#${id})`);
   // TypingDots draws three single marks, spaced by the mark's 6 px gap.
   expect(
