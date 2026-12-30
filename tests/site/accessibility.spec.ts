@@ -111,7 +111,8 @@ for (const path of pages)
     await open(page, path);
     for (const control of await page
       .locator(
-        'input:visible, select:visible, textarea:visible, button:visible',
+        // A radio's hidden twin only carries its value in a form.
+        'input:not([aria-hidden=true]):visible, select:visible, textarea:visible, button:visible',
       )
       .all())
       await expect(

@@ -25,6 +25,8 @@ export const marks: readonly [Mark, string][] = [
   ['dot', 'Dot'],
   ['dash', 'Dash'],
   ['square', 'Square'],
+  ['star', 'Star'],
+  ['leaf', 'Leaf'],
 ];
 
 export const variants = [
@@ -137,6 +139,8 @@ export interface Settings {
   size: number;
   /** Space between dots in px. */
   gap: number;
+  /** Corner radius in px. */
+  radius: number;
   speed: number;
   /** How long the simulated request takes, in ms. */
   delay: number;
@@ -164,6 +168,7 @@ export const defaults: Settings = {
   palette: 'slate',
   size: 4.4,
   gap: 4.6,
+  radius: 6,
   speed: 1,
   delay: 2400,
   pointer: 'none',
@@ -179,6 +184,7 @@ export const defaults: Settings = {
 export const ranges = {
   size: { min: 3, max: 7, step: 0.2 },
   gap: { min: 2.6, max: 9, step: 0.2 },
+  radius: { min: 0, max: 20, step: 1 },
   speed: { min: 0.5, max: 2, step: 0.25 },
   delay: { min: 800, max: 6000, step: 200 },
   lines: { min: 1, max: 6, step: 1 },
@@ -225,6 +231,7 @@ export function parse(search: string): Settings {
     ),
     size: within(params.get('size'), 'size', defaults.size),
     gap: within(params.get('gap'), 'gap', defaults.gap),
+    radius: within(params.get('radius'), 'radius', defaults.radius),
     speed: within(params.get('speed'), 'speed', defaults.speed),
     delay: within(params.get('delay'), 'delay', defaults.delay),
     pointer: oneOf(params.get('pointer'), pointers, defaults.pointer),
@@ -344,7 +351,7 @@ export function recipe(settings: Settings): Recipe {
   };
 }
 
-/** The CSS for the colours and dot size, or null when they are the defaults. */
+/** The CSS for the colours, dot size and corners, or null when they are the defaults. */
 export function css(settings: Settings): string | null {
   const palette = palettes.find((entry) => entry.id === settings.palette);
   const lines = [
@@ -356,6 +363,8 @@ export function css(settings: Settings): string | null {
     settings.mark === 'dot' &&
       settings.gap !== defaults.gap &&
       `  --dotquilt-dot-gap: ${settings.gap}px;`,
+    settings.radius !== defaults.radius &&
+      `  --dotquilt-radius: ${settings.radius}px;`,
   ].filter(Boolean);
   return lines.length
     ? `/* On any ancestor of the loaders. */\n.your-app {\n${lines.join('\n')}\n}`

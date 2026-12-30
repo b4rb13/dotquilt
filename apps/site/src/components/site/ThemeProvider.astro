@@ -1,0 +1,24 @@
+---
+/**
+ * Starlight's ThemeProvider, overridden: the site is dark until a visitor
+ * chooses. "Auto" and "light" are one click away in the header, and Starlight
+ * keeps the choice in local storage ('' means auto).
+ */
+---
+
+{/* Inline, so the page never flashes the other theme. */}
+<script is:inline>
+  (() => {
+    let theme = 'dark';
+    try {
+      const stored = localStorage.getItem('starlight-theme');
+      // Starlight's picker reads this too, and shows it as the choice.
+      if (stored === null) localStorage.setItem('starlight-theme', theme);
+      else
+        theme =
+          stored ||
+          (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    } catch {}
+    document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+  })();
+</script>

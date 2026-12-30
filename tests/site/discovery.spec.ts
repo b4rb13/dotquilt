@@ -73,7 +73,7 @@ for (const [path, title, heading] of [
   [
     '/',
     'Skeleton loaders for React, Vue, Svelte and Angular | Dotquilt',
-    'Loading states that hand over.',
+    'Loading has a shape.',
   ],
   [
     '/docs/components/skeleton/',
@@ -148,12 +148,12 @@ for (const [path, title, heading] of [
   [
     '/examples/',
     'Skeleton loader examples: cards, charts, tables and chat | Dotquilt',
-    'Examples',
+    'Whole apps, loading well.',
   ],
   [
     '/playground/',
     'Skeleton loader playground: try options and copy code | Dotquilt',
-    'Playground',
+    'Design the wait, not just the page.',
   ],
   [
     '/docs/compare/react-loading-skeleton/',
@@ -232,7 +232,7 @@ test('every page has its own social card, with its size, type and alt text', asy
   const meta = (selector: string) =>
     page.locator(`meta[${selector}]`).getAttribute('content');
   for (const [path, card, alt] of [
-    ['/', '/og/index.png', 'Dotquilt: Loading states that hand over.'],
+    ['/', '/og/index.png', 'Dotquilt: Loading has a shape.'],
     [
       '/docs/installation/',
       '/og/docs/installation.png',
@@ -443,7 +443,7 @@ test('pages load everything from the site itself, fonts included', async ({
     await page.waitForLoadState('networkidle');
     const loaded = await page.evaluate(async () => {
       await document.fonts.ready;
-      return ['Manrope', 'DM Mono'].map((family) =>
+      return ['Inter Variable', 'Geist Mono Variable'].map((family) =>
         [...document.fonts].some(
           (face) =>
             face.family.replace(/"/g, '') === family &&

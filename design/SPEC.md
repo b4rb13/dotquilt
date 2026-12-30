@@ -1,45 +1,43 @@
-# Dotquilt design spec: "System, refined"
+# Dotquilt design spec
 
-**Status:** locked by the owner on 2026-11-18. This is the reference for the visual rework (AUDIT.md Phase 4): the components' default look (4b), the docs (4c) and the website (4d). Review new visual work against this file, not against taste in the moment. Changing anything here is an owner decision.
+**Status:** the components follow "System, refined" (owner, 2026-11-18). The website and docs follow **"Horizon"** (owner, 2026-12-30: "Horizon + Workbench"), a dark-first look on shadcn/ui with UI SDK as its base. Review new visual work against this file, not against taste in the moment. Changing anything here is an owner decision.
 
-**Source mockup:** [design/directions-v3/index.html](directions-v3/index.html) (use "Refined" on the compare switch). Earlier rounds in `design/directions/` and `design/directions-v2/` are history only.
-
-Tokens as CSS: [tokens.css](tokens.css).
+Tokens as CSS: [tokens.css](tokens.css). The website, the docs and shadcn's own variables all read them. Earlier rounds in `design/directions*/` are history only.
 
 ## Character
 
 Composed and unhurried; data settles into place instead of snapping.
-- **Cool greys, one accent.** A muted teal is used sparingly: primary actions, the current page, the idle glow and charts.
-- **Loaders are judged in context.** The homepage and examples show them inside realistic product UI (dashboards, cards, tables, chat), not as isolated specimens.
-- **Soft, not sharp.** Rounded shapes, light hairlines, gentle elevation.
+- **Near-black and near-white, one accent.** Teal is used sparingly: primary actions, the selected choice, the idle glow and charts.
+- **The product is the picture.** Large plain type, a lot of room, and real loaders doing their work. No illustrations, textures, mascots or display fonts.
+- **Loaders are judged in context.** The homepage, the playground and the examples show them inside realistic product UI (dashboards, cards, tables, chat), not as isolated specimens.
+- **Hairlines, not shadows.** Cards are told apart by a 1 px line and a slightly lighter surface.
 - **Motion is long and eased.** Nothing quick, linear, flickering or snapping.
-- **No novelty.** No metaphors, textures, mascots or display fonts.
 
 ## Colour
 
+The palette comes from shadcn's mist preset, with teal as the accent.
+
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | #F4F5F7 | #181D25 | page canvas (dark is slate, never pure black) |
-| `surface` | #FFFFFF | #1F2530 | cards, panels, nav |
-| `subtle` | #F7F8FA | #252C38 | quiet fills, chips |
-| `ink` | #1B2230 | #E3E7ED | primary text |
-| `muted` | #5E6777 | #9CA5B3 | secondary text |
-| `faint` | #687080 | #8A94A2 | tertiary text, axis labels |
-| `line` | #E7EAEF | #2B323E | hairlines |
-| `line-2` | #D8DDE4 | #3A4351 | stronger dividers, table heads |
-| `accent` | #2F6F74 | #84BABB | primary buttons, current nav, chart line, focus |
-| `accent-ink` | #FFFFFF | #132324 | text on accent |
-| `accent-soft` | #EAF2F2 | #24363A | accent backgrounds (avatars, selected) |
-| `positive` / soft | #2F7656 / #EAF4EF | #7CC4A0 / #1E332A | positive deltas, status |
-| `negative` | #A84A3A | #E8998A | negative deltas, errors |
-| `warning` / soft | #85601E / #F8F1E3 | #DDB572 / #382F1F | warnings |
-| `info` / soft | #3C5F99 / #EDF2F9 | #9DB8E8 / #243042 | informational status |
+| `bg` | #FFFFFF | #050708 | page canvas, nav |
+| `surface` | #FFFFFF | #0C1012 | cards, panels |
+| `subtle` | #F1F3F3 | #171D1F | quiet fills, the current page |
+| `ink` | #090B0C | #F9FBFB | primary text |
+| `muted` | #56676A | #9CA8AB | secondary text |
+| `faint` | #5F7073 | #8B979A | tertiary text, axis labels |
+| `line` | #E3E7E8 | white 9% | hairlines |
+| `line-2` | #CFD6D7 | white 17% | stronger dividers, control borders |
+| `accent` | #007176 | #65D2D2 | primary buttons, selection, chart line, focus |
+| `accent-ink` | #FFFFFF | #061116 | text on accent |
+| `accent-soft` | #E2F1F1 | #10282A | accent backgrounds |
+| `positive` / soft | #1F7350 / #E6F4ED | #7CD0A4 / #12271D | positive deltas, status |
+| `negative` | #BE0212 | #FF7A7C | negative deltas, errors |
+| `warning` / soft | #80591A / #FAF1DF | #E3BB74 / #2A2212 | warnings |
+| `info` / soft | #365D9C / #EBF1FB | #A3BFF0 / #172235 | informational status |
 
-Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle`. `faint` was #8C94A2 / #747E8D until the accessibility pass (2026-11-20), which measured 2.8:1 and 3.4:1.
+Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both themes.
 
-**Code blocks:**
-- light-mode background #1E2430, dark-mode background #141920; foreground #E2E7EE
-- keyword #9CC9CA, string #C6D6AE, type #A9C1E8, attribute #DCC9A2, punctuation #8892A2 (#7A8494 in dark)
+**Code** sits on `surface` in dark and #F9FBFB in light, inside a hairline: keywords teal, strings green, types blue, attributes sand (see tokens.css).
 
 ## Marks (the loader dots)
 
@@ -49,6 +47,7 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle`. `faint`
   - dark: #8E99AB at 44% resting, up to 92%
   - Placeholders must stay clearly visible on both themes. Treat these opacities as minimums when tuning.
 - **Glow accent:** #4F8F93 (light) / #8DC4C5 (dark), only inside the idle glow.
+- **On the website** loaders use the site's own `mark` and `mark-glow`, set through the same CSS variables an app would use. The playground shows the defaults.
 - **Alternative marks** are a component option with the same positions and motion. Only the drawn shape and spacing change.
   - dash: 9.4 × 3.4 px, rounded caps, 13 × 9.5 px pitch. Best for text lines and table rows; on charts it follows the line. Avoid it for TextLoader glyphs and large fields, where it reads as hatching.
   - square: 4 × 4 px, 1.1 px corner radius, 8.5 px pitch. Crisp at small sizes; makes a clean pixel font for TextLoader.
@@ -58,24 +57,19 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle`. `faint`
 
 ## Typography
 
-- **Faces:**
-  - Manrope (400–700, served from the site) for display and body.
-  - DM Mono (400/500) for code, component names and keyboard hints.
-- **Display headings:** weight 500, letter-spacing −0.03em, line-height 1.1. Hero is clamp(2.2rem, 4.6vw, 3.4rem); docs H1 is 34 px. The homepage's first screen is larger: 72 px at line-height 1 on wide screens (owner's pick, 2026-11-19).
-- **Section headings and titles:** weight 600.
-- **Large numbers (KPIs, TextLoader content):** weight 500, letter-spacing −0.025em, tabular figures.
-- **Body:** 14.5 px / 1.65 in UI, 15 px in docs prose, 17.5 px lead text. Measure about 68ch.
+- **Faces:** Inter (variable) for display and body; Geist Mono (variable) for code and commands. Both are served from the site.
+- **Display:** weight 500, letter-spacing −0.045em, line-height about 1. The homepage's headline is clamp(46px, 8.4vw, 120px); the other landing pages' are a step smaller; a docs H1 is 36–46 px.
+- **Section headings and titles:** weight 500, one step of size apart. Weight never does what size can.
+- **Large numbers (KPIs, TextLoader content):** weight 500, tight tracking, tabular figures.
+- **Body:** 14 px in UI, 15 px / 1.65 in docs prose, 18 px lead text. Measure about 68ch.
 
 ## Shape, space, elevation
 
-- **Radii:** 9 px for controls, 12 px for cards and panels, 16 px for large containers. Pills and avatars are fully round.
-- **Control heights:** 34 px small, 40 px default, 44 px large.
-- **Hairlines:** 1 px `line`; `line-2` only where hierarchy needs it.
-- **Shadows:** soft and large-radius, never hard.
-  - card: `0 1px 2px rgba(27,34,48,.04), 0 8px 24px -14px rgba(27,34,48,.14)`
-  - raised: `0 2px 4px rgba(27,34,48,.03), 0 28px 56px -30px rgba(27,34,48,.22)`
-  - dark mode uses the same shapes with rgba(6,9,15,…) at higher alpha (see tokens.css)
-- **Page width:** 1280 px maximum, with a 16 px minimum side gutter.
+- **Radii:** 8 px for controls, 14 px for cards and panels, 18 px for large containers. Filters, badges and avatars are fully round.
+- **Control heights:** 32–36 px, 44 px large; every control is at least 44 px tall on a phone.
+- **Hairlines:** 1 px `line`; `line-2` for controls and where hierarchy needs it.
+- **Shadows** lift overlays only (menus, search).
+- **Page width:** landing pages run edge to edge, 32 px in (16 px on phones), 1600 px at most. The docs keep their three columns.
 
 ## Motion
 
@@ -119,11 +113,14 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle`. `faint`
 
 ## Website and docs
 
-- **Homepage (owner's pick, 2026-11-20: "a combination of variants A and C"):** beside the headline and actions, a live revenue screen loads (figures, a chart line, table rows), rests a few seconds and loads again, in a loop the visitor can pause. Below it, each example section puts its copy and controls on the left and the result on the right, and every demo answers the same control: press and hold keeps it loading, letting go delivers. Teal appears only on what has arrived and the primary action. (Earlier pick, 2026-11-19: "The field becomes the page".)
-- **Docs:** left navigation, a reading column of about 68ch, an on-page table of contents and a live preview with Start loading / Reveal. Code tabs cover React and native. API tables list type, default and description per prop.
+- **Homepage, "Horizon" (owner, 2026-12-30).** A landscape of dots under one sentence. Scrolling flattens it into a chart's placeholder; it hands over to the real chart while the cards around it load. The landscape drifts for four seconds after the last scroll or pointer move, then rests. Then a wall of cards behind one button: press and hold keeps everything loading, letting go delivers. Then how it is added.
+- **Playground, "Workbench" (owner, 2026-12-30).** Every option on the left, the loader and its code on the right, and below them a wall of cards that follows the same style. The settings live in the link.
+- **Examples:** three whole apps with a network speed, a screen size and the time of every request; then each loader on its own.
+- **Docs:** left navigation, a reading column of about 68ch, an on-page table of contents and a live preview with Start loading / Reveal. Code tabs cover every framework. API tables list type, default and description per prop.
+- **Interactive parts** are React islands from shadcn/ui on UI SDK (`apps/site/src/components/ui`), drawn on the server. Everything that is only read stays static HTML.
 - **Copy:** plain user-facing language only. No milestones, freezes or "provisional" wording.
-- **Themes:** light and dark at parity, following the system setting, with a manual switch.
-- **Dependencies:** a visitor's browser makes no request to another origin: the fonts (Manrope and DM Mono, from Fontsource) are served from the site itself, since 2026-11-21. Vercel Web Analytics (cookieless, owner's request, 2026-11-20) is served from the site's own origin, and the GitHub star count in the header is read once at build time.
+- **Themes:** dark until a visitor chooses; light at parity, and "Auto" follows the system.
+- **Dependencies:** a visitor's browser makes no request to another origin: the fonts (Inter and Geist Mono, from Fontsource) are served from the site itself, since 2026-11-21. Vercel Web Analytics (cookieless, owner's request, 2026-11-20) is served from the site's own origin, and the GitHub star count in the header is read once at build time.
 
 ## How marks map onto the runtime (decided in 4b, 2026-11-19)
 
@@ -143,8 +140,8 @@ The defaults live in `packages/core/src/internal/marks.ts`; each family adopts t
 
 ## Brand (decided by the owner, 2026-11-19)
 
-- **Logo:** "Quilt", a rounded ink tile of four marks with one lit in the glow colour, beside the lowercase wordmark "dotquilt" (Manrope 600, −0.025em). The tile follows the theme's ink and glow colours; the favicon is the same tile.
-- **Header arrival:** on a first visit the wordmark is a TextLoader in square marks that takes the name's shape and hands over to it, and the glow drifts once along the row of marks under the header. Later pages and reduced motion show it at rest.
+- **Logo:** "Quilt", a rounded teal tile of four marks with one dimmed, beside the lowercase wordmark "dotquilt" (Inter 600, −0.025em). The tile follows the theme's accent; the favicon is the same tile.
+- **Header arrival:** on a first visit the wordmark is a TextLoader in square marks that takes the name's shape and hands over to it. Later pages and reduced motion show it at rest.
 
 ## Open details (decide during 4b–4d, then record here)
 

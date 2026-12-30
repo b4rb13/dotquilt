@@ -1,78 +1,59 @@
-/* Stand-ins for Manrope while it loads: Arial, or Roboto on Android, scaled to
-   Manrope"s width and line height, so no text wraps anew when it arrives.
-   size-adjust is the measured width of our prose in Manrope over the same in
-   the stand-in; the overrides are Manrope"s own 1.066 and 0.3 over that. */
+/* Stand-ins for Inter while it loads: Arial, or Roboto on Android, scaled to
+   Inter's width and line height, so no text wraps anew when it arrives.
+   size-adjust is the measured width of our prose in Inter over the same in
+   the stand-in; the overrides are Inter's own 0.96875 and 0.2412 over that. */
 @font-face {
-  font-family: "Manrope Arial";
+  font-family: "Inter Arial";
   font-weight: 400;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-  size-adjust: 102.82%;
-  ascent-override: 103.68%;
-  descent-override: 29.18%;
+  size-adjust: 106.94%;
+  ascent-override: 90.59%;
+  descent-override: 22.55%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Manrope Arial";
+  font-family: "Inter Arial";
   font-weight: 500;
   src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-  size-adjust: 104.66%;
-  ascent-override: 101.85%;
-  descent-override: 28.66%;
+  size-adjust: 107.96%;
+  ascent-override: 89.73%;
+  descent-override: 22.34%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Manrope Arial";
+  font-family: "Inter Arial";
   font-weight: 600;
   src:
     local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
-  size-adjust: 98.82%;
-  ascent-override: 107.87%;
-  descent-override: 30.36%;
+  size-adjust: 101.03%;
+  ascent-override: 95.89%;
+  descent-override: 23.87%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Manrope Arial";
-  font-weight: 700;
-  src:
-    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
-  size-adjust: 100.51%;
-  ascent-override: 106.06%;
-  descent-override: 29.85%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Manrope Roboto";
+  font-family: "Inter Roboto";
   font-weight: 400;
   src: local("Roboto"), local("Roboto-Regular");
-  size-adjust: 103.34%;
-  ascent-override: 103.15%;
-  descent-override: 29.03%;
+  size-adjust: 107.48%;
+  ascent-override: 90.13%;
+  descent-override: 22.44%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Manrope Roboto";
+  font-family: "Inter Roboto";
   font-weight: 500;
   src: local("Roboto Medium"), local("Roboto-Medium");
-  size-adjust: 105.19%;
-  ascent-override: 101.34%;
-  descent-override: 28.52%;
+  size-adjust: 108.51%;
+  ascent-override: 89.28%;
+  descent-override: 22.23%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Manrope Roboto";
+  font-family: "Inter Roboto";
   font-weight: 600;
   src: local("Roboto Bold"), local("Roboto-Bold");
-  size-adjust: 105.33%;
-  ascent-override: 101.21%;
-  descent-override: 28.48%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Manrope Roboto";
-  font-weight: 700;
-  src: local("Roboto Bold"), local("Roboto-Bold");
-  size-adjust: 107.13%;
-  ascent-override: 99.51%;
-  descent-override: 28.00%;
+  size-adjust: 107.69%;
+  ascent-override: 89.96%;
+  descent-override: 22.40%;
   line-gap-override: 0%;
 }

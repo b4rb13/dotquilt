@@ -1,0 +1,18 @@
+---
+/**
+ * Starlight's ContentPanel, overridden: the home page runs edge to edge.
+ */
+import Default from '@astrojs/starlight/components/ContentPanel.astro';
+---
+
+{
+  Astro.url.pathname === '/' ? (
+    <div class="home-page">
+      <slot />
+    </div>
+  ) : (
+    <Default>
+      <slot />
+    </Default>
+  )
+}

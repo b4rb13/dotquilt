@@ -18,7 +18,7 @@ Dotquilt is a set of dot-based loading components. Placeholder dots animate whil
 Follow `AUDIT.md` (2026-11-18). It holds the audit findings, the phases and the open owner decisions.
 
 - **Runtime:** keep and refactor. Fix real bugs with regression tests, then simplify the size-golfed code. Readability beats saving bytes.
-- **Website, docs and every visual part:** rebuilt from scratch to `design/SPEC.md` (Phase 4). The docs site is `apps/site`, Astro + Starlight (decision 8), themed from `design/tokens.css`.
+- **Website, docs and every visual part:** follow `design/SPEC.md`. The docs site is `apps/site`, Astro + Starlight (decision 8), themed from `design/tokens.css`. Its interactive parts are React islands built on shadcn/ui with UI SDK (`src/components/ui`, copied from the registry: change them as little as possible) and Tailwind, inside a `.ui` wrapper (`src/styles/ui.css`).
 - **Open decisions:** listed at the end of `AUDIT.md`. Don't act as if one is decided until the owner answers it.
 
 ## Commands

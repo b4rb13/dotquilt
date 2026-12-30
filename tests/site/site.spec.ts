@@ -207,12 +207,12 @@ test('the theme follows the system and the switch, with the spec colours', async
   await page.goto('/docs/');
   const background = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(await background()).toBe('rgb(24, 29, 37)'); // #181D25
+  expect(await background()).toBe('rgb(5, 7, 8)'); // #050708
   await page
     .locator('starlight-theme-select select')
     .first()
     .selectOption('light');
-  expect(await background()).toBe('rgb(244, 245, 247)'); // #F4F5F7
+  expect(await background()).toBe('rgb(255, 255, 255)'); // #FFFFFF
 });
 
 test('pages name dotquilt.dev as their address, and the sitemap lists them', async ({

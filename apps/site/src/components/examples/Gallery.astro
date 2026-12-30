@@ -1,12 +1,14 @@
 ---
 /**
- * The examples gallery: the analytics dashboard, then every recipe as a live
- * card. A card loads when it scrolls into view and again on request; its code
+ * The examples gallery: three whole apps, then every recipe as a live card. A card loads when it scrolls into view and again on request; its code
  * opens beside it. Filters and open code are kept in the URL, so a view can
  * be shared.
  */
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
-import Dashboard from '../home/Dashboard.astro';
+import reply from '../../../../../examples/site/react/assistant-reply.tsx?raw';
+import member from '../../../../../examples/site/react/member-card.tsx?raw';
+import revenue from '../../../../../examples/site/react/revenue-chart.tsx?raw';
+import { Dashboard, InboxApp, StaysApp } from './Apps';
 import Demo from './Demo.astro';
 import {
   type Family,
@@ -34,16 +36,19 @@ const filters: [Family | 'all', string][] = [
     }
   </div>
 
-  <section class="feature" id="dashboard" data-family="all" aria-labelledby="dashboard-title">
-    <header>
-      <h2 id="dashboard-title">Analytics dashboard</h2>
-      <p>
-        A whole screen where every card waits for its own request and hands over
-        when it lands. Switch the marks, replay it, or pause it.
-      </p>
-    </header>
-    <Dashboard />
-  </section>
+  <div class="ui" data-apps>
+    <Dashboard client:visible={{ rootMargin: '400px' }}>
+      <Code code={revenue} lang="tsx" title="revenue-chart.tsx" />
+    </Dashboard>
+    <InboxApp client:visible={{ rootMargin: '400px' }}>
+      <Code code={reply} lang="tsx" title="assistant-reply.tsx" />
+    </InboxApp>
+    <StaysApp client:visible={{ rootMargin: '400px' }}>
+      <Code code={member} lang="tsx" title="member-card.tsx" />
+    </StaysApp>
+  </div>
+
+  <h2 class="each">One loader at a time</h2>
 
   <div class="grid">
     {
@@ -156,8 +161,8 @@ const filters: [Family | 'all', string][] = [
         button.setAttribute('aria-pressed', String(button.dataset.filter === family));
       for (const card of cards)
         card.hidden = family !== 'all' && card.dataset.family !== family;
-      const feature = gallery?.querySelector<HTMLElement>('.feature');
-      if (feature) feature.hidden = family !== 'all';
+      const apps = gallery?.querySelector<HTMLElement>('[data-apps]');
+      if (apps) apps.hidden = family !== 'all';
     }
     for (const button of buttons)
       button.addEventListener('click', () => {
@@ -182,7 +187,6 @@ const filters: [Family | 'all', string][] = [
   .filters {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 6px;
   }
   .filters button {
@@ -212,20 +216,12 @@ const filters: [Family | 'all', string][] = [
     outline: 2px solid var(--dq-accent);
     outline-offset: 2px;
   }
-  .feature header {
-    max-width: 40rem;
-    margin-bottom: 1.25rem;
-  }
-  h2 {
+  .each {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.875rem;
     font-weight: 500;
-    letter-spacing: var(--dq-heading-tracking);
+    letter-spacing: -0.03em;
     color: var(--dq-ink);
-  }
-  .feature header p {
-    margin: 0.5rem 0 0;
-    color: var(--dq-muted);
   }
   .grid {
     display: grid;
@@ -241,7 +237,7 @@ const filters: [Family | 'all', string][] = [
     scroll-margin-top: 6rem;
   }
   .recipe[hidden],
-  .feature[hidden] {
+  [data-apps][hidden] {
     display: none;
   }
   .stage {

@@ -23,7 +23,7 @@ import satori from 'satori';
 export const card = { width: 1200, height: 630, type: 'image/png' } as const;
 
 /** Bump to make every platform fetch the cards again after a design change. */
-const design = 1;
+const design = 2;
 
 export interface Card {
   title: string;
@@ -36,13 +36,13 @@ export interface Card {
 
 /** The dark theme's colours (design/tokens.css). */
 const colour = {
-  bg: '#181d25',
-  bgLift: '#1e242e',
-  surface: '#1f2530',
-  ink: '#e3e7ed',
-  muted: '#9ca5b3',
-  mark: '#8e99ab',
-  glow: '#8dc4c5',
+  bg: '#050708',
+  bgLift: '#0c1214',
+  ink: '#f9fbfb',
+  muted: '#9ca8ab',
+  mark: '#a2a9ab',
+  glow: '#65d2d2',
+  onGlow: '#061116',
 };
 
 const require = createRequire(import.meta.url);
@@ -57,20 +57,20 @@ let fonts: Parameters<typeof satori>[1]['fonts'] | undefined;
 function loadFonts() {
   fonts ??= [
     {
-      name: 'Manrope',
-      data: font('@fontsource/manrope', 'manrope-latin-400-normal.woff'),
+      name: 'Inter',
+      data: font('@fontsource/inter', 'inter-latin-400-normal.woff'),
       weight: 400,
       style: 'normal',
     },
     {
-      name: 'Manrope',
-      data: font('@fontsource/manrope', 'manrope-latin-600-normal.woff'),
-      weight: 600,
+      name: 'Inter',
+      data: font('@fontsource/inter', 'inter-latin-500-normal.woff'),
+      weight: 500,
       style: 'normal',
     },
     {
-      name: 'DM Mono',
-      data: font('@fontsource/dm-mono', 'dm-mono-latin-500-normal.woff'),
+      name: 'Geist Mono',
+      data: font('@fontsource/geist-mono', 'geist-mono-latin-500-normal.woff'),
       weight: 500,
       style: 'normal',
     },
@@ -101,7 +101,7 @@ const h = (type: string, style: Style, ...children: Child[]): Element => ({
   props: { style, children: children.length === 1 ? children[0] : children },
 });
 
-/** The Quilt tile in the dark theme: ink tile, surface marks, one lit. */
+/** The Quilt tile: a teal tile of four marks, one of them still loading. */
 function tile(size: number): Element {
   const scale = size / 28;
   const mark = (cx: number, cy: number, fill: string) =>
@@ -122,12 +122,12 @@ function tile(size: number): Element {
       width: size,
       height: size,
       borderRadius: 7.5 * scale,
-      background: colour.ink,
+      background: colour.glow,
     },
-    mark(10, 10, colour.surface),
-    mark(18, 10, colour.surface),
-    mark(10, 18, colour.surface),
-    mark(18, 18, colour.glow),
+    mark(10, 10, colour.onGlow),
+    mark(18, 10, colour.onGlow),
+    mark(10, 18, colour.onGlow),
+    mark(18, 18, 'rgba(6, 17, 22, 0.45)'),
   );
 }
 
@@ -145,7 +145,7 @@ function layout({ title, section, description }: Card): Element {
       width: card.width,
       height: card.height,
       paddingTop: 70,
-      fontFamily: 'Manrope',
+      fontFamily: 'Inter',
       color: colour.ink,
     },
     h(
@@ -154,7 +154,7 @@ function layout({ title, section, description }: Card): Element {
       tile(46),
       h(
         'div',
-        { fontSize: 34, fontWeight: 600, letterSpacing: -0.85 },
+        { fontSize: 34, fontWeight: 500, letterSpacing: -0.85 },
         'dotquilt',
       ),
     ),
@@ -174,7 +174,7 @@ function layout({ title, section, description }: Card): Element {
             h(
               'div',
               {
-                fontFamily: 'DM Mono',
+                fontFamily: 'Geist Mono',
                 fontWeight: 500,
                 fontSize: 21,
                 letterSpacing: 2.4,
@@ -191,8 +191,8 @@ function layout({ title, section, description }: Card): Element {
         {
           display: 'block',
           fontSize: size,
-          fontWeight: 600,
-          letterSpacing: -0.03 * size,
+          fontWeight: 500,
+          letterSpacing: -0.045 * size,
           lineHeight: 1.08,
           textAlign: 'center',
           maxWidth: 980,

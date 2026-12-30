@@ -1,0 +1,178 @@
+/* The React islands' stylesheet: Tailwind for shadcn/ui on UI SDK, kept inside
+   `.ui`, so it changes nothing on the docs' own pages. Every colour comes from
+   design/tokens.css. Imported by the islands' pages only. */
+@layer starlight, theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/ui";
+@source "../components/live";
+@source "../components/home/*.{tsx,astro}";
+@source "../components/playground/*.{tsx,astro}";
+@source "../components/examples/*.{tsx,astro}";
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+/* The states shadcn's components style (from shadcn/tailwind.css). */
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --font-heading: var(--dq-font);
+  --font-sans: var(--dq-font);
+  --font-mono: var(--dq-font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --ease-settle: var(--dq-ease-settle);
+}
+
+/* shadcn's names for the site's tokens (preset b7CSh8CtE, with teal). */
+.ui {
+  --background: var(--dq-bg);
+  --foreground: var(--dq-ink);
+  --card: var(--dq-surface);
+  --card-foreground: var(--dq-ink);
+  --primary: var(--dq-accent);
+  --primary-foreground: var(--dq-accent-ink);
+  --secondary: var(--dq-subtle);
+  --secondary-foreground: var(--dq-ink);
+  --muted: var(--dq-subtle);
+  --muted-foreground: var(--dq-muted);
+  --accent: var(--dq-subtle);
+  --accent-foreground: var(--dq-ink);
+  --destructive: var(--dq-negative);
+  --border: var(--dq-line);
+  --input: var(--dq-line-2);
+  --ring: var(--dq-accent);
+  --radius: 0.625rem;
+  color: var(--dq-ink);
+}
+
+/* What Tailwind's own reset would do, inside the islands only. */
+@layer base {
+  .ui,
+  .ui :where(*, ::before, ::after) {
+    box-sizing: border-box;
+    border: 0 solid var(--border);
+  }
+  .ui :where(*) {
+    margin: 0;
+    padding: 0;
+  }
+  .ui :where(h1, h2, h3) {
+    font-size: inherit;
+    font-weight: inherit;
+    text-wrap: balance;
+  }
+  .ui :where(p) {
+    text-wrap: pretty;
+  }
+  .ui :where(ul) {
+    list-style: none;
+  }
+  .ui :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+  .ui :where(button) {
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+  .ui :where(svg, canvas) {
+    display: block;
+  }
+  .ui :where(table) {
+    border-collapse: collapse;
+    border-color: inherit;
+    text-indent: 0;
+  }
+  .ui :where(pre, code) {
+    font-family: var(--dq-font-mono);
+  }
+  .ui :where(:focus-visible) {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .display {
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+  }
+  .series path {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .wall {
+    columns: 3 280px;
+    column-gap: 16px;
+  }
+  .wall > * {
+    break-inside: avoid;
+    margin-bottom: 16px;
+  }
+}
+
+/* Without JavaScript nothing follows the scroll: the first screen is one screen. */
+@media (scripting: none) {
+  .horizon {
+    height: auto;
+  }
+  .horizon-panel {
+    display: none;
+  }
+}

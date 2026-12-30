@@ -1,0 +1,244 @@
+---
+/**
+ * How it is added: a loading region around the content in every framework,
+ * what it weighs, and the setup prompt for a coding assistant.
+ */
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import CopyPrompt from '../site/CopyPrompt.astro';
+
+const react = `import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+
+export function Summary({ data }: { data: Revenue | null }) {
+  return (
+    <LoadingRegion
+      aria-label="Revenue"
+      state={data ? 'ready' : 'pending'}
+      placeholder={<SkeletonText lines={3} />}
+    >
+      {data && <RevenueCard data={data} />}
+    </LoadingRegion>
+  );
+}`;
+const vue = `<script setup lang="ts">
+import { LoadingRegion, SkeletonText } from '@dotquilt/vue';
+
+defineProps<{ data: Revenue | null }>();
+</script>
+
+<template>
+  <LoadingRegion aria-label="Revenue" :state="data ? 'ready' : 'pending'">
+    <template #placeholder>
+      <SkeletonText :lines="3" />
+    </template>
+    <RevenueCard v-if="data" :data="data" />
+  </LoadingRegion>
+</template>`;
+const svelte = `<script lang="ts">
+  import { LoadingRegion, SkeletonText } from '@dotquilt/svelte';
+
+  let { data }: { data: Revenue | null } = $props();
+</script>
+
+<LoadingRegion aria-label="Revenue" state={data ? 'ready' : 'pending'}>
+  {#snippet placeholder()}
+    <SkeletonText lines={3} />
+  {/snippet}
+  {#if data}
+    <RevenueCard {data} />
+  {/if}
+</LoadingRegion>`;
+const angular = `import { Component, input } from '@angular/core';
+import { DotquiltPlaceholder, LoadingRegion, SkeletonText } from '@dotquilt/angular';
+
+@Component({
+  selector: 'app-summary',
+  imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText, RevenueCard],
+  template: \`
+    <dotquilt-region aria-label="Revenue" [state]="data() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>
+      @if (data(); as revenue) {
+        <app-revenue-card [data]="revenue" />
+      }
+    </dotquilt-region>
+  \`,
+})
+export class Summary {
+  readonly data = input<Revenue | null>(null);
+}`;
+const native = `<dotquilt-region state="pending" aria-label="Revenue">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <article>…</article>
+</dotquilt-region>
+
+<script type="module">
+  import { registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+  registerLoadingRegion();
+  registerSkeletonText();
+
+  const region = document.querySelector('dotquilt-region');
+  const data = await fetch('/api/revenue').then((r) => r.json());
+  // …fill in your content, then:
+  region.update({ state: 'ready' });
+</script>`;
+const facts = [
+  ['5.6 KB', 'the smallest component, compressed'],
+  ['40 KB', 'all nine together'],
+  ['5 packages', 'React, Vue, Svelte, Angular, HTML'],
+  ['SSR', 'drawn before JavaScript runs'],
+];
+---
+
+<section class="build not-content" aria-labelledby="build-title">
+  <div>
+    <h2 id="build-title">Wrap it once.</h2>
+    <p class="lead">
+      Put your content in a region and a loader in its place. Dotquilt reads
+      your real table, chart or text and does the rest.
+    </p>
+    <dl>
+      {
+        facts.map(([value, text]) => (
+          <div>
+            <dt>{value}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="actions">
+      <a class="home-button primary large" href="/docs/installation/">Read the installation guide</a>
+      <CopyPrompt />
+    </div>
+    <p class="note">
+      The setup prompt lets your coding assistant add Dotquilt for you.{' '}
+      <a href="/docs/ai-setup/">What it does</a>
+    </p>
+  </div>
+  <div class="code">
+    <Tabs syncKey="framework">
+      <TabItem label="React">
+        <Code code={react} lang="tsx" title="Summary.tsx" />
+      </TabItem>
+      <TabItem label="Vue">
+        <Code code={vue} lang="vue" title="Summary.vue" />
+      </TabItem>
+      <TabItem label="Svelte">
+        <Code code={svelte} lang="svelte" title="Summary.svelte" />
+      </TabItem>
+      <TabItem label="Angular">
+        <Code code={angular} lang="ts" title="summary.ts" />
+      </TabItem>
+      <TabItem label="HTML">
+        <Code code={native} lang="html" title="index.html" />
+      </TabItem>
+    </Tabs>
+    <p class="next">
+      <a href="/playground/">Design your own loader</a>
+      <a href="/examples/">See whole apps loading</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .build {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3rem;
+    padding: clamp(6rem, 10vw, 9rem) 2rem;
+    border-top: 1px solid var(--dq-line);
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(2.25rem, 5.4vw, 4.75rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    color: var(--dq-ink);
+  }
+  .lead {
+    margin: 1.25rem 0 0;
+    max-width: 27rem;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    color: var(--dq-muted);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin: 2.5rem 0 1.5rem;
+  }
+  dl div {
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--dq-line);
+  }
+  dt {
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--dq-ink);
+  }
+  dd {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--dq-muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .actions :global(.home-button) {
+    height: 44px;
+  }
+  .note {
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    color: var(--dq-muted);
+  }
+  .note a,
+  .next a {
+    color: var(--dq-accent);
+    text-underline-offset: 3px;
+  }
+  .note a:hover,
+  .next a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .code {
+    min-width: 0;
+  }
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 1.25rem 0 0;
+    font-size: 0.9375rem;
+  }
+  @media (max-width: 64rem) {
+    .build {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* Phones: links, code tabs and the copy button are full 44 px targets. */
+  @media (max-width: 50rem) {
+    .build {
+      padding-inline: 1rem;
+    }
+    .next a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .code :global([role='tab']) {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .code :global(.copy button) {
+      width: 44px;
+      height: 44px;
+    }
+  }
+</style>

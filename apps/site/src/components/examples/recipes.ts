@@ -5,6 +5,8 @@
  * so they always agree.
  */
 
+import { type CustomMark, isCustom, markCode } from '../live/marks';
+
 export type Family =
   | 'skeleton'
   | 'text'
@@ -12,7 +14,7 @@ export type Family =
   | 'table'
   | 'typing'
   | 'region';
-export type Mark = 'dot' | 'square' | 'dash';
+export type Mark = 'dot' | 'square' | 'dash' | CustomMark;
 export type Demo =
   | 'profile'
   | 'article'
@@ -322,7 +324,8 @@ function reactProps(recipe: Recipe, pointer = true): string[] {
   const props: string[] = [];
   if (recipe.variant && recipe.variant !== 'line')
     props.push(`variant="${recipe.variant}"`);
-  if (recipe.mark) props.push(`mark="${recipe.mark}"`);
+  if (isCustom(recipe.mark)) props.push(`mark={${recipe.mark}}`);
+  else if (recipe.mark) props.push(`mark="${recipe.mark}"`);
   if (recipe.speed && recipe.speed !== 1) props.push(`speed={${recipe.speed}}`);
   if (pointer && recipe.pointer)
     props.push(`pointerResponse="${recipe.pointer}"`);
@@ -372,6 +375,12 @@ function animationImport(recipe: Recipe): string {
   if (!names.length || !entry) return '';
   return `import { ${names.join(', ')} } from 'dotquilt/animations/${entry}';\n`;
 }
+
+/** A custom mark's definition, before the component that draws it. */
+const markDefinition = (recipe: Recipe) =>
+  isCustom(recipe.mark) ? `\n${markCode(recipe.mark)}\n` : '';
+const markImport = (recipe: Recipe) =>
+  isCustom(recipe.mark) ? "import { defineMark } from 'dotquilt/marks';\n" : '';
 
 function animationScript(recipe: Recipe, selector: string): string {
   const list = phases(recipe);
@@ -574,7 +583,7 @@ export function reactCode(recipe: Recipe): string {
           ? 'OrderNumber'
           : 'ShippingStatus';
     return `import { TextLoader } from '@dotquilt/react';
-${animationImport(recipe)}
+${animationImport(recipe)}${markImport(recipe)}${markDefinition(recipe)}
 export function ${name}({ value }: { value: string | null }) {
   return (
     <TextLoader
@@ -599,7 +608,7 @@ export function ${name}({ value }: { value: string | null }) {
       ? `import type { TableColumn } from 'dotquilt/table';\n\nconst invoiceColumns: TableColumn[] = [\n  { kind: 'text', width: 1.6 },\n  { kind: 'number' },\n  { kind: 'badge' },\n];\n`
       : `import type { TableColumn } from 'dotquilt/table';\n\nconst teamColumns: TableColumn[] = [\n  { kind: 'text', width: 1.4 },\n  { kind: 'text' },\n  { kind: 'date' },\n];\n`;
   return `import { LoadingRegion, ${s.imports.join(', ')} } from '@dotquilt/react';
-${animationImport(recipe)}${columns}
+${animationImport(recipe)}${markImport(recipe)}${columns}${markDefinition(recipe)}
 export function ${s.signature} {
   return (
     <LoadingRegion
@@ -615,6 +624,12 @@ export function ${s.signature} {
 }`;
 }
 
+/** A script's extra imports, and the custom mark, defined before the loaders. */
+const scriptSetup = (recipe: Recipe) =>
+  `${animationImport(recipe)}${markImport(recipe)}${markDefinition(recipe)}`
+    .trim()
+    .replaceAll('\n', '\n  ');
+
 /** The HTML for a recipe, with the script that sets it up. */
 export function htmlCode(recipe: Recipe): string {
   if (recipe.family === 'text') {
@@ -623,7 +638,7 @@ export function htmlCode(recipe: Recipe): string {
 
 <script type="module">
   import { registerTextLoader } from 'dotquilt/text';
-  ${animationImport(recipe).trim()}
+  ${scriptSetup(recipe)}
   registerTextLoader();
   const loader = document.querySelector('dotquilt-text-loader');${animationScript(recipe, 'dotquilt-text-loader').replaceAll('\n', '\n  ')}${recipe.duration === undefined ? '' : `\n  loader.timing = { duration: ${recipe.duration} };`}
   // When the value arrives:
@@ -639,7 +654,7 @@ export function htmlCode(recipe: Recipe): string {
 
 <script type="module">
   import { registerAll } from 'dotquilt/register-all';
-  ${animationImport(recipe).trim()}
+  ${scriptSetup(recipe)}
   registerAll();
   const region = document.querySelector('dotquilt-region');${animationScript(recipe, s.selector).replaceAll('\n', '\n  ')}${recipe.duration === undefined ? '' : `\n  region.timing = { duration: ${recipe.duration} };`}
   // When your data arrives:

@@ -3,7 +3,7 @@
  * The site header (Starlight's Header, overridden): the Quilt mark and a
  * wordmark that, on a first visit, shimmers in square marks and locks into the
  * name; the main links; search, the repository on GitHub with its star count,
- * and theme. A row of marks forms its lower edge.
+ * and theme.
  *
  * On phones and tablets the main links and theme move into a menu: a button
  * that opens a panel under the header. On phones, pages with a sidebar use
@@ -70,10 +70,8 @@ const links = [
       const seen = sessionStorage.getItem('dotquilt-arrived');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (location.pathname === '/') sessionStorage.setItem('dotquilt-arrived', '1');
-      else if (!seen && !still) {
+      else if (!seen && !still)
         brand.querySelector('[data-wordmark]').setAttribute('state', 'pending');
-        document.documentElement.dataset.arrival = '';
-      }
     } catch {}
   </script>
   <nav class="site-nav" aria-label="Main">
@@ -132,12 +130,9 @@ const links = [
       <ThemeSelect />
     </div>
   </div>
-  <dotquilt-skeleton-block class="seam" motion="paused" aria-hidden="true"
-  ></dotquilt-skeleton-block>
 </div>
 
 <script>
-  import { registerSkeletonBlock } from 'dotquilt/skeleton';
   import { registerTextLoader, type TextLoader } from 'dotquilt/text';
 
   // Safari doesn't let the keyboard reach a table or code sample that scrolls
@@ -152,11 +147,6 @@ const links = [
   ))
     scrolls.observe(box);
 
-  const root = document.documentElement;
-  const seam = document.querySelector('.site-header .seam');
-  // On arrival the glow drifts along the seam once; otherwise it rests.
-  if ('arrival' in root.dataset) seam?.setAttribute('motion', 'system');
-  registerSkeletonBlock();
   registerTextLoader();
   const wordmark = document.querySelector<TextLoader>('[data-wordmark]');
   if (wordmark?.state === 'pending') {
@@ -318,18 +308,6 @@ const links = [
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* A single row of marks along the header's lower edge. */
-  .seam {
-    position: absolute;
-    inset-inline: 0;
-    /* Positioned against the fixed header itself: inside its lower edge,
-       so it never covers the page. */
-    bottom: 0;
-    width: auto;
-    height: 9px;
-    border-radius: 0;
-    pointer-events: none;
-  }
   /* The menu. Its button matches Starlight's on docs pages: the same size,
      place and quiet fill. */
   .menu-button {
@@ -380,7 +358,7 @@ const links = [
   .site-menu::backdrop {
     /* Below the header, which stays as it is. */
     inset: 4rem 0 0;
-    background: rgb(27 34 48 / 0.18);
+    background: rgb(9 11 12 / 0.18);
     opacity: 0;
     transition:
       opacity var(--dq-duration-ui) var(--dq-ease-fade),
@@ -388,7 +366,7 @@ const links = [
       display var(--dq-duration-ui) allow-discrete;
   }
   :global([data-theme='dark']) .site-menu::backdrop {
-    background: rgb(6 9 15 / 0.45);
+    background: rgb(5 7 8 / 0.6);
   }
   .site-menu:popover-open::backdrop {
     opacity: 1;

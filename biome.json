@@ -17,6 +17,7 @@
       "!**/next-env.d.ts",
       "!examples/next/tsconfig.json",
       "!examples/dashboard/components/ui",
+      "!apps/site/src/components/ui",
       "!**/.nuxt",
       "!**/.output",
       "!**/.svelte-kit",

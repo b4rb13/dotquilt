@@ -20,20 +20,6 @@ test('pricing shows the free library and Pro as coming later, with no price', as
   ]);
 });
 
-test('the header row of marks stays inside the header', async ({ page }) => {
-  await page.goto('/pricing/');
-  const box = await page.evaluate(() => {
-    const header = document
-      .querySelector('header.header')
-      ?.getBoundingClientRect();
-    const seam = document
-      .querySelector('.site-header .seam')
-      ?.getBoundingClientRect();
-    return { header: header?.bottom ?? 0, seam: seam?.bottom ?? 1e9 };
-  });
-  expect(box.seam).toBeLessThanOrEqual(box.header + 0.5);
-});
-
 test('pricing links to GitHub Sponsors without loading anything from GitHub', async ({
   page,
 }) => {
