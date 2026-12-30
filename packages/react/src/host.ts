@@ -1,3 +1,4 @@
+import { wrapperFailure } from 'dotquilt/wrapper';
 import {
   type ForwardedRef,
   useImperativeHandle,
@@ -59,19 +60,7 @@ export function useHost<E extends Host>(
       register();
       host.update(patch);
     } catch (error) {
-      host.dispatchEvent(
-        new CustomEvent('dotquilt-error', {
-          bubbles: true,
-          composed: true,
-          detail: {
-            code:
-              error && typeof error === 'object' && 'code' in error
-                ? error.code
-                : 'registration-failed',
-            field: 'registration',
-          },
-        }),
-      );
+      wrapperFailure(host, error);
     }
     // Native disconnection emits cancellation synchronously during DOM removal.
     // Strict Mode setup invalidates this deferred detach without duplicating listeners.

@@ -22,6 +22,7 @@ import type {
 import {
   type WrapperMark,
   wrapperCustomMark,
+  wrapperFailure,
   wrapperMarkId,
   wrapperPolicy,
   wrapperPolicyAttributes,
@@ -43,19 +44,7 @@ function apply(node: Host, register: () => void, value: object) {
     register();
     node.update(value);
   } catch (error) {
-    node.dispatchEvent(
-      new CustomEvent('dotquilt-error', {
-        bubbles: true,
-        composed: true,
-        detail: {
-          code:
-            error && typeof error === 'object' && 'code' in error
-              ? error.code
-              : 'registration-failed',
-          field: 'registration',
-        },
-      }),
-    );
+    wrapperFailure(node, error);
   }
 }
 

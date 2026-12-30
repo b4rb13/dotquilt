@@ -95,7 +95,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `state` | `state` | `pending` \| `refreshing` \| `ready` | `ready` | Whether the content is loading. |
-| `cycle` | `cycle` | string | | Names one load, so a stale answer can't settle a newer one. |
+| `cycle` | `cycle` | string | | Names one load. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. |
@@ -115,7 +115,7 @@ The [API reference](/docs/api/#loadingregion) lists every attribute, property, e
 
 In React and Svelte, use `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`; in Vue, `@handoff-start`, `@handoff-end`, `@handoff-cancel` and `@loader-error`; in Angular, `(handoffStart)`, `(handoffEnd)`, `(handoffCancel)` and `(loaderError)`.
 
-`dotquilt-error` doesn't repeat itself. A configuration problem, such as an invalid `speed`, reports again only after the option held a valid value in between. A failure while loading, such as an animation that throws, reports at most once per load: the next pending state or new `cycle` can report it again.
+Mistakes also show in the browser console, with a link to their fix: see [Troubleshooting](/docs/guides/troubleshooting/). `dotquilt-error` doesn't repeat itself. A configuration problem, such as an invalid `speed`, reports again only after the option held a valid value in between. A failure while loading, such as an animation that throws, reports at most once per load: the next pending state or new `cycle` can report it again.
 
 ## Accessibility
 

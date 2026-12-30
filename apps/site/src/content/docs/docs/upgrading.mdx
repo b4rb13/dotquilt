@@ -1,0 +1,117 @@
+---
+title: Upgrading
+description: How to move to a newer version of Dotquilt, what to check between each version, and a prompt that lets your coding assistant do it.
+head:
+  - tag: title
+    content: Upgrade Dotquilt to the latest version | Dotquilt
+---
+
+import { Code, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
+import CopyPrompt from '../../../components/site/CopyPrompt.astro';
+import prompt from '../../../prompts/upgrade.md?raw';
+
+<style>{`
+  .prompt-actions { margin: 1.5rem 0 0.5rem; }
+  .prompt-code .expressive-code pre { max-height: 34rem; overflow: auto; }
+`}</style>
+
+No release so far has removed or renamed anything: code written for 0.1 still compiles and runs on the latest version, and every change is tested against the examples of each earlier one. Most upgrades are one command.
+
+## Upgrade
+
+<Steps>
+
+1. **Update both packages together.** `dotquilt` and your framework's package share one version number, and two different ones put two copies on the page.
+
+   <Tabs syncKey="framework">
+     <TabItem label="React">
+       ```sh
+       npm install dotquilt@latest @dotquilt/react@latest
+       ```
+     </TabItem>
+     <TabItem label="Vue">
+       ```sh
+       npm install dotquilt@latest @dotquilt/vue@latest
+       ```
+     </TabItem>
+     <TabItem label="Svelte">
+       ```sh
+       npm install dotquilt@latest @dotquilt/svelte@latest
+       ```
+     </TabItem>
+     <TabItem label="Angular">
+       ```sh
+       npm install dotquilt@latest @dotquilt/angular@latest
+       ```
+     </TabItem>
+     <TabItem label="HTML">
+       ```sh
+       npm install dotquilt@latest
+       ```
+     </TabItem>
+   </Tabs>
+
+2. **Refresh what you copied out of the package,** if anything:
+
+   - External stylesheets in your public folder: copy them again from the new version.
+   - Content Security Policy hashes: compute them again. See [Hashes](/docs/guides/csp/#hashes).
+   - A CDN address or import map: change the version in it.
+
+3. **Look at your loading states once,** with the console open. A warning that starts with `Dotquilt` links to its [fix](/docs/guides/troubleshooting/). Visual snapshots of loading states may need updating, since releases refine how the marks look.
+
+</Steps>
+
+## With a coding assistant
+
+This prompt has your assistant find the installed version, read what changed since, list what your project needs and wait for your yes before it changes anything.
+
+<div class="not-content prompt-actions">
+  <CopyPrompt variant="primary" prompt="upgrade" />
+</div>
+
+If your assistant can read web pages, one line is enough:
+
+```text
+Read https://dotquilt.dev/upgrade-prompt.md and follow it to upgrade Dotquilt in this project.
+```
+
+## Version by version
+
+Only what may need your attention. The [changelog](/docs/changelog/) has everything.
+
+### From 0.4 to 0.5
+
+Nothing has to change.
+
+- **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any console warning, they may now point at a real mistake: follow its link.
+- **SkeletonText is easier to see** in its first four seconds. Snapshots taken in that time change.
+- **The row of marks above a refreshing region** sits 3 px closer to it, so it crosses less of what is above. For the old place, set `--dotquilt-refresh-gap: 6px`.
+- **Charts and tables follow `data-theme`.** If you called `refreshStyles` after switching themes that way, you can remove the call.
+- **New to try:** five more [hover effects](/docs/guides/hover-effects/).
+
+### From 0.3 to 0.4
+
+Nothing has to change.
+
+- **The page glides to its new height** when content is taller or shorter than its placeholder, where it used to jump. If you animated that height yourself, remove your version.
+- **Small circles draw only whole marks,** so avatars look a little different. Snapshots change.
+- **A region that hands over to nothing** ends with the reason `complete`. If you check `detail.reason` for `restricted` to detect an empty list, check your data instead.
+- **TextLoader draws €, £, ¥, ₹ and what surrounds them.** If you formatted amounts differently to avoid the plain field of marks, you can go back.
+
+### From 0.2 to 0.3
+
+- **Svelte:** `@dotquilt/svelte` needs Svelte 5.20 or newer.
+- **TypeScript:** a loader's `mark` property has the type `MarkName`, which also allows your own marks. If you store it in a variable typed `Mark`, change that type to `MarkName`.
+- **New to try:** [custom marks](/docs/guides/custom-marks/), such as your product's icon.
+
+### From 0.1 to 0.2
+
+Nothing has to change.
+
+- **Vue, Svelte and Angular have their own packages.** If you used the native elements there, you can keep them, or move to typed components with server rendering: see the guide for [Vue](/docs/guides/vue/), [Svelte](/docs/guides/svelte/) or [Angular](/docs/guides/angular/). Once no native elements are left, remove the setting that allowed them (`isCustomElement` in Vue, `CUSTOM_ELEMENTS_SCHEMA` in Angular).
+
+## The prompt
+
+<div class="prompt-code">
+  <Code code={prompt} lang="md" title="upgrade-prompt.md" />
+</div>

@@ -94,8 +94,12 @@ export function subscribe(client: Client): Subscription {
         'class',
         'style',
         'dir',
+        'data-theme',
       ],
     });
+    // Themes switch with an attribute of any name on the root element.
+    const theme = new win.MutationObserver(notify);
+    theme.observe(doc.documentElement, { attributes: true });
     const heights = new WeakMap<Element, number>();
     const resize = new win.ResizeObserver((entries) => {
       for (const { target, borderBoxSize } of entries) {
@@ -171,6 +175,7 @@ export function subscribe(client: Client): Subscription {
           intersection.unobserve(c.host);
           if (!clients.size) {
             mutation.disconnect();
+            theme.disconnect();
             resize.disconnect();
             intersection.disconnect();
             media.removeEventListener('change', notify);

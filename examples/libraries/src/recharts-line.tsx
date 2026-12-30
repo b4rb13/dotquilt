@@ -20,8 +20,8 @@ export function RevenueLine({ data }: { data?: Month[] | undefined }) {
         />
       }
     >
-      <div ref={chart} style={{ height: 240 }}>
-        {data ? (
+      {data && (
+        <div ref={chart} style={{ height: 240 }}>
           <LineChart
             responsive
             data={data}
@@ -36,8 +36,8 @@ export function RevenueLine({ data }: { data?: Month[] | undefined }) {
               isAnimationActive={false}
             />
           </LineChart>
-        ) : null}
-      </div>
+        </div>
+      )}
     </LoadingRegion>
   );
 }

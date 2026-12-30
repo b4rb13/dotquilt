@@ -26,8 +26,8 @@ export function RevenueBars({ data }: { data?: Month[] | undefined }) {
         />
       }
     >
-      <div ref={chart} style={{ height: 240 }}>
-        {data ? (
+      {data && (
+        <div ref={chart} style={{ height: 240 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data}>
               <XAxis dataKey="month" />
@@ -35,8 +35,8 @@ export function RevenueBars({ data }: { data?: Month[] | undefined }) {
               <Bar dataKey="revenue" fill="#0f766e" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
-        ) : null}
-      </div>
+        </div>
+      )}
     </LoadingRegion>
   );
 }

@@ -3,7 +3,7 @@ import type { TypeOnOptions } from '../table-animations.js';
 import type { Appearance } from './chart-appearance.js';
 import { peakOpacity, restOpacity } from './marks.js';
 import { clamp } from './math.js';
-export const tableAppearance: unique symbol = Symbol(
+export const tableAppearance: unique symbol = Symbol.for(
   'dotquilt.table-appearance',
 );
 /**

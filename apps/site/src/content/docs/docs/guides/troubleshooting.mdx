@@ -1,0 +1,162 @@
+---
+title: Troubleshooting
+description: What each Dotquilt warning means and how to fix it, plus answers for placeholders that don't show, don't leave or make the page jump.
+head:
+  - tag: title
+    content: 'Troubleshooting skeleton loaders: warnings and fixes | Dotquilt'
+---
+
+When you pass something Dotquilt can't use, it carries on with a safe default and says so in the browser console, with the value, the element and a link to this page:
+
+```text
+Dotquilt invalid-option: pointerResponse="wiggle". https://dotquilt.dev/docs/guides/troubleshooting/#invalid-option
+```
+
+Each mistake is said once per page load, however many loaders make it. The same problem is a `dotquilt-error` event on the element, with `code` and `field` in its `detail`: listen for it on `document` to collect problems in tests or in your own error reporting. Version 0.4 and earlier only dispatch the event.
+
+## Start with what you see
+
+**Stacked skeletons look like one block.** A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
+
+**Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height. With `delay`, answers faster than the delay show no placeholder on purpose.
+
+**The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
+
+**A number shows nothing while it loads.** Give the TextLoader a [`mask`](#missing-mask).
+
+**The page jumps when the content arrives.** The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+
+**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its `detail.reason` says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error.
+
+**An old answer replaced a newer one.** Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
+
+## Options
+
+### invalid-option
+
+The value isn't one the option accepts, so the default is used. The warning shows the option and the value. The [API reference](/docs/api/) lists what each accepts.
+
+For `mark`, the name must be `dot`, `dash`, `square` or one you made with `defineMark`. If you did define it, either the module that defines it hasn't run yet (the loader redraws once it does), or two versions of `dotquilt` are installed: see [registration-conflict](#registration-conflict).
+
+### unknown-option
+
+`update()` got a key that isn't an option of this element, often a typo or an option that belongs to another loader. The key is ignored.
+
+### invalid-columns
+
+TableLoader's `columns` needs a non-empty array, with a `kind` of `text`, `number`, `badge` or `date` and, if set, a `width` above 0. The default columns are used.
+
+### invalid-widths
+
+SkeletonText's `widths` isn't an array.
+
+### invalid-width
+
+A number in `widths` isn't a share of the line above 0 and up to 1, such as `0.6`. That line keeps its default width.
+
+### excess-widths
+
+`widths` has more items than there are `lines`. The extra ones are ignored.
+
+### invalid-duration
+
+`timing.duration` must be a number of milliseconds, 0 or more.
+
+### invalid-easing
+
+`timing.easing` must be `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out` or a `cubic-bezier(…)`.
+
+### invalid-provider
+
+ChartLoader's and TableLoader's `targetProvider` must be a function. In HTML it can't be an attribute: set it as a property.
+
+### invalid-geometry
+
+What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), or a negative size. Return `null` until the data is there.
+
+### invalid-preset
+
+The `preset` holds something other than a preset for this family of loaders. See [Theming](/docs/theming/).
+
+### invalid-style-policy
+
+`stylePolicy` must be `{ mode: 'inline', nonce }` or `{ mode: 'external', href }`. See [Content Security Policy](/docs/guides/csp/).
+
+### late-style-policy
+
+The policy changed after the element was already on the page. Set it before it connects: the first one stays in use.
+
+## Regions
+
+### missing-placeholder
+
+The region is `pending` and has nothing to show. Usually the placeholder isn't where the region looks for it:
+
+- **React:** the `placeholder` prop.
+- **Vue:** the `#placeholder` slot.
+- **Svelte:** a snippet named `placeholder`.
+- **Angular:** an element with the `dotquiltPlaceholder` directive, imported by the component.
+- **HTML:** a direct child with `slot="placeholder"`.
+
+### missing-content
+
+The region is `refreshing` but holds no content to keep on screen. Use `pending` until there is something to show, and `refreshing` only over content that is already there.
+
+### missing-mask
+
+A `pending` TextLoader has no `mask` and no text, so it has nothing to draw and takes no space. Give it a `mask` in the shape of the value, such as `$00,000`.
+
+## Animations
+
+### invalid-binding
+
+`animations` got something other than an animation made for this loader's family, such as a chart animation on a skeleton. The default animation plays. See [Custom animations](/docs/guides/custom-animations/).
+
+### animation-failed
+
+An animation threw an error, and the content was shown at once. If it is your own, run it on its own to find the error.
+
+### invalid-dot
+
+A custom animation drew a mark whose position, size or opacity isn't a finite number. That mark is skipped.
+
+### conflicting-target
+
+Two animations in one handoff claimed the same target. Give each target to one of them.
+
+## Setup
+
+### registration-conflict
+
+Two copies of Dotquilt are on the page, and the first one keeps the element names. This happens when `dotquilt` and the framework package have different versions. See what is installed:
+
+```sh
+npm ls dotquilt
+```
+
+Install the same version of both, and the second copy goes away:
+
+```sh
+npm install dotquilt@latest @dotquilt/react@latest
+```
+
+A script from a CDN beside a bundled copy does the same: load Dotquilt one way.
+
+### registration-failed
+
+The browser refused to define the element, or an option threw while it was applied. The event's target is the element it happened on.
+
+### invalid-mark
+
+`defineMark` throws this when a mark's name, path or `viewBox` isn't valid, or when the name is already taken by another mark. The message says which. See [Custom marks](/docs/guides/custom-marks/).
+
+## Events without a warning
+
+These are limits and fallbacks that work as designed, so the console stays quiet and only the event tells you:
+
+| `code` | What happened |
+| --- | --- |
+| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows a plain field of marks. |
+| `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws. The rest use a simpler drawing. |
+| `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
+| `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |

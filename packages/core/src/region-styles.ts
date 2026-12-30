@@ -19,7 +19,7 @@ export { regionCss };
  * that the glow drifts along. Forced colours draw a dotted line. Kept short:
  * it counts towards the 9 KB gate for a page's external stylesheets.
  */
-const threadCss = `.thread{position:absolute;inset:auto 0 calc(100% + var(--dotquilt-refresh-gap,6px));height:var(--s);--s:${markSize};background:radial-gradient(circle closest-side,${markColor} 75%,#0000) 0/calc(var(--s) + ${markGap}) space no-repeat;opacity:${restOpacity}}.glow{--dotquilt-color:${glowColor};opacity:${peakOpacity};mask:linear-gradient(90deg,#0000,#000,#0000) -70%/40% no-repeat}@media(forced-colors:active){.thread{background:none;border-top:1px dotted;opacity:1}.glow{display:none}}`;
+const threadCss = `.thread{position:absolute;inset:auto 0 calc(100% + var(--dotquilt-refresh-gap,3px));height:var(--s);--s:${markSize};background:radial-gradient(circle closest-side,${markColor} 75%,#0000) 0/calc(var(--s) + ${markGap}) space no-repeat;opacity:${restOpacity}}.glow{--dotquilt-color:${glowColor};opacity:${peakOpacity};mask:linear-gradient(90deg,#0000,#000,#0000) -70%/40% no-repeat}@media(forced-colors:active){.thread{background:none;border-top:1px dotted;opacity:1}.glow{display:none}}`;
 /**
  * Once ready or refreshing, the placeholder layer takes no space, so the
  * region is as tall as its content. It keeps its place through the handoff,

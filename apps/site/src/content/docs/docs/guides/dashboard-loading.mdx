@@ -45,7 +45,7 @@ This example has one KPI, a [Recharts](/docs/guides/recharts/) line chart and a 
 A dashboard jumps when a panel changes height as its data arrives, and everything below it moves. To avoid that:
 
 - give the chart's skeleton and the chart the same height, 240 pixels here;
-- give TableLoader the real `rowHeight`, and as many `rows` as a page of the table usually has;
+- give TableLoader the real `rowHeight`, and as many `rows` as a page of the table usually has, plus one for its header;
 - keep the heading outside the region, so it's there from the start;
 - keep KPIs on one line, with a mask about as long as the real value.
 

@@ -7,6 +7,7 @@ import type {
 import {
   type WrapperMark,
   wrapperCustomMark,
+  wrapperFailure,
   wrapperMarkId,
   wrapperNeedsMarkStyles,
   wrapperPolicyAttributes,
@@ -83,19 +84,7 @@ export function useHost<E extends Host>(
       register();
       node.update(value);
     } catch (error) {
-      node.dispatchEvent(
-        new CustomEvent('dotquilt-error', {
-          bubbles: true,
-          composed: true,
-          detail: {
-            code:
-              error && typeof error === 'object' && 'code' in error
-                ? error.code
-                : 'registration-failed',
-            field: 'registration',
-          },
-        }),
-      );
+      wrapperFailure(node, error);
     }
   };
   onMounted(() => {

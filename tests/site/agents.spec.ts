@@ -57,11 +57,11 @@ test('llms.txt links every docs page as clean Markdown', async ({
   const links = [
     ...index.matchAll(/\]\((https:\/\/dotquilt\.dev(\/[^)]+\.md))\)/g),
   ].map((match) => match[2] as string);
-  // The setup prompt; introduction, installation, AI assistant setup,
-  // theming, and stability and support; six components; sixteen guides (five
-  // of them frameworks); three comparisons; the API reference and the
+  // The setup and upgrade prompts; introduction, installation, AI assistant
+  // setup, theming, upgrading, and stability and support; six components;
+  // seventeen guides (five of them frameworks); three comparisons; the API reference and the
   // changelog; one article; about, contact and privacy.
-  expect(links.length).toBe(37);
+  expect(links.length).toBe(40);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);
@@ -99,9 +99,9 @@ test('llms-full.txt holds every docs page', async ({ request }) => {
     '# Server rendering',
   ])
     expect(full).toContain(`${title}\n`);
-  // Five getting-started pages, six components, sixteen guides, three
+  // Six getting-started pages, six components, seventeen guides, three
   // comparisons, the API reference and the changelog.
-  expect(full.split('\n---\n').length).toBe(32);
+  expect(full.split('\n---\n').length).toBe(34);
 });
 
 test('Copy page copies the page as Markdown', async ({
@@ -173,6 +173,36 @@ test('the setup prompt is served as Markdown, linked for agents, and copied in o
   await expect(
     page.getByRole('link', { name: 'What it does' }),
   ).toHaveAttribute('href', '/docs/ai-setup/');
+});
+
+test('the upgrade prompt is served as Markdown, and copied from the upgrade guide', async ({
+  page,
+  context,
+  request,
+  baseURL,
+  browserName,
+}) => {
+  const response = await request.get('/upgrade-prompt.md');
+  expect(response.ok()).toBe(true);
+  const prompt = (await response.text()).trim();
+  expect(prompt.startsWith('# Upgrade Dotquilt in this project')).toBe(true);
+  // It waits for a yes, and reads what changed from the site.
+  expect(prompt).toContain('Stop here and wait for the answer.');
+  for (const [, path = ''] of prompt.matchAll(
+    /https:\/\/dotquilt\.dev(\/[\w/.-]+\.md)/g,
+  ))
+    expect((await request.get(path)).ok(), path).toBe(true);
+
+  await allowClipboard(context, browserName, baseURL);
+  await page.goto('/docs/upgrading/');
+  const button = page.locator('[data-copy-prompt] [data-copy]');
+  await expect(button).toHaveAccessibleName('Copy upgrade prompt');
+  await button.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'copied' }),
+  ).toHaveText('Upgrade prompt copied. Paste it into your coding assistant.');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.trim()).toBe(prompt);
 });
 
 // The shadcn registry (src/lib/registry.ts): what `npx shadcn add` fetches.

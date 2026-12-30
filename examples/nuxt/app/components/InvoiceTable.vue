@@ -31,7 +31,7 @@ onUnmounted(() => request.abort());
   <h2>Invoices</h2>
   <LoadingRegion aria-label="Invoices" :state="invoices ? 'ready' : 'pending'">
     <template #placeholder>
-      <TableLoader :columns="columns" :rows="4" mark="dash" />
+      <TableLoader :columns="columns" :rows="5" mark="dash" />
     </template>
     <table v-if="invoices" class="invoices">
       <thead>

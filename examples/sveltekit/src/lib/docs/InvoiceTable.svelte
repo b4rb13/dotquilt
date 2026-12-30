@@ -34,7 +34,7 @@ const ready = $derived(failed || invoices !== null);
   timing={failed ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
-    <TableLoader rows={4} rowHeight={40} columns={invoiceColumns} />
+    <TableLoader rows={5} rowHeight={40} columns={invoiceColumns} />
   {/snippet}
   {#if failed}
     <p role="alert">We couldn't load invoices. Try again later.</p>

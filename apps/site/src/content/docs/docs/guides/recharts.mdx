@@ -31,7 +31,7 @@ npm install @dotquilt/react dotquilt recharts
 
 ## A line chart
 
-Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its `placeholder`. Leave `data` out while it loads:
+Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its `placeholder`. Leave `data` out while it loads. Render the chart's box only once there is data: an empty box would stack under the skeleton in server-rendered HTML, until the scripts run, and the page would jump.
 
 <Code code={lineTsx} lang="tsx" title="recharts-line.tsx" />
 <Code code={dataTs} lang="ts" title="months.ts" />
@@ -42,7 +42,7 @@ The dots need to know where the real chart is. You don't have to repeat Recharts
 
 <Code code={targetTs} lang="ts" title="svg-target.ts" />
 
-If they find nothing, they return `null`, and the chart fades in over the dots instead.
+For an area chart, use the line function with `.recharts-area-curve`. If they find nothing, they return `null`, and the chart fades in over the dots instead.
 
 ## A bar chart
 
@@ -59,8 +59,8 @@ Set `isAnimationActive={false}` on each `Line` and `Bar`, as above. Recharts oth
 shadcn/ui's charts are Recharts inside a `ChartContainer`, so the same code works. Put the `ChartContainer` where the chart is, and make it fill the box, because it has its own aspect ratio otherwise:
 
 ```tsx
-<div ref={chart} style={{ height: 240 }}>
-  {data ? (
+{data && (
+  <div ref={chart} style={{ height: 240 }}>
     <ChartContainer config={config} style={{ width: '100%', height: '100%' }}>
       <BarChart data={data}>
         <XAxis dataKey="month" />
@@ -71,8 +71,8 @@ shadcn/ui's charts are Recharts inside a `ChartContainer`, so the same code work
         />
       </BarChart>
     </ChartContainer>
-  ) : null}
-</div>
+  </div>
+)}
 ```
 
 The [shadcn/ui example](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard/app/charts) has a bar chart and a line chart like this, both tested.

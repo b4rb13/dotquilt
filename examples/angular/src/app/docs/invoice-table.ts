@@ -31,7 +31,7 @@ async function fetchInvoices(signal: AbortSignal): Promise<Invoice[]> {
     >
       <div dotquiltPlaceholder>
         <dotquilt-table-loader
-          [rows]="4"
+          [rows]="5"
           [rowHeight]="40"
           [columns]="columns"
         />

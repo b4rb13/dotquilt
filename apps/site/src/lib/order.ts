@@ -9,6 +9,7 @@ const first = [
   'docs/installation',
   'docs/ai-setup',
   'docs/theming',
+  'docs/upgrading',
   'docs/stability',
 ];
 export function docsInOrder(

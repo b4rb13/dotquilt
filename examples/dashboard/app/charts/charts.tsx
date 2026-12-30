@@ -56,8 +56,8 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
         />
       }
     >
-      <div ref={chart} style={{ height: 240 }}>
-        {data ? (
+      {data && (
+        <div ref={chart} style={{ height: 240 }}>
           <ChartContainer
             config={config}
             style={{ width: '100%', height: '100%' }}
@@ -71,8 +71,8 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
               />
             </BarChart>
           </ChartContainer>
-        ) : null}
-      </div>
+        </div>
+      )}
     </LoadingRegion>
   );
 }
@@ -96,8 +96,8 @@ export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
         />
       }
     >
-      <div ref={chart} style={{ height: 240 }}>
-        {data ? (
+      {data && (
+        <div ref={chart} style={{ height: 240 }}>
           <ChartContainer
             config={config}
             style={{ width: '100%', height: '100%' }}
@@ -112,8 +112,8 @@ export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
               />
             </LineChart>
           </ChartContainer>
-        ) : null}
-      </div>
+        </div>
+      )}
     </LoadingRegion>
   );
 }

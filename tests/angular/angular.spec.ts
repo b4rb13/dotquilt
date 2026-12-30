@@ -46,8 +46,8 @@ test('the placeholders are in the server HTML, before any JavaScript', async ({
   expect(html).toContain(':is(:not(:defined),:state(unstyled))');
   expect(html).toMatch(/<dotquilt-text-loader[^>]*state="pending"/);
   const revenue = await (await request.get('/revenue')).text();
-  // Four rows of the table's static outline, one rule per row.
-  expect(revenue).toMatch(/<dotquilt-table-loader[^>]*rows="4"/);
+  // Five rows (a header and four invoices) of the table's static outline, one rule per row.
+  expect(revenue).toMatch(/<dotquilt-table-loader[^>]*rows="5"/);
 });
 
 test('the page hydrates without errors and hands over when the data arrives', async ({
@@ -220,8 +220,12 @@ test('a skeleton block is drawn in the server HTML, then hydrates and registers'
     .poll(() => block.evaluate((element) => element.matches(':defined')))
     .toBe(true);
   expect((await block.boundingBox())?.height).toBeCloseTo(80, 0);
-  // The typing dots' count 0 is the page's one intended error.
-  expect(problems).toEqual(['dotquilt-error invalid-option']);
+  // The typing dots' count 0 is the page's one intended error: a warning in
+  // the console and an event.
+  expect(problems).toEqual([
+    expect.stringMatching(/^Dotquilt invalid-option: count="0"\./),
+    'dotquilt-error invalid-option',
+  ]);
 });
 
 // Custom marks (design/custom-marks.md): the page defines a `ring` mark as its

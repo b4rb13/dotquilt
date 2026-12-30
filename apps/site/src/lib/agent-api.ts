@@ -164,6 +164,19 @@ export function openApi(ids: readonly string[], version: string) {
           },
         },
       },
+      '/upgrade-prompt.md': {
+        get: {
+          operationId: 'getUpgradePrompt',
+          summary: 'Get the upgrade prompt for coding assistants',
+          description:
+            'A prompt that tells a coding assistant how to move a project to the latest version of Dotquilt: read what changed since the installed one, list what the project needs, wait for the user, then change only that and check the result.',
+          tags: ['Index'],
+          responses: {
+            '200': text('text/markdown', 'The upgrade prompt, as Markdown.'),
+            '404': notFound,
+          },
+        },
+      },
       '/{page}.md': markdownOperation({
         operationId: 'getSitePageMarkdown',
         summary: 'Get a top-level page as Markdown',

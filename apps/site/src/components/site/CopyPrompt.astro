@@ -1,21 +1,27 @@
 ---
 /**
- * Copies the setup prompt (src/prompts/setup.md) for a coding assistant.
+ * Copies a prompt for a coding assistant: the setup prompt
+ * (src/prompts/setup.md) or the upgrade prompt (src/prompts/upgrade.md).
  * The prompt travels with the page, so the copy happens inside the click and
- * works in every browser; the same text is at /setup-prompt.md.
+ * works in every browser; the same text is at /setup-prompt.md
+ * and /upgrade-prompt.md.
  */
-import prompt from '../../prompts/setup.md?raw';
+import setup from '../../prompts/setup.md?raw';
+import upgrade from '../../prompts/upgrade.md?raw';
 
 interface Props {
   /** The button's words. */
   label?: string;
+  /** Which prompt to copy. */
+  prompt?: 'setup' | 'upgrade';
   /** `primary` gives it the accent fill. */
   variant?: 'primary' | 'default';
 }
-const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
+const { prompt = 'setup', variant = 'default' } = Astro.props;
+const { label = `Copy ${prompt} prompt` } = Astro.props;
 ---
 
-<span class="copy-prompt" data-copy-prompt>
+<span class="copy-prompt" data-copy-prompt={prompt}>
   <button
     type="button"
     class:list={['home-button', variant === 'primary' && 'primary']}
@@ -31,7 +37,7 @@ const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
     </svg>
     <span data-label>{label}</span>
   </button>
-  <template data-prompt>{prompt}</template>
+  <template data-prompt>{prompt === 'upgrade' ? upgrade : setup}</template>
   <span class="sr-only" role="status" data-status></span>
 </span>
 
@@ -44,6 +50,7 @@ const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
     const status = root.querySelector<HTMLElement>('[data-status]');
     const text =
       root.querySelector('template')?.content.textContent?.trim() ?? '';
+    const kind = root.dataset.copyPrompt ?? 'setup';
     const words = label?.textContent ?? '';
     let timer = 0;
     button?.addEventListener('click', async () => {
@@ -56,12 +63,12 @@ const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
         if (label) label.textContent = 'Copied';
         if (status)
           status.textContent =
-            'Setup prompt copied. Paste it into your coding assistant.';
+            `${kind === 'upgrade' ? 'Upgrade' : 'Setup'} prompt copied. Paste it into your coding assistant.`;
       } catch {
         if (status)
           status.textContent =
-            'Copying failed. Open dotquilt.dev/setup-prompt.md and copy it from there.';
-        window.open('/setup-prompt.md', '_blank', 'noopener');
+            `Copying failed. Open dotquilt.dev/${kind}-prompt.md and copy it from there.`;
+        window.open(`/${kind}-prompt.md`, '_blank', 'noopener');
         return;
       }
       timer = window.setTimeout(() => {

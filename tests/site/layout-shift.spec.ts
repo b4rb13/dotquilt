@@ -111,3 +111,21 @@ test('the preloaded fonts are the ones the page uses', async ({ page }) => {
     expect(fonts.filter((url) => url === href)).toHaveLength(1);
   }
 });
+
+test('the TableLoader example is as tall while it loads as with its table', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/table-loader/');
+  await expect(page.locator('.table-demo')).toHaveAttribute(
+    'data-presentation',
+    'pending',
+  );
+  // The layers share a grid cell, so compare what fills them.
+  const loader = await page
+    .locator('.table-demo > [slot=placeholder]')
+    .evaluate((element) => element.getBoundingClientRect().height);
+  const table = await page
+    .locator('.table-demo .scroll')
+    .evaluate((element) => element.getBoundingClientRect().height);
+  expect(Math.abs(loader - table)).toBeLessThanOrEqual(8);
+});

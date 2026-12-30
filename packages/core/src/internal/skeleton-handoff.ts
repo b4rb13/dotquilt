@@ -3,7 +3,7 @@
  * time, the restrictions and the dissolve itself (dissolve.ts); the skeleton
  * only says how its marks should leave.
  */
-export const skeletonHandoff: unique symbol = Symbol(
+export const skeletonHandoff: unique symbol = Symbol.for(
   'dotquilt.skeleton-handoff',
 );
 

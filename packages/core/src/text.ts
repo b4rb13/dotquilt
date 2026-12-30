@@ -442,6 +442,7 @@ export class TextLoader extends LoadingController<'text'> {
       return;
     }
     const surface = this[readSurface]('text');
+    if (!this.mask && !this.#value) this.report('missing-mask', 'mask');
     if (
       !surface.input.precise ||
       !surface.input.mask.length ||

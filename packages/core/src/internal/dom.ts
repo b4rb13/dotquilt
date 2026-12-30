@@ -1,7 +1,7 @@
 import { LoaderRegistrationError, type StylePolicy } from '../types.js';
 
 /** Lets a host's Canvas painter re-read colours after a stylesheet change. */
-export const styleRefresh: unique symbol = Symbol('dotquilt.style-refresh');
+export const styleRefresh: unique symbol = Symbol.for('dotquilt.style-refresh');
 export type RefreshHost = HTMLElement & { [styleRefresh]?: () => void };
 export const BaseElement = (globalThis.HTMLElement ??
   class {}) as typeof HTMLElement;

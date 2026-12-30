@@ -26,7 +26,7 @@ Dotquilt's marks use a slate close to your text colour and a soft teal glow, so 
 | `--dotquilt-dot-size` | `4.4px` (TypingDots `8px`) | each dot's diameter |
 | `--dotquilt-dot-gap` | `4.6px` (TypingDots `6px`) | the space between dots |
 | `--dotquilt-radius` | `.375rem` | a SkeletonBlock's corners |
-| `--dotquilt-refresh-gap` | `6px` | how far above a refreshing region its row of marks sits |
+| `--dotquilt-refresh-gap` | `3px` | how far above a refreshing region its row of marks sits |
 
 ## Light and dark
 
@@ -46,13 +46,13 @@ If your dark theme is a class rather than the system setting, set `color-scheme:
 }
 ```
 
-ChartLoader and TableLoader draw on a canvas and read their colours once. When you switch themes with a class, tell them to read again:
+Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
 
 ```ts
 import { refreshStyles } from 'dotquilt';
 
-document.documentElement.classList.toggle('theme-dark');
-refreshStyles(document);
+themeLink.href = '/themes/night.css';
+themeLink.onload = () => refreshStyles(document);
 ```
 
 ## Marks

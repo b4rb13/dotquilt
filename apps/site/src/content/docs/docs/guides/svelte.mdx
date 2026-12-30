@@ -28,7 +28,7 @@ Each component also has its own entry point, such as `@dotquilt/svelte/region`, 
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own state:
 
-- **Start a new cycle per request**, such as the id you are loading. A stale answer for an older cycle can't settle a newer one.
+- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `timing={{ duration: 0 }}`, so it replaces the placeholder at once.
 

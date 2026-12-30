@@ -33,6 +33,8 @@ npm install dotquilt
 </script>
 ```
 
+No bundler? Import `https://esm.sh/dotquilt@0/register-all?bundle` instead of `dotquilt/register-all`.
+
 Register only what a page uses to keep it small. Each component has its own entry, for example `dotquilt/skeleton` with `registerSkeletonBlock()`.
 
 ## Components

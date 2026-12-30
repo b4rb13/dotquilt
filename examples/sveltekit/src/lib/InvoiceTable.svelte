@@ -31,7 +31,7 @@ onMount(() => {
 <h2>Invoices</h2>
 <LoadingRegion aria-label="Invoices" state={invoices ? 'ready' : 'pending'}>
   {#snippet placeholder()}
-    <TableLoader {columns} rows={4} mark="dash" />
+    <TableLoader {columns} rows={5} mark="dash" />
   {/snippet}
   {#if invoices}
     <table class="invoices">

@@ -43,9 +43,32 @@ registerSkeletonText();
 
 Bundlers such as Vite and webpack resolve these imports for you.
 
+## Without a bundler
+
+To try Dotquilt on a page with no build step, import every element from a CDN as one file:
+
+```html
+<dotquilt-region id="team" state="pending" aria-label="Team">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <div></div>
+</dotquilt-region>
+
+<script type="module">
+  import { registerAll } from 'https://esm.sh/dotquilt@0/register-all?bundle';
+
+  registerAll();
+  const region = document.getElementById('team');
+  const team = await fetch('/api/team').then((response) => response.json());
+  region.querySelector('div').textContent = team.names.join(', ');
+  region.update({ state: 'ready' });
+</script>
+```
+
+`dotquilt@0` is the newest 0.x release; put an exact version there in production, such as `dotquilt@0.4.0`. If your site has a Content Security Policy, allow the CDN in `script-src`, or copy the file to your own server.
+
 ## A complete example
 
-A team member's card that loads from an API. The placeholder holds the card's shape, a stale answer can't settle a newer request, and an error replaces the placeholder at once:
+A team member's card that loads from an API. The placeholder holds the card's shape, a late answer to an older request is dropped, and an error replaces the placeholder at once:
 
 <Code code={memberHtml} lang="html" title="member.html" />
 

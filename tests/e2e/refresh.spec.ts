@@ -80,7 +80,7 @@ test('a refreshing region shows a row of marks just above it, and the content st
   const cue = await thread(page);
   expect(cue.visible).toBe(true);
   // Just above the top edge, across the region's width.
-  expect(cue.above).toBe(6);
+  expect(cue.above).toBe(3);
   expect(cue.width).toBe(cue.regionWidth);
   // The glow drifts along it once, inside the 4-second motion limit.
   expect(cue.animations).toContain('2800x1');
