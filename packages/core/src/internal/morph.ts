@@ -1,7 +1,8 @@
 import { createEffect } from './effect.js';
 import { frames } from './frames.js';
 import type { HandoffDriver, HandoffRequest } from './handoff.js';
-import { lease } from './ledger.js';
+import { listItems } from './items.js';
+import { available, lease } from './ledger.js';
 import { hostBox, type LocalBox, localBox, localRect } from './local-box.js';
 import { dotRadius, markBox, morphTiming } from './marks.js';
 import { clamp } from './math.js';
@@ -28,11 +29,17 @@ import {
  *    lines grow or shrink to the length of each real text line, blocks and
  *    circles reshape to the real image or avatar, typing dots unroll into the
  *    message, and a placeholder card or bubble grows to the real one's size.
+ *    In a list or a grid each item becomes the real item in the same place
+ *    (items.ts): spare ones fade where they are, and items with no
+ *    placeholder unfold in theirs.
  * 2. Hand over. The content wipes in along a soft front at the idle glow's
  *    angle, and the marks leave exactly where the front passes them.
  *
  * Geometry is read once, when the region becomes ready; the content is
  * already laid out (hidden) while pending, so its lines and boxes are known.
+ *
+ * Meanwhile the region glides from the height it had to its content's, so
+ * nothing below it jumps.
  */
 
 /** The front's direction: the idle glow's 104°, so lower lines follow a little later. */
@@ -47,6 +54,8 @@ const svgns = 'http://www.w3.org/2000/svg';
 interface Atom {
   readonly kind: Kind | 'run';
   readonly box: Box;
+  /** A box with text in it: a card, a badge, a button. */
+  readonly text?: boolean;
 }
 interface Travel {
   readonly from: Seed;
@@ -261,12 +270,26 @@ function clipCache(
   };
 }
 
+/** `root` and everything in it, without the subtrees in `skip`. */
+function* walk(root: Node, skip: ReadonlySet<Node>): Generator<Node> {
+  if (skip.has(root)) return;
+  yield root;
+  const walker = root.ownerDocument?.createTreeWalker(
+    root,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+    (node) =>
+      skip.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  );
+  while (walker?.nextNode()) yield walker.currentNode;
+}
+
 /** Lines of text, as runs of words that sit together, in reading order. */
 function textRuns(
   nodes: readonly Node[],
   origin: LocalBox,
   region: Element,
   clips: (element: Element) => Clip,
+  skip: ReadonlySet<Node>,
 ): Box[] {
   const doc = nodes[0]?.ownerDocument;
   if (!doc) return [];
@@ -284,11 +307,9 @@ function textRuns(
   };
   for (const node of nodes) {
     if (node instanceof Text) collect(node);
-    else if (node instanceof Element) {
-      const walker = doc.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      for (let text = walker.nextNode(); text; text = walker.nextNode())
-        collect(text as Text);
-    }
+    else
+      for (const text of walk(node, skip))
+        if (text instanceof Text) collect(text);
   }
   rects.sort(
     (a, b) =>
@@ -312,7 +333,7 @@ function textRuns(
     } else
       runs.push({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom });
   }
-  return runs.slice(0, 80).map((run) => ({
+  return runs.slice(0, 240).map((run) => ({
     x: run.l - origin.left,
     y: run.t - origin.top,
     w: run.r - run.l,
@@ -328,24 +349,22 @@ function contentBoxes(
   area: number,
   region: Element,
   clips: (element: Element) => Clip,
+  skip: ReadonlySet<Node>,
 ): Atom[] {
   const win = nodes[0]?.ownerDocument?.defaultView;
   if (!win) return [];
   const atoms: Atom[] = [];
   let seen = 0;
   for (const node of nodes) {
-    if (!(node instanceof Element)) continue;
-    for (const element of [node, ...node.querySelectorAll('*')]) {
-      if (++seen > 240) return atoms;
+    for (const element of walk(node, skip)) {
+      if (!(element instanceof Element)) continue;
+      if (++seen > 1200) return atoms;
       if (element.parentElement?.closest('svg')) continue;
       const rect = localBox(element, origin);
       if (rect.width < 14 || rect.height < 14) continue;
       // A container around most of the content is not a shape to become.
-      if (
-        rect.width * rect.height > 0.6 * area &&
-        /\S/.test(element.textContent ?? '')
-      )
-        continue;
+      const text = /\S/.test(element.textContent ?? '');
+      if (text && rect.width * rect.height > 0.6 * area) continue;
       const css = win.getComputedStyle(element);
       if (
         !element.matches('img,svg,video,canvas,iframe,object') &&
@@ -368,6 +387,7 @@ function contentBoxes(
       atoms.push({
         kind: round(box) ? 'round' : 'box',
         box,
+        text,
       });
     }
   }
@@ -434,14 +454,32 @@ function pair<A, B>(
   return pairs;
 }
 
+/** A card or bubble that grows into the content's own. */
+interface Shell {
+  readonly element: HTMLElement;
+  readonly from: Box;
+  readonly to: Box;
+}
+/** A real item no placeholder stood for: its card and marks, in its place. */
+interface Ghost {
+  readonly box: Box;
+  /** The card itself, if you can see one. */
+  readonly shell: HTMLElement | undefined;
+  readonly marks: readonly Travel[];
+}
 export interface MorphPlan {
   readonly travels: readonly Travel[];
   readonly width: number;
   readonly height: number;
   readonly rtl: boolean;
-  readonly shell?:
-    | { readonly element: HTMLElement; readonly from: Box; readonly to: Box }
-    | undefined;
+  readonly shells: readonly Shell[];
+  /** Loaders the overlay draws; the others keep their own marks. */
+  readonly drawn: readonly HTMLElement[];
+  /** Placeholder items with no real item, which fade where they are. */
+  readonly spare: readonly HTMLElement[];
+  readonly ghosts: readonly Ghost[];
+  /** A list gave way to something else, such as an empty state. */
+  readonly replaced: boolean;
 }
 
 /**
@@ -458,21 +496,19 @@ function partsOf(participant: HTMLElement, origin: LocalBox): readonly Part[] {
   return [];
 }
 
-/** Reads the placeholder and the content and decides where every mark goes. */
-export function planMorph(
-  region: HTMLElement,
-  participants: readonly HTMLElement[],
-): MorphPlan {
-  const origin = hostBox(region);
-  const parts = participants.flatMap((participant) =>
-    partsOf(participant, origin),
-  );
-  const nodes = contentNodes(region);
-  const area = Math.max(1, origin.width * origin.height);
-  const clips = clipCache(region, origin);
-  const runs = textRuns(nodes, origin, region, clips);
-  const boxes = contentBoxes(nodes, origin, area, region, clips);
+/** What becomes what: the marks of `parts` and the shapes they turn into. */
+interface Group {
+  readonly parts: readonly Part[];
+  readonly runs: readonly Box[];
+  readonly boxes: readonly Atom[];
+}
+interface Job {
+  readonly part: Part;
+  readonly atom: Atom;
+}
 
+/** Gives every shape and line in one group a part of the placeholder. */
+function match({ parts, runs, boxes }: Group): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
   const shapes = parts.filter((part) => part.kind !== 'row');
@@ -512,7 +548,7 @@ export function planMorph(
   });
 
   // Every destination gets a source part: its pair, or the nearest part.
-  const jobs: { part: Part; atom: Atom }[] = [];
+  const jobs: Job[] = [];
   for (const [part, atom] of shapePairs) jobs.push({ part, atom });
   for (const [part, atom] of rowPairs) jobs.push({ part, atom });
   const paired = new Set([...rowPairs.values()]);
@@ -526,13 +562,118 @@ export function planMorph(
     );
     jobs.push({ part: nearest, atom });
   }
+  return jobs;
+}
 
+/** The first element, down a chain of only children, that you can see. */
+function shellOf(element: Element | undefined): HTMLElement | undefined {
+  const win = element?.ownerDocument.defaultView;
+  for (let depth = 0; element && win && depth < 4; depth++) {
+    if (element.localName.startsWith('dotquilt-')) return undefined;
+    if (visual(win.getComputedStyle(element))) return element as HTMLElement;
+    element = element.children.length === 1 ? element.children[0] : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Reads the placeholder and the content and decides where every mark goes.
+ * With `light`, blocks keep their own marks inside their card instead of
+ * sending each one to its place, for lists with too many to draw.
+ */
+export function planMorph(
+  region: HTMLElement,
+  participants: readonly HTMLElement[],
+  light = false,
+): MorphPlan {
+  const origin = hostBox(region);
+  const win = region.ownerDocument.defaultView;
+  const nodes = contentNodes(region);
+  const boxOf = (element: Element) => localBox(element, origin);
+  const place = (element: Element) => relative(boxOf(element), origin);
+  // Only what is on screen, or about to be, takes part: a list can be long.
   const width = origin.width,
-    height = origin.height;
+    reach = ((win?.innerHeight ?? 0) + 200) / origin.scaleY - origin.top,
+    height = Math.max(1, Math.min(origin.height, Math.max(reach, 400)));
+  const near = (box: Box) => box.y < height;
+
+  const roots = [
+    ...region.querySelectorAll<HTMLElement>(':scope > [slot=placeholder]'),
+  ];
+  const elements = nodes.filter((node) => node instanceof Element);
+  let list = listItems(roots, elements, participants, boxOf, shellOf);
+  // Lines that aren't a list on the other side are a paragraph, not items.
+  if (
+    list &&
+    !list.to.length &&
+    !list.from.some((item) => item.matches('dotquilt-skeleton-block')) &&
+    !shellOf(list.from[0])
+  )
+    list = undefined;
+  const count = Math.min(list?.from.length ?? 0, list?.to.length ?? 0);
+  const spare = (list?.from.slice(count) ?? []) as HTMLElement[];
+  const far = new Set<Node>(
+    list?.to.filter((item) => !near(place(item))) ?? [],
+  );
+
+  const clips = clipCache(region, origin);
+  const area = Math.max(1, width * origin.height);
+  const runs = textRuns(nodes, origin, region, clips, far).filter(near);
+  const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
+    (atom) => near(atom.box),
+  );
+
+  // Each pair of items is a group of its own, and so is whatever is left.
+  const drawn = participants.filter(
+    (participant) =>
+      !spare.some((item) => item.contains(participant)) &&
+      !(light && participant.localName === 'dotquilt-skeleton-block'),
+  );
+  const partsBy = new Map(
+    drawn.map((participant) => [participant, partsOf(participant, origin)]),
+  );
+  const spots = (list?.to ?? []).map((item) => ({ item, box: place(item) }));
+  const holder = (box: Box) =>
+    spots.findIndex(
+      (spot) => near(spot.box) && inside(spot.box, ...centre(box), 1),
+    );
+  const groups = spots.map((): { runs: Box[]; boxes: Atom[] } => ({
+    runs: [],
+    boxes: [],
+  }));
+  const rest = { runs: [] as Box[], boxes: [] as Atom[] };
+  for (const run of runs) (groups[holder(run)] ?? rest).runs.push(run);
+  for (const atom of boxes) {
+    const index = holder(atom.box),
+      spot = spots[index];
+    // The item's own card is its shell, not a shape inside it.
+    const own =
+      spot &&
+      atom.text &&
+      atom.box.w * atom.box.h > 0.6 * spot.box.w * spot.box.h;
+    const block = list?.from[index]?.localName.startsWith('dotquilt-');
+    if (!own || block) (groups[index] ?? rest).boxes.push(atom);
+  }
+  const plans: Group[] = [];
+  const loose = new Set(drawn);
+  for (let i = 0; i < count; i++) {
+    const item = list?.from[i],
+      group = groups[i];
+    if (!item || !group) continue;
+    const inItem = drawn.filter((participant) => item.contains(participant));
+    for (const participant of inItem) loose.delete(participant);
+    plans.push({
+      parts: inItem.flatMap((participant) => partsBy.get(participant) ?? []),
+      ...group,
+    });
+  }
+  plans.push({
+    parts: [...loose].flatMap((participant) => partsBy.get(participant) ?? []),
+    ...rest,
+  });
+
   // Right-to-left text reads, and so wipes, from the right edge.
-  const rtl =
-    region.ownerDocument.defaultView?.getComputedStyle(region).direction ===
-    'rtl';
+  const rtl = win?.getComputedStyle(region).direction === 'rtl';
   const along = (x: number, y: number) => front(rtl ? width - x : x, y);
   const span = Math.max(1, front(width, height));
   const used = new Set<Seed>();
@@ -549,89 +690,87 @@ export function planMorph(
     }
     return best;
   };
-  const destinations = new Map<Part, { x: number; y: number }[]>();
-  for (const { part, atom } of jobs) {
-    const points = layout(atom, part);
-    destinations.set(part, [...(destinations.get(part) ?? []), ...points]);
-    for (const point of points) {
-      // The source mark at the same place, relative to each shape.
-      const u = (point.x - atom.box.x) / Math.max(1, atom.box.w),
-        v = (point.y - atom.box.y) / Math.max(1, atom.box.h);
-      const seed = nearestSeed(
-        part,
-        part.box.x + u * part.box.w,
-        part.box.y + v * part.box.h,
-      );
-      travels.push({
-        from: seed,
-        x: point.x,
-        y: point.y,
-        r: part.radius,
-        born: used.has(seed),
-        dies: false,
-        order: clamp(along(point.x, point.y) / span),
-      });
-      used.add(seed);
-    }
-  }
-  // Marks nobody needs fold into the nearest destination and fade: their own
-  // part's, or for a spare line any line's, so the whole skeleton becomes the
-  // content. A spare block or circle stays put until the front passes.
-  const everywhere = [...destinations.values()].flat();
-  for (const part of parts) {
-    const points =
-      destinations.get(part) ?? (part.kind === 'row' ? everywhere : undefined);
-    for (const seed of part.seeds) {
-      if (used.has(seed)) continue;
-      let to: { x: number; y: number } | undefined;
-      let d = Number.POSITIVE_INFINITY;
-      for (const point of points ?? []) {
-        const e = (point.x - seed.x) ** 2 + (point.y - seed.y) ** 2;
-        if (e < d) {
-          d = e;
-          to = point;
-        }
+  for (const group of plans) {
+    const destinations = new Map<Part, { x: number; y: number }[]>();
+    for (const { part, atom } of match(group)) {
+      const points = layout(atom, part);
+      destinations.set(part, [...(destinations.get(part) ?? []), ...points]);
+      for (const point of points) {
+        // The source mark at the same place, relative to each shape.
+        const u = (point.x - atom.box.x) / Math.max(1, atom.box.w),
+          v = (point.y - atom.box.y) / Math.max(1, atom.box.h);
+        const seed = nearestSeed(
+          part,
+          part.box.x + u * part.box.w,
+          part.box.y + v * part.box.h,
+        );
+        travels.push({
+          from: seed,
+          x: point.x,
+          y: point.y,
+          r: part.radius,
+          born: used.has(seed),
+          dies: false,
+          order: clamp(along(point.x, point.y) / span),
+        });
+        used.add(seed);
       }
-      travels.push({
-        from: seed,
-        x: to?.x ?? seed.x,
-        y: to?.y ?? seed.y,
-        r: to ? part.radius : seed.r,
-        born: false,
-        dies: !!to,
-        holds: !to,
-        order: clamp(along(seed.x, seed.y) / span),
-      });
+    }
+    // Marks nobody needs fold into the nearest destination and fade: their own
+    // part's, or for a spare line any line's in its group, so the whole
+    // skeleton becomes the content. A spare block or circle stays put until
+    // the front passes.
+    const everywhere = [...destinations.values()].flat();
+    for (const part of group.parts) {
+      const points =
+        destinations.get(part) ??
+        (part.kind === 'row' ? everywhere : undefined);
+      for (const seed of part.seeds) {
+        if (used.has(seed)) continue;
+        let to: { x: number; y: number } | undefined;
+        let d = Number.POSITIVE_INFINITY;
+        for (const point of points ?? []) {
+          const e = (point.x - seed.x) ** 2 + (point.y - seed.y) ** 2;
+          if (e < d) {
+            d = e;
+            to = point;
+          }
+        }
+        travels.push({
+          from: seed,
+          x: to?.x ?? seed.x,
+          y: to?.y ?? seed.y,
+          r: to ? part.radius : seed.r,
+          born: false,
+          dies: !!to,
+          holds: !to,
+          order: clamp(along(seed.x, seed.y) / span),
+        });
+      }
     }
   }
 
-  // A card or bubble around the placeholder grows into the content's own:
-  // the first element, down a chain of only children, that you can see.
-  let shell: MorphPlan['shell'];
-  const win = region.ownerDocument.defaultView;
-  const shellOf = (element: Element | undefined) => {
-    for (let depth = 0; element && win && depth < 4; depth++) {
-      if (element.localName.startsWith('dotquilt-')) return undefined;
-      if (visual(win.getComputedStyle(element))) return element as HTMLElement;
-      element = element.children.length === 1 ? element.children[0] : undefined;
-    }
-    return undefined;
-  };
-  const elements = nodes.filter(
-    (node) =>
-      node instanceof Element || (node instanceof Text && /\S/.test(node.data)),
-  );
-  const own = shellOf(
-    region.querySelector(':scope > [slot=placeholder]') ?? undefined,
-  );
-  const theirs = shellOf(
-    elements.length === 1 && elements[0] instanceof Element
-      ? elements[0]
-      : undefined,
-  );
-  if (own && theirs) {
-    const from = relative(localBox(own, origin), origin),
-      to = relative(localBox(theirs, origin), origin);
+  // A list item without a card of its own still has a size, and maybe a line
+  // under it, so it counts as one.
+  const cardOf = (item: Element | undefined): HTMLElement | undefined =>
+    shellOf(item) ??
+    (!item ||
+    item.localName.startsWith('dotquilt-') ||
+    /^(inline|contents|table)/.test(
+      win?.getComputedStyle(item).display ?? 'contents',
+    )
+      ? undefined
+      : (item as HTMLElement));
+
+  // A card or bubble around a placeholder grows into the content's own.
+  const shells: Shell[] = [];
+  const grow = (
+    element: HTMLElement | undefined,
+    target: HTMLElement | undefined,
+  ) => {
+    if (!element || !target) return;
+    const from = place(element),
+      to = place(target);
     if (
       Math.abs(from.w - to.w) +
         Math.abs(from.h - to.h) +
@@ -639,19 +778,76 @@ export function planMorph(
         Math.abs(from.y - to.y) >
       1
     )
-      shell = { element: own, from, to };
-  }
-  return { travels, width, height, rtl, shell };
+      shells.push({ element, from, to });
+  };
+  if (list)
+    for (let i = 0; i < count; i++)
+      grow(cardOf(list.from[i]), cardOf(list.to[i]));
+  else if (
+    elements.length === 1 &&
+    !nodes.some((node) => node instanceof Text && /\S/.test(node.data))
+  )
+    grow(shellOf(roots[0]), shellOf(elements[0]));
+
+  // Real items without a placeholder: the marks the first item would have
+  // sent there, already in place.
+  const models = [...partsBy.values()].flat();
+  const model = (kind: Atom['kind']) =>
+    models.find((part) => part.kind === (kind === 'run' ? 'row' : kind)) ??
+    models[0];
+  const ghosts = spots.slice(count).flatMap(({ item, box }, i): Ghost[] => {
+    const group = groups[count + i];
+    if (!group || !near(box) || !list?.from.length) return [];
+    const pictures = group.boxes.filter((atom) => !atom.text);
+    const lines = group.runs.map((box): Atom => ({ kind: 'run', box }));
+    const marks = [...pictures, ...lines].flatMap((atom) => {
+      const part = model(atom.kind),
+        seed = part?.seeds[0];
+      if (!part || !seed) return [];
+      return layout(atom, part).map(
+        (point): Travel => ({
+          from: seed,
+          ...point,
+          r: part.radius,
+          born: true,
+          dies: false,
+          order: 0,
+        }),
+      );
+    });
+    const shell = cardOf(item);
+    return [{ box: shell ? place(shell) : box, shell, marks }];
+  });
+  const replaced = !!list && !count;
+  return {
+    travels,
+    width,
+    height,
+    rtl,
+    shells,
+    drawn,
+    spare,
+    ghosts,
+    replaced,
+  };
 }
 
-/** Draws the plan's marks on one overlay, a CSP-safe SVG in the region. */
-function overlay(region: HTMLElement, travels: readonly Travel[]) {
-  const doc = region.ownerDocument;
-  const svg = doc.createElementNS(svgns, 'svg');
+/** An overlay the size of `parent`, over whatever is in it. */
+function canvasOf(parent: ParentNode & Node): SVGSVGElement {
+  const svg = (parent.ownerDocument as Document).createElementNS(svgns, 'svg');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   svg.setAttribute('overflow', 'visible');
+  Object.assign(svg.style, { position: 'absolute', inset: '0' });
+  parent.append(svg);
+  return svg;
+}
+
+/** Draws the plan's marks on one overlay, a CSP-safe SVG in the region. */
+function overlay(parent: ParentNode & Node, travels: readonly Travel[]) {
+  const svg = canvasOf(parent),
+    doc = svg.ownerDocument;
   svg.setAttribute('data-dotquilt-morph', '');
   const entries = travels.map((travel) => {
     const mark = travel.from.mark;
@@ -667,7 +863,6 @@ function overlay(region: HTMLElement, travels: readonly Travel[]) {
     svg.append(entry);
     return entry;
   });
-  region.shadowRoot?.append(svg);
   return {
     place(
       index: number,
@@ -708,6 +903,101 @@ function overlay(region: HTMLElement, travels: readonly Travel[]) {
   };
 }
 
+/** Marks that stay where they are: one path, or one each for custom marks. */
+function still(parent: HTMLElement, marks: readonly Travel[]): void {
+  const first = marks[0]?.from;
+  if (!first) return;
+  if (typeof first.mark !== 'string') {
+    const paint = overlay(parent, marks);
+    marks.forEach(({ x, y, r }, i) => {
+      paint.place(i, x, y, r, morphTiming.arrive, false);
+    });
+    return;
+  }
+  const svg = canvasOf(parent);
+  const path = svg.ownerDocument.createElementNS(svgns, 'path');
+  path.setAttribute(
+    'd',
+    marks
+      .map(({ x, y, r }) => {
+        const { width, height, radius } = markBox(first.mark, r);
+        const n = (value: number) => value.toFixed(2);
+        const w = width - 2 * radius,
+          h = height - 2 * radius,
+          corner = (dx: number, dy: number) =>
+            `a${n(radius)} ${n(radius)} 0 0 1 ${n(dx * radius)} ${n(dy * radius)}`;
+        return `M${n(x - w / 2)} ${n(y - height / 2)}h${n(w)}${corner(1, 1)}v${n(h)}${corner(-1, 1)}h${n(-w)}${corner(-1, -1)}v${n(-h)}${corner(1, -1)}z`;
+      })
+      .join(''),
+  );
+  path.setAttribute('fill', first.fill);
+  path.setAttribute('opacity', String(morphTiming.arrive));
+  svg.append(path);
+}
+
+/**
+ * The real items no placeholder stood for (`plan.ghosts`): copies of their
+ * cards, with marks where their pictures and text will be, that unfold as the
+ * region makes room and give way to the content with everything else.
+ */
+function unfold(root: ShadowRoot, { ghosts }: MorphPlan, total: number) {
+  if (!ghosts.length) return { draw() {}, dispose() {} };
+  const doc = root.ownerDocument,
+    win = doc.defaultView;
+  const layer = doc.createElement('span');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.setAttribute('data-dotquilt-unfold', '');
+  Object.assign(layer.style, {
+    position: 'absolute',
+    inset: '0 0 auto',
+    height: `${total}px`,
+    pointerEvents: 'none',
+  });
+  const items = ghosts.map(({ box, shell, marks }) => {
+    const item = doc.createElement('span');
+    Object.assign(item.style, { position: 'absolute', inset: '0', opacity: 0 });
+    const css = shell && win?.getComputedStyle(shell);
+    if (css) {
+      const card = doc.createElement('span');
+      Object.assign(card.style, {
+        position: 'absolute',
+        boxSizing: 'border-box',
+        left: `${box.x}px`,
+        top: `${box.y}px`,
+        width: `${box.w}px`,
+        height: `${box.h}px`,
+        background: css.background,
+        borderWidth: css.borderWidth,
+        borderStyle: css.borderStyle,
+        borderColor: css.borderColor,
+        borderRadius: css.borderRadius,
+        boxShadow: css.boxShadow,
+      });
+      item.append(card);
+    }
+    still(item, marks);
+    layer.append(item);
+    return item;
+  });
+  root.append(layer);
+  return {
+    draw(p: number, height: number, mask: string) {
+      layer.style.maskImage = mask;
+      // What has no room yet stays clear of whatever follows the region.
+      layer.style.clipPath = `inset(-40px -40px ${height < total ? (total - height).toFixed(1) : -40}px)`;
+      items.forEach((item, i) => {
+        const { box } = ghosts[i] as Ghost;
+        const wait = 0.12 + 0.16 * (i / items.length);
+        const room = clamp((height - box.y - box.h / 2) / (box.h / 2));
+        item.style.opacity = `${Math.min(sine((p - wait) / 0.24), room).toFixed(3)}`;
+      });
+    },
+    dispose() {
+      layer.remove();
+    },
+  };
+}
+
 /**
  * The default region handoff for skeleton and typing placeholders, and for
  * any placeholder without an animation of its own. Paints both layers itself.
@@ -719,33 +1009,88 @@ export function createMorph(
   request: HandoffRequest,
   duration: number,
 ): HandoffDriver & { readonly paints: true } {
-  const plan = planMorph(region, participants);
   const doc = region.ownerDocument;
+  // The placeholder keeps its own size and gives up its place in the layout,
+  // so the content is measured, and stays, where it ends up.
+  const start = hostBox(region),
+    layer = localBox(placeholder, start),
+    frame = start.height - layer.height,
+    before = Math.max(1, (request.shownHeight ?? start.height) - frame);
+  const apart = (room: number) => ({
+    boxSizing: 'content-box',
+    height: `${before}px`,
+    // Room for cards that grow: the layer's mask cuts off what leaves it.
+    paddingBottom: `${room}px`,
+    marginBottom: `${-before - room}px`,
+    alignSelf: 'start',
+  });
+  const measuring = placeholder.animate(apart(0), {
+    duration: 0,
+    fill: 'both',
+  });
+  let plan: MorphPlan, after: number;
   const budget = lease(doc, request.report);
-  if (!budget.set('dots', plan.travels.length)) {
+  try {
+    after = hostBox(region).height - frame;
+    const cost = () =>
+      plan.travels.length +
+      // Built-in marks that stay in place share one path; custom ones can't.
+      plan.ghosts.reduce(
+        (sum, { marks }) =>
+          sum + (typeof marks[0]?.from.mark === 'string' ? 1 : marks.length),
+        0,
+      );
+    plan = planMorph(region, participants);
+    if (!available(doc, 'dots', cost()))
+      plan = planMorph(region, participants, true);
+    if (!budget.set('dots', cost())) throw new RangeError('dot-limit');
+  } catch (error) {
     budget.close();
-    throw new RangeError('dot-limit');
+    throw error;
+  } finally {
+    measuring.cancel();
   }
   const { content, own, current } = request;
-  const paint = overlay(region, plan.travels);
+  const root = region.shadowRoot as ShadowRoot;
+  const paint = overlay(root, plan.travels);
+  const extras = unfold(root, plan, Math.max(before, after) + frame);
   // The masks ride on the controller's own clock animations for the two
   // layers (attach), so each layer has exactly one animation.
   let layers: { outgoing: Animation; incoming: Animation } | undefined;
+  const room = Math.max(0, after - before) + 40;
   const masked = (layer: 'outgoing' | 'incoming') => {
     let previous = '';
-    return (mask: string) => {
+    return (mask: string, more?: Record<string, string>) => {
       const animation = layers?.[layer];
-      if (!animation || mask === previous) return;
-      previous = mask;
+      const key = mask + (more?.clipPath ?? '');
+      if (!animation || key === previous) return;
+      previous = key;
+      const held = Object.fromEntries(
+        Object.entries({ maskImage: mask, ...more }).map(([name, value]) => [
+          name,
+          [value, value],
+        ]),
+      );
       (animation.effect as KeyframeEffect | null)?.setKeyframes({
         opacity: [1, 1],
-        maskImage: [mask, mask],
+        ...held,
       });
     };
   };
   const reveal = masked('incoming'),
     conceal = masked('outgoing');
-  const shell = plan.shell && createEffect(plan.shell.element, own);
+  const shells = plan.shells.map((shell) => {
+    const css = doc.defaultView?.getComputedStyle(shell.element);
+    return {
+      ...shell,
+      right: parseFloat(css?.marginRight ?? '') || 0,
+      bottom: parseFloat(css?.marginBottom ?? '') || 0,
+      draw: createEffect(shell.element, own),
+    };
+  });
+  const leaving = plan.spare.map((element) => createEffect(element, own));
+  const glides = Math.abs(after - before) > 1;
+  const stretch = createEffect(region, own);
   const origin = hostBox(region);
   const offset = (element: HTMLElement) => {
     const box = localBox(element, origin);
@@ -756,7 +1101,9 @@ export function createMorph(
   const contentOffset = offset(content),
     placeholderOffset = offset(placeholder);
   const span = front(plan.width, plan.height);
-  const { travel, stagger, wipeStart, edge, arrive } = morphTiming;
+  const { travel, stagger, edge, arrive } = morphTiming;
+  // Nothing takes shape when a list is replaced, so the content comes sooner.
+  const wipeStart = plan.replaced ? 0.16 : morphTiming.wipeStart;
   let release: (() => void) | undefined;
   let hidden = false;
   const draw = (p: number) => {
@@ -765,7 +1112,7 @@ export function createMorph(
     // on the first frame, once the controller owns this handoff's animations.
     if (!hidden) {
       hidden = true;
-      for (const participant of participants)
+      for (const participant of plan.drawn)
         own(
           participant.animate(
             { visibility: ['hidden', 'hidden'] },
@@ -777,14 +1124,44 @@ export function createMorph(
       -edge + (span + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
       `linear-gradient(${plan.rtl ? 256 : 104}deg,${from} ${(at - edge - shift).toFixed(1)}px,${to} ${(at - shift).toFixed(1)}px)`;
+    // The region's own height: spare items are gone before it closes over
+    // them, and it has opened before the front reaches the new ones.
+    const height = mix(
+      before,
+      after,
+      sine((p - (after < before ? 0.14 : 0)) / 0.48),
+    );
+    if (glides)
+      stretch({
+        boxSizing: 'border-box',
+        height: `${(height + frame).toFixed(1)}px`,
+      });
     reveal(wipe('#000', '#0000', contentOffset));
-    conceal(wipe('#0000', '#000', placeholderOffset));
-    if (shell && plan.shell) {
+    conceal(wipe('#0000', '#000', placeholderOffset), {
+      ...apart(room),
+      clipPath: `inset(-40px -40px ${(before + room - height - 40 * Number(height >= before)).toFixed(1)}px)`,
+    });
+    extras.draw(p, height + frame, wipe('#0000', '#000', 0));
+    leaving.forEach((effect, i) => {
+      // The last one leaves first, as the list closes up.
+      const wait =
+        0.1 * (1 - (i + 1) / leaving.length) + (plan.replaced ? 0.08 : 0);
+      effect({
+        opacity: 1 - sine((p - wait) / (plan.replaced ? 0.36 : 0.24)),
+      });
+    });
+    for (const shell of shells) {
       const q = settle(p / (wipeStart + 0.1));
-      const { from, to } = plan.shell;
-      shell({
-        width: `${mix(from.w, to.w, q).toFixed(1)}px`,
-        height: `${mix(from.h, to.h, q).toFixed(1)}px`,
+      const { from, to } = shell;
+      const w = mix(from.w, to.w, q),
+        h = mix(from.h, to.h, q);
+      shell.draw({
+        width: `${w.toFixed(1)}px`,
+        height: `${h.toFixed(1)}px`,
+        minHeight: '0px',
+        // Its neighbours keep their places: the margins take up the change.
+        marginRight: `${(shell.right + from.w - w).toFixed(1)}px`,
+        marginBottom: `${(shell.bottom + from.h - h).toFixed(1)}px`,
         translate: `${(mix(from.x, to.x, q) - from.x).toFixed(1)}px ${(mix(from.y, to.y, q) - from.y).toFixed(1)}px`,
         boxSizing: 'border-box',
       });
@@ -828,6 +1205,7 @@ export function createMorph(
       release?.();
       release = undefined;
       paint.dispose();
+      extras.dispose();
       budget.close();
     },
   };

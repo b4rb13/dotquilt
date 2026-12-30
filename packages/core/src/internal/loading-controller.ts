@@ -582,6 +582,7 @@ export abstract class LoadingController<
         placeholder,
         targets: this.#targets,
         duration: timing.duration,
+        shownHeight: this.resources?.shownHeight(),
         current: () => this.#work?.revision === revision,
         own: (animation) => {
           if (this.#work?.revision === revision)
