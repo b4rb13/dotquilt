@@ -621,11 +621,22 @@ export const elements: readonly ElementSpec[] = [
             }
           : property,
       ),
+      {
+        name: 'refreshEffect',
+        attribute: 'refresh-effect',
+        type: "'none' | 'changes'",
+        default: 'none',
+        description:
+          'What shows when a refresh lands. `changes` draws a short run of marks where a value changed, and the new value comes in as they leave; everything else stays still.',
+      },
       preset('RegionPreset'),
       animations("Pick<Animations<'region'>, 'handoff'>"),
     ],
     connectAttributes,
-    methods: [update(controllerUpdate(', preset?: RegionPreset')), refresh],
+    methods: [
+      update(controllerUpdate(', refreshEffect?, preset?: RegionPreset')),
+      refresh,
+    ],
     events: [...handoffEvents, error],
     slots: [
       { name: '', description: 'Your content.' },

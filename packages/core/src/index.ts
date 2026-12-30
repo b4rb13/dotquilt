@@ -62,6 +62,7 @@ export type {
   Mark,
   MarkName,
   Motion,
+  RefreshEffect,
   StylePolicy,
   Timing,
 } from './types.js';

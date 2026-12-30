@@ -95,6 +95,6 @@ test('Refresh keeps the keyboard focus while it loads', async ({ page }) => {
   const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
   await refresh.press('Enter');
   await expect(refresh).toBeDisabled();
-  await expect(page.getByText('Report version 2')).toBeVisible();
+  await expect(page.getByText('Version 2')).toBeVisible();
   await expect(refresh).toBeFocused();
 });

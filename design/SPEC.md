@@ -101,7 +101,9 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 
 **TextLoader:** while pending, characters cross-fade every 280 ms. On handoff the dot-matrix marks slide into the real characters' shapes, lit while they travel, then the value wipes in left to right as they leave.
 
-**Refreshing (owner's pick, 2026-11-19: "Thread"):** while a region refreshes, a single row of whole marks sits 6 px above its top edge, across its width, so the content never moves. It eases in over 320 ms and the glow drifts along it once (2.8 s, sine), then the row rests until the refresh ends. Reduced motion and pause show the still row; forced colours draw a dotted line. An app's own `refresh-indicator` replaces it.
+**Refreshing (owner's pick, 2026-11-19: "Thread"):** while a region refreshes, a single row of whole marks sits 3 px above its top edge, across its width, so the content never moves. It eases in over 320 ms and the glow drifts along it once (2.8 s, sine), then the row rests until the refresh ends. Reduced motion and pause show the still row; forced colours draw a dotted line. An app's own `refresh-indicator` replaces it. When the refresh lands, the row fades out over 240 ms.
+
+**What changed (`refresh-effect="changes"`, opt-in):** when a refresh lands, each value that changed is a run of accent marks from the first frame: one row for small text, more for large. They brighten (110 ms), hold (110 ms), then leave from the start of the value to its end while its letters fade in. Values follow each other by 28 ms. Nothing else moves. Past 24 values the content eases in as a whole. Reduced motion and pause swap at once.
 
 **Pointer responses (opt-in, `pointer-response`; owner, 2026-12-31: "more variants of hover effects, not only highlight"):** on devices with a fine pointer, the marks around it answer. Every loader draws them the same way, and they ease in and out over about 0.3 s and follow the pointer without snapping.
 

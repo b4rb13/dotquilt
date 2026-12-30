@@ -19,7 +19,7 @@ import feedTs from '../../../../../../../examples/site/native/activity-feed.ts?r
 A loading region decides when to switch from Dotquilt's placeholder to your content. It shows its placeholder while your data is pending, keeps your content visible while it refreshes, and hands over when it's ready. Every loader except TextLoader lives inside one.
 
 <Preview label="A feed loading and refreshing" mode="refresh" values={['Northwind paid $4,200', 'Acme Labs opened an invoice']}>
-  <dotquilt-region state="pending" aria-label="Recent activity">
+  <dotquilt-region state="pending" refresh-effect="changes" aria-label="Recent activity">
     <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
     <ul class="feed">
       <li data-value>Northwind paid $4,200</li>
@@ -39,7 +39,17 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 
 While pending, the region is as tall as the taller of the two: your content is laid out, hidden, so the handoff can read its shape. Once the handoff ends, and while refreshing, the placeholder takes no space and the region is as tall as your content. Give the placeholder roughly your content's size, so nothing moves when the handoff ends.
 
-While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (6 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
+While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
+
+### Show what changed
+
+After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. Everything else stays still:
+
+```html
+<dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
+```
+
+There is nothing to mark up or measure. The region reads its text when it becomes `refreshing` and again when it is `ready`, so change the content together with the state. A row that only moved doesn't count as changed. When more than 24 values change, such as a new page of results, the content eases in as a whole instead. Nothing plays with reduced motion, and a value inside the focused element changes at once.
 
 For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
 
@@ -98,6 +108,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `cycle` | `cycle` | string | | Names one load. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
+| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |
 | | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |

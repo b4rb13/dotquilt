@@ -84,6 +84,10 @@ export abstract class LoadingController<
   }
   /** Called once each time refreshing starts with the built-in cue. */
   protected refreshStarted(_cue: Element): void {}
+  /** Called when new content replaces the refreshed; `remove` takes the cue away. */
+  protected refreshLanded(_layer: HTMLElement, remove: () => void): void {
+    remove();
+  }
   protected override capturePreset(value: Preset<F>): Preset<F> {
     return capturePresetData(value, this.family, () => regionPreset);
   }
@@ -536,7 +540,12 @@ export abstract class LoadingController<
       if (cue) {
         if (indicator.firstChild !== cue) indicator.replaceChildren(cue);
         if (prior !== 'refreshing') this.refreshStarted(cue);
-      } else if (indicator.firstChild) indicator.replaceChildren();
+      } else if (indicator.firstChild) {
+        const remove = () => indicator.replaceChildren();
+        if (prior === 'refreshing' && state === 'ready')
+          this.refreshLanded(refresh, remove);
+        else remove();
+      }
     }
     if (revision !== this.#revision) return;
     if (state !== 'ready') {

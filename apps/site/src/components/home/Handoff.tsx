@@ -27,10 +27,16 @@ const STEPS = [
   [
     'refreshing',
     'Refreshing',
-    'New data for content that is already there: it stays readable and usable, under one row of dots.',
+    'New data for content that is already there: it stays readable and usable, under one row of dots. Then only what changed shows as dots for a moment.',
   ],
 ] as const;
 type State = (typeof STEPS)[number][0];
+/** What each refresh brings: the message was edited, then read. */
+const EDITIONS = [
+  { time: '9:41', phase: 'second' },
+  { time: '9:52, edited', phase: 'third' },
+  { time: '10:05, edited', phase: 'final' },
+];
 const row = 'grid grid-cols-[48px_minmax(0,1fr)] gap-4';
 
 export function Handoff() {
@@ -42,14 +48,20 @@ export function Handoff() {
     state: 'pending',
   });
   const { cycle, state } = load;
+  const [edition, setEdition] = useState(0);
   useEffect(() => {
     if (!seen || state === 'ready') return;
     const timer = setTimeout(
-      () => setLoad({ cycle, state: 'ready' }),
+      () => {
+        // The new message and the state change together.
+        if (state === 'refreshing') setEdition((n) => n + 1);
+        setLoad({ cycle, state: 'ready' });
+      },
       state === 'pending' ? 1600 : 3000,
     );
     return () => clearTimeout(timer);
   }, [seen, cycle, state]);
+  const message = EDITIONS[edition % EDITIONS.length] ?? EDITIONS[0];
   const go = (next: State) =>
     setLoad((now) => ({ cycle: now.cycle + 1, state: next }));
 
@@ -103,6 +115,7 @@ export function Handoff() {
               aria-label="Message"
               state={state}
               cycle={String(cycle)}
+              refreshEffect="changes"
               timing={{ duration: SPEEDS[speed] }}
               placeholder={
                 <div className={row}>
@@ -116,10 +129,15 @@ export function Handoff() {
                   <AvatarFallback className="text-base">IC</AvatarFallback>
                 </Avatar>
                 <div className="text-base/7">
-                  <h3 className="font-medium">Inês Costa</h3>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <h3 className="font-medium">Inês Costa</h3>
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      {message?.time}
+                    </p>
+                  </div>
                   <p className="text-muted-foreground">
                     The new layouts are approved. I've attached the final files
-                    and the invoice for the second phase.
+                    and the invoice for the <span>{message?.phase}</span> phase.
                   </p>
                 </div>
               </article>

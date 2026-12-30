@@ -1,5 +1,11 @@
 <script lang="ts">
-import type { Animations, LoadingState, RevealTarget, Timing } from 'dotquilt';
+import type {
+  Animations,
+  LoadingState,
+  RefreshEffect,
+  RevealTarget,
+  Timing,
+} from 'dotquilt';
 import {
   type LoadingRegion as NativeLoadingRegion,
   type RegionPreset,
@@ -26,6 +32,8 @@ interface Props extends Omit<HostProps<NativeLoadingRegion>, 'placeholder'> {
   delay?: number | undefined;
   /** Milliseconds a placeholder stays once shown. */
   minDisplay?: number | undefined;
+  /** `changes` shows which values changed when a refresh lands. */
+  refreshEffect?: RefreshEffect | undefined;
   timing?: Timing | undefined;
   animations?: Pick<Animations<'region'>, 'handoff'> | undefined;
   preset?: RegionPreset | undefined;
@@ -41,6 +49,7 @@ let {
   cycle,
   delay,
   minDisplay,
+  refreshEffect,
   timing,
   animations,
   preset,
@@ -65,6 +74,7 @@ useHost(
     cycle,
     delay,
     minDisplay,
+    refreshEffect,
     timing,
     animations,
     preset,
