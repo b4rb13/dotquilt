@@ -28,7 +28,12 @@ const published = article?.data.published;
   docs ? (
     <div class="title-row">
       <Default />
-      <a class="copy-page" href={markdownPath(id)} data-copy-page>
+      <a
+        class="copy-page"
+        href={markdownPath(id)}
+        data-copy-page
+        data-pagefind-ignore
+      >
         Copy page
       </a>
     </div>

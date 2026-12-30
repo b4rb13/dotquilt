@@ -1,0 +1,66 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// The search box: somewhere to go before the first letter and when nothing
+// matches, and results made of the pages' own words.
+
+const start = (page: Page) =>
+  page.getByRole('navigation', { name: 'Good places to start' });
+
+async function openSearch(page: Page, path = '/docs/installation/') {
+  await page.goto(path);
+  await expect(start(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const input = page.locator('site-search input');
+  await expect(input).toBeVisible();
+  return input;
+}
+
+test('search offers places to start until it has results', async ({ page }) => {
+  const input = await openSearch(page);
+  await expect(start(page).getByRole('link')).toHaveCount(6);
+
+  await input.fill('table');
+  await expect(page.locator('.pagefind-ui__result').first()).toBeVisible();
+  await expect(start(page)).toBeHidden();
+
+  await input.fill('zzxqv');
+  await expect(page.getByText('No results for zzxqv')).toBeVisible();
+  await expect(start(page)).toBeVisible();
+});
+
+test('every place to start exists, and leads there', async ({
+  page,
+  request,
+}) => {
+  await openSearch(page);
+  const links = start(page).getByRole('link');
+  for (const link of await links.all()) {
+    const href = await link.getAttribute('href');
+    expect((await request.get(String(href))).status(), String(href)).toBe(200);
+  }
+  await links.filter({ hasText: 'Theming' }).click();
+  await expect(page).toHaveURL(/\/docs\/theming\/$/);
+});
+
+test('a link to the page you are on closes the search', async ({ page }) => {
+  await openSearch(page);
+  // Only the dialog matters here, not loading the page again.
+  await page.evaluate(() =>
+    document
+      .querySelector('[data-search-start]')
+      ?.addEventListener('click', (event) => event.preventDefault()),
+  );
+  await start(page).getByRole('link', { name: 'Installation' }).click();
+  await expect(page.locator('site-search dialog')).toBeHidden();
+});
+
+test("results don't quote the Copy page button", async ({ page }) => {
+  const input = await openSearch(page);
+  await input.fill('tanstack');
+  const results = page.locator('.pagefind-ui__drawer');
+  await expect(results).toContainText('TanStack Table');
+  await expect(
+    page.locator('.pagefind-ui__result-excerpt').first(),
+  ).toBeVisible();
+  await expect(results).not.toContainText('Copy page');
+});
