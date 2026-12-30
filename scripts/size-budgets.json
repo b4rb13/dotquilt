@@ -36,8 +36,8 @@
     "svelte": 19300
   },
   "ChartLoader": {
-    "native": 16700,
-    "react": 19000,
+    "native": 17000,
+    "react": 19400,
     "vue": 19500,
     "svelte": 19800
   },

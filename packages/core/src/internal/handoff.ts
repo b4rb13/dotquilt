@@ -50,6 +50,8 @@ export interface HandoffRequest {
   /** Registers a Web Animation so it is cancelled with the handoff. */
   readonly own: (animation: Animation) => void;
   readonly report: (code: string) => void;
+  /** The region's height as last painted, before the content arrived. */
+  readonly shownHeight?: number | undefined;
   /** Set when a coordinated handoff merges several sources' output. */
   readonly scope?: HandoffScope | undefined;
 }

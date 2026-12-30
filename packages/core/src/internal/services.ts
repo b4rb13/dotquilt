@@ -7,6 +7,8 @@ interface Client {
 interface Subscription {
   eligible(invalidate?: boolean): boolean;
   watch(element: Element): void;
+  /** The host's border-box height when it was last on screen, in page px. */
+  shownHeight(): number | undefined;
   release(): void;
 }
 const services = new WeakMap<Document, (client: Client) => Subscription>();
@@ -15,7 +17,13 @@ export function subscribe(client: Client): Subscription {
   let add = services.get(doc);
   if (!add) {
     const win = doc.defaultView;
-    if (!win) return { eligible: () => false, watch() {}, release() {} };
+    if (!win)
+      return {
+        eligible: () => false,
+        watch() {},
+        shownHeight: () => undefined,
+        release() {},
+      };
     const clients = new Set<Client>();
     // Elements each client watches for size changes (its host, plus extras).
     const watchers = new Map<Element, Set<Client>>();
@@ -88,8 +96,12 @@ export function subscribe(client: Client): Subscription {
         'dir',
       ],
     });
+    const heights = new WeakMap<Element, number>();
     const resize = new win.ResizeObserver((entries) => {
-      for (const entry of entries) notifyWatchers(entry.target);
+      for (const { target, borderBoxSize } of entries) {
+        heights.set(target, borderBoxSize[0]?.blockSize ?? 0);
+        notifyWatchers(target);
+      }
     });
     const intersection = new win.IntersectionObserver(
       (entries) => {
@@ -125,6 +137,7 @@ export function subscribe(client: Client): Subscription {
           observe(element, c);
           resize.observe(element);
         },
+        shownHeight: () => heights.get(c.host),
         eligible(invalidate) {
           // Invalidation is write-only: geometry is measured by the queued render.
           if (invalidate) {

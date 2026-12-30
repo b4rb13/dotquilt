@@ -10,7 +10,8 @@ export function createEffect(
     if (key === previous) return;
     if (animation) (animation.effect as KeyframeEffect).setKeyframes(values);
     else {
-      animation = element.animate(values, { duration: 1, fill: 'both' });
+      // No duration: with one, the first frame would still show the old values.
+      animation = element.animate(values, { duration: 0, fill: 'both' });
       own(animation);
     }
     previous = key;
