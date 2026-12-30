@@ -564,6 +564,8 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       });
 
     async function copy(button: HTMLButtonElement, text: string, label: string) {
+      // The button keeps its width while its words change.
+      button.style.minWidth = `${button.offsetWidth}px`;
       try {
         await navigator.clipboard.writeText(text);
         button.textContent = 'Copied';
@@ -572,6 +574,7 @@ const slider = (key: keyof typeof ranges) => ranges[key];
       }
       setTimeout(() => {
         button.textContent = label;
+        button.style.minWidth = '';
       }, 1600);
     }
     root.querySelector<HTMLButtonElement>('[data-copy-link]')?.addEventListener('click', (event) =>
@@ -688,6 +691,10 @@ const slider = (key: keyof typeof ranges) => ranges[key];
     background: var(--swatch);
     box-shadow: inset 0 0 0 2px var(--dq-surface);
     border: 2px solid transparent;
+    transition: border-color var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  .swatches label:hover span {
+    border-color: var(--dq-faint);
   }
   .swatches input:checked + span {
     border-color: var(--dq-ink);
@@ -845,6 +852,15 @@ const slider = (key: keyof typeof ranges) => ranges[key];
     outline: 2px solid var(--dq-accent);
     outline-offset: 2px;
   }
+  /* The accent is too faint on the dark panel. */
+  .tabs button:focus-visible,
+  .ghost:focus-visible,
+  pre:focus-visible {
+    outline-color: var(--dq-code-keyword);
+  }
+  pre:focus-visible {
+    outline-offset: -4px;
+  }
   pre {
     margin: 0;
     padding: 1.25rem 1.375rem;
@@ -881,6 +897,23 @@ const slider = (key: keyof typeof ranges) => ranges[key];
     .stage {
       min-height: 16rem;
       padding: 1.75rem 1.25rem;
+    }
+  }
+  /* Phones: every control is a comfortable tap. */
+  @media (max-width: 40rem) {
+    .bar-actions .home-button,
+    .choices :global(span),
+    .tune :global(select),
+    .tabs button,
+    .ghost {
+      height: 44px;
+    }
+    .reset {
+      min-height: 44px;
+    }
+    .swatches span {
+      width: 44px;
+      height: 44px;
     }
   }
 </style>

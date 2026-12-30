@@ -751,6 +751,9 @@ const networks = [
   }
   /* With reduced motion the screen rests, loaded, so there is nothing to pause. */
   @media (prefers-reduced-motion: reduce) {
+    .va-kpi[data-ready] .va-delta-row {
+      transition: none;
+    }
     .va-loop {
       display: none;
     }

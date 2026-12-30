@@ -163,24 +163,6 @@
   color: var(--dq-muted);
 }
 
-/* Buttons: considered hover and press feedback, 44 px on phones. */
-.va .home-button {
-  transition:
-    background var(--dq-duration-ui) var(--dq-ease-settle),
-    border-color var(--dq-duration-ui) var(--dq-ease-settle),
-    scale var(--dq-duration-ui) var(--dq-ease-settle);
-}
-.va .home-button:active {
-  scale: 0.97;
-}
-.va .home-button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
-.va .home-button[aria-disabled="true"]:active {
-  scale: 1;
-}
-
 /* A segmented choice (role="radiogroup"): a quiet track, and a white pill
    that glides to the checked option. */
 .va-seg {

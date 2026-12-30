@@ -50,6 +50,8 @@ const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
       clearTimeout(timer);
       try {
         await navigator.clipboard.writeText(`${text}\n`);
+        // The button keeps its width while its words change.
+        button.style.minWidth = `${button.offsetWidth}px`;
         root.setAttribute('data-copied', '');
         if (label) label.textContent = 'Copied';
         if (status)
@@ -65,6 +67,7 @@ const { label = 'Copy setup prompt', variant = 'default' } = Astro.props;
       timer = window.setTimeout(() => {
         root.removeAttribute('data-copied');
         if (label) label.textContent = words;
+        button.style.minWidth = '';
       }, 2400);
     });
   }
