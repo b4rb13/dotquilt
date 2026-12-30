@@ -36,8 +36,9 @@ function gridAxis(
   const count = Math.floor(box / tile);
   if (repeat === 'space' && count >= 2) {
     let gap = (box - count * tile) / (count - 1);
-    // WebKit rounds the space between two tiles to whole screen pixels.
-    if (win.CSS?.supports?.('font', '-apple-system-body')) {
+    // WebKit rounds the space between two tiles to whole screen pixels. It
+    // names Apple as its vendor on every system, Linux included.
+    if (win.navigator.vendor.startsWith('Apple')) {
       const ratio = win.devicePixelRatio || 1;
       gap = Math.round(gap * ratio) / ratio;
     }
