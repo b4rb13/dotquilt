@@ -151,10 +151,13 @@ const difference = (page: Page, a: Buffer, b: Buffer) =>
     [a.toString('base64'), b.toString('base64')],
   );
 
-async function openWith(page: Page, kind: string, css: string) {
+async function closedWith(page: Page, kind: string, css: string) {
   await closedIn(page, kind, 'tab');
   // The same final box for every entrance.
   await page.addStyleTag({ content: `#box { height: 400px } ${css}` });
+}
+async function openWith(page: Page, kind: string, css: string) {
+  await closedWith(page, kind, css);
   await call(page, 'openIt');
 }
 const entered = (page: Page) =>
@@ -180,19 +183,18 @@ for (const kind of kinds)
       window.e2e.decoration.style.visibility = 'hidden';
     });
     expect(await difference(page, await shot(), expected)).toBeGreaterThan(20);
+    // WebKit can need more than five frames to redraw on a busy machine.
+    const settles = (step: string) =>
+      expect
+        .configure({ soft: true })
+        .poll(async () => difference(page, await shot(), expected), step)
+        .toBe(0);
     for (const [name, css] of Object.entries(entrances)) {
       await openWith(page, `${kind}&motion=paused`, css);
-      expect
-        .soft(await difference(page, await shot(), expected), `opened ${name}`)
-        .toBe(0);
+      await settles(`opened ${name}`);
       await call(page, 'closeIt');
       await call(page, 'openIt');
-      expect
-        .soft(
-          await difference(page, await shot(), expected),
-          `reopened ${name}`,
-        )
-        .toBe(0);
+      await settles(`reopened ${name}`);
     }
   });
 
@@ -201,13 +203,20 @@ for (const kind of ['chart-loader', 'table-loader'])
     test(`${kind} moves on its Canvas after opening ${name}`, async ({
       page,
     }) => {
-      await openWith(page, kind, css);
-      // Read in the page: idle motion stops after 4 s, on any machine.
+      await closedWith(page, kind, css);
+      // A new load, opened and read in one call: idle motion stops 4 s into a
+      // load, and a slow machine can take that long between calls.
       const drew = await page.evaluate(async () => {
-        const { decoration } = window.e2e;
+        const { decoration, owner } = window.e2e;
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        owner.update({ state: 'ready' });
+        while (owner.dataset.presentation !== 'ready') await frame();
+        owner.update({ state: 'pending' });
+        (Reflect.get(window, 'openIt') as () => void)();
         const start = performance.now();
-        while (performance.now() - start < 3500) {
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+        while (performance.now() - start < 10_000) {
+          await frame();
           const canvas = decoration.shadowRoot?.querySelector('canvas');
           if (decoration.hasAttribute('data-moving') && canvas?.width)
             return true;
