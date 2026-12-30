@@ -149,7 +149,9 @@ export function subscribe(client: Client): Subscription {
             const { width, height } = c.host.getBoundingClientRect();
             c.visible =
               width > 0 &&
-              height > 0 &&
+              // A region handing over to nothing glides to no height, and
+              // finishes there. Hidden elements have no width either.
+              (height > 0 || c.host.dataset.presentation === 'handoff') &&
               win.getComputedStyle(c.host).visibility !== 'hidden';
           }
           return c.visible;
