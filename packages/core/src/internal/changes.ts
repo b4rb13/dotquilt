@@ -4,7 +4,7 @@ import { curves, dotRadius, glowColor } from './marks.js';
 /**
  * `refresh-effect="changes"`: when a refresh lands, the values that changed
  * show as a short run of marks, and the new value comes in as they leave.
- * What stayed the same doesn't move. It loads when a region first asks for it.
+ * What stayed the same doesn't move. It loads when an element first asks for it.
  */
 
 /** Every text a region showed, in order. */
@@ -25,7 +25,7 @@ const timing = {
 };
 
 const own =
-  '[slot],[data-dotquilt-static],[data-dotquilt-style],style,script,template,textarea,select,dotquilt-region';
+  '[slot],[data-dotquilt-static],[data-dotquilt-style],style,script,template,textarea,select,dotquilt-region,dotquilt-text-loader[refresh-effect=changes]';
 
 function* texts(region: HTMLElement): Generator<Text> {
   const walker = region.ownerDocument.createTreeWalker(region, 5, (node) =>
@@ -80,8 +80,10 @@ export function news(before: Shown, after: Shown): number[] {
 function hostsOf(region: HTMLElement, nodes: readonly Text[]): HTMLElement[] {
   const { activeElement: focus, body } = region.ownerDocument;
   const all = new Set<HTMLElement>();
+  // A TextLoader's value is its own text.
   for (const { parentElement: host } of nodes)
-    if (host && host !== region) all.add(host);
+    if (host && (host !== region || region.localName !== 'dotquilt-region'))
+      all.add(host);
   return [...all].filter((host) => {
     for (
       let up = host.parentElement;

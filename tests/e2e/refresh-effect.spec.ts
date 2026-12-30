@@ -142,3 +142,53 @@ test('a new load ends the marks at once', async ({ page }) => {
   );
   expect(await overlay(page).count()).toBe(0);
 });
+
+test('a TextLoader shows that its own value changed', async ({ page }) => {
+  await page.goto('/?component=text-loader');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const change = (value: string) =>
+    page.evaluate(async (value) => {
+      const loader = document.querySelector(
+        'dotquilt-text-loader',
+      ) as HTMLElement & { update(patch: object): void };
+      const frames = async (count: number) => {
+        for (let i = 0; i < count; i++)
+          await new Promise(requestAnimationFrame);
+      };
+      loader.replaceChildren('$48,215');
+      loader.update({
+        state: 'ready',
+        timing: { duration: 0 },
+        refreshEffect: 'changes',
+      });
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      loader.update({ state: 'refreshing' });
+      await frames(3);
+      loader.replaceChildren(value);
+      loader.update({ state: 'ready' });
+      await frames(3);
+      const box = loader.getBoundingClientRect();
+      const marks = [
+        ...(loader.shadowRoot?.querySelectorAll(
+          'svg[data-dotquilt-changes] circle',
+        ) ?? []),
+      ].map((mark) => mark.getBoundingClientRect());
+      return {
+        marks: marks.length,
+        inside: marks.every(
+          (mark) =>
+            mark.left >= box.left - 1 &&
+            mark.right <= box.right + 1 &&
+            mark.top >= box.top - 1 &&
+            mark.bottom <= box.bottom + 1,
+        ),
+      };
+    }, value);
+  const changed = await change('$48,920');
+  expect(changed.marks).toBeGreaterThan(8);
+  expect(changed.inside).toBe(true);
+  const loader = page.locator('dotquilt-text-loader');
+  await expect(loader.locator('svg[data-dotquilt-changes]')).toHaveCount(0);
+  await expect(loader).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+  expect((await change('$48,215')).marks).toBe(0);
+});

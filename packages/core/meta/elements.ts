@@ -345,6 +345,14 @@ const controllerProperties: readonly PropertySpec[] = [
       'Once a placeholder shows, keep it at least this many milliseconds, so it never flashes. Up to 10000.',
   },
   {
+    name: 'refreshEffect',
+    attribute: 'refresh-effect',
+    type: "'none' | 'changes'",
+    default: "'none'",
+    description:
+      'What shows when a refresh lands. `changes` draws a short run of marks where a value changed, and the new value comes in as they leave; everything else stays still.',
+  },
+  {
     name: 'timing',
     type: 'Timing',
     description:
@@ -367,7 +375,7 @@ const controllerProperties: readonly PropertySpec[] = [
   stylePolicy,
 ];
 const controllerUpdate = (extra: string) =>
-  `{ state?, cycle?, timing?, animations?, revealTargets?, motion?, stylePolicy?, delay?, minDisplay?${extra} }`;
+  `{ state?, cycle?, timing?, animations?, revealTargets?, motion?, stylePolicy?, delay?, minDisplay?, refreshEffect?${extra} }`;
 
 export const elements: readonly ElementSpec[] = [
   skeleton(
@@ -637,22 +645,11 @@ export const elements: readonly ElementSpec[] = [
             }
           : property,
       ),
-      {
-        name: 'refreshEffect',
-        attribute: 'refresh-effect',
-        type: "'none' | 'changes'",
-        default: "'none'",
-        description:
-          'What shows when a refresh lands. `changes` draws a short run of marks where a value changed, and the new value comes in as they leave; everything else stays still.',
-      },
       preset('RegionPreset'),
       animations("Pick<Animations<'region'>, 'handoff'>"),
     ],
     connectAttributes,
-    methods: [
-      update(controllerUpdate(', refreshEffect?, preset?: RegionPreset')),
-      refresh,
-    ],
+    methods: [update(controllerUpdate(', preset?: RegionPreset')), refresh],
     events: [...handoffEvents, error],
     slots: [
       { name: '', description: 'Your content.' },

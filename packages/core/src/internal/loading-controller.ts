@@ -3,6 +3,7 @@ import type {
   HandoffDetail,
   LoadingState,
   Motion,
+  RefreshEffect,
   StylePolicy,
   Timing,
 } from '../types.js';
@@ -31,6 +32,10 @@ import { motionLimit } from './time.js';
 type OwnerAnimations<F extends 'region' | 'text'> = F extends 'region'
   ? Pick<Animations<F>, 'handoff'>
   : Animations<F>;
+
+type Changes = typeof import('./changes.js');
+/** Loads the first time an element asks for `refresh-effect="changes"`. */
+let changes: Promise<Changes | undefined> | undefined;
 
 type Layers = [
   content: HTMLElement,
@@ -68,6 +73,7 @@ export abstract class LoadingController<
       'motion',
       'delay',
       'minDisplay',
+      'refreshEffect',
     ]);
   }
   protected abstract get family(): F;
@@ -98,6 +104,7 @@ export abstract class LoadingController<
     'tabindex',
     'delay',
     'min-display',
+    'refresh-effect',
   ];
   #revision = 0;
   #serial = 0;
@@ -113,6 +120,9 @@ export abstract class LoadingController<
   #clockTiming: Timing = {};
   #contentObserver: MutationObserver | undefined;
   #temporaryTabIndex = false;
+  /** What the content said when it began to refresh. */
+  #before: readonly [Changes, ReturnType<Changes['shown']>] | undefined;
+  #endChanges: (() => void) | undefined;
   /**
    * Anti-flicker timing. `#shownAt` is when the placeholder became visible;
    * `#timer` ends a delay or a minimum display. A loader upgraded from markup
@@ -159,6 +169,16 @@ export abstract class LoadingController<
   set minDisplay(value: number | undefined) {
     if (value === undefined) this.removeAttribute('min-display');
     else this.setAttribute('min-display', String(value));
+  }
+  /** Whether a refresh shows which values changed when it lands. */
+  get refreshEffect(): RefreshEffect {
+    return this.getAttribute('refresh-effect') === 'changes'
+      ? 'changes'
+      : 'none';
+  }
+  set refreshEffect(value: RefreshEffect | undefined) {
+    if (value === undefined) this.removeAttribute('refresh-effect');
+    else this.setAttribute('refresh-effect', String(value));
   }
   #milliseconds(name: string): number {
     const value = Number(this.getAttribute(name) ?? 0);
@@ -247,6 +267,7 @@ export abstract class LoadingController<
     readonly preset?: import('./preset.js').Preset<F> | undefined;
     readonly delay?: number | undefined;
     readonly minDisplay?: number | undefined;
+    readonly refreshEffect?: RefreshEffect | undefined;
   }): void {
     const priorState = this.state;
     const priorCycle = this.cycle;
@@ -274,6 +295,7 @@ export abstract class LoadingController<
       'revealTargets',
       'delay',
       'minDisplay',
+      'refreshEffect',
     ];
   }
   override attributeChangedCallback(
@@ -291,6 +313,12 @@ export abstract class LoadingController<
       !(Number.isFinite(Number(value)) && Number(value) >= 0)
     )
       this.invalidOption(name);
+    if (name === 'state') this.#stopChanges();
+    if (name === 'refresh-effect') {
+      if (value === 'changes')
+        changes ??= import('./changes.js').catch(() => undefined);
+      else if (value !== null && value !== 'none') this.invalidOption(name);
+    }
     if (
       !this.#batching &&
       old !== value &&
@@ -368,6 +396,8 @@ export abstract class LoadingController<
     this.removeAttribute('data-dotquilt-focus');
     this.#contentObserver?.disconnect();
     this.#contentObserver = undefined;
+    this.#stopChanges();
+    this.#before = undefined;
     this.#finish('cancel', 'removed');
     clearTimeout(this.#timer);
     this.#timer = undefined;
@@ -570,6 +600,8 @@ export abstract class LoadingController<
         else remove();
       }
     }
+    if (state === 'refreshing' && prior !== 'refreshing') this.#readContent();
+    else if (state === 'ready' && prior === 'refreshing') this.#showChanges();
     if (revision !== this.#revision) return;
     if (state !== 'ready') {
       if (this.#settled) {
@@ -589,6 +621,29 @@ export abstract class LoadingController<
     this.#participants = undefined;
     this.#settled = true;
     if (handingOff) this.#start(revision, w);
+  }
+  /** Reads the content as a refresh starts, to know what is new as it lands. */
+  #readContent(): void {
+    this.#before = undefined;
+    if (this.refreshEffect === 'changes')
+      changes?.then((module) => {
+        if (module && this.state === 'refreshing')
+          this.#before = [module, module.shown(this)];
+      });
+  }
+  #showChanges(): void {
+    const before = this.#before;
+    this.#before = undefined;
+    if (!before || !this.canAnimate()) return;
+    try {
+      this.#endChanges = before[0].play(this, before[1]);
+    } catch {
+      this.report('animation-failed', 'animations');
+    }
+  }
+  #stopChanges(): void {
+    this.#endChanges?.();
+    this.#endChanges = undefined;
   }
   /** Runs `task` after `ms`, replacing any earlier timer. */
   #later(ms: number, task: () => void): void {

@@ -1,5 +1,5 @@
 'use client';
-import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { Animations, LoadingState, RefreshEffect, Timing } from 'dotquilt';
 import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
@@ -27,6 +27,8 @@ export interface TextLoaderProps extends HostProps<NativeTextLoader> {
   delay?: number | undefined;
   /** Milliseconds a placeholder stays once shown. */
   minDisplay?: number | undefined;
+  /** `changes` shows that the value changed when a refresh lands. */
+  refreshEffect?: RefreshEffect | undefined;
   timing?: Timing | undefined;
   speed?: number | undefined;
   pointerResponse?: PointerResponse | undefined;
@@ -44,6 +46,7 @@ export const TextLoader = /* @__PURE__ */ forwardRef<
     cycle,
     delay,
     minDisplay,
+    refreshEffect,
     timing,
     speed,
     pointerResponse,
@@ -85,6 +88,7 @@ export const TextLoader = /* @__PURE__ */ forwardRef<
       cycle,
       delay,
       minDisplay,
+      refreshEffect,
       timing,
       speed,
       pointerResponse,
