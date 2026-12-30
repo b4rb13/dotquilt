@@ -80,6 +80,24 @@ h1#_top,
 }
 .sidebar-content a {
   border-radius: var(--dq-radius-sm);
+  transition: color var(--dq-duration-ui) var(--dq-ease-settle);
+}
+/* Links rest quieter than ink, so the one under the pointer shows. */
+.sidebar-content a:not([aria-current="page"]) {
+  color: var(--dq-muted);
+}
+.sidebar-content a:not([aria-current="page"]):hover {
+  color: var(--dq-ink);
+}
+
+/* Search eases like the GitHub button beside it. */
+site-search button[data-open-modal] {
+  transition:
+    border-color var(--dq-duration-ui) var(--dq-ease-settle),
+    color var(--dq-duration-ui) var(--dq-ease-settle);
+}
+site-search button[data-open-modal]:hover {
+  border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
 }
 .sidebar-content .group-label .large {
   font-size: 0.75rem;

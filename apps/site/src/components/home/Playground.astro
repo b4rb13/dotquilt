@@ -339,6 +339,12 @@ const line = chartPath(series[2] ?? [], 320, 112);
       inset 0 0 0 2px var(--dq-surface),
       0 0 0 1px var(--dq-line-2);
     cursor: pointer;
+    transition: box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  .swatches button:hover {
+    box-shadow:
+      inset 0 0 0 2px var(--dq-surface),
+      0 0 0 1px var(--dq-faint);
   }
   .swatches button[aria-checked='true'] {
     box-shadow:
@@ -486,7 +492,8 @@ const line = chartPath(series[2] ?? [], 320, 112);
     background: color-mix(in srgb, var(--dq-code-fg) 10%, transparent);
   }
   .copy:focus-visible {
-    outline: 2px solid var(--dq-focus);
+    /* The accent is too faint on the dark panel. */
+    outline: 2px solid var(--dq-code-keyword);
     outline-offset: 2px;
   }
   pre {

@@ -26,11 +26,33 @@
   cursor: pointer;
   transition:
     background var(--dq-duration-ui) var(--dq-ease-settle),
-    border-color var(--dq-duration-ui) var(--dq-ease-settle);
+    border-color var(--dq-duration-ui) var(--dq-ease-settle),
+    scale var(--dq-duration-ui) var(--dq-ease-settle);
 }
 .home-button:hover {
   background: var(--dq-subtle);
   color: var(--dq-ink);
+}
+/* Only where a pointer can leave again: a tap would leave it switched on. */
+@media (hover: hover) {
+  .home-button:not(.primary):hover {
+    border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
+  }
+}
+.home-button:active {
+  scale: 0.97;
+}
+.home-button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.home-button[aria-disabled="true"]:active {
+  scale: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-button:active {
+    scale: 1;
+  }
 }
 .home-button.primary {
   border-color: transparent;
@@ -72,6 +94,12 @@
   color: var(--dq-muted);
   font: 500 0.8125rem / 1 var(--dq-font);
   cursor: pointer;
+  transition:
+    background var(--dq-duration-ui) var(--dq-ease-settle),
+    color var(--dq-duration-ui) var(--dq-ease-settle);
+}
+.segmented button:hover {
+  color: var(--dq-ink);
 }
 .segmented button[aria-checked="true"] {
   background: var(--dq-subtle);
