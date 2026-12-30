@@ -42,8 +42,8 @@
     "svelte": 19800
   },
   "TableLoader": {
-    "native": 18300,
-    "react": 21200,
+    "native": 18700,
+    "react": 21600,
     "vue": 21000,
     "svelte": 21400
   },

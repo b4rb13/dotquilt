@@ -86,19 +86,74 @@ export function tableCells(
       );
   return Object.freeze({ kind: 'table', cells: Object.freeze(cells), rtl });
 }
-/** Compact inert vector bands reserve intrinsic height, even without JavaScript. */
+/** Each bar's start and length in a column of this kind, as shares of it. */
+const staticBars = (
+  kind: TableColumn['kind'],
+): readonly (readonly [start: number, length: number])[] =>
+  kind === 'date'
+    ? [0.02, 0.25, 0.48].map((start) => [start, 0.16] as const)
+    : [
+        [
+          kind === 'number' ? 0.3 : 0.02,
+          kind === 'badge' ? 0.42 : 0.68,
+        ] as const,
+      ];
+/**
+ * The table before JavaScript, one path per column: each cell's two rows of
+ * dots, where the idle (`tableField`) draws them. The outline stretches to the
+ * table's width while its strokes keep their size, so the dots stay round and
+ * evenly spaced; the stylesheet sets their size and spacing (`staticDots`), so
+ * an app's own apply. Only the idle's few pixels of cell padding become shares
+ * of the column here. A table with more than 300 bars gets solid ones in the
+ * same places: their markup is as short for any number of rows.
+ */
 export function tableStaticParts(
   rows: number,
   height: number,
   columns: readonly TableColumn[],
 ): readonly Readonly<Record<string, string>>[] {
-  return columnLayout(100, columns).map(({ x, width }) =>
-    Object.freeze({
-      d: `M ${x + width / 2} ${height / 2} V ${rows * height}`,
-      'stroke-width': String(width * 0.7),
-      'stroke-dasharray': `${Math.min(8, height * 0.4)} ${height - Math.min(8, height * 0.4)}`,
-    }),
-  );
+  const dots =
+    rows * columns.reduce((n, c) => n + staticBars(c.kind).length, 0) <= 300;
+  const short = (n: number) => +n.toFixed(1);
+  // From the top of the first dots to the bottom of the second.
+  const thick = Math.min(13.4, height);
+  return columnLayout(100, columns).map(({ x, width, kind }) => {
+    const bars = staticBars(kind).map(
+      ([start, length]) =>
+        [short(x + width * start), short(width * length)] as const,
+    );
+    if (!dots)
+      return Object.freeze({
+        d: bars
+          .map(
+            ([from, size]) =>
+              `M${short(from + size / 2)} ${short((height - thick) / 2)}V${rows * height}`,
+          )
+          .join(''),
+        'stroke-width': String(bars[0]?.[1]),
+        'stroke-dasharray': `${thick} ${short(height - thick)}`,
+      });
+    // One line of dots, then back to its start and `down` to the next. Every
+    // row is the same text, so the table compresses to almost nothing.
+    const left = bars[0]?.[0] ?? 0;
+    const line = (down: number) => {
+      let at = left,
+        out = '';
+      for (const [from, size] of bars) {
+        if (from > at) out += `m${short(from - at)} 0`;
+        out += `h${size}`;
+        at = from + size;
+      }
+      return `${out}m${short(left - at)} ${down}`;
+    };
+    const d = `M${left} ${short(height / 2 - 4.5)}${(line(9) + line(short(height - 9))).repeat(rows)}`;
+    return Object.freeze({
+      d,
+      'stroke-linecap': 'round',
+      'stroke-dashoffset': '4.5',
+      'vector-effect': 'non-scaling-stroke',
+    });
+  });
 }
 export function staticTableSVG(
   doc: Document,

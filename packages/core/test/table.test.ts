@@ -247,7 +247,7 @@ test('static output is bounded, decorative, DOM-free and never serializes provid
     expect(html).not.toContain('undefined');
     expect(
       Buffer.byteLength(html.replace(/<style[\s\S]*?<\/style>/g, '')),
-    ).toBeLessThan(2048);
+    ).toBeLessThan(2560);
   }
   const custom = defineAnimation({
     contractVersion: 1,

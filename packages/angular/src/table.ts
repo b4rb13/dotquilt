@@ -35,6 +35,9 @@ import { tableCss } from './styles.generated';
           [attr.d]="part['d']"
           [attr.stroke-width]="part['stroke-width'] ?? null"
           [attr.stroke-dasharray]="part['stroke-dasharray'] ?? null"
+          [attr.stroke-linecap]="part['stroke-linecap'] ?? null"
+          [attr.stroke-dashoffset]="part['stroke-dashoffset'] ?? null"
+          [attr.vector-effect]="part['vector-effect'] ?? null"
         />
       }
     </svg></span

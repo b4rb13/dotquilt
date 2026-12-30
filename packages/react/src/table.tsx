@@ -86,6 +86,9 @@ export const TableLoader = /* @__PURE__ */ forwardRef<
                 d={attrs.d}
                 strokeWidth={attrs['stroke-width']}
                 strokeDasharray={attrs['stroke-dasharray']}
+                strokeLinecap={attrs['stroke-linecap'] as 'round' | undefined}
+                strokeDashoffset={attrs['stroke-dashoffset']}
+                vectorEffect={attrs['vector-effect']}
               />
             ))}
           </svg>
