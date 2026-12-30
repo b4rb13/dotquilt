@@ -56,6 +56,24 @@ const answers: [string, string, string, string[]][] = [
     '.playground-link',
     ['text-decoration-thickness'],
   ],
+  [
+    'a docs sidebar group',
+    '/docs/installation/',
+    '.sidebar-content summary .large',
+    ['color'],
+  ],
+  [
+    'a tab over code',
+    '/docs/installation/',
+    'starlight-tabs [role=tab][aria-selected=false]',
+    ['color'],
+  ],
+  [
+    'the pause switch',
+    '/',
+    '.va-switch[aria-checked=false] .track',
+    ['background-color'],
+  ],
 ];
 for (const [name, path, selector, names] of answers)
   test(`${name} answers the pointer, and eases`, async ({ page, isMobile }) => {
@@ -314,4 +332,32 @@ test('a high-contrast theme still shows what is selected', async ({
     expect(hidden, path).toEqual([]);
     expect(count, path).toBeGreaterThanOrEqual(least);
   }
+});
+
+test('a question opens wherever its card is clicked', async ({ page }) => {
+  await page.goto('/pricing/');
+  const card = page.locator('.faq details').first();
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ position: { x: 6, y: 6 } });
+  await expect(card).toHaveAttribute('open', '');
+  await expect(card.locator('p')).toBeInViewport();
+});
+
+test('a button with nothing to do stays still under the pointer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const button = page
+    .locator('.home-button[aria-disabled=true]')
+    .filter({ visible: true })
+    .first();
+  await button.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  const names = ['background-color', 'border-top-color', 'color'];
+  const rest = await style(button, names);
+  await button.hover({ force: true });
+  // Longer than the hover's transition.
+  await page.waitForTimeout(450);
+  expect(await style(button, names)).toBe(rest);
 });

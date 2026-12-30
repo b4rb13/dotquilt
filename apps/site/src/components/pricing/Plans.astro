@@ -333,7 +333,6 @@ const check = '<span class="check" aria-hidden="true"></span>';
     text-align: center;
   }
   details {
-    padding: 0.875rem 1.125rem;
     border: 1px solid var(--dq-line);
     border-radius: var(--dq-radius-md);
     background: var(--dq-surface);
@@ -344,17 +343,37 @@ const check = '<span class="check" aria-hidden="true"></span>';
       border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
     }
   }
+  /* The whole card opens it, as its hover promises. */
   summary {
+    padding: 0.875rem 1.125rem;
+    border-radius: inherit;
     cursor: pointer;
     font-weight: 600;
     font-size: 0.9375rem;
     color: var(--dq-ink);
   }
   details p {
-    margin: 0.625rem 0 0;
+    margin: 0;
+    padding: 0 1.125rem 0.875rem;
     font-size: 0.875rem;
     line-height: 1.6;
     color: var(--dq-muted);
+  }
+  /* The answer slides open where the browser can animate to its height. */
+  details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+  details:not([open])::details-content {
+    block-size: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    details::details-content {
+      transition:
+        block-size var(--dq-duration-ui) var(--dq-ease-settle),
+        content-visibility var(--dq-duration-ui) allow-discrete;
+    }
   }
   @media (max-width: 56rem) {
     .tiers {

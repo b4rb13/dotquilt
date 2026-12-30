@@ -29,13 +29,13 @@
     border-color var(--dq-duration-ui) var(--dq-ease-settle),
     scale var(--dq-duration-ui) var(--dq-ease-settle);
 }
-.home-button:hover {
+.home-button:not([aria-disabled="true"]):hover {
   background: var(--dq-subtle);
   color: var(--dq-ink);
 }
 /* Only where a pointer can leave again: a tap would leave it switched on. */
 @media (hover: hover) {
-  .home-button:not(.primary):hover {
+  .home-button:not(.primary, [aria-disabled="true"]):hover {
     border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
   }
 }
@@ -59,7 +59,7 @@
   background: var(--dq-accent);
   color: var(--dq-accent-ink);
 }
-.home-button.primary:hover {
+.home-button.primary:not([aria-disabled="true"]):hover {
   background: color-mix(in srgb, var(--dq-accent) 88%, var(--dq-ink));
   color: var(--dq-accent-ink);
 }

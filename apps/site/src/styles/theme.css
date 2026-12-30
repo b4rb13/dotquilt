@@ -105,6 +105,21 @@ site-search button[data-open-modal]:hover {
   color: var(--dq-faint);
   text-transform: none;
   letter-spacing: 0;
+  transition: color var(--dq-duration-ui) var(--dq-ease-settle);
+}
+.sidebar-content summary:hover .group-label .large {
+  color: var(--dq-ink);
+}
+
+/* Tabs over code answer the pointer like the site's other choices. */
+starlight-tabs .tab > [role="tab"] {
+  transition:
+    color var(--dq-duration-ui) var(--dq-ease-settle),
+    box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
+}
+starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
+  --sl-tab-color-border: var(--dq-faint);
+  color: var(--dq-ink);
 }
 
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
