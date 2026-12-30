@@ -6,7 +6,9 @@ export const browsers = (
 ) as ('chromium' | 'firefox' | 'webkit')[];
 
 export const base: PlaywrightTestConfig = {
-  timeout: 20000,
+  // CI's machines are slow and share their cores: WebKit there can take over
+  // 5 s to start a page's scripts.
+  timeout: process.env.CI ? 45000 : 20000,
   forbidOnly: !!process.env.CI,
   // CI runners have 2 cores; the default would use one worker.
   ...(process.env.CI ? { workers: 2 } : {}),
@@ -17,6 +19,9 @@ export const base: PlaywrightTestConfig = {
   ignoreSnapshots: !!process.env.CI,
   updateSnapshots: 'missing',
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{arg}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } },
+  expect: {
+    timeout: process.env.CI ? 15000 : 5000,
+    toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
+  },
   use: { headless: true, reducedMotion: 'no-preference' },
 };
