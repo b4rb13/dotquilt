@@ -33,7 +33,7 @@ test('a shared link opens the playground with its settings', async ({
 test('unknown or out-of-range settings fall back to the defaults', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=nope&mark=star&size=999');
+  await page.goto('/playground/?component=nope&mark=heart&size=999');
   const playground = page.locator('[data-playground]');
   await expect(
     playground.getByRole('radio', { name: 'Skeleton', exact: true }),
@@ -93,13 +93,15 @@ test('animation options live in the link, the sliders and the code', async ({
 }) => {
   await page.goto('/playground/?component=chart&idle=scan&i.bandWidth=48');
   const playground = page.locator('[data-playground]');
-  await expect(playground.locator('input[name="i.bandWidth"]')).toHaveValue(
-    '48',
-  );
+  await expect(
+    playground.getByRole('slider', { name: 'Band', exact: true }),
+  ).toHaveValue('48');
   const code = playground.locator('[data-code-out]');
   await expect(code).toContainText('scan({ bandWidth: 48 })');
   // Tuning the default handoff names it in the code too.
-  await playground.locator('input[name="h.edge"]').fill('20');
+  await playground
+    .getByRole('slider', { name: 'Edge', exact: true })
+    .fill('20');
   await expect(code).toContainText('morphWipe({ edge: 20 })');
   await expect(page).toHaveURL(/h\.edge=20/);
   // A new animation starts from its own defaults.
@@ -132,4 +134,92 @@ test('pointer lift, handoff length and text samples reach the stage and the code
   await expect(
     playground.getByRole('radio', { name: 'Lift', exact: true }),
   ).toBeHidden();
+});
+
+test('a custom mark is drawn on the stage and defined in the code', async ({
+  page,
+}) => {
+  await page.goto('/playground/?component=table');
+  const playground = page.locator('[data-playground]');
+  await playground.getByRole('radio', { name: 'Star', exact: true }).check();
+  await expect(
+    playground.locator('[data-demo="table"] dotquilt-table-loader'),
+  ).toHaveAttribute('mark', 'star');
+  const code = playground.locator('[data-code-out]');
+  await expect(code).toContainText(
+    "import { defineMark } from 'dotquilt/marks'",
+  );
+  await expect(code).toContainText("defineMark('star'");
+  await expect(code).toContainText('mark={star}');
+  await playground.getByRole('tab', { name: 'HTML' }).click();
+  await expect(code).toContainText('mark="star"');
+  await expect(code).toContainText("defineMark('star'");
+  await expect(page).toHaveURL(/mark=star/);
+});
+
+test('the wall follows the settings, and can be kept loading', async ({
+  page,
+}) => {
+  await page.goto('/playground/?mark=square&delay=600');
+  const playground = page.locator('[data-playground]');
+  const wall = playground.locator('[data-wall]');
+  await wall.scrollIntoViewIfNeeded();
+  await expect(wall.locator('dotquilt-chart-loader').first()).toHaveAttribute(
+    'mark',
+    'square',
+  );
+  const waiting = () =>
+    wall
+      .locator('dotquilt-region')
+      .evaluateAll(
+        (regions) =>
+          regions.filter(
+            (region) =>
+              (region as unknown as { state: string }).state === 'pending',
+          ).length,
+      );
+  await expect.poll(waiting).toBe(0);
+  const keep = playground.getByRole('switch', {
+    name: 'Keep everything loading',
+  });
+  await keep.click();
+  await expect
+    .poll(waiting)
+    .toBe(await wall.locator('dotquilt-region').count());
+  await page.waitForTimeout(900);
+  expect(await waiting()).toBe(await wall.locator('dotquilt-region').count());
+  await keep.click();
+  await expect.poll(waiting).toBe(0);
+});
+
+test('copied chart code says where the real chart is', async ({ page }) => {
+  await page.goto('/playground/?component=chart&variant=bar');
+  const playground = page.locator('[data-playground]');
+  const code = playground.locator('[data-code-out]');
+  await expect(code).toContainText('targetProvider={target}');
+  await expect(code).toContainText('bars: barRects(data, width, height)');
+  await playground.getByRole('tab', { name: 'HTML' }).click();
+  await expect(code).toContainText('.targetProvider = ({ width, height }) =>');
+});
+
+test('the load buttons are always in reach on a desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/playground/');
+  await page
+    .locator('.controls')
+    .evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
+  await expect(
+    page.getByRole('button', { name: 'Load everything again' }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test('the preview stays on a phone while its settings scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/playground/');
+  await page.getByRole('slider').last().scrollIntoViewIfNeeded();
+  await expect(
+    page.getByRole('region', { name: 'Live preview' }),
+  ).toBeInViewport({ ratio: 1 });
 });

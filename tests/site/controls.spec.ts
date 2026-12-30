@@ -45,9 +45,15 @@ const answers: [string, string, string, string[]][] = [
     ['border-top-color'],
   ],
   [
-    'an unchecked mark',
+    'an unchecked filter',
     '/examples/',
-    '.segmented button[aria-checked=false]',
+    '.filters button[aria-pressed=false]',
+    ['color'],
+  ],
+  [
+    'an unchecked choice',
+    '/playground/',
+    '.choice[aria-checked=false]',
     ['color'],
   ],
   [
@@ -68,12 +74,6 @@ const answers: [string, string, string, string[]][] = [
     'starlight-tabs [role=tab][aria-selected=false]',
     ['color'],
   ],
-  [
-    'the pause switch',
-    '/',
-    '.va-switch[aria-checked=false] .track',
-    ['background-color'],
-  ],
 ];
 for (const [name, path, selector, names] of answers)
   test(`${name} answers the pointer, and eases`, async ({ page, isMobile }) => {
@@ -92,12 +92,15 @@ for (const [name, path, selector, names] of answers)
 
 test('the same button presses on every page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  for (const path of ['/', '/pricing/', '/examples/', '/playground/']) {
+  for (const [path, selector] of [
+    ['/', '.home-button'],
+    ['/pricing/', '.home-button'],
+    ['/examples/', '.recipe .home-button'],
+    ['/examples/', '#dashboard [data-slot=button]'],
+    ['/playground/', '[data-start]'],
+  ] as const) {
     await page.goto(path);
-    const button = page
-      .locator('.home-button:not([aria-disabled=true])')
-      .filter({ visible: true })
-      .last();
+    const button = page.locator(selector).filter({ visible: true }).last();
     await button.scrollIntoViewIfNeeded();
     await button.hover();
     await page.mouse.down();
@@ -131,10 +134,10 @@ test('copying keeps the button its size', async ({ page }) => {
   }
 });
 
-test('focus shows on the dark code panels', async ({ page }) => {
+test('focus shows beside code', async ({ page }) => {
   for (const [path, panel, control] of [
-    ['/playground/', '.code-card', '.code-card [data-tab]'],
-    ['/', '.copy', '.copy'],
+    ['/playground/', '[role=tablist]', '[role=tab][aria-selected=true]'],
+    ['/', '[data-copy-text]', '[data-copy-text]'],
   ] as const) {
     await page.goto(path);
     const target = page.locator(control).filter({ visible: true }).first();
@@ -166,9 +169,12 @@ test('playground and example controls are easy to tap on a phone', async ({
   for (const [path, selector] of [
     [
       '/playground/',
-      '.bar-actions .home-button, .choices span, .tabs button, .ghost, .reset, .swatches span, input[type=range]',
+      '[data-playground] :is(button, [role=radio], [role=tab]):not([role=switch])',
     ],
-    ['/examples/', '.filters button, .actions .home-button, .playground-link'],
+    [
+      '/examples/',
+      '.filters button, .actions .home-button, .playground-link, #dashboard button',
+    ],
   ] as const) {
     await page.goto(path);
     const small = await page
@@ -200,94 +206,20 @@ test('footer links are easy to tap on a phone', async ({ page }) => {
   );
 });
 
-test('figures settle at once with reduced motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const [path, selector] of [
-    ['/examples/', '.kpi .delta'],
-    ['/', '.va-kpi[data-ready] .va-delta-row'],
-  ] as const) {
-    await page.goto(path);
-    const figure = page.locator(selector).first();
-    await figure.waitFor({ state: 'attached' });
-    expect(
-      (await style(figure, ['transition-duration'])).replace(/[\s,]|0s/g, ''),
-      path,
-    ).toBe('');
-  }
-});
-
-test('sliders fill up to their value, wherever it comes from', async ({
+test('a slider shows its value while it moves, and resets', async ({
   page,
 }) => {
-  /** Sliders whose fill ends somewhere else than their value. */
-  const wrong = () =>
-    page.locator('input[type=range]').evaluateAll((sliders) =>
-      (sliders as HTMLInputElement[])
-        .filter((slider) => {
-          const [min, max, value] = [slider.min, slider.max, slider.value].map(
-            Number,
-          ) as [number, number, number];
-          const fill = Number(slider.style.getPropertyValue('--along') || NaN);
-          return !(Math.abs(fill - (value - min) / (max - min)) < 0.001);
-        })
-        .map((slider) => slider.id),
-    );
   await page.goto('/playground/?size=6&delay=4000');
-  await expect(page.locator('#pg-size')).toHaveValue('6');
-  expect(await wrong()).toEqual([]);
-  await page.locator('#pg-gap').press('ArrowRight');
-  await page.locator('[data-tune] input[type=range]').first().press('End');
-  expect(await wrong()).toEqual([]);
+  const size = page.getByRole('slider', { name: 'Dot size' });
+  const shown = page.locator('output[name=size-out]');
+  await expect(size).toHaveValue('6');
+  await expect(shown).toHaveText('6 px');
+  await size.press('ArrowRight');
+  await expect(shown).toHaveText('6.2 px');
+  await expect(page).toHaveURL(/size=6\.2/);
   await page.getByRole('button', { name: 'Reset to defaults' }).click();
-  await expect(page.locator('#pg-size')).toHaveValue('4.4');
-  expect(await wrong()).toEqual([]);
-
-  await page.goto('/');
-  expect(await wrong()).toEqual([]);
-  await page.locator('#vc-dot-size').scrollIntoViewIfNeeded();
-  await page.locator('#vc-dot-size').press('ArrowRight');
-  await expect(page.locator('[data-size-out]')).toHaveText('4.6 px');
-  expect(await wrong()).toEqual([]);
-});
-
-test('each choice in the playground is as large as its button', async ({
-  page,
-}) => {
-  await page.goto('/playground/');
-  // Screen readers outline the radio itself. WebKit doesn't stretch one.
-  expect(
-    await page
-      .locator('.controls input[type=radio]')
-      .filter({ visible: true })
-      .evaluateAll((radios) =>
-        (radios as HTMLInputElement[])
-          .filter((radio) => {
-            const [own, label] = [radio, radio.closest('label')].map((e) =>
-              e?.getBoundingClientRect(),
-            );
-            return (
-              Math.abs((own?.width ?? 0) - (label?.width ?? 1)) > 1 ||
-              Math.abs((own?.height ?? 0) - (label?.height ?? 1)) > 1
-            );
-          })
-          .map((radio) => radio.value),
-      ),
-  ).toEqual([]);
-});
-
-test('a slider moved before the page is ready keeps its value', async ({
-  page,
-}) => {
-  await page.goto('/');
-  // The section's script waits until the section is near.
-  await page.locator('#vc-dot-size').evaluate((slider: HTMLInputElement) => {
-    slider.value = '5';
-  });
-  await page.locator('#vc-dot-size').scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-size-out]')).toHaveText('5 px');
-  await expect(page.locator('.yours')).toContainText(
-    '--dotquilt-dot-size: 5px;',
-  );
+  await expect(size).toHaveValue('4.4');
+  await expect(shown).toHaveText('4.4 px');
 });
 
 test('a high-contrast theme still shows what is selected', async ({
@@ -297,7 +229,6 @@ test('a high-contrast theme still shows what is selected', async ({
   test.skip(browserName === 'webkit', 'WebKit has no forced colours');
   await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
   for (const [path, least] of [
-    ['/', 5],
     ['/examples/', 1],
     ['/playground/', 8],
   ] as const) {
@@ -341,23 +272,4 @@ test('a question opens wherever its card is clicked', async ({ page }) => {
   await card.click({ position: { x: 6, y: 6 } });
   await expect(card).toHaveAttribute('open', '');
   await expect(card.locator('p')).toBeInViewport();
-});
-
-test('a button with nothing to do stays still under the pointer', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
-  const button = page
-    .locator('.home-button[aria-disabled=true]')
-    .filter({ visible: true })
-    .first();
-  await button.scrollIntoViewIfNeeded();
-  await page.mouse.move(0, 0);
-  const names = ['background-color', 'border-top-color', 'color'];
-  const rest = await style(button, names);
-  await button.hover({ force: true });
-  // Longer than the hover's transition.
-  await page.waitForTimeout(450);
-  expect(await style(button, names)).toBe(rest);
 });

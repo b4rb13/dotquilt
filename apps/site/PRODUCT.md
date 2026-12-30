@@ -34,8 +34,8 @@ The handoff. Placeholders turn into the real content: marks glide onto the chart
 
 ## Brand Commitments
 
-- design/SPEC.md "System, refined" is locked by the owner: cool greys, one muted teal accent used sparingly (primary actions, the current page, the idle glow, charts), Manrope and DM Mono, soft shapes and gentle elevation, long eased motion, no metaphors, textures, mascots or display fonts. Tokens: design/tokens.css.
-- Logo: "Quilt", an ink tile of four marks with one lit in the glow colour, beside the lowercase wordmark "dotquilt".
+- design/SPEC.md is locked by the owner: a dark-first site ("Horizon"), near-black and near-white with one teal accent used sparingly (primary actions, selection, the idle glow, charts), Inter and Geist Mono, hairlines instead of shadows, long eased motion, no metaphors, textures, mascots or display fonts. Tokens: design/tokens.css.
+- Logo: "Quilt", a teal tile of four marks with one dimmed, beside the lowercase wordmark "dotquilt".
 - Copy is plain and user-facing: no milestones, freezes or provisional wording.
 
 ## Evidence on Hand

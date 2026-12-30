@@ -47,7 +47,7 @@ async function shift(page: Page, path: string, late: RegExp) {
   const { shifts, fonts } = await page.evaluate(() => {
     // How the stand-in draws here, to explain a failure.
     const text = document.createElement('span');
-    text.style.cssText = 'position:absolute;font:16px "Manrope Arial"';
+    text.style.cssText = 'position:absolute;font:16px "Inter Arial"';
     text.textContent = 'a';
     document.body.append(text);
     const width = text.getBoundingClientRect().width;

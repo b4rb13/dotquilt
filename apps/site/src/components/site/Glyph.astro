@@ -1,7 +1,7 @@
 ---
 /**
- * The Quilt mark: a tile of four marks, one of them lit, like the glow inside
- * a placeholder. It follows the theme's ink and glow colours.
+ * The Quilt mark: a teal tile of four marks, one of them still loading. It
+ * follows the theme's accent.
  */
 interface Props {
   class?: string;
@@ -24,12 +24,13 @@ const { class: className } = Astro.props;
     flex: none;
   }
   .tile {
-    fill: var(--dq-ink);
+    fill: var(--dq-accent);
   }
   .mark {
-    fill: var(--dq-surface);
+    fill: var(--dq-accent-ink);
   }
   .lit {
-    fill: var(--dq-mark-glow);
+    fill: var(--dq-accent-ink);
+    opacity: 0.45;
   }
 </style>

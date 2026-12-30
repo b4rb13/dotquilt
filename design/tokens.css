@@ -1,67 +1,64 @@
-/* Dotquilt design tokens: "System, refined" (locked 2026-11-18).
-   Source of truth for values: design/SPEC.md. Used by the rebuilt website and
-   docs; component defaults map their --dotquilt-* properties onto the --dq-mark
-   values below (AUDIT.md Phase 4b). */
+/* Dotquilt design tokens: "Horizon" (owner's pick, 2026-12-30), a dark-first
+   palette from shadcn's mist preset with one teal accent. Source of truth for
+   values: design/SPEC.md. The website, docs and shadcn's own variables
+   (apps/site/src/styles/ui.css) all read these. Hex and rgb() only: the
+   contrast test (tests/site/accessibility.spec.ts) reads nothing else. */
 
 :root {
   color-scheme: light;
 
-  /* Colour */
-  --dq-bg: #f4f5f7;
+  /* Colour, code and marks */
+  --dq-bg: #ffffff;
   --dq-surface: #ffffff;
-  --dq-subtle: #f7f8fa;
-  --dq-ink: #1b2230;
-  --dq-muted: #5e6777;
-  --dq-faint: #687080;
-  --dq-line: #e7eaef;
-  --dq-line-2: #d8dde4;
-  --dq-accent: #2f6f74;
+  --dq-subtle: #f1f3f3;
+  --dq-ink: #090b0c;
+  --dq-muted: #56676a;
+  --dq-faint: #5f7073;
+  --dq-line: #e3e7e8;
+  --dq-line-2: #cfd6d7;
+  --dq-accent: #007176;
   --dq-accent-ink: #ffffff;
-  --dq-accent-soft: #eaf2f2;
+  --dq-accent-soft: #e2f1f1;
+  --dq-positive: #1f7350;
+  --dq-positive-soft: #e6f4ed;
+  --dq-negative: #be0212;
+  --dq-warning: #80591a;
+  --dq-warning-soft: #faf1df;
+  --dq-info: #365d9c;
+  --dq-info-soft: #ebf1fb;
+  --dq-code-bg: #f9fbfb;
+  --dq-code-fg: #090b0c;
+  --dq-code-keyword: #007176;
+  --dq-code-string: #2c6b3c;
+  --dq-code-type: #365d9c;
+  --dq-code-attr: #80591a;
+  --dq-code-punct: #56676a;
+  --dq-mark: #5f6769;
+  --dq-mark-glow: #007176;
   --dq-focus: var(--dq-accent);
-  --dq-positive: #2f7656;
-  --dq-positive-soft: #eaf4ef;
-  --dq-negative: #a84a3a;
-  --dq-warning: #85601e;
-  --dq-warning-soft: #f8f1e3;
-  --dq-info: #3c5f99;
-  --dq-info-soft: #edf2f9;
-
-  /* Code */
-  --dq-code-bg: #1e2430;
-  --dq-code-fg: #e2e7ee;
-  --dq-code-keyword: #9cc9ca;
-  --dq-code-string: #c6d6ae;
-  --dq-code-type: #a9c1e8;
-  --dq-code-attr: #dcc9a2;
-  --dq-code-punct: #8892a2;
-
-  /* Marks */
-  --dq-mark: #6e7889;
-  --dq-mark-glow: #4f8f93;
   --dq-mark-rest: 0.37;
   --dq-mark-peak: 0.9;
   --dq-mark-size: 4.4px;
   --dq-mark-pitch: 9px;
 
   /* Type */
-  --dq-font: 'Manrope', 'Manrope Arial', 'Manrope Roboto', 'Segoe UI', system-ui, sans-serif;
-  --dq-font-mono: 'DM Mono', Menlo, ui-monospace, monospace;
+  --dq-font:
+    "Inter Variable", "Inter Arial", "Inter Roboto", "Segoe UI", system-ui,
+    sans-serif;
+  --dq-font-mono: "Geist Mono Variable", Menlo, ui-monospace, monospace;
   --dq-heading-weight: 500;
-  --dq-heading-tracking: -0.03em;
-  --dq-heading-leading: 1.1;
-  --dq-title-weight: 600;
-  --dq-body-size: 14.5px;
+  --dq-heading-tracking: -0.04em;
+  --dq-heading-leading: 1.05;
+  --dq-title-weight: 500;
+  --dq-body-size: 15px;
   --dq-body-leading: 1.65;
 
-  /* Shape and elevation */
-  --dq-radius-sm: 9px;
-  --dq-radius-md: 12px;
-  --dq-radius-lg: 16px;
-  --dq-shadow:
-    0 1px 2px rgb(27 34 48 / 0.04), 0 8px 24px -14px rgb(27 34 48 / 0.14);
-  --dq-shadow-lg:
-    0 2px 4px rgb(27 34 48 / 0.03), 0 28px 56px -30px rgb(27 34 48 / 0.22);
+  /* Shape and elevation: hairlines do the work, shadows only lift overlays. */
+  --dq-radius-sm: 8px;
+  --dq-radius-md: 14px;
+  --dq-radius-lg: 18px;
+  --dq-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  --dq-shadow-lg: 0 24px 60px -24px rgb(0 0 0 / 0.18);
 
   /* Motion */
   --dq-ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
@@ -79,68 +76,71 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --dq-bg: #181d25;
-    --dq-surface: #1f2530;
-    --dq-subtle: #252c38;
-    --dq-ink: #e3e7ed;
-    --dq-muted: #9ca5b3;
-    --dq-faint: #8a94a2;
-    --dq-line: #2b323e;
-    --dq-line-2: #3a4351;
-    --dq-accent: #84babb;
-    --dq-accent-ink: #132324;
-    --dq-accent-soft: #24363a;
-    --dq-positive: #7cc4a0;
-    --dq-positive-soft: #1e332a;
-    --dq-negative: #e8998a;
-    --dq-warning: #ddb572;
-    --dq-warning-soft: #382f1f;
-    --dq-info: #9db8e8;
-    --dq-info-soft: #243042;
-    --dq-code-bg: #141920;
-    --dq-code-punct: #7a8494;
-    --dq-mark: #8e99ab;
-    --dq-mark-glow: #8dc4c5;
-    --dq-mark-rest: 0.44;
-    --dq-mark-peak: 0.92;
-    --dq-shadow:
-      0 1px 2px rgb(6 9 15 / 0.22), 0 10px 28px -14px rgb(6 9 15 / 0.5);
-    --dq-shadow-lg:
-      0 2px 6px rgb(6 9 15 / 0.2), 0 30px 60px -30px rgb(6 9 15 / 0.65);
+    --dq-bg: #050708;
+    --dq-surface: #0c1012;
+    --dq-subtle: #171d1f;
+    --dq-ink: #f9fbfb;
+    --dq-muted: #9ca8ab;
+    --dq-faint: #8b979a;
+    --dq-line: rgb(255 255 255 / 0.09);
+    --dq-line-2: rgb(255 255 255 / 0.17);
+    --dq-accent: #65d2d2;
+    --dq-accent-ink: #061116;
+    --dq-accent-soft: #10282a;
+    --dq-positive: #7cd0a4;
+    --dq-positive-soft: #12271d;
+    --dq-negative: #ff7a7c;
+    --dq-warning: #e3bb74;
+    --dq-warning-soft: #2a2212;
+    --dq-info: #a3bff0;
+    --dq-info-soft: #172235;
+    --dq-code-bg: #0c1012;
+    --dq-code-fg: #f9fbfb;
+    --dq-code-keyword: #65d2d2;
+    --dq-code-string: #b5d9b0;
+    --dq-code-type: #a9c8f0;
+    --dq-code-attr: #dcc9a2;
+    --dq-code-punct: #9ca8ab;
+    --dq-mark: #a2a9ab;
+    --dq-mark-glow: #65d2d2;
+    --dq-shadow: 0 1px 2px rgb(0 0 0 / 0);
+    --dq-shadow-lg: 0 24px 60px -24px rgb(0 0 0 / 0.7);
   }
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --dq-bg: #181d25;
-  --dq-surface: #1f2530;
-  --dq-subtle: #252c38;
-  --dq-ink: #e3e7ed;
-  --dq-muted: #9ca5b3;
-  --dq-faint: #8a94a2;
-  --dq-line: #2b323e;
-  --dq-line-2: #3a4351;
-  --dq-accent: #84babb;
-  --dq-accent-ink: #132324;
-  --dq-accent-soft: #24363a;
-  --dq-positive: #7cc4a0;
-  --dq-positive-soft: #1e332a;
-  --dq-negative: #e8998a;
-  --dq-warning: #ddb572;
-  --dq-warning-soft: #382f1f;
-  --dq-info: #9db8e8;
-  --dq-info-soft: #243042;
-  --dq-code-bg: #141920;
-  --dq-code-punct: #7a8494;
-  --dq-mark: #8e99ab;
-  --dq-mark-glow: #8dc4c5;
-  --dq-mark-rest: 0.44;
-  --dq-mark-peak: 0.92;
-  --dq-shadow: 0 1px 2px rgb(6 9 15 / 0.22), 0 10px 28px -14px rgb(6 9 15 / 0.5);
-  --dq-shadow-lg:
-    0 2px 6px rgb(6 9 15 / 0.2), 0 30px 60px -30px rgb(6 9 15 / 0.65);
+  --dq-bg: #050708;
+  --dq-surface: #0c1012;
+  --dq-subtle: #171d1f;
+  --dq-ink: #f9fbfb;
+  --dq-muted: #9ca8ab;
+  --dq-faint: #8b979a;
+  --dq-line: rgb(255 255 255 / 0.09);
+  --dq-line-2: rgb(255 255 255 / 0.17);
+  --dq-accent: #65d2d2;
+  --dq-accent-ink: #061116;
+  --dq-accent-soft: #10282a;
+  --dq-positive: #7cd0a4;
+  --dq-positive-soft: #12271d;
+  --dq-negative: #ff7a7c;
+  --dq-warning: #e3bb74;
+  --dq-warning-soft: #2a2212;
+  --dq-info: #a3bff0;
+  --dq-info-soft: #172235;
+  --dq-code-bg: #0c1012;
+  --dq-code-fg: #f9fbfb;
+  --dq-code-keyword: #65d2d2;
+  --dq-code-string: #b5d9b0;
+  --dq-code-type: #a9c8f0;
+  --dq-code-attr: #dcc9a2;
+  --dq-code-punct: #9ca8ab;
+  --dq-mark: #a2a9ab;
+  --dq-mark-glow: #65d2d2;
+  --dq-shadow: 0 1px 2px rgb(0 0 0 / 0);
+  --dq-shadow-lg: 0 24px 60px -24px rgb(0 0 0 / 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {

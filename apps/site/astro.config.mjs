@@ -1,12 +1,15 @@
 // @ts-check
+import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
-import { codeTheme } from './src/code-theme.mjs';
+import { codeThemes } from './src/code-theme.mjs';
 
 export default defineConfig({
   // The production address: canonical links and the sitemap use it.
   site: 'https://dotquilt.dev',
   vite: {
+    plugins: [tailwindcss()],
     // Starlight's Tabs load satteri's native binary at render time. Bundled,
     // it can't find the binary under Bun's isolated installs, so keep it
     // external; the site depends on the same version Starlight resolves.
@@ -14,6 +17,8 @@ export default defineConfig({
     ssr: { external: ['satteri', '@resvg/resvg-js'] },
   },
   integrations: [
+    // The home page's first screens and the playground (shadcn/ui on UI SDK).
+    react(),
     starlight({
       title: 'Dotquilt',
       description:
@@ -41,12 +46,8 @@ export default defineConfig({
       customCss: [
         // The fonts are served from the site itself (design/SPEC.md), so a
         // page makes no request to another origin and doesn't wait for one.
-        '@fontsource/manrope/400.css',
-        '@fontsource/manrope/500.css',
-        '@fontsource/manrope/600.css',
-        '@fontsource/manrope/700.css',
-        '@fontsource/dm-mono/400.css',
-        '@fontsource/dm-mono/500.css',
+        '@fontsource-variable/inter/wght.css',
+        '@fontsource-variable/geist-mono/wght.css',
         './src/styles/font-fallback.css',
         './src/styles/before-scripts.css',
         './src/styles/theme.css',
@@ -54,22 +55,25 @@ export default defineConfig({
         './src/styles/home.css',
       ],
       components: {
-        // The homepage's first screen, and the centred headline of other heroes.
+        // The homepage's first screen, and the large headline of other heroes.
         Hero: './src/components/home/Hero.astro',
+        // Lets the home page run edge to edge.
+        ContentPanel: './src/components/site/ContentPanel.astro',
         // Preloads the text fonts.
         Head: './src/components/site/Head.astro',
-        // The brand, main links and a seam of marks; and the site footer.
+        // The brand and main links; and the site footer.
         Header: './src/components/site/Header.astro',
         Footer: './src/components/site/Footer.astro',
         // On docs pages, a "Copy page" button beside the title (Markdown).
         PageTitle: './src/components/site/PageTitle.astro',
         // Places to go in the search box while it has no results.
         Search: './src/components/site/Search.astro',
+        // Dark until a visitor chooses.
+        ThemeProvider: './src/components/site/ThemeProvider.astro',
       },
       expressiveCode: {
-        themes: [codeTheme],
+        themes: codeThemes,
         styleOverrides: {
-          // The spec's code blocks are dark in both themes, a shade apart.
           codeBackground: 'var(--dq-code-bg)',
           codeFontFamily: 'var(--dq-font-mono)',
           uiFontFamily: 'var(--dq-font)',

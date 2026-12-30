@@ -21,7 +21,7 @@ Checked on 30 November 2026. Sizes are minified and gzipped, measured the same w
 | Latest release | [3.5.0, 21 September 2024](https://registry.npmjs.org/react-loading-skeleton) | 0.3, December 2026 |
 | React versions | 16.8 and later | 19 |
 | Other frameworks | none | Vue, Svelte, Angular and plain HTML |
-| Size | about 1.2 KB (JavaScript and CSS) | 10.1 KB for SkeletonText, 13.1 KB for LoadingRegion, plus 6 KB loaded later for the handoff |
+| Size | about 1.2 KB (JavaScript and CSS) | about 11 KB for SkeletonText, 14 KB for LoadingRegion, plus 9 KB loaded later for the handoff |
 | What it draws | lines, circles, your own wrapper | lines, blocks, circles, text, charts, tables, values and typing dots |
 | Sizes itself | from the surrounding font size | you size the placeholder with CSS or `lines`; the handoff reads your real layout |
 | How loading ends | your code swaps the skeleton for the content | the marks take the content's shape, then the content wipes in (about a second) |
@@ -34,7 +34,7 @@ Checked on 30 November 2026. Sizes are minified and gzipped, measured the same w
 ## Where react-loading-skeleton is better
 
 - **Adoption and track record.** About 1.5 million downloads a week and eight years on npm. Dotquilt is a few weeks old.
-- **Size.** About 1.2 KB against about 10 KB for one Dotquilt loader in React.
+- **Size.** About 1.2 KB against about 11 KB for one Dotquilt loader in React.
 - **No sizing work.** A skeleton takes the height of the text around it and fills its width, so a component can show its own skeleton with no CSS.
 - **Strict CSP with no setup.** Its styles are a file you import. Dotquilt adds its styles at runtime unless you pass a nonce or point it at external stylesheets.
 - **Older React.** It works with React 16.8 and later; `@dotquilt/react` needs React 19.

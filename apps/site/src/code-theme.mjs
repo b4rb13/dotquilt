@@ -1,18 +1,19 @@
 /**
- * The spec's code colours (design/SPEC.md, "Code blocks") as a VS Code theme
- * for Expressive Code. The background comes from --dq-code-bg in the config.
+ * The spec's code colours (design/SPEC.md, "Code blocks") as VS Code themes for
+ * Expressive Code, dark and light. They repeat design/tokens.css, whose
+ * --dq-code-bg is the background (astro.config.mjs).
  */
-export const codeTheme = {
-  name: 'dotquilt',
-  type: 'dark',
+const theme = (name, type, colour) => ({
+  name,
+  type,
   colors: {
-    'editor.background': '#1e2430',
-    'editor.foreground': '#e2e7ee',
+    'editor.background': colour.background,
+    'editor.foreground': colour.text,
   },
   tokenColors: [
     {
       scope: ['comment', 'punctuation.definition.comment'],
-      settings: { foreground: '#8892a2', fontStyle: 'italic' },
+      settings: { foreground: colour.quiet, fontStyle: 'italic' },
     },
     {
       scope: [
@@ -24,11 +25,11 @@ export const codeTheme = {
         'variable.language',
         'constant.language',
       ],
-      settings: { foreground: '#9cc9ca' },
+      settings: { foreground: colour.keyword },
     },
     {
       scope: ['string', 'string.quoted', 'string.template'],
-      settings: { foreground: '#c6d6ae' },
+      settings: { foreground: colour.string },
     },
     {
       scope: [
@@ -40,7 +41,7 @@ export const codeTheme = {
         'entity.name.function',
         'support.function',
       ],
-      settings: { foreground: '#a9c1e8' },
+      settings: { foreground: colour.type },
     },
     {
       scope: [
@@ -50,11 +51,32 @@ export const codeTheme = {
         'variable.parameter',
         'constant.numeric',
       ],
-      settings: { foreground: '#dcc9a2' },
+      settings: { foreground: colour.attribute },
     },
     {
       scope: ['punctuation', 'meta.brace', 'keyword.operator'],
-      settings: { foreground: '#8892a2' },
+      settings: { foreground: colour.quiet },
     },
   ],
-};
+});
+
+export const codeThemes = [
+  theme('dotquilt-dark', 'dark', {
+    background: '#0c1012',
+    text: '#f9fbfb',
+    quiet: '#9ca8ab',
+    keyword: '#65d2d2',
+    string: '#b5d9b0',
+    type: '#a9c8f0',
+    attribute: '#dcc9a2',
+  }),
+  theme('dotquilt-light', 'light', {
+    background: '#f9fbfb',
+    text: '#090b0c',
+    quiet: '#56676a',
+    keyword: '#007176',
+    string: '#2c6b3c',
+    type: '#365d9c',
+    attribute: '#80591a',
+  }),
+];

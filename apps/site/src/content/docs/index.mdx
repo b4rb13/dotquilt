@@ -3,10 +3,17 @@ title: Skeleton loaders for React, Vue, Svelte and Angular
 description: 'Free, MIT-licensed skeleton loaders made of dots, for React, Vue, Svelte, Angular and plain HTML. Native Web Components that hold your content''s shape, then hand over when it loads.'
 template: splash
 hero:
-  title: Loading states that hand over.
-  tagline: Skeleton loaders that hold the shape of your content, then become it.
+  title: Loading has a shape.
+  tagline: Skeleton loaders made of dots. They hold the place of your content, then turn into it.
 ---
 
-import Page from '../../components/home/Page.astro';
+import '../../styles/ui.css';
+import Build from '../../components/home/Build.astro';
+import Handled from '../../components/home/Handled.astro';
+import { Handoff } from '../../components/home/Handoff';
+import { Hold } from '../../components/home/Hold';
 
-<Page />
+<div class="ui not-content"><Hold client:visible={{ rootMargin: '400px' }} /></div>
+<div class="ui not-content"><Handoff client:visible={{ rootMargin: '400px' }} /></div>
+<Handled />
+<Build />

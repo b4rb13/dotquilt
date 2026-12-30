@@ -57,16 +57,14 @@ const columns = [
     ],
   },
 ];
-// On the home page the closing field hands straight to the footer's seam.
-// Marked here rather than with `:root:has(...)` in CSS: a `:has()` anchored
-// on the root makes Chromium restyle the whole page on every DOM change.
+// The home page runs edge to edge, so its footer brings its own margins. Marked
+// here rather than with `:root:has(...)` in CSS: a `:has()` anchored on the root
+// makes Chromium restyle the whole page on every DOM change.
 const home = Astro.url.pathname === '/';
 ---
 
 <Default {...Astro.props}><slot /></Default>
 <footer class:list={['site-footer', 'not-content', { home }]}>
-  <dotquilt-skeleton-block class="seam" motion="paused" aria-hidden="true"
-  ></dotquilt-skeleton-block>
   <div class="grid">
     <div class="about">
       <a class="brand" href="/"><Glyph /> <span>dotquilt</span></a>
@@ -97,28 +95,16 @@ const home = Astro.url.pathname === '/';
 </footer>
 <Analytics />
 
-<script>
-  import { registerSkeletonBlock } from 'dotquilt/skeleton';
-
-  registerSkeletonBlock();
-</script>
-
 <style>
   .site-footer {
     position: relative;
     margin-top: 4rem;
-    padding-top: 2.75rem;
+    padding-top: 3.5rem;
+    border-top: 1px solid var(--dq-line);
   }
   .site-footer.home {
     margin-top: 0;
-  }
-  .seam {
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    width: auto;
-    height: 9px;
-    border-radius: 0;
+    padding: 3.5rem 2rem 1.5rem;
   }
   .grid {
     display: grid;
@@ -196,6 +182,9 @@ const home = Astro.url.pathname === '/';
   }
   /* Phones: every link is a full 44 px target. */
   @media (max-width: 47.99rem) {
+    .site-footer.home {
+      padding-inline: 1rem;
+    }
     .grid {
       row-gap: 1.5rem;
     }

@@ -1,0 +1,134 @@
+---
+/** What an app gets without asking: each promise links to the page that proves it. */
+const promises = [
+  [
+    'Loading content is out of reach',
+    'While a region loads, its content is inert and hidden from screen readers. Keyboard focus is kept.',
+    'Accessibility',
+    '/docs/components/loading-region/#accessibility',
+  ],
+  [
+    'Reduced motion is respected',
+    'The dots hold still and the content swaps in at once. High-contrast themes get a plain outline.',
+    'Motion and accessibility',
+    '/docs/guides/motion/',
+  ],
+  [
+    'Calm by default',
+    'The glow drifts for four seconds, then rests. A handoff takes about a second.',
+    'Custom animations',
+    '/docs/guides/custom-animations/',
+  ],
+  [
+    'Drawn on the server',
+    'Placeholders are in the first HTML in Next.js, Nuxt, SvelteKit and Angular, so nothing jumps when JavaScript arrives.',
+    'Server rendering',
+    '/docs/guides/server-rendering/',
+  ],
+  [
+    'Works with a strict CSP',
+    'No inline style attributes. Allow the stylesheets with a nonce or hashes, or serve them as files.',
+    'Content Security Policy',
+    '/docs/guides/csp/',
+  ],
+  [
+    'Yours in a few lines',
+    'Set the colour, size and spacing with CSS variables, pick dots, dashes or squares, or draw your own mark.',
+    'Theming',
+    '/docs/theming/',
+  ],
+];
+---
+
+<section class="handled not-content" aria-labelledby="handled-title">
+  <h2 id="handled-title">The details are already handled.</h2>
+  <ul>
+    {
+      promises.map(([title, text, page, href]) => (
+        <li>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <a href={href}>{page}</a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .handled {
+    padding: clamp(6rem, 10vw, 9rem) 2rem;
+    border-top: 1px solid var(--dq-line);
+  }
+  h2 {
+    margin: 0;
+    max-width: 14ch;
+    font-size: clamp(2.25rem, 5.4vw, 4.75rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-wrap: balance;
+    color: var(--dq-ink);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 3rem;
+    margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    align-content: start;
+    padding: 1.5rem 0 2.25rem;
+    border-top: 1px solid var(--dq-line);
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--dq-ink);
+  }
+  p {
+    margin: 0.5rem 0 0.875rem;
+    max-width: 44ch;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+    color: var(--dq-muted);
+  }
+  a {
+    justify-self: start;
+    font-size: 0.875rem;
+    color: var(--dq-accent);
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+  @media (max-width: 64rem) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 50rem) {
+    .handled {
+      padding-inline: 1rem;
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 40rem) {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    li {
+      padding-bottom: 1rem;
+    }
+  }
+</style>

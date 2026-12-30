@@ -19,7 +19,7 @@ async function recordHandoffs(page: Page, scope: string) {
   return () => page.evaluate(() => Reflect.get(window, 'handoffs'));
 }
 
-test('the dashboard resolves card by card, each with the full handoff', async ({
+test('the dashboard resolves part by part, each with the full handoff', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -27,46 +27,73 @@ test('the dashboard resolves card by card, each with the full handoff', async ({
   // Tall enough to show the whole board: offscreen cards swap at once.
   await page.setViewportSize({ width: 1280, height: 1800 });
   await page.goto('/examples/');
-  const handoffs = await recordHandoffs(page, '[data-dashboard]');
-  const board = page.locator('[data-dashboard]');
-  // Three KPIs, the chart, the customers and the invoices.
+  const board = page.locator('#dashboard');
+  const handoffs = await recordHandoffs(page, '#dashboard');
+  // Three totals with their changes, the chart, the feed and the invoices.
   await expect
     .poll(handoffs, { timeout: 8000 })
-    .toEqual(Array(6).fill('complete'));
-  await expect(board.getByText('Ana Ribeiro').first()).toBeVisible();
+    .toEqual(Array(9).fill('complete'));
+  await expect(
+    board.locator('[data-screen]').getByText('Northwind').first(),
+  ).toBeVisible();
   expect(
     await board
       .locator('dotquilt-text-loader')
       .evaluateAll((loaders) => loaders.map((loader) => loader.textContent)),
-  ).toEqual(['$48,210', '1,284', '0.8%']);
+  ).toEqual(
+    ['$48,210', '1,284', '0.8%'].map((value) => expect.stringContaining(value)),
+  );
   expect(errors).toEqual([]);
 });
 
-test('the dashboard can be paused, replayed and redrawn with another mark', async ({
+test('an app loads again at the chosen speed, on the chosen screen', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 1800 });
   await page.goto('/examples/');
-  const board = page.locator('[data-dashboard]');
-  const app = board.locator('.app');
-  await board.getByRole('button', { name: 'Pause' }).click();
-  await expect(app).toHaveAttribute('motion', 'paused');
-  await board.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(app).not.toHaveAttribute('motion');
-  await board.getByRole('radio', { name: 'Dash' }).click();
-  expect(
-    await app
-      .locator(
-        'dotquilt-chart-loader, dotquilt-table-loader, dotquilt-text-loader',
-      )
-      .evaluateAll((loaders) =>
-        loaders.map((loader) => loader.getAttribute('mark')),
-      ),
-  ).toEqual(Array(5).fill('dash'));
-  await board.getByRole('button', { name: 'Replay' }).click();
-  await expect(app.locator('dotquilt-text-loader').first()).toHaveAttribute(
-    'state',
-    'pending',
-  );
+  const board = page.locator('#dashboard');
+  const total = board.locator('dotquilt-text-loader').first();
+  await expect(total).not.toHaveAttribute('state', 'pending', {
+    timeout: 8000,
+  });
+  await board.getByRole('button', { name: 'Slow' }).click();
+  await expect(total).toHaveAttribute('state', 'pending');
+  await expect(board.getByText('4.5 s')).toBeVisible();
+  await board.getByRole('button', { name: 'Fast' }).click();
+  await expect(total).not.toHaveAttribute('state', 'pending');
+  await board.getByRole('button', { name: 'Phone' }).click();
+  await expect
+    .poll(
+      async () => (await board.locator('[data-screen]').boundingBox())?.width,
+    )
+    .toBe(390);
+  await board.getByRole('button', { name: 'Load again' }).click();
+  await expect(total).toHaveAttribute('state', 'pending');
+  await board.getByRole('button', { name: 'Code' }).click();
+  const code = board.locator('[data-app-code]');
+  await expect(code).toContainText('FinanceOverview');
+  // Above the app, so opening it is seen, and never wider than the page.
+  const [codeBox, screenBox] = await Promise.all([
+    code.boundingBox(),
+    board.locator('[data-screen]').boundingBox(),
+  ]);
+  expect(codeBox?.y).toBeLessThan(screenBox?.y ?? 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(390);
+});
+
+test("each app's code is the code of that app", async ({ page }) => {
+  await page.goto('/examples/');
+  for (const [app, component] of [
+    ['dashboard', 'FinanceOverview'],
+    ['inbox', 'AssistantThread'],
+    ['stays', 'StayGrid'],
+  ])
+    await expect(page.locator(`#${app} [data-app-code]`)).toContainText(
+      `function ${component}`,
+    );
 });
 
 test('a recipe loads when it scrolls into view and again on request', async ({

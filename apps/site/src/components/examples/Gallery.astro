@@ -1,12 +1,21 @@
 ---
 /**
- * The examples gallery: the analytics dashboard, then every recipe as a live
+ * The examples gallery: three whole apps, then every recipe as a live
  * card. A card loads when it scrolls into view and again on request; its code
  * opens beside it. Filters and open code are kept in the URL, so a view can
  * be shared.
  */
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
-import Dashboard from '../home/Dashboard.astro';
+import data from '../../../../../examples/site/data.ts?raw';
+import feed from '../../../../../examples/site/react/activity-feed.tsx?raw';
+import reply from '../../../../../examples/site/react/assistant-reply.tsx?raw';
+import thread from '../../../../../examples/site/react/assistant-thread.tsx?raw';
+import overview from '../../../../../examples/site/react/finance-overview.tsx?raw';
+import invoices from '../../../../../examples/site/react/invoice-table.tsx?raw';
+import revenue from '../../../../../examples/site/react/revenue-chart.tsx?raw';
+import total from '../../../../../examples/site/react/revenue-total.tsx?raw';
+import stays from '../../../../../examples/site/react/stay-grid.tsx?raw';
+import { Dashboard, InboxApp, StaysApp } from './Apps';
 import Demo from './Demo.astro';
 import {
   type Family,
@@ -21,6 +30,27 @@ const filters: [Family | 'all', string][] = [
   ['all', 'All'],
   ...(Object.entries(families) as [Family, string][]),
 ];
+// Each app's screen first, then the parts it is made of.
+const table = ['invoice-table.tsx', invoices] as const;
+const shared = ['data.ts', data] as const;
+const sources = {
+  dashboard: [
+    ['finance-overview.tsx', overview],
+    ['revenue-total.tsx', total],
+    ['revenue-chart.tsx', revenue],
+    ['activity-feed.tsx', feed],
+    table,
+    shared,
+  ],
+  inbox: [
+    ['assistant-thread.tsx', thread],
+    ['assistant-reply.tsx', reply],
+    table,
+    shared,
+  ],
+  stays: [['stay-grid.tsx', stays]],
+} as const;
+const local = (code: string) => code.replaceAll("'../data'", "'./data'");
 ---
 
 <div class="gallery not-content" data-gallery>
@@ -34,16 +64,35 @@ const filters: [Family | 'all', string][] = [
     }
   </div>
 
-  <section class="feature" id="dashboard" data-family="all" aria-labelledby="dashboard-title">
-    <header>
-      <h2 id="dashboard-title">Analytics dashboard</h2>
-      <p>
-        A whole screen where every card waits for its own request and hands over
-        when it lands. Switch the marks, replay it, or pause it.
-      </p>
-    </header>
-    <Dashboard />
-  </section>
+  <div class="ui" data-apps>
+    <Dashboard client:visible={{ rootMargin: '400px' }}>
+      <Tabs>
+        {
+          sources.dashboard.map(([name, code]) => (
+            <TabItem label={name}>
+              <Code code={local(code)} lang="tsx" />
+            </TabItem>
+          ))
+        }
+      </Tabs>
+    </Dashboard>
+    <InboxApp client:visible={{ rootMargin: '400px' }}>
+      <Tabs>
+        {
+          sources.inbox.map(([name, code]) => (
+            <TabItem label={name}>
+              <Code code={local(code)} lang="tsx" />
+            </TabItem>
+          ))
+        }
+      </Tabs>
+    </InboxApp>
+    <StaysApp client:visible={{ rootMargin: '400px' }}>
+      <Code code={sources.stays[0][1]} lang="tsx" title={sources.stays[0][0]} />
+    </StaysApp>
+  </div>
+
+  <h2 class="each">One loader at a time</h2>
 
   <div class="grid">
     {
@@ -156,8 +205,8 @@ const filters: [Family | 'all', string][] = [
         button.setAttribute('aria-pressed', String(button.dataset.filter === family));
       for (const card of cards)
         card.hidden = family !== 'all' && card.dataset.family !== family;
-      const feature = gallery?.querySelector<HTMLElement>('.feature');
-      if (feature) feature.hidden = family !== 'all';
+      const apps = gallery?.querySelector<HTMLElement>('[data-apps]');
+      if (apps) apps.hidden = family !== 'all';
     }
     for (const button of buttons)
       button.addEventListener('click', () => {
@@ -176,13 +225,13 @@ const filters: [Family | 'all', string][] = [
 <style>
   .gallery {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     margin-top: 1rem;
   }
   .filters {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 6px;
   }
   .filters button {
@@ -212,20 +261,12 @@ const filters: [Family | 'all', string][] = [
     outline: 2px solid var(--dq-accent);
     outline-offset: 2px;
   }
-  .feature header {
-    max-width: 40rem;
-    margin-bottom: 1.25rem;
-  }
-  h2 {
+  .each {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.875rem;
     font-weight: 500;
-    letter-spacing: var(--dq-heading-tracking);
+    letter-spacing: -0.03em;
     color: var(--dq-ink);
-  }
-  .feature header p {
-    margin: 0.5rem 0 0;
-    color: var(--dq-muted);
   }
   .grid {
     display: grid;
@@ -241,7 +282,7 @@ const filters: [Family | 'all', string][] = [
     scroll-margin-top: 6rem;
   }
   .recipe[hidden],
-  .feature[hidden] {
+  [data-apps][hidden] {
     display: none;
   }
   .stage {

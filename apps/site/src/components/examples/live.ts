@@ -1,6 +1,7 @@
 /**
- * Shared by the examples gallery and the playground: wiring a demo's loaders
- * (chart geometry, table columns, animations) and running a simulated load.
+ * Shared by the examples gallery and the playground: animations by name. For
+ * the gallery, also wiring a demo's loaders (chart geometry, table columns)
+ * and running a simulated load.
  */
 import {
   bars,
@@ -52,8 +53,20 @@ const animations: Record<string, (options?: Options) => unknown> = {
   scrambleWords: (o) => scrambleWords(o as never),
 };
 
+/** The animations a recipe names, ready for a loader. */
+export const animationsOf = (
+  idle?: string,
+  handoff?: string,
+  idleOptions: Options = {},
+  handoffOptions: Options = {},
+) => ({
+  ...(idle && animations[idle] && { idle: animations[idle](idleOptions) }),
+  ...(handoff &&
+    animations[handoff] && { handoff: animations[handoff](handoffOptions) }),
+});
+
 /** Deals by size and days to close, as drawn in the demo (320 × 180). */
-const deals = [
+export const deals = [
   [18, 40],
   [34, 62],
   [52, 48],
@@ -85,24 +98,12 @@ export const loaderSelector =
   'dotquilt-skeleton-block, dotquilt-skeleton-circle, dotquilt-skeleton-line, dotquilt-skeleton-text, dotquilt-text-loader, dotquilt-chart-loader, dotquilt-table-loader, dotquilt-typing-dots';
 
 /** Gives every loader in `scope` these animations; empty names clear them. */
-export function animate(
-  scope: ParentNode,
-  idle?: string,
-  handoff?: string,
-  idleOptions: Options = {},
-  handoffOptions: Options = {},
-) {
+export function animate(scope: ParentNode, idle?: string, handoff?: string) {
   for (const loader of scope.querySelectorAll<
     HTMLElement & { animations: unknown }
   >(loaderSelector)) {
     if (loader.localName === 'dotquilt-typing-dots') continue;
-    loader.animations = {
-      ...(idle && animations[idle] && { idle: animations[idle](idleOptions) }),
-      ...(handoff &&
-        animations[handoff] && {
-          handoff: animations[handoff](handoffOptions),
-        }),
-    };
+    loader.animations = animationsOf(idle, handoff);
   }
 }
 

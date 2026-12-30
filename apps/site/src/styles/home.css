@@ -1,13 +1,17 @@
 /* Shared pieces of the wide pages (home, examples, playground, pricing).
-   Starlight marks a page with a hero with data-has-hero on <html>; their
-   content lines up with the edges of the home page's first screen
-   (home/Screen.astro): 82 px in at 1440, 1276 px at most. */
+   Starlight marks a page with a hero with data-has-hero on <html>: they run
+   almost edge to edge, 32 px in (16 px on phones). */
 :root[data-has-hero] .content-panel {
   border-top: 0;
-  padding-inline: clamp(1.25rem, 5.7vw, 82px);
+  padding-inline: 2rem;
 }
 :root[data-has-hero] .sl-container {
-  max-width: 1276px;
+  max-width: 100rem;
+}
+@media (max-width: 50rem) {
+  :root[data-has-hero] .content-panel {
+    padding-inline: 1rem;
+  }
 }
 
 .home-button {
@@ -63,91 +67,21 @@
   background: color-mix(in srgb, var(--dq-accent) 88%, var(--dq-ink));
   color: var(--dq-accent-ink);
 }
+.home-button.large {
+  height: 44px;
+  padding: 0 1.25rem;
+  font-size: 0.9375rem;
+}
 .home-button.small {
   height: 34px;
   padding: 0 0.875rem;
   font-size: 0.8125rem;
 }
-.home-button:focus-visible,
-.segmented button:focus-visible {
+.home-button:focus-visible {
   outline: 2px solid var(--dq-accent);
   outline-offset: 2px;
 }
 
-.segmented {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--dq-line);
-  border-radius: var(--dq-radius-sm);
-  background: var(--dq-surface);
-}
-.segmented button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4375rem;
-  height: 28px;
-  padding: 0 0.625rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--dq-muted);
-  font: 500 0.8125rem / 1 var(--dq-font);
-  cursor: pointer;
-  transition:
-    background var(--dq-duration-ui) var(--dq-ease-settle),
-    color var(--dq-duration-ui) var(--dq-ease-settle);
-}
-.segmented button:hover {
-  color: var(--dq-ink);
-}
-.segmented button[aria-checked="true"] {
-  background: var(--dq-subtle);
-  color: var(--dq-ink);
-  box-shadow: inset 0 0 0 1px var(--dq-line);
-}
-.mark-glyph {
-  display: inline-block;
-  background: currentColor;
-}
-.mark-glyph.dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-.mark-glyph.square {
-  width: 5px;
-  height: 5px;
-  border-radius: 1.4px;
-}
-.mark-glyph.dash {
-  width: 11px;
-  height: 4px;
-  border-radius: 2px;
-}
-
-/* Section rhythm. */
-.home-section {
-  margin-block: clamp(4rem, 10vw, 7rem);
-}
-.home-section > header {
-  max-width: 40rem;
-  margin-bottom: 2.5rem;
-}
-.home-section h2 {
-  margin: 0;
-  font-size: clamp(1.75rem, 3.2vw, 2.375rem);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  color: var(--dq-ink);
-}
-.home-section header p {
-  margin: 1rem 0 0;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--dq-muted);
-}
 .home-card {
   border: 1px solid var(--dq-line);
   border-radius: var(--dq-radius-md);
@@ -155,112 +89,18 @@
   box-shadow: var(--dq-shadow);
 }
 
-/* Sliders look the same in every browser. With forced colours the browser
-   draws its own, in the visitor's colours. */
-input[type="range"] {
-  display: block;
-  width: 100%;
-  height: 24px;
-  margin: 0;
-  cursor: pointer;
-}
-input[type="range"]:disabled {
-  cursor: default;
-}
-@media (max-width: 40rem) {
-  input[type="range"] {
-    height: 44px;
-  }
-}
-@media (forced-colors: none) {
-  input[type="range"] {
-    --knob: 16px;
-    --fill: calc(var(--knob) / 2 + var(--along, 0) * (100% - var(--knob)));
-    --halo: 0 0 0 0 transparent;
-    appearance: none;
-    border-radius: var(--dq-radius-sm);
-    background:
-      linear-gradient(
-        to right,
-        var(--dq-accent) var(--fill),
-        var(--dq-line-2) var(--fill)
-      )
-      center / 100% 4px no-repeat;
-  }
-  @media (hover: hover) {
-    input[type="range"]:hover:not(:disabled) {
-      --halo: 0 0 0 5px color-mix(in srgb, var(--dq-accent) 18%, transparent);
-    }
-  }
-  input[type="range"]:active:not(:disabled) {
-    --halo: 0 0 0 7px color-mix(in srgb, var(--dq-accent) 24%, transparent);
-  }
-  /* Two rules: a browser drops a whole list for one selector it doesn't know. */
-  input[type="range"]::-webkit-slider-thumb {
-    appearance: none;
-    width: var(--knob);
-    height: var(--knob);
-    border: 0;
-    border-radius: 50%;
-    background: var(--dq-accent);
-    box-shadow: var(--halo);
-    transition: box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
-  }
-  input[type="range"]::-moz-range-thumb {
-    width: var(--knob);
-    height: var(--knob);
-    border: 0;
-    border-radius: 50%;
-    background: var(--dq-accent);
-    box-shadow: var(--halo);
-    transition: box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
-  }
-}
-
 /* A high-contrast theme replaces the colours that show which choice is
    selected, so these controls use the theme's own selection colours. They win
    over each component's rules. */
 /* biome-ignore-start lint/complexity/noImportantStyles: over scoped rules */
 @media (forced-colors: active) {
-  :is(.segmented, .va-seg, .speeds, .filters)
-    :is([aria-checked="true"], [aria-pressed="true"]),
-  .choices input:checked + span,
+  .filters [aria-pressed="true"],
+  .choice[aria-checked="true"],
   .tabs [aria-selected="true"] {
     forced-color-adjust: none;
     border-color: Highlight !important;
     background: Highlight !important;
     color: HighlightText !important;
-  }
-  .mark-glyph {
-    background: ButtonText;
-  }
-  :is([aria-checked="true"], input:checked + span) .mark-glyph {
-    background: HighlightText;
-  }
-  /* The swatches are the colours to choose from: they stay as they are. */
-  .swatches :is(button, span) {
-    forced-color-adjust: none;
-    border-color: Canvas !important;
-    box-shadow: 0 0 0 1px CanvasText !important;
-  }
-  .swatches :is(button[aria-checked="true"], input:checked + span) {
-    box-shadow: 0 0 0 3px Highlight !important;
-  }
-  .va-switch .track {
-    border: 1px solid ButtonText;
-  }
-  .va-switch .track::after {
-    top: 1px;
-    left: 1px;
-    forced-color-adjust: none;
-    background: ButtonText;
-  }
-  .va-switch[aria-checked="true"] .track {
-    forced-color-adjust: none;
-    background: Highlight;
-  }
-  .va-switch[aria-checked="true"] .track::after {
-    background: HighlightText;
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: over scoped rules */

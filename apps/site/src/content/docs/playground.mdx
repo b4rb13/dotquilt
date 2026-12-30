@@ -6,10 +6,11 @@ head:
     content: 'Skeleton loader playground: try options and copy code | Dotquilt'
 template: splash
 hero:
-  title: Playground
+  title: Design the wait, not just the page.
   tagline: Pick a loader, shape it, watch it load and hand over. The code follows every change, and the link keeps your setup.
 ---
 
-import Playground from '../../components/playground/Playground.astro';
+import '../../styles/ui.css';
+import { Workbench } from '../../components/playground/Workbench';
 
-<Playground />
+<div class="ui not-content"><Workbench client:load /></div>

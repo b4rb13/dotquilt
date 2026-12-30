@@ -24,7 +24,7 @@
   --sl-color-text-accent: var(--dq-accent);
   --sl-color-text-invert: var(--dq-accent-ink);
   --sl-color-bg: var(--dq-bg);
-  --sl-color-bg-nav: var(--dq-surface);
+  --sl-color-bg-nav: var(--dq-bg);
   --sl-color-bg-sidebar: var(--dq-bg);
   --sl-color-bg-inline-code: var(--dq-subtle);
   --sl-color-bg-accent: var(--dq-accent);
@@ -35,13 +35,13 @@
   --sl-shadow-md: var(--dq-shadow);
   --sl-shadow-lg: var(--dq-shadow-lg);
 
-  /* Type: Manrope and DM Mono; 15 px docs prose, about 68ch wide. */
+  /* Type: Inter and Geist Mono; 15 px docs prose, about 68ch wide. */
   --sl-font: var(--dq-font);
   --sl-font-mono: var(--dq-font-mono);
   --sl-text-body: 0.9375rem;
   --sl-line-height: var(--dq-body-leading);
   --sl-line-height-headings: var(--dq-heading-leading);
-  --sl-text-h1: 2.125rem;
+  --sl-text-h1: clamp(2.25rem, 4vw, 2.875rem);
   --sl-text-h2: 1.5rem;
   --sl-text-h3: 1.1875rem;
   --sl-text-h4: 1rem;
@@ -49,12 +49,18 @@
   --sl-sidebar-width: 16.5rem;
 }
 
+/* Every loader on the site: quiet marks, a teal glow. */
+body {
+  --dotquilt-color: var(--dq-mark);
+  --dotquilt-accent-color: var(--dq-mark-glow);
+}
+
 body {
   font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Display headings are weight 500 and tight; section headings are 600. */
+/* Display headings are weight 500 and tight; section headings are 500 too. */
 h1#_top,
 .sl-markdown-content h1 {
   font-weight: var(--dq-heading-weight);
@@ -66,16 +72,43 @@ h1#_top,
 }
 .sl-markdown-content p,
 .sl-markdown-content li {
-  /* 68ch in Manrope at 15 px; ch would follow the stand-in font. */
+  /* 68ch in Inter at 15 px; ch would follow the stand-in font. */
   max-width: 41.5rem;
 }
 
-/* The current page: soft teal, not a solid accent block (the mockup). */
+/* One column from the title down: no rule between it and the text. */
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+/* The page's own contents: quiet, with a teal dot at the section in view. */
+.right-sidebar-panel h2 {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.right-sidebar-panel a {
+  position: relative;
+}
+.right-sidebar-panel a[aria-current="true"] {
+  color: var(--dq-ink);
+}
+.right-sidebar-panel a[aria-current="true"]::before {
+  position: absolute;
+  inset-block-start: 0.7em;
+  inset-inline-start: -0.125rem;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dq-accent);
+  content: "";
+}
+
+/* The current page: a subtle fill, with the text in ink. */
 .sidebar-content a[aria-current="page"],
 .sidebar-content a[aria-current="page"]:hover,
 .sidebar-content a[aria-current="page"]:focus {
-  background: var(--dq-accent-soft);
-  color: var(--dq-accent);
+  background: var(--dq-subtle);
+  color: var(--dq-ink);
   font-weight: 500;
 }
 .sidebar-content a {
@@ -113,6 +146,7 @@ site-search button[data-open-modal]:hover {
 
 /* Tabs over code answer the pointer like the site's other choices. */
 starlight-tabs .tab > [role="tab"] {
+  white-space: nowrap;
   transition:
     color var(--dq-duration-ui) var(--dq-ease-settle),
     box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
@@ -147,23 +181,7 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   font-weight: 500;
 }
 
-/* Hero: one wide column, the spec's display size and lead text. */
-.hero {
-  grid-template-columns: minmax(0, 46rem);
-}
-.hero h1 {
-  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
-  font-weight: var(--dq-heading-weight);
-  letter-spacing: var(--dq-heading-tracking);
-  line-height: var(--dq-heading-leading);
-}
-.hero .tagline {
-  font-size: 1.09375rem;
-  color: var(--dq-muted);
-  max-width: 40rem;
-}
-/* The 404 page's links sit under its centred headline. */
+/* The 404 page's links line up with its headline. */
 .not-found {
-  max-width: 40rem;
-  margin: 1.5rem auto 4rem;
+  margin: 1.5rem 0 4rem;
 }

@@ -1,325 +1,231 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-/** Records how each handoff inside `scope` ends. */
-async function recordHandoffs(page: Page, scope: string) {
-  await page.evaluate((selector) => {
-    const reasons: string[] = [];
-    Reflect.set(window, 'handoffs', reasons);
-    document.addEventListener(
-      'dotquilt-handoff-end',
-      (event) => {
-        if ((event.target as Element).closest(selector))
-          reasons.push(
-            (event as CustomEvent<{ reason: string }>).detail.reason,
-          );
-      },
-      true,
+/** Scrolls the first screen's story to `at`, from 0 (its start) to 1. */
+const scrollStory = (page: Page, at: number) =>
+  page.locator('[data-horizon]').evaluate((story, at) => {
+    const top = story.getBoundingClientRect().top + scrollY;
+    scrollTo(0, top + at * ((story as HTMLElement).offsetHeight - innerHeight));
+  }, at);
+
+const states = (page: Page, scope: string) =>
+  page
+    .locator(`${scope} dotquilt-region`)
+    .filter({ visible: true })
+    .evaluateAll((regions) =>
+      regions.map((region) => (region as unknown as { state: string }).state),
     );
-  }, scope);
-  return () => page.evaluate(() => Reflect.get(window, 'handoffs'));
-}
 
-/** Presses and holds a control with the mouse; returns the let-go. */
-async function hold(page: Page, control: Locator) {
-  await control.scrollIntoViewIfNeeded();
-  const box = await control.boundingBox();
-  if (!box) throw new Error('The hold control has no box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  return () => page.mouse.up();
-}
-
-/**
- * Scrolls a section to the middle of the window, clear of the header, and stays
- * with it until the page settles: on a slow load the page above it can still
- * change height, which leaves it out of view, where nothing starts.
- */
-async function reveal(page: Page, selector: string) {
-  await page.evaluate(async (selector) => {
-    await document.fonts.ready;
-    const section = document.querySelector(selector);
-    if (!section) throw new Error(`No ${selector}`);
-    let top: number | undefined;
-    for (;;) {
-      section.scrollIntoView({ block: 'center' });
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      const now = section.getBoundingClientRect().top;
-      if (now === top) return;
-      top = now;
-    }
-  }, selector);
-}
-
-test('the first screen arrives: the figures lock, the line draws and the rows settle', async ({
+test('the first screen says what Dotquilt is and leads to the docs', async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // The whole first screen in view: a loader out of view hands over at once.
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const hero = page.locator('[data-va-hero]');
-  const handoffs = await recordHandoffs(page, '[data-va-hero]');
   await expect(
-    hero.getByRole('heading', {
-      level: 1,
-      name: 'Loading states that hand over.',
-    }),
+    page.getByRole('heading', { level: 1, name: 'Loading has a shape.' }),
   ).toBeVisible();
-  await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute(
+  await expect(page.getByText('Skeleton loaders made of dots.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Get started' })).toHaveAttribute(
     'href',
-    '/docs/',
+    '/docs/installation/',
   );
-  await expect(
-    hero.getByRole('link', { name: 'See the components' }),
-  ).toBeVisible();
-  // Three figures, the chart and the table each hand over once.
-  await expect
-    .poll(handoffs, { timeout: 8000 })
-    .toEqual(Array(5).fill('complete'));
-  expect(
-    await hero
-      .locator('dotquilt-text-loader')
-      .evaluateAll((loaders) =>
-        loaders.map((loader) => loader.textContent?.trim()),
-      ),
-  ).toEqual(['$45,980', '88', '0.8%']);
-  await expect(hero.locator('[data-table] tbody tr')).toHaveCount(4);
-  // The loop replaced "Load again".
-  await expect(hero.getByRole('button', { name: 'Load again' })).toHaveCount(0);
+  await expect(page.getByText('Free and MIT licensed.')).toBeVisible();
+  await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
 });
 
-test('the first screen loops: it rests, then loads the next range, until paused', async ({
+test('the install command follows the chosen framework', async ({ page }) => {
+  await page.goto('/');
+  const install = page.locator('[data-install]');
+  await expect(install.locator('code')).toHaveText(
+    'npm install @dotquilt/react dotquilt',
+  );
+  await expect(async () => {
+    await install.getByLabel('Framework').selectOption('HTML');
+    await expect(install.locator('code')).toHaveText('npm install dotquilt', {
+      timeout: 500,
+    });
+  }).toPass();
+});
+
+test('the hero chart is a real loader that hands over to the chart', async ({
   page,
 }) => {
-  // About 17 seconds of waiting by design.
-  test.slow();
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const hero = page.locator('[data-va-hero]');
-  const table = hero.locator('[data-table-region]');
-  const range = hero.locator('[data-range] [aria-checked="true"]');
-  await expect(range).toHaveText('30 days');
-  // After the first load and a few seconds' rest, the next range loads
-  // from its placeholders, then settles.
-  await expect(range).toHaveText('90 days', { timeout: 12_000 });
-  await expect(table).toHaveJSProperty('state', 'ready', { timeout: 6000 });
-  // Paused, it stays on this range.
-  await hero.getByRole('button', { name: 'Pause the example' }).click();
-  await expect(
-    hero.getByRole('button', { name: 'Play the example' }),
-  ).toHaveAttribute('aria-pressed', 'true');
-  await page.waitForTimeout(6000);
-  await expect(range).toHaveText('90 days');
+  const chart = page.locator('[data-panel] dotquilt-chart-loader');
+  await expect(async () => {
+    await scrollStory(page, 0.62);
+    await expect(chart).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.evaluate(() =>
+    document.addEventListener(
+      'dotquilt-handoff-end',
+      (event) => {
+        const { reason } = (event as CustomEvent<{ reason: string }>).detail;
+        if ((event.target as Element).querySelector('dotquilt-chart-loader'))
+          document.body.dataset.chart = reason;
+      },
+      true,
+    ),
+  );
+  await scrollStory(page, 1);
+  await expect(page.locator('body')).toHaveAttribute('data-chart', 'complete');
 });
 
-test('with reduced motion the first screen shows at rest, values in place', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  const hero = page.locator('[data-va-hero]');
-  await expect(hero).not.toHaveAttribute('data-arrive');
-  await expect(
-    hero.locator('dotquilt-text-loader').first(),
-  ).not.toHaveAttribute('state', 'pending');
-  // The loader's own text, not the marks drawn in its shadow root.
-  expect(
-    await hero
-      .locator('dotquilt-text-loader')
-      .first()
-      .evaluate((loader) => loader.textContent?.trim()),
-  ).toBe('$45,980');
-  // Nothing loops, so there is nothing to pause.
-  await expect(hero.locator('[data-loop]')).toBeHidden();
-});
-
-test('the first screen fits the window at desktop, tablet and phone widths', async ({
-  page,
-}) => {
-  for (const [width, height] of [
-    [1440, 960],
-    [820, 1100],
-    [375, 812],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.goto('/');
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(width);
-    const box = await page.locator('[data-va-hero] h1').boundingBox();
-    expect(box && box.x + box.width).toBeLessThanOrEqual(width);
-  }
-  // At 1440 the screen runs to the window's right edge and its foot sits
-  // inside the first screen.
-  await page.setViewportSize({ width: 1440, height: 960 });
-  await page.goto('/');
-  const stage = await page.locator('[data-va-hero] .va-stage').boundingBox();
-  expect(stage && Math.round(stage.x + stage.width)).toBe(1440);
-  const screen = await page.locator('[data-screen]').boundingBox();
-  expect(screen && screen.y + screen.height).toBeLessThanOrEqual(960);
-});
-
-test('table column heads stay still while the rows load', async ({ page }) => {
-  // The heads are plain text: only the rows take the placeholder's shape
-  // and hand over, so a head is never inside a loading region.
-  await page.goto('/');
-  for (const scope of ['[data-va-hero]', '[data-va-invoices]']) {
-    const heads = page.locator(`${scope} th:visible`);
-    await expect(heads.first()).toBeVisible();
-    for (const head of await heads.all())
-      expect(
-        await head.evaluate((cell) => cell.closest('dotquilt-region')),
-        scope,
-      ).toBeNull();
-  }
-  // While the invoices are held loading, the heads still read as text.
-  const invoices = page.locator('[data-va-invoices]');
-  await reveal(page, '[data-va-invoices]');
-  await expect(invoices.locator('[data-ledger-region]')).toHaveJSProperty(
-    'state',
-    'ready',
-    { timeout: 6000 },
-  );
-  const letGo = await hold(page, invoices.locator('[data-hold]'));
-  await expect(invoices.locator('[data-ledger-region]')).toHaveJSProperty(
-    'state',
-    'pending',
-  );
-  await expect(
-    invoices.locator('.va-ledger-head').getByText('Customer'),
-  ).toBeVisible();
-  await letGo();
-  await expect(invoices.locator('[data-ledger-region]')).toHaveJSProperty(
-    'state',
-    'ready',
-  );
-});
-
-test('holding keeps the inbox reply typing; letting go delivers it', async ({
-  page,
-}) => {
-  await page.goto('/');
-  const inbox = page.locator('[data-va-inbox]');
-  await reveal(page, '[data-va-inbox]');
-  await expect(inbox.locator('[data-thread-region]')).toHaveJSProperty(
-    'state',
-    'ready',
-    { timeout: 6000 },
-  );
-  const letGo = await hold(page, inbox.locator('[data-hold]'));
-  const reply = inbox.locator('[data-later] dotquilt-region');
-  await expect(reply).toHaveCount(1);
-  // Held well past its natural answer, it is still typing.
-  await page.waitForTimeout(3000);
-  await expect(reply).toHaveJSProperty('state', 'pending');
-  await expect(inbox.locator('[data-note]')).toHaveText(
-    'Inês Costa is typing…',
-  );
-  await letGo();
-  await expect(reply).toHaveJSProperty('state', 'ready');
-  await expect(inbox.locator('[data-note]')).toHaveText('Inês Costa replied.');
-});
-
-test('the activity feed keeps its height as new items arrive', async ({
-  page,
-}) => {
-  await page.goto('/');
-  const activity = page.locator('[data-va-activity]');
-  await reveal(page, '[data-va-activity]');
-  const feed = activity.locator('[data-feed-region]');
-  await expect(feed).toHaveJSProperty('state', 'ready', { timeout: 6000 });
-  const frame = activity.locator('.va-feed');
-  const before = await frame.evaluate((f) => f.getBoundingClientRect().height);
-  const items = activity.locator('[data-feed] li');
-  const first = await items.count();
-  for (let i = 0; i < 4; i++) {
-    const letGo = await hold(page, activity.locator('[data-hold]'));
-    await expect(feed).toHaveJSProperty('state', 'refreshing');
-    await letGo();
-    await expect(feed).toHaveJSProperty('state', 'ready');
-  }
-  expect(await items.count()).toBeGreaterThan(first);
-  // The new items scroll inside the feed: the frame never grows.
-  expect(await frame.evaluate((f) => f.getBoundingClientRect().height)).toBe(
-    before,
-  );
-  const scroller = activity.locator('[data-feed-scroll]');
-  expect(await scroller.evaluate((s) => s.scrollHeight > s.clientHeight)).toBe(
-    true,
-  );
-});
-
-test('every family tile loads and hands over in turn', async ({ page }) => {
-  await page.goto('/');
-  const handoffs = await recordHandoffs(page, '[data-family]');
-  await reveal(page, '[data-family]');
-  await expect
-    .poll(handoffs, { timeout: 8000 })
-    .toEqual(Array(6).fill('complete'));
-});
-
-test('the handoff plays at full speed or slowed to a third, with its timeline', async ({
+test('the handoff can be slowed, and refreshing keeps the content', async ({
   page,
 }) => {
   await page.goto('/');
   const section = page.locator('[data-handoff]');
-  const handoffs = await recordHandoffs(page, '[data-handoff]');
-  await reveal(page, '[data-handoff]');
-  await expect.poll(handoffs, { timeout: 6000 }).toEqual(['complete']);
-  await section.getByRole('radio', { name: 'A third of the speed' }).click();
-  await expect(section.locator('.ticks')).toContainText('3.3 s');
-  const letGo = await hold(page, section.locator('[data-hold]'));
-  await page.waitForTimeout(400);
-  await letGo();
-  const started = Date.now();
+  const region = section.locator('dotquilt-region');
+  await region.scrollIntoViewIfNeeded();
+  await expect(region).toHaveJSProperty('state', 'ready', { timeout: 8000 });
+  await section.getByRole('button', { name: 'Third' }).click();
+  await expect(region).toHaveJSProperty('state', 'pending');
+  await expect(region).toHaveJSProperty('state', 'ready', { timeout: 8000 });
+  await section.getByRole('button', { name: 'Refresh' }).click();
+  await expect(region).toHaveJSProperty('state', 'refreshing');
+  await expect(
+    section.getByRole('heading', { name: 'Inês Costa' }),
+  ).toBeVisible();
+});
+
+test('every component and promise on the page leads to its docs', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/');
+  const links = await page
+    .locator('[data-wall] a, [data-handoff] a, .handled a')
+    .evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).pathname));
+  expect(links).toEqual(
+    expect.arrayContaining(
+      [
+        'components/chart-loader',
+        'components/text-loader',
+        'components/skeleton',
+        'components/typing-dots',
+        'components/table-loader',
+        'components/loading-region',
+        'guides/motion',
+        'guides/server-rendering',
+        'guides/csp',
+      ].map((path) => `/docs/${path}/`),
+    ),
+  );
+  for (const link of new Set(links))
+    expect((await request.get(link)).status(), link).toBe(200);
+});
+
+test('scrolling turns the landscape into a chart that loads, then arrives', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const panel = page.locator('[data-panel]');
+  // At the top the dashboard is out of sight, and out of the tab order.
+  await expect(panel).toHaveJSProperty('inert', true);
+  await expect(async () => {
+    await scrollStory(page, 0.6);
+    await expect(panel).toHaveCSS('opacity', '1', { timeout: 500 });
+  }).toPass();
+  await expect(panel).toHaveJSProperty('inert', false);
+  expect(await states(page, '[data-panel]')).toEqual(Array(3).fill('pending'));
+  await scrollStory(page, 1);
   await expect
-    .poll(handoffs, { timeout: 8000 })
-    .toEqual(['complete', 'complete']);
-  // A third of the speed: well over the 1.1 s handoff.
-  expect(Date.now() - started).toBeGreaterThan(2500);
+    .poll(() => states(page, '[data-panel]'))
+    .toEqual(Array(3).fill('ready'));
+  await expect(panel.locator('dotquilt-text-loader')).toContainText('$431,000');
+  // Scrolling back starts the load again.
+  await scrollStory(page, 0.6);
+  await expect
+    .poll(() => states(page, '[data-panel]'))
+    .toEqual(Array(3).fill('pending'));
 });
 
-test('make it yours restyles the loaders and writes the CSS', async ({
+test('with reduced motion the content is there without a load', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  const yours = page.locator('[data-yours]');
-  await reveal(page, '[data-yours]');
-  const css = yours.locator('[data-css]');
-  await expect(css).toHaveText('/* The defaults: nothing to add. */');
-  await yours.getByRole('radio', { name: 'Sage' }).click();
-  await yours.getByRole('radio', { name: 'Dash' }).click();
-  await expect(css).toContainText('--dotquilt-color: light-dark(#5f7a6c');
-  await expect(css).toContainText('mark="dash"');
-  // Squares and dashes have a fixed size.
-  await expect(yours.locator('[data-size]')).toBeDisabled();
-  expect(
-    await yours
-      .locator('[data-preview]')
-      .evaluate((preview) =>
-        getComputedStyle(preview).getPropertyValue('--dotquilt-color'),
-      ),
-  ).toContain('#5f7a6c');
+  await expect(async () => {
+    await scrollStory(page, 1);
+    await expect(page.locator('[data-panel]')).toHaveCSS('opacity', '1', {
+      timeout: 500,
+    });
+  }).toPass();
+  await expect(page.locator('[data-panel] dotquilt-text-loader')).toContainText(
+    '$431,000',
+  );
+  await page.locator('[data-wall]').scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => states(page, '[data-wall]'))
+    .toEqual(Array(5).fill('ready'));
 });
 
-test('the details: a held note rests after four seconds, then arrives', async ({
+test('the page fits the window from small phones to desktops', async ({
   page,
 }) => {
+  for (const width of [320, 375, 820, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    const button = await page
+      .getByRole('link', { name: 'Get started' })
+      .boundingBox();
+    expect(button && button.y + button.height, `${width}`).toBeLessThan(800);
+  }
+});
+
+for (const width of [320, 390, 1024, 1280])
+  test(`holding keeps everything loading and letting go delivers it, at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const wall = page.locator('[data-wall]');
+    const button = page.locator('[data-hold]');
+    const height = () =>
+      wall.evaluate((e) => Math.round(e.getBoundingClientRect().height));
+    await wall.locator('dotquilt-region').first().scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => states(page, '[data-wall]'), { timeout: 8000 })
+      .toEqual(Array(5).fill('ready'));
+    const before = await height();
+    await button.scrollIntoViewIfNeeded();
+    await button.hover();
+    await page.mouse.down();
+    await expect(button).toHaveText('Release to load');
+    // Held past the slowest request, everything still waits.
+    await page.waitForTimeout(2200);
+    expect(await states(page, '[data-wall]')).toEqual(Array(5).fill('pending'));
+    expect(await height()).toBe(before);
+    await page.mouse.up();
+    await expect(button).toHaveText('Press and hold');
+    await expect
+      .poll(() => states(page, '[data-wall]'), { timeout: 8000 })
+      .toEqual(Array(5).fill('ready'));
+    expect(await height()).toBe(before);
+  });
+
+test('the keyboard can hold too', async ({ page }) => {
   await page.goto('/');
-  const calm = page.locator('[data-proof="calm"]');
-  await reveal(page, '[data-proof="calm"]');
-  await expect(calm).toHaveAttribute('data-phase', 'arrived', {
-    timeout: 8000,
-  });
-  const letGo = await hold(page, calm.locator('[data-hold]'));
-  await expect(calm).toHaveAttribute('data-phase', 'resting', {
-    timeout: 6000,
-  });
-  await letGo();
-  await expect(calm).toHaveAttribute('data-phase', 'arrived');
-  await expect(calm.locator('[data-readout]')).toContainText('Arrived after');
+  const button = page.locator('[data-hold]');
+  await button.scrollIntoViewIfNeeded();
+  await button.focus();
+  await expect(async () => {
+    await page.keyboard.down('Space');
+    await expect(button).toHaveAttribute('aria-pressed', 'true', {
+      timeout: 500,
+    });
+  }).toPass();
+  await page.keyboard.up('Space');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a change inside one section restyles that section, not the whole page', async ({
@@ -333,14 +239,15 @@ test('a change inside one section restyles that section, not the whole page', as
   test.skip(browserName !== 'chromium', 'Counts restyled elements in a trace');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await page.waitForLoadState('networkidle');
   await browser.startTracing(page, {
     categories: ['devtools.timeline', 'blink.user_timing'],
   });
   const elements = await page.evaluate(() => {
-    const thread = document.querySelector('[data-va-inbox] [data-later]');
+    const card = document.querySelector('[data-wall] [data-slot=card-content]');
     void document.body.offsetHeight;
     performance.mark('dq-change');
-    thread?.append(document.createElement('div'));
+    card?.append(document.createElement('div'));
     void document.body.offsetHeight;
     performance.mark('dq-restyled');
     return document.querySelectorAll('*').length;
@@ -361,7 +268,7 @@ test('a change inside one section restyles that section, not the whole page', as
   expect(restyled).toBeLessThan(elements / 10);
 });
 
-test('the closing field meets the footer on the home page only', async ({
+test('the last section meets the footer on the home page only', async ({
   page,
 }) => {
   const gap = () =>
@@ -372,63 +279,28 @@ test('the closing field meets the footer on the home page only', async ({
   expect(await gap()).toBe('64px');
 });
 
-test('sections further down set up as they near the view, not at load', async ({
-  page,
-}) => {
-  await page.goto('/');
-  const steps = page.locator('[data-steps]');
-  const defined = () =>
-    steps
-      .locator('dotquilt-skeleton-line')
-      .first()
-      .evaluate((line) => line.matches(':defined'));
-  // The first screen has loaded; the last steps, far below, wait.
-  await expect(
-    page.locator('[data-va-hero] [data-table-region]'),
-  ).toHaveJSProperty('state', 'ready', { timeout: 8000 });
-  expect(await defined()).toBe(false);
-  // Brought into view, they set up and their arrival still plays.
-  const handoffs = await recordHandoffs(page, '[data-steps]');
-  await reveal(page, '[data-steps]');
-  await expect.poll(defined).toBe(true);
-  await expect.poll(handoffs, { timeout: 6000 }).toEqual(['complete']);
-});
-
-// At 480 and 1024 px only the columns are narrow.
-for (const width of [320, 390, 480, 1024, 1280])
-  test(`a hold and its delivery keep the controls' height at ${width} px`, async ({
+test.describe('without JavaScript', () => {
+  // No stored theme either: Firefox can't fill local storage without scripts.
+  test.use({
+    javaScriptEnabled: false,
+    storageState: { cookies: [], origins: [] },
+  });
+  test('the first screen takes no more room than it shows', async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    for (const row of [
-      '[data-va-inbox] .va-controls',
-      '[data-va-invoices] .va-controls',
-      '[data-va-activity] .va-controls',
-      '.bar[data-controls]',
-      '[data-proof=inert]',
-    ]) {
-      const heights = new Set<number>();
-      const measure = async () =>
-        heights.add(
-          await page
-            .locator(row)
-            .evaluate((el) => Math.round(el.getBoundingClientRect().height)),
-        );
-      const root = page.locator(row);
-      const control = root.locator('[data-hold]');
-      await reveal(page, row);
-      await measure();
-      await expect(async () => {
-        const letGo = await hold(page, control);
-        await expect(control).toHaveAttribute('data-held', '', {
-          timeout: 500,
-        });
-        await measure();
-        await letGo();
-      }).toPass();
-      await expect(control).not.toHaveAttribute('data-held');
-      await measure();
-      expect.soft([...heights], row).toHaveLength(1);
-    }
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const story = await page.locator('[data-horizon]').boundingBox();
+    expect(story?.height).toBeLessThanOrEqual(800);
   });
+});
+
+test.describe('on a first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('the site is dark, whatever the system prefers', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  });
+});

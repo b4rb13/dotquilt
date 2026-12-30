@@ -5,6 +5,8 @@
  * so they always agree.
  */
 
+import { type CustomMark, isCustom, markCode } from '../live/marks';
+
 export type Family =
   | 'skeleton'
   | 'text'
@@ -12,7 +14,7 @@ export type Family =
   | 'table'
   | 'typing'
   | 'region';
-export type Mark = 'dot' | 'square' | 'dash';
+export type Mark = 'dot' | 'square' | 'dash' | CustomMark;
 export type Demo =
   | 'profile'
   | 'article'
@@ -322,7 +324,8 @@ function reactProps(recipe: Recipe, pointer = true): string[] {
   const props: string[] = [];
   if (recipe.variant && recipe.variant !== 'line')
     props.push(`variant="${recipe.variant}"`);
-  if (recipe.mark) props.push(`mark="${recipe.mark}"`);
+  if (isCustom(recipe.mark)) props.push(`mark={${recipe.mark}}`);
+  else if (recipe.mark) props.push(`mark="${recipe.mark}"`);
   if (recipe.speed && recipe.speed !== 1) props.push(`speed={${recipe.speed}}`);
   if (pointer && recipe.pointer)
     props.push(`pointerResponse="${recipe.pointer}"`);
@@ -373,6 +376,12 @@ function animationImport(recipe: Recipe): string {
   return `import { ${names.join(', ')} } from 'dotquilt/animations/${entry}';\n`;
 }
 
+/** A custom mark's definition, before the component that draws it. */
+const markDefinition = (recipe: Recipe) =>
+  isCustom(recipe.mark) ? `\n${markCode(recipe.mark)}\n` : '';
+const markImport = (recipe: Recipe) =>
+  isCustom(recipe.mark) ? "import { defineMark } from 'dotquilt/marks';\n" : '';
+
 function animationScript(recipe: Recipe, selector: string): string {
   const list = phases(recipe);
   if (!list.length) return '';
@@ -401,12 +410,74 @@ interface Shape {
   placeholder: string;
   /** The real content JSX. */
   content: string;
+  /** What the component works out before it returns. */
+  setup?: string;
+  /** Types and helpers above the component. */
+  helpers?: string;
+  /** The native loader's own setup, once the elements are registered. */
+  script?: string;
   /** The native placeholder markup. */
   html: string;
   /** The loaders that take the recipe's animations, as a CSS selector. */
   selector: string;
   label: string;
 }
+
+/** Each chart's data, and the function that places it in the loader's box. */
+const geometry = {
+  line: {
+    type: 'number[]',
+    helper: (typed: boolean) => `
+/** Each value's place in the chart: use your own chart's scale. */
+function linePoints(${typed ? 'values: number[], width: number, height: number' : 'values, width, height'}) {
+  const top = Math.max(...values) * 1.15;
+  return values.map((value, i) => ({
+    x: (i / (values.length - 1)) * width,
+    y: height - (value / top) * height,
+  }));
+}
+`,
+    target: `{
+      kind: 'line',
+      points: linePoints(data, width, height),
+      baseline: height,
+    }`,
+  },
+  bar: {
+    type: 'number[]',
+    helper: (typed: boolean) => `
+/** Each bar's place in the chart: use your own chart's scale. */
+function barRects(${typed ? 'values: number[], width: number, height: number' : 'values, width, height'}) {
+  const top = Math.max(...values) * 1.15;
+  const slot = width / values.length;
+  return values.map((value, i) => ({
+    x: (i + 0.2) * slot,
+    y: height - (value / top) * height,
+    width: 0.6 * slot,
+    height: (value / top) * height,
+  }));
+}
+`,
+    target: `{
+      kind: 'bar',
+      bars: barRects(data, width, height),
+      baseline: height,
+    }`,
+  },
+  scatter: {
+    type: '{ x: number; y: number }[]',
+    helper: (typed: boolean) => `
+/** Each point's place in the chart, from shares of its width and height. */
+function place(${typed ? 'data: { x: number; y: number }[], width: number, height: number' : 'data, width, height'}) {
+  return data.map(({ x, y }) => ({ x: x * width, y: (1 - y) * height }));
+}
+`,
+    target: `{
+      kind: 'scatter',
+      points: place(data, width, height),
+    }`,
+  },
+};
 
 function shape(recipe: Recipe): Shape {
   const p = reactProps(recipe);
@@ -473,17 +544,35 @@ function shape(recipe: Recipe): Shape {
           '[slot=placeholder] dotquilt-skeleton-circle, [slot=placeholder] dotquilt-skeleton-text',
         label: 'Comments',
       };
-    case 'chart':
+    case 'chart': {
+      const { type, helper, target } = geometry[recipe.variant ?? 'line'];
       return {
         imports: ['ChartLoader'],
-        signature: 'Revenue({ data }: { data: number[] | null })',
+        signature: `Revenue({ data }: { data: ${type} | null })`,
         ready: 'data',
-        placeholder: element('ChartLoader', p, '        '),
+        placeholder: element(
+          'ChartLoader',
+          [...p, 'targetProvider={target}'],
+          '        ',
+        ),
+        helpers: `import type { TargetProvider } from 'dotquilt/chart';\n${helper(true)}`,
+        setup: `  // Where your real chart is: the marks glide onto it.
+  const target: TargetProvider = ({ width, height }) =>
+    data && ${target};
+
+`,
+        script: `${helper(false).trim()}
+
+let data = null;
+// Where your real chart is: the marks glide onto it.
+region.querySelector('dotquilt-chart-loader').targetProvider = ({ width, height }) =>
+  data && ${target.replaceAll('\n  ', '\n')};`,
         content: `{data && <${recipe.variant === 'bar' ? 'Bars' : recipe.variant === 'scatter' ? 'Points' : 'Line'} data={data} />}`,
         html: `<dotquilt-chart-loader slot="placeholder"${h}></dotquilt-chart-loader>`,
         selector: 'dotquilt-chart-loader',
         label: 'Revenue',
       };
+    }
     case 'invoices':
     case 'people':
       return {
@@ -574,7 +663,7 @@ export function reactCode(recipe: Recipe): string {
           ? 'OrderNumber'
           : 'ShippingStatus';
     return `import { TextLoader } from '@dotquilt/react';
-${animationImport(recipe)}
+${animationImport(recipe)}${markImport(recipe)}${markDefinition(recipe)}
 export function ${name}({ value }: { value: string | null }) {
   return (
     <TextLoader
@@ -599,9 +688,9 @@ export function ${name}({ value }: { value: string | null }) {
       ? `import type { TableColumn } from 'dotquilt/table';\n\nconst invoiceColumns: TableColumn[] = [\n  { kind: 'text', width: 1.6 },\n  { kind: 'number' },\n  { kind: 'badge' },\n];\n`
       : `import type { TableColumn } from 'dotquilt/table';\n\nconst teamColumns: TableColumn[] = [\n  { kind: 'text', width: 1.4 },\n  { kind: 'text' },\n  { kind: 'date' },\n];\n`;
   return `import { LoadingRegion, ${s.imports.join(', ')} } from '@dotquilt/react';
-${animationImport(recipe)}${columns}
+${animationImport(recipe)}${markImport(recipe)}${columns}${s.helpers ?? ''}${markDefinition(recipe)}
 export function ${s.signature} {
-  return (
+${s.setup ?? ''}  return (
     <LoadingRegion
       aria-label="${s.label}"${timing(recipe, '\n      ')}
       state={${refresh ? "loading ? 'refreshing' : items ? 'ready' : 'pending'" : `${s.ready} ? 'ready' : 'pending'`}}
@@ -615,6 +704,12 @@ export function ${s.signature} {
 }`;
 }
 
+/** A script's extra imports, and the custom mark, defined before the loaders. */
+const scriptSetup = (recipe: Recipe) =>
+  `${animationImport(recipe)}${markImport(recipe)}${markDefinition(recipe)}`
+    .trim()
+    .replaceAll('\n', '\n  ');
+
 /** The HTML for a recipe, with the script that sets it up. */
 export function htmlCode(recipe: Recipe): string {
   if (recipe.family === 'text') {
@@ -623,7 +718,7 @@ export function htmlCode(recipe: Recipe): string {
 
 <script type="module">
   import { registerTextLoader } from 'dotquilt/text';
-  ${animationImport(recipe).trim()}
+  ${scriptSetup(recipe)}
   registerTextLoader();
   const loader = document.querySelector('dotquilt-text-loader');${animationScript(recipe, 'dotquilt-text-loader').replaceAll('\n', '\n  ')}${recipe.duration === undefined ? '' : `\n  loader.timing = { duration: ${recipe.duration} };`}
   // When the value arrives:
@@ -639,10 +734,11 @@ export function htmlCode(recipe: Recipe): string {
 
 <script type="module">
   import { registerAll } from 'dotquilt/register-all';
-  ${animationImport(recipe).trim()}
+  ${scriptSetup(recipe)}
   registerAll();
   const region = document.querySelector('dotquilt-region');${animationScript(recipe, s.selector).replaceAll('\n', '\n  ')}${recipe.duration === undefined ? '' : `\n  region.timing = { duration: ${recipe.duration} };`}
-  // When your data arrives:
-  // region.update({ state: '${recipe.demo === 'feed' ? 'ready' : 'ready'}' });
+${s.script ? `\n  ${s.script.replaceAll('\n', '\n  ')}` : ''}
+  // When your data arrives${s.script ? ', set `data`, draw it, then' : ''}:
+  // region.update({ state: 'ready' });
 </script>`.replace('\n  \n', '\n');
 }

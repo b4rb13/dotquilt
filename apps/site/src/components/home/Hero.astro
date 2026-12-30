@@ -1,20 +1,21 @@
 ---
 /**
- * Starlight's Hero, overridden. The home page gets its first screen, a real
- * revenue screen that loads (Screen); other pages with a hero, such as
- * Pricing, get a centred headline only.
+ * Starlight's Hero, overridden. The home page gets its first screen (Horizon);
+ * other pages with a hero, such as Pricing, get a large headline and a lead.
  */
-import Screen from './Screen.astro';
+import { Horizon } from './Horizon';
 
 // Like Starlight's own Hero, a hero without a title uses the page's.
 const { data } = Astro.locals.starlightRoute.entry;
-const { title = data.title, tagline } = data.hero ?? {};
+const { title = data.title, tagline = '' } = data.hero ?? {};
 const home = Astro.url.pathname === '/';
 ---
 
 {
   home ? (
-    <Screen title={title} tagline={tagline} />
+    <div class="ui not-content">
+      <Horizon client:load title={title} lead={tagline} />
+    </div>
   ) : (
     <section class="page-hero not-content">
       <h1 id="_top" data-page-title>
@@ -27,26 +28,29 @@ const home = Astro.url.pathname === '/';
 
 <style>
   .page-hero {
-    max-width: 44rem;
-    margin: 0 auto;
-    padding-block: clamp(2.5rem, 7vw, 4.5rem) 1rem;
-    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(1.5rem, 3vw, 2.5rem);
   }
   .page-hero h1 {
     margin: 0;
-    font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+    max-width: 15ch;
+    font-size: clamp(2.625rem, 6.4vw, 5.25rem);
     font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
     text-wrap: balance;
     color: var(--dq-ink);
   }
   .lead {
-    margin: 1.25rem auto 0;
-    font-size: 1.09375rem;
-    line-height: 1.65;
-    color: var(--dq-muted);
-    max-width: 40rem;
+    margin: 0;
+    max-width: 26rem;
+    font-size: 1.125rem;
+    line-height: 1.55;
     text-wrap: balance;
+    color: var(--dq-muted);
   }
 </style>
