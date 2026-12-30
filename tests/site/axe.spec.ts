@@ -11,7 +11,8 @@ for (const colorScheme of ['light', 'dark'] as const)
     }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.goto(path);
-      await page.waitForLoadState('networkidle');
+      // Not 'networkidle': Firefox on a busy machine may never report it.
+      await page.evaluate(() => document.fonts.ready.then(() => {}));
       // Expressive Code makes the samples that scroll focusable a moment after
       // the page loads.
       await expect
