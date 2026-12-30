@@ -53,6 +53,12 @@ const {
 
   registerAll();
 
+  // Not `disabled`: that would drop the keyboard's place on the page.
+  const setOff = (button: HTMLButtonElement, off: boolean) =>
+    button.setAttribute('aria-disabled', String(off));
+  const isOff = (button: HTMLButtonElement) =>
+    button.getAttribute('aria-disabled') === 'true';
+
   /**
    * A stand-in for a real request: it settles after `ms`, or as soon as
    * Reveal is pressed. The preview drives the region exactly as an app would,
@@ -91,8 +97,8 @@ const {
       preview.dataset.state = state;
       status.textContent =
         state === 'ready' ? 'Ready' : refresh && loads > 1 ? 'Updating' : 'Loading';
-      start.disabled = state === 'loading';
-      reveal.disabled = state !== 'loading';
+      setOff(start, state === 'loading');
+      setOff(reveal, state !== 'loading');
     };
 
     async function load() {
@@ -115,7 +121,9 @@ const {
       show('ready');
     }
 
-    start.addEventListener('click', () => void load());
+    start.addEventListener('click', () => {
+      if (!isOff(start)) void load();
+    });
     reveal.addEventListener('click', () => current?.settle());
 
     // The first load starts when the preview comes into view, so nobody
@@ -130,7 +138,7 @@ const {
     );
     observer.observe(preview);
     show('loading');
-    reveal.disabled = true;
+    setOff(reveal, true);
   }
 </script>
 
@@ -177,20 +185,20 @@ const {
       border-color var(--dq-duration-ui) var(--dq-ease-settle),
       scale var(--dq-duration-ui) var(--dq-ease-settle);
   }
-  .dq-button:hover:not(:disabled) {
+  .dq-button:hover:not([aria-disabled='true']) {
     background: var(--dq-subtle);
   }
   @media (hover: hover) {
-    .dq-button:not(.primary):hover:not(:disabled) {
+    .dq-button:not(.primary):hover:not([aria-disabled='true']) {
       border-color: color-mix(in srgb, var(--dq-ink) 35%, var(--dq-line-2));
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .dq-button:active:not(:disabled) {
+    .dq-button:active:not([aria-disabled='true']) {
       scale: 0.97;
     }
   }
-  .dq-button:disabled {
+  .dq-button[aria-disabled='true'] {
     cursor: default;
     opacity: 0.5;
   }
@@ -199,7 +207,7 @@ const {
     border-color: transparent;
     color: var(--dq-accent-ink);
   }
-  .dq-button.primary:hover:not(:disabled) {
+  .dq-button.primary:hover:not([aria-disabled='true']) {
     background: color-mix(in srgb, var(--dq-accent) 88%, var(--dq-ink));
   }
   .dq-button:focus-visible {

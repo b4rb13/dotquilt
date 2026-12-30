@@ -89,3 +89,12 @@ test('plays the handover in slow motion', async ({ page }) => {
   await expect(products).toHaveAttribute('data-presentation', 'handoff');
   await settled(page);
 });
+
+test('Refresh keeps the keyboard focus while it loads', async ({ page }) => {
+  await page.goto('/lab');
+  const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+  await refresh.press('Enter');
+  await expect(refresh).toBeDisabled();
+  await expect(page.getByText('Report version 2')).toBeVisible();
+  await expect(refresh).toBeFocused();
+});

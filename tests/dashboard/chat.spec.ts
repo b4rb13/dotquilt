@@ -83,3 +83,26 @@ test('a message that is not a suggestion gets the scripted fallback', async ({
   ).toContainText('answers from a script', { timeout: 5000 });
   await expect(page.getByLabel('Message')).toHaveValue('');
 });
+
+test('asking keeps the keyboard focus on the button that was pressed', async ({
+  page,
+}) => {
+  await page.goto('/chat');
+  const messages = page.getByRole('list', { name: 'Conversation' });
+  const suggestion = page.getByRole('button', {
+    name: 'How did revenue do this month?',
+  });
+  await suggestion.press('Enter');
+  await expect(messages.getByRole('listitem')).toHaveCount(2);
+  await expect(suggestion).toBeFocused();
+  // Pressing again while the reply streams asks nothing.
+  await suggestion.press('Enter');
+  await expect(messages.getByRole('listitem')).toHaveCount(2);
+  await expect(suggestion).toBeEnabled({ timeout: 15_000 });
+
+  await page.getByLabel('Message').fill('Hello');
+  const send = page.getByRole('button', { name: 'Send' });
+  await send.press('Enter');
+  await expect(messages.getByRole('listitem')).toHaveCount(4);
+  await expect(send).toBeFocused();
+});

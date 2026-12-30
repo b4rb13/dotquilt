@@ -22,7 +22,7 @@ const panes = [
   <div class="bar">
     <span class="title">Preview</span>
     <div class="actions">
-      <button type="button" class="button" data-replay disabled>Replay</button>
+      <button type="button" class="button" data-replay aria-disabled="true">Replay</button>
       <span class="status" role="status" data-status>Loading</span>
     </div>
   </div>
@@ -76,7 +76,8 @@ const panes = [
     const show = (state: 'loading' | 'ready') => {
       demo.dataset.state = state;
       status.textContent = state === 'ready' ? 'Ready' : 'Loading';
-      replay.disabled = state === 'loading';
+      // Not `disabled`: that would drop the keyboard's place on the page.
+      replay.setAttribute('aria-disabled', String(state === 'loading'));
     };
     // Both "requests" settle together, so the two endings sit side by side.
     const load = async () => {
@@ -89,7 +90,9 @@ const panes = [
       show('ready');
     };
 
-    replay.addEventListener('click', () => void load());
+    replay.addEventListener('click', () => {
+      if (replay.getAttribute('aria-disabled') !== 'true') void load();
+    });
     // The first load starts when the demo comes into view.
     const observer = new IntersectionObserver(
       (entries) => {
@@ -145,10 +148,10 @@ const panes = [
       background var(--dq-duration-ui) var(--dq-ease-settle),
       border-color var(--dq-duration-ui) var(--dq-ease-settle);
   }
-  .button:hover:not(:disabled) {
+  .button:hover:not([aria-disabled='true']) {
     background: var(--dq-subtle);
   }
-  .button:disabled {
+  .button[aria-disabled='true'] {
     cursor: default;
     opacity: 0.5;
   }

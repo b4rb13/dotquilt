@@ -129,16 +129,19 @@ test('refreshing the activity feed keeps the list visible, then settles', async 
   await expect(feed).toHaveAttribute('data-presentation', 'ready', {
     timeout: 5000,
   });
-  await page.getByRole('button', { name: 'Refresh' }).click();
+  const refresh = page.getByRole('button', { name: 'Refresh' });
+  await refresh.press('Enter');
   await expect(feed).toHaveAttribute('data-presentation', 'refreshing');
   // Refreshing keeps the content visible and usable.
   await expect(feed.getByRole('listitem')).toHaveCount(3);
   await expect(feed.getByText('Northwind paid $4,200')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Refresh' })).toBeDisabled();
+  await expect(refresh).toBeDisabled();
   await expect(feed).toHaveAttribute('data-presentation', 'ready', {
     timeout: 5000,
   });
-  await expect(page.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+  await expect(refresh).toBeEnabled();
+  // `disabled` would have dropped the keyboard's place.
+  await expect(refresh).toBeFocused();
   await expect(feed.getByRole('listitem')).toHaveCount(3);
   expect(problems).toEqual([]);
 });

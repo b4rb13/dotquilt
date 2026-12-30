@@ -105,7 +105,7 @@ test('Refresh keeps the activity on screen while it loads again', async ({
     timeout: 5000,
   });
   const refresh = page.getByRole('button', { name: 'Refresh' });
-  await refresh.click();
+  await refresh.press('Enter');
   await expect(feed).toHaveAttribute('state', 'refreshing');
   await expect(feed).toHaveAttribute('data-presentation', 'refreshing');
   await expect(refresh).toBeDisabled();
@@ -114,6 +114,8 @@ test('Refresh keeps the activity on screen while it loads again', async ({
   await expect(feed).toHaveAttribute('state', 'ready', { timeout: 5000 });
   await expect(feed).toHaveAttribute('data-presentation', 'ready');
   await expect(refresh).toBeEnabled();
+  // `disabled` would have dropped the keyboard's place.
+  await expect(refresh).toBeFocused();
   await expect(items).toHaveCount(3);
   expect(problems).toEqual([]);
 });

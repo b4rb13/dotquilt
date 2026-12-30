@@ -128,3 +128,18 @@ test('the Markdown copy keeps the text and leaves out the demos', async ({
     '(https://dotquilt.dev/articles/placeholders-that-hand-over.md)',
   );
 });
+
+test('Replay keeps the keyboard focus while the demo loads', async ({
+  page,
+}) => {
+  await page.goto(article);
+  const demo = page.locator('[data-swap-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const status = demo.getByRole('status');
+  await expect(status).toHaveText('Ready', { timeout: 5000 });
+  const replay = demo.getByRole('button', { name: 'Replay' });
+  await replay.press('Enter');
+  await expect(status).toHaveText('Loading');
+  await expect(status).toHaveText('Ready', { timeout: 5000 });
+  await expect(replay).toBeFocused();
+});
