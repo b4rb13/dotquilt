@@ -9,6 +9,7 @@ import {
   reactSkeletonMarkStyles,
   reactSkeletonStyles,
 } from '../packages/react/src/server';
+import { sharedSheet } from './shared-sheet.js';
 import { skeletonSheet } from './skeleton-sheet.js';
 
 const cwd = resolve(import.meta.dir, '../packages/react');
@@ -83,7 +84,7 @@ for (const [name, native, fallback, marks] of [
 ] as const)
   await writeFile(
     resolve(cwd, `dist/${name}.css`),
-    [...native, ...fallback, ...marks].join('\n'),
+    sharedSheet([...native, ...fallback, ...marks]),
   );
 
 await writeFile(

@@ -1,6 +1,5 @@
 import {
   circleEdge,
-  customCircle,
   customLine,
   customStart,
   customTextLines,
@@ -76,7 +75,6 @@ export const staticCircleMarkStyles: readonly string[] = /* @__PURE__ */ (() =>
       '[data-dotquilt-static]',
     ) +
       customTiles(staticCircle) +
-      customCircle(staticCircle) +
       wholeCircleMarks(
         (mark) => `dotquilt-skeleton-circle${mark ? `[mark=${mark}]` : ''}`,
         '[data-dotquilt-static]',

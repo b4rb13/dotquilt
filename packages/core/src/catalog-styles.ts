@@ -1,6 +1,5 @@
 import {
   circleEdge,
-  customCircle,
   customLine,
   customStart,
   customTextLines,
@@ -26,13 +25,13 @@ export const skeletonLineStyles: readonly string[] =
 export const skeletonCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
   Object.freeze(
     skeletonStyles.concat(
-      `:host{width:2.5rem;height:auto;aspect-ratio:1;border-radius:50%;${circleEdge}}${customCircle(':host .surface')}@media(forced-colors:active){:host{mask:none}}${wholeCircle(':host', '.surface', 'svg[data-dotquilt-dissolve]')}${wholeCircleMarks((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.surface', 'svg[data-dotquilt-dissolve]')}:host>svg:not([data-dotquilt-dissolve]){${circleEdge}}`,
+      `:host{width:2.5rem;height:auto;aspect-ratio:1;border-radius:50%;${circleEdge}}@media(forced-colors:active){:host{mask:none}}${wholeCircle(':host', '.surface', 'svg[data-dotquilt-dissolve]')}${wholeCircleMarks((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.surface', 'svg[data-dotquilt-dissolve]')}:host>svg:not([data-dotquilt-dissolve]){${circleEdge}}`,
     ),
   ))();
 export const skeletonTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ skeletonStyles.concat(
-      `:host{height:auto;overflow:visible;display:grid;gap:.5em;border-radius:0}:host .lines{display:grid;gap:inherit}:host .lines:is(.pulse,.lift){position:absolute;inset:0}:host .line{box-sizing:border-box;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden;${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.line', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}]) .line`)}${lineTrim((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.line')}${customTextLines(':host .line')}`,
+      `:host [data-dotquilt-dissolve]>svg{border-radius:999px}:host{height:auto;overflow:visible;display:grid;gap:.5em;border-radius:0}:host .lines{display:grid;gap:inherit}:host .lines:is(.pulse,.lift){position:absolute;inset:0}:host .line{box-sizing:border-box;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden;${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.line', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}]) .line`)}${lineTrim((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.line')}${customTextLines(':host .line')}`,
     ),
   );
 export { typingStyles } from './typing-styles.js';
