@@ -190,7 +190,7 @@ const cssNumber = (length: string) => `tan(atan2(${length},1px))`;
 function circleBoxes(surface: string): string {
   // `--o` keeps a rounding error from losing a whole mark.
   const half = (pitch: string) =>
-    `calc((1 - mod(max(1,round(down,2*var(--r)/${pitch} + var(--o),1)),2))*${pitch}/2)`;
+    `calc((1 - mod(max(1,round(down,2*var(--r)/${pitch} + var(--o),1)),2))*${pitch}/2*var(--k))`;
   const rows = circleRows.map((k) => {
     const down = `${k}*var(--d) + var(--v)`;
     const across = `sqrt(max(0,pow(var(--r) - var(--e),2) - pow(${down},2))) - var(--i)`;
@@ -210,14 +210,18 @@ const circlePlace =
  * The pitch of a circle's dots. Under 45 px it shrinks with the circle, so the
  * same rows of 3, 5, 5, 5 and 3 always fit. A circle just wide enough for six
  * dots (54 to 57 px) or eight (72 to 73) has no room for its rows' ends, and
- * would come to a point: there its dots move up to 5% closer, so that rows of
- * 4, 6, 6, 6, 6 and 4 fit whole. Other counts have the room.
+ * would come to a point: there its dots move 1 px closer. Other counts have
+ * the room.
+ *
+ * It is always whole pixels: WebKit rounds a background's tiles to them, so
+ * any other pitch drifts away from the boxes, which then cut the last marks.
+ * `--k` is 0 in a circle under five of them, which always gets one in the middle.
  */
 function circlePitch(): string {
   const pitch = `${markSize} + ${markGap}`;
   const tighter = (across: number, room: number) =>
     `(100cqmin - ${markSize})/${room} + max(0px,(${across}*(${pitch}) - 100cqmin)*99)`;
-  return `min(${pitch},20cqmin,${tighter(6, 5.84)},${tighter(8, 7.63)})`;
+  return `max(1px,round(down,min(${pitch},20cqmin,${tighter(6, 5.84)},${tighter(8, 7.63)}),1px))`;
 }
 
 /** A circle's whole dots (circleBoxes). `overlay` is the svg its dissolve draws in. */
@@ -227,14 +231,16 @@ export function wholeCircle(
   overlay?: string,
 ): string {
   const dots = `${host} ${surface}`;
-  // A small circle's own edge moves out, clear of its whole marks.
+  // A small circle's own edge moves out, clear of its whole marks. Nothing is
+  // left to clip, and in WebKit a round clip lets a hairline of the marks
+  // under the mask through.
   const edge = 'max(0px,(13px*var(--d) - 200%)*99)';
   return circleRules([
-    `${host}{container-type:size;--a:${cssNumber(`${markSize} + ${markGap}`)};--d:var(--a);--i:.01;--e:${cssNumber(`${markSize}/2`)};--o:.01;mask-image:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7 + ${edge}),#0000 calc(100% + ${edge}))}`,
+    `${host}{container-type:size;overflow:visible;--a:${cssNumber(`${markSize} + ${markGap}`)};--d:var(--a);--i:.01;--e:${cssNumber(`${markSize}/2`)};--o:.01;--k:1;mask-image:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7 + ${edge}),#0000 calc(100% + ${edge}))}`,
     // After the grid's own `--s` and `--g`; squares, dashes and custom marks
     // set theirs over it.
     `${dots}{--s:min(${markSize},10cqmin);--g:${circlePitch()}}`,
-    `${overlay ? `${dots},${host}>${overlay}` : dots}{--a:${cssNumber(circlePitch())};--d:var(--a);--e:${cssNumber(`min(${markSize},10cqmin)/2`)}}`,
+    `${overlay ? `${dots},${host}>${overlay}` : dots}{--a:${cssNumber(circlePitch())};--d:var(--a);--k:clamp(0,(2*var(--r) - ${cssNumber(`5*(${markSize} + ${markGap})`)})*99,1);--e:${cssNumber(`min(${markSize},10cqmin)/2`)}}`,
     circleBoxes(overlay ? `${dots},${host}>${overlay}` : dots),
     `${dots}{background-position:${circlePlace};background-repeat:repeat}`,
   ]);
@@ -259,8 +265,8 @@ export function wholeCircleMarks(
   const both = (mark: keyof typeof shapes) =>
     `${host(mark)} ${surface}${overlay ? `,${host(mark)}>${overlay}` : ''}`;
   return circleRules([
-    `${both('square')}{--a:${square.across};--d:var(--a);--e:2.4}`,
-    `${both('dash')}{--a:${dash.across};--d:${dash.down};--i:${dash.width / 2 - dash.radius};--e:${dash.radius}}`,
+    `${both('square')}{--a:${square.across};--d:var(--a);--e:2.4;--k:1}`,
+    `${both('dash')}{--a:${dash.across};--d:${dash.down};--i:${dash.width / 2 - dash.radius};--e:${dash.radius};--k:1}`,
     ...marks.map(
       (mark) =>
         `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], { position: circlePlace, repeat: 'repeat' }, markColor)}}`,
@@ -268,7 +274,7 @@ export function wholeCircleMarks(
     `${custom}{mask:none}`,
     // A custom mark's tiles are their own svg, one pitch to the em. How much
     // of a tile a mark fills isn't known here, so it counts as two thirds.
-    `${drawn}{--a:${cssNumber('1em')};--d:var(--a);--e:${cssNumber('.34em')};--o:-.1}`,
+    `${drawn}{--a:${cssNumber('1em')};--d:var(--a);--e:${cssNumber('.34em')};--o:-.1;--k:1}`,
     circleBoxes(drawn),
     `${tiles}{width:${fit};height:${fit}}`,
   ]);
