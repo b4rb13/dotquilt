@@ -216,3 +216,50 @@ for (const kind of ['chart-loader', 'table-loader'])
       });
       expect(drew).toBe(true);
     });
+
+// Safari moves a running zoom on between two reads in one task. This does the
+// same in every browser: the box changes its scale after a few characters.
+test('text-loader draws the same marks when a zoom moves on while it measures', async ({
+  page,
+}) => {
+  const url = 'text-loader&motion=paused';
+  await openWith(page, url, '');
+  await entered(page);
+  const expected = await page.locator('#box').screenshot();
+  await openWith(page, url, '');
+  await entered(page);
+  const steps = await page.evaluate(async () => {
+    const box = document.getElementById('box') as HTMLElement;
+    // An animation, held: a style change would make the loader measure again.
+    const zoom = box.animate([{ transform: 'scale(0.5)' }, {}], 300);
+    zoom.pause();
+    const read = Range.prototype.getBoundingClientRect;
+    let steps = 0;
+    let moved = false;
+    Range.prototype.getBoundingClientRect = function () {
+      // Once per task, after its first few characters.
+      if (!moved && this.startOffset === 3) {
+        moved = true;
+        setTimeout(() => {
+          moved = false;
+        });
+        zoom.currentTime = steps++ % 2 ? 0 : 100;
+      }
+      return read.call(this);
+    };
+    (window.e2e.decoration as HTMLElement & { refresh(): void }).refresh();
+    for (let i = 0; i < 5; i++)
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    Range.prototype.getBoundingClientRect = read;
+    zoom.finish();
+    return steps;
+  });
+  expect(steps).toBeGreaterThan(0);
+  await entered(page);
+  await expect(page.locator('dotquilt-text-loader')).toHaveAttribute(
+    'data-dotquilt-glyphs',
+  );
+  expect(
+    await difference(page, await page.locator('#box').screenshot(), expected),
+  ).toBe(0);
+});

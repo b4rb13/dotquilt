@@ -29,13 +29,25 @@ async function hold(page: Page, control: Locator) {
   return () => page.mouse.up();
 }
 
-/** Scrolls a section to the middle of the window, clear of the header. */
+/**
+ * Scrolls a section to the middle of the window, clear of the header, and stays
+ * with it until the page settles: on a slow load the page above it can still
+ * change height, which leaves it out of view, where nothing starts.
+ */
 async function reveal(page: Page, selector: string) {
-  await page.evaluate(
-    (selector) =>
-      document.querySelector(selector)?.scrollIntoView({ block: 'center' }),
-    selector,
-  );
+  await page.evaluate(async (selector) => {
+    await document.fonts.ready;
+    const section = document.querySelector(selector);
+    if (!section) throw new Error(`No ${selector}`);
+    let top: number | undefined;
+    for (;;) {
+      section.scrollIntoView({ block: 'center' });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const now = section.getBoundingClientRect().top;
+      if (now === top) return;
+      top = now;
+    }
+  }, selector);
 }
 
 test('the first screen arrives: the figures lock, the line draws and the rows settle', async ({
@@ -81,6 +93,8 @@ test('the first screen arrives: the figures lock, the line draws and the rows se
 test('the first screen loops: it rests, then loads the next range, until paused', async ({
   page,
 }) => {
+  // About 17 seconds of waiting by design.
+  test.slow();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   const hero = page.locator('[data-va-hero]');

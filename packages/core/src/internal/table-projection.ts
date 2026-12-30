@@ -1,6 +1,7 @@
 import type { GlyphCell, Rect } from '../animations.js';
 import type { TableCell, TableInput, TableTargetProvider } from '../table.js';
 import { cellKinds } from './table-model.js';
+import { canDraw } from './text-glyphs.js';
 export const emptyTableInput: TableInput = /* @__PURE__ */ Object.freeze({
   kind: 'table',
   cells: Object.freeze([]),
@@ -66,7 +67,7 @@ export function tableProjection(
       if (
         typeof text !== 'string' ||
         text.length > 256 ||
-        !/^[\x20-\x7e]*$/.test(text) ||
+        !canDraw(text) ||
         typeof rowId !== 'string' ||
         !rowId ||
         rowId.length > 256 ||
@@ -100,7 +101,7 @@ export function tableProjection(
           if (
             typeof character !== 'string' ||
             character.length !== 1 ||
-            !/^[\x20-\x7e]$/.test(character)
+            !canDraw(character)
           )
             throw new TypeError();
           return Object.freeze({ character, bounds: rect(g.bounds) });

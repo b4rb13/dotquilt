@@ -2,9 +2,19 @@ import type { Dot, GlyphCell } from '../animations.js';
 import { clamp } from './math.js';
 
 // Project-owned 5x7 prototype bitmap data, extended with authored lowercase/punctuation.
-// Rows are packed base32; all printable Basic Latin code points are represented.
+// Rows are packed base32; all printable Basic Latin code points come first.
 const rows =
-  '00000004444404aaa0000avaava04fke5u4pq448m6cik8lid4480000248884284222480level0044v4400000448000v0000000066122488gehjlphe4c4444eeh1248vu11e11u26aiv22vggu11uegguhhev124888ehhehheehhf11e04404400440448248g84200v0v008421248eh12404ehnlngfehhvhhhuhhuhhufgggggfuhhhhhuvgguggvvggugggfggnhhfhhhvhhhv44444v7222iichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gve88888eg884221e22222e4ah0000000000v842000000e1fhfggmphhu00fgggf11djhhf00ehvgf698s8880fhhf1eggmphhh40c444e20622icggikokic44444e00qllll00mphhh00ehhhe00uhugg00fhf1100noggg00fge1u88s889600hhhjd00hhha400hhlla00ha4ah00hhf1e00v248v344o4434444444o44344o009m000';
+  '00000004444404aaa0000avaava04fke5u4pq448m6cik8lid4480000248884284222480level0044v4400000448000v0000000066122488gehjlphe4c4444eeh1248vu11e11u26aiv22vggu11uegguhhev124888ehhehheehhf11e04404400440448248g84200v0v008421248eh12404ehnlngfehhvhhhuhhuhhufgggggfuhhhhhuvgguggvvggugggfggnhhfhhhvhhhv44444v7222iichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gve88888eg884221e22222e4ah0000000000v842000000e1fhfggmphhu00fgggf11djhhf00ehvgf698s8880fhhf1eggmphhh40c444e20622icggikokic44444e00qllll00mphhh00ehhhe00uhugg00fhf1100noggg00fge1u88s889600hhhjd00hhha400hhlla00ha4ah00hhf1e00v248v344o4434444444o44344o009m00078u8u87698s88vhav4v44hav4v44v2v2c42ciic000000v000000v000448000000000000000000';
+/**
+ * What `Intl.NumberFormat` writes beyond Basic Latin: currency signs, degrees,
+ * the minus sign, a range's dash, the Swiss apostrophe and no-break spaces.
+ * Their bitmaps follow in this order.
+ */
+const beyond = '€£¥￥₹°−–’\u00a0\u202f';
+const drawable = /* @__PURE__ */ new RegExp(`^[ -~${beyond}]*$`);
+/** Whether every character of `text` has a bitmap. */
+export const canDraw = (text: string): boolean => drawable.test(text);
+
 /** A glyph mark's radius as a share of the matrix pitch. */
 export const glyphMark = 0.36;
 export function glyph(
@@ -16,8 +26,9 @@ export function glyph(
   scale = 1,
   matrix = false,
 ): void {
-  const index = character.charCodeAt(0) - 32;
-  if (index < 0 || index >= 95) return;
+  if (!canDraw(character)) return;
+  const other = beyond.indexOf(character);
+  const index = other < 0 ? character.charCodeAt(0) - 32 : 95 + other;
   const b = cell.bounds;
   // A square pitch, centred in the character's box, with marks about 70% of
   // it across: distinct LED-like marks that never run into each other. It
