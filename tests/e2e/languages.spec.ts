@@ -18,14 +18,22 @@ const handOver = (page: Page) =>
     const frame = () =>
       new Promise((resolve) => requestAnimationFrame(resolve));
     for (let i = 0; i < 12; i++) await frame();
-    owner.update({ state: 'ready', timing: { duration: 800 } });
     let marks: DOMRect[] = [];
-    const start = performance.now();
+    // Counted from the start of the handoff: a busy machine starts it late.
+    const type = 'dotquilt-handoff-start';
+    let start = Number.POSITIVE_INFINITY;
+    owner.addEventListener(type, () => {
+      start = performance.now();
+    });
+    const asked = performance.now();
+    owner.update({ state: 'ready', timing: { duration: 800 } });
     const ended = () => events.some((e) => e.type === 'dotquilt-handoff-end');
-    while (!ended() && performance.now() - start < 5000) {
+    while (!ended() && performance.now() - asked < 5000) {
       await frame();
       // From here on the marks have taken the shape of the content.
       if (performance.now() - start < 350 || marks.length) continue;
+      // After a pause, this frame still holds the marks from before it.
+      await frame();
       const layer = owner.shadowRoot?.querySelector('[data-dotquilt-morph]');
       marks = [...(layer?.querySelectorAll('*') ?? [])]
         .map((mark) => mark.getBoundingClientRect())

@@ -138,6 +138,8 @@ test("an agent can't see it while the page itself loads either", async ({
         globalThis.seen.add(label);
     }).observe(document, { subtree: true, childList: true, attributes: true });
   });
+  // WebKit reports a prefetch that the reload cuts off as an error.
+  await page.waitForLoadState('networkidle');
   await page.reload();
   await expect.poll(() => names(page)).toEqual(['Invoices']);
   expect(await page.evaluate(() => [...globalThis.seen])).toEqual(['Invoices']);
