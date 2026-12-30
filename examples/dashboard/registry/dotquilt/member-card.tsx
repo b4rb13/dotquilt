@@ -10,6 +10,8 @@ export interface Member {
 export interface MemberCardProps {
   /** The member. Leave it out while it loads. */
   member?: Member;
+  /** Whether to keep room for a line of bio while it loads. */
+  bio?: boolean;
   /** Names the current request, so a stale answer can't settle a newer one. */
   cycle?: string;
 }
@@ -23,11 +25,11 @@ function initials(name: string): string {
 }
 
 /**
- * A profile card. While it loads, an avatar and two lines of marks hold its
+ * A profile card. While it loads, an avatar and lines of marks hold its
  * shape; when the member arrives, the marks take the real text's shape and
  * hand over. https://dotquilt.dev/docs/components/skeleton/
  */
-export function MemberCard({ member, cycle }: MemberCardProps) {
+export function MemberCard({ member, bio = true, cycle }: MemberCardProps) {
   return (
     <Card>
       <CardContent>
@@ -40,6 +42,7 @@ export function MemberCard({ member, cycle }: MemberCardProps) {
               <SkeletonCircle className="row-span-2 size-12" />
               <SkeletonLine />
               <SkeletonLine className="w-3/5" />
+              {bio ? <SkeletonLine className="col-span-2 mt-2 h-5" /> : null}
             </div>
           }
         >

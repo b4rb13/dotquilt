@@ -83,3 +83,34 @@ test('the theme follows the system, and the button switches it', async ({
   for (const [dotquilt, shadcn] of dark) expect(dotquilt).toBe(shadcn);
   expect(dark[0]?.[0]).not.toBe(light[0]?.[0]);
 });
+
+for (const width of [1280, 390])
+  test(`the cards keep their height as their data arrives, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const ready = () =>
+      Promise.all(
+        regions(page).map((region) =>
+          expect(region).toHaveAttribute('data-presentation', 'ready', {
+            timeout: 8000,
+          }),
+        ),
+      );
+    await ready();
+    // The reply writes itself line by line, so its height is its own.
+    const cards = regions(page).slice(0, 3);
+    const heights = () =>
+      Promise.all(
+        cards.map(async (card) => (await card.boundingBox())?.height ?? 0),
+      );
+    const loaded = await heights();
+    await page.getByRole('button', { name: 'Reload' }).click();
+    for (const card of cards)
+      await expect(card).toHaveAttribute('data-presentation', 'pending');
+    const pending = await heights();
+    for (const [i, height] of pending.entries())
+      expect(Math.abs(height - (loaded[i] ?? 0)), `card ${i}`).toBeLessThan(2);
+    await ready();
+  });
