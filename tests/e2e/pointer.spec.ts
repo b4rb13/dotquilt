@@ -186,6 +186,8 @@ for (const kind of ['block', 'text', 'line', 'circle'] as const)
           ),
         )
         .toBeGreaterThan(0.2);
+      // At full strength, where marks move and grow the most.
+      await page.waitForTimeout(500);
       const marks = await drawn(host);
       // However far marks move or grow, none leaves the placeholder.
       for (const mark of marks) {
