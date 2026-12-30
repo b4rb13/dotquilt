@@ -111,3 +111,39 @@ test('the keyboard skips pending content and reaches it from the handoff on', as
     ).toBeFocused();
   }
 });
+
+for (const kind of kinds)
+  test(`${kind}: nothing of the loader stays behind the content (forced colours)`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+    await page.emulateMedia({
+      forcedColors: 'active',
+      reducedMotion: 'reduce',
+    });
+    await open(page, kind);
+    await move(page, 'handoff', true);
+    // Shown parts of loaders, in every shadow root under the component.
+    const left = await page.evaluate(() => {
+      const { owner } = window.e2e;
+      const loaders = [
+        ...(owner.localName === 'dotquilt-text-loader' ? [owner] : []),
+        ...owner.querySelectorAll('[slot=placeholder] *, [slot=placeholder]'),
+      ];
+      return loaders.flatMap((loader) =>
+        [...(loader.shadowRoot?.querySelectorAll('*') ?? [])]
+          .filter(
+            (part) =>
+              !part.matches('style,slot,[part=content],[part=content] *') &&
+              part.checkVisibility({
+                opacityProperty: true,
+                visibilityProperty: true,
+              }) &&
+              part.getBoundingClientRect().width > 0,
+          )
+          .map((part) => `${loader.localName} ${part.localName}`),
+      );
+    });
+    expect(left).toEqual([]);
+  });

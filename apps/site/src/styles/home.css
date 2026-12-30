@@ -154,3 +154,113 @@
   background: var(--dq-surface);
   box-shadow: var(--dq-shadow);
 }
+
+/* Sliders look the same in every browser. With forced colours the browser
+   draws its own, in the visitor's colours. */
+input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  cursor: pointer;
+}
+input[type="range"]:disabled {
+  cursor: default;
+}
+@media (max-width: 40rem) {
+  input[type="range"] {
+    height: 44px;
+  }
+}
+@media (forced-colors: none) {
+  input[type="range"] {
+    --knob: 16px;
+    --fill: calc(var(--knob) / 2 + var(--along, 0) * (100% - var(--knob)));
+    --halo: 0 0 0 0 transparent;
+    appearance: none;
+    border-radius: var(--dq-radius-sm);
+    background:
+      linear-gradient(
+        to right,
+        var(--dq-accent) var(--fill),
+        var(--dq-line-2) var(--fill)
+      )
+      center / 100% 4px no-repeat;
+  }
+  @media (hover: hover) {
+    input[type="range"]:hover:not(:disabled) {
+      --halo: 0 0 0 5px color-mix(in srgb, var(--dq-accent) 18%, transparent);
+    }
+  }
+  input[type="range"]:active:not(:disabled) {
+    --halo: 0 0 0 7px color-mix(in srgb, var(--dq-accent) 24%, transparent);
+  }
+  /* Two rules: a browser drops a whole list for one selector it doesn't know. */
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--knob);
+    height: var(--knob);
+    border: 0;
+    border-radius: 50%;
+    background: var(--dq-accent);
+    box-shadow: var(--halo);
+    transition: box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: var(--knob);
+    height: var(--knob);
+    border: 0;
+    border-radius: 50%;
+    background: var(--dq-accent);
+    box-shadow: var(--halo);
+    transition: box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+}
+
+/* A high-contrast theme replaces the colours that show which choice is
+   selected, so these controls use the theme's own selection colours. They win
+   over each component's rules. */
+/* biome-ignore-start lint/complexity/noImportantStyles: over scoped rules */
+@media (forced-colors: active) {
+  :is(.segmented, .va-seg, .speeds, .filters)
+    :is([aria-checked="true"], [aria-pressed="true"]),
+  .choices input:checked + span,
+  .tabs [aria-selected="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight !important;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  .mark-glyph {
+    background: ButtonText;
+  }
+  :is([aria-checked="true"], input:checked + span) .mark-glyph {
+    background: HighlightText;
+  }
+  /* The swatches are the colours to choose from: they stay as they are. */
+  .swatches :is(button, span) {
+    forced-color-adjust: none;
+    border-color: Canvas !important;
+    box-shadow: 0 0 0 1px CanvasText !important;
+  }
+  .swatches :is(button[aria-checked="true"], input:checked + span) {
+    box-shadow: 0 0 0 3px Highlight !important;
+  }
+  .va-switch .track {
+    border: 1px solid ButtonText;
+  }
+  .va-switch .track::after {
+    top: 1px;
+    left: 1px;
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .va-switch[aria-checked="true"] .track {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .va-switch[aria-checked="true"] .track::after {
+    background: HighlightText;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: over scoped rules */
