@@ -30,7 +30,7 @@ import {
   defaultTextHandoff as handoff,
   defaultTextIdle as idle,
 } from './internal/text-definitions.js';
-import { canDraw } from './internal/text-glyphs.js';
+import { canDraw, isDirectionMark } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
 
 export type TextPreset = import('./internal/preset.js').Preset<'text'>;
@@ -323,6 +323,7 @@ export class TextLoader extends LoadingController<'text'> {
       const range = this.ownerDocument.createRange();
       for (const text of texts)
         for (let i = 0; i < text.length; i++) {
+          if (isDirectionMark(text.data[i] ?? '')) continue;
           range.setStart(text, i);
           range.setEnd(text, i + 1);
           const b = range.getBoundingClientRect();
@@ -337,9 +338,13 @@ export class TextLoader extends LoadingController<'text'> {
       // WebKit (Safari too) rounds each character's rect out to whole
       // pixels, so neighbours overlap by up to a pixel and their marks run
       // into each other. Neighbours split the overlap.
-      for (let i = 1; i < boxes.length; i++) {
-        const a = boxes[i - 1] as (typeof boxes)[number];
-        const b = boxes[i] as (typeof boxes)[number];
+      // In order of place: right-to-left text isn't written in it.
+      const placed = [...boxes].sort(
+        (a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x,
+      );
+      for (let i = 1; i < placed.length; i++) {
+        const a = placed[i - 1] as (typeof boxes)[number];
+        const b = placed[i] as (typeof boxes)[number];
         const overlap = a.x + a.width - b.x;
         if (overlap > 0 && overlap < 2 && Math.abs(a.y - b.y) < 1) {
           const middle = b.x + overlap / 2;
@@ -358,8 +363,12 @@ export class TextLoader extends LoadingController<'text'> {
       plain &&
       mask.length <= 256 &&
       canDraw(mask) &&
-      this.ownerDocument.defaultView?.getComputedStyle(this).direction !==
-        'rtl';
+      // Brackets may be mirrored there, which their boxes don't say.
+      !(
+        /[()<>[\]{}]/.test(mask + value) &&
+        this.ownerDocument.defaultView?.getComputedStyle(this).direction ===
+          'rtl'
+      );
     let maskCells: readonly GlyphCell[] = [];
     let valueCells: readonly GlyphCell[] = [];
     // Safari can move a running zoom on between two reads. Characters read on
@@ -374,9 +383,13 @@ export class TextLoader extends LoadingController<'text'> {
       rect = now;
       scale = this.#scale();
     }
-    const singleLine = (cells: readonly GlyphCell[]) =>
-      cells.every(
-        (cell) => Math.abs(cell.bounds.y - (cells[0]?.bounds.y ?? 0)) < 1,
+    // A character from a fallback font, often a currency sign, sits a little
+    // higher or lower than the rest; one on another line sits much lower.
+    const singleLine = ([first, ...rest]: readonly GlyphCell[]) =>
+      rest.every(
+        ({ bounds }) =>
+          !!first &&
+          Math.abs(bounds.y - first.bounds.y) < first.bounds.height / 2,
       );
     const count = Math.max(
       maskCells.length * 35,
