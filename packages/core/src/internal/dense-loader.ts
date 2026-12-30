@@ -428,8 +428,7 @@ export abstract class DenseLoader<
     }
     this.toggleAttribute('data-moving', moving);
     if (!moving || this.pointerResponse !== 'lift') this.#clearPointer();
-    if (moving && (this.activity.started === undefined || !this.deadline))
-      this.arm(this.activity);
+    if (moving) this.arm(this.activity);
     const binding =
       this.#bindings.idle ??
       this.preset?.animations?.idle ??

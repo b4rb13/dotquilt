@@ -289,8 +289,7 @@ export class SkeletonBlock extends ManagedElement {
         this.pointerResponse === 'lift',
     );
     this.#paintMark();
-    if (moving && (activity.started === undefined || !this.deadline))
-      this.arm(activity);
+    if (moving) this.arm(activity);
     if (owner && owner.presentation !== 'pending') {
       this.#runner?.dispose();
       this.#handoffCheck?.();

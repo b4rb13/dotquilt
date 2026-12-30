@@ -139,3 +139,13 @@ test('the hover example lights its marks around the pointer', async ({
   await expect(circle).toHaveAttribute('pointer-response', 'lift');
   await expect(card.locator('.uses')).toContainText('pointer lift');
 });
+
+test('the typing bubble is as wide as its dots, not as its card', async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const bubble = page.locator('.recipe [slot=placeholder].bubble');
+  await bubble.scrollIntoViewIfNeeded();
+  await expect(bubble).toBeVisible();
+  expect((await bubble.boundingBox())?.width).toBeLessThan(90);
+});

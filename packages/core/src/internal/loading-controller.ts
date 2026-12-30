@@ -100,6 +100,7 @@ export abstract class LoadingController<
   #batching = false;
   #previous: LoadingState = 'ready';
   #participants: string | undefined;
+  /** The load is over, so the next one has a motion window of its own. */
   #settled = true;
   #work: RunningHandoff | undefined;
   #wrappers: Layers | undefined;
@@ -554,8 +555,8 @@ export abstract class LoadingController<
       return;
     }
     this.#participants = undefined;
+    this.#settled = true;
     if (handingOff) this.#start(revision, w);
-    else this.#settled = true;
   }
   /** Runs `task` after `ms`, replacing any earlier timer. */
   #later(ms: number, task: () => void): void {
@@ -812,7 +813,6 @@ export abstract class LoadingController<
       this.state === 'ready'
     ) {
       this.setAttribute('data-presentation', 'ready');
-      this.#settled = true;
       this.clearDeadline();
     }
     emit(this, `dotquilt-handoff-${outcome}`, { ...work.detail, reason });

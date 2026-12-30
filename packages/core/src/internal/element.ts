@@ -359,7 +359,9 @@ export abstract class ManagedElement<
     clearTimeout(this.deadline);
     this.deadline = undefined;
   }
+  /** Starts the motion window, unless it runs, and renders again as it ends. */
   protected arm(activity: Activity): void {
+    if (activity.started !== undefined && this.deadline) return;
     this.clearDeadline();
     if (activity.started === undefined) activity.started = now(this);
     this.deadline = setTimeout(

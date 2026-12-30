@@ -501,6 +501,8 @@ const comments = [
   }
   .bubble {
     justify-self: start;
+    /* Firefox ignores justify-self inside the region, which isn't a grid. */
+    width: fit-content;
     max-width: 85%;
     padding: 10px 14px;
     border-radius: 12px 12px 12px 4px;

@@ -168,7 +168,7 @@ export class TypingDots extends ManagedElement<'typing'> {
       this.#stop();
       return;
     }
-    if (activity.started === undefined || !this.deadline) this.arm(activity);
+    this.arm(activity);
     // design/SPEC.md: a calm wave, 1.9 s per cycle, each dot 14% behind.
     const period = 1900 / this.speed;
     if (this.#effects[0]?.effect?.getTiming().duration === period) return;
