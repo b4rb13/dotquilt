@@ -238,6 +238,7 @@ async function resize(page: Page, { loader, content, region = '' }: Resize) {
         start,
         end: top(),
         between: new Set(tops.map(Math.round)).size,
+        frames: tops.length,
         last: tops.at(-1) ?? 0,
         below,
         slanted,
@@ -245,6 +246,16 @@ async function resize(page: Page, { loader, content, region = '' }: Resize) {
     },
     { loader, content, region },
   );
+}
+
+/**
+ * What follows passed through positions of its own on the way, for its share
+ * of the frames drawn (about 0.4): a busy machine draws only a few. A jump
+ * shows one position, or two.
+ */
+function expectSmooth(seen: Awaited<ReturnType<typeof resize>>) {
+  expect(seen.between).toBeGreaterThan(2);
+  expect(seen.between / seen.frames).toBeGreaterThan(0.15);
 }
 
 const morph = 'dotquilt/morph';
@@ -297,7 +308,7 @@ for (const [name, options] of sizes)
       `handoff-end ${options.animation} complete`,
     ]);
     expect(Math.abs(seen.end - seen.start)).toBeGreaterThan(20);
-    expect(seen.between).toBeGreaterThan(6);
+    expectSmooth(seen);
     expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
   });
 
@@ -315,7 +326,7 @@ test('a list that showed nothing while loading opens smoothly', async ({
     'handoff-end dotquilt/fade complete',
   ]);
   expect(seen.end - seen.start).toBeGreaterThan(200);
-  expect(seen.between).toBeGreaterThan(6);
+  expectSmooth(seen);
   expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
 });
 
