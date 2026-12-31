@@ -7,6 +7,12 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   // Not 'networkidle': Firefox on a busy machine may never report it.
   await page.evaluate(() => document.fonts.ready.then(() => {}));
+  // WebKit on a busy machine can report the page's background as empty for a
+  // moment after the load, and every text would then be measured on white.
+  await expect(page.locator('body')).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
 }
 
 /** Text whose contrast with what is behind it is under AA (4.5:1, 3:1 large). */
