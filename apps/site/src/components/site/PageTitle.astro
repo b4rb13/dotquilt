@@ -14,8 +14,9 @@ import {
   readingMinutes,
 } from '../../lib/articles';
 import { markdownPath } from '../../lib/markdown';
+import { upcoming } from '../../lib/upcoming';
 
-const { id, data } = Astro.locals.starlightRoute.entry;
+const { id, data, body } = Astro.locals.starlightRoute.entry;
 // A library's name, such as react-loading-skeleton, stays on one line.
 const words = data.title.split(/(\S+-\S+-\S+)/);
 const docs = id === 'docs' || id.startsWith('docs/');
@@ -23,6 +24,7 @@ const article = isArticle(id)
   ? (await getCollection('docs', (entry) => entry.id === id))[0]
   : undefined;
 const published = article?.data.published;
+const later = docs ? upcoming(body) : undefined;
 ---
 
 <div class="title-row">
@@ -42,6 +44,13 @@ const published = article?.data.published;
     )
   }
 </div>
+{
+  later && (
+    <p class="later" data-pagefind-ignore>
+      {later}
+    </p>
+  )
+}
 {
   article && published && (
     <p class="byline">
@@ -96,6 +105,15 @@ const published = article?.data.published;
     transition:
       color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .later {
+    margin: 0.875rem 0 0.25rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--dq-line, var(--sl-color-gray-5));
+    border-radius: 9px;
+    font-size: var(--sl-text-sm);
+    color: var(--dq-muted, var(--sl-color-gray-3));
+    text-wrap: pretty;
   }
   .byline {
     margin: 0.625rem 0 0;
