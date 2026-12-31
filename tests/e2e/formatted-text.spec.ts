@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Formatters such as Prettier put an element's text on a line of its own. The
-// browser collapses those line breaks, so they are no part of the value.
+// People, and formatters set to ignore whitespace, put an element's text on a
+// line of its own. The browser collapses those line breaks, so they are no
+// part of the value.
 
 test('a value on a line of its own in the HTML loads like any other', async ({
   page,

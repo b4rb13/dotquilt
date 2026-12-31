@@ -295,7 +295,7 @@ export class TextLoader extends LoadingController<'text'> {
         value += text.data;
       }
     }
-    // A formatter's line breaks around the value: the browser collapses them,
+    // Line breaks around the value in the HTML: the browser collapses them,
     // unless the page's CSS keeps them.
     if (
       /[\t\n\r]/.test(value) &&
