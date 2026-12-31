@@ -98,7 +98,7 @@ A dashboard jumps when a panel changes height as its data arrives, and everythin
 
 ## Refresh without a skeleton
 
-When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data, and in React `refreshEffect="changes"` shows when the figure is a new one (from 0.5.0).
+When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data. On a region or a TextLoader, `refreshEffect="changes"` also shows which figures are new (from 0.5.0).
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
