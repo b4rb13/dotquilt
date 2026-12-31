@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import Looks from '../../../components/Looks.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import lookTsx from '../../../../../../examples/site/react/loaders.tsx?raw';
 import lookVue from '../../../../../../examples/nuxt/app/docs/loaders/SkeletonText.vue?raw';
@@ -14,6 +15,10 @@ import lookSvelte from '../../../../../../examples/sveltekit/src/lib/docs/loader
 import lookAngular from '../../../../../../examples/angular/src/app/docs/app-skeleton-text.ts?raw';
 
 Dotquilt's marks use a slate close to your text colour and a soft teal glow, so they sit inside any product without imposing a brand colour. Every part of that is a CSS custom property you can set on any element: it applies to every loader inside.
+
+<Looks />
+
+Set the properties on `:root` for the whole app, or on one part of it:
 
 ```css
 .dashboard {

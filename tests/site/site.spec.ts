@@ -268,3 +268,59 @@ test('the home page keeps its two code boxes apart', async ({ page }) => {
     (code?.y ?? 0) - (install?.y ?? 0) - (install?.height ?? 0),
   ).toBeGreaterThan(8);
 });
+
+// Each look's code is the code that draws it, so it must work as shown.
+test('the theming page shows six looks, each with its own code', async ({
+  page,
+}) => {
+  await page.goto('/docs/theming/');
+  const cards = page.locator('[data-look]');
+  await expect(cards).toHaveCount(6);
+  await expect(
+    cards.first().locator('dotquilt-skeleton-text[data-moving]'),
+  ).toBeVisible();
+  const looks = await cards.evaluateAll((all) =>
+    all.map((card) => {
+      const style = getComputedStyle(card);
+      return [
+        style.getPropertyValue('--dotquilt-accent-color'),
+        style.getPropertyValue('--dotquilt-color'),
+        style.getPropertyValue('--dotquilt-dot-size'),
+        card.querySelector('dotquilt-skeleton-text')?.getAttribute('mark'),
+      ].join();
+    }),
+  );
+  expect(new Set(looks).size).toBe(6);
+  const overflowing = await page
+    .locator('.looks code')
+    .evaluateAll(
+      (all) => all.filter((code) => code.scrollWidth > code.clientWidth).length,
+    );
+  expect(overflowing).toBe(0);
+});
+
+test('names in code never break in the middle of a line of prose', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of [
+    '/docs/guides/motion/',
+    '/docs/guides/custom-marks/',
+    '/docs/guides/troubleshooting/',
+  ]) {
+    await page.goto(path);
+    const broken = await page
+      .locator('.sl-markdown-content :is(p, li) > code')
+      .evaluateAll((all) =>
+        all
+          .filter((code) => {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const tops = [...range.getClientRects()].map((rect) => rect.top);
+            return Math.max(...tops) - Math.min(...tops) > 8;
+          })
+          .map((code) => code.textContent),
+      );
+    expect(broken, path).toEqual([]);
+  }
+});

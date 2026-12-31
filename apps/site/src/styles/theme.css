@@ -161,10 +161,18 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 }
 
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
-   "color"): a narrow table scrolls sideways instead. Prose still wraps. */
+   "color"): a narrow table scrolls sideways instead. */
 .sl-markdown-content :is(th, td) code {
   white-space: nowrap;
   overflow-wrap: normal;
+}
+
+/* In prose too, where a line is long enough for any name. On a phone it
+   isn't, so names wrap there. */
+@media (min-width: 50.01rem) {
+  .sl-markdown-content :is(p, li) > code {
+    white-space: nowrap;
+  }
 }
 
 /* Phones: an options table shows one block per option, each value beside its
