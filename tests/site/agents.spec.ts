@@ -264,3 +264,35 @@ test('code from the tabs is fenced, not indented, in the Markdown copies', async
   const install = await (await request.get('/docs/installation.md')).text();
   expect(install).toMatch(/^```sh\n(npm|bun|pnpm)/m);
 });
+
+test('a page about a version npm lacks says so, in its Markdown too', async ({
+  page,
+  request,
+}) => {
+  const order = (text: string) =>
+    text
+      .split('.')
+      .reduce((sum, part, i) => sum + Number(part) * 1000 ** (2 - i), 0);
+  for (const path of [
+    '/docs/components/skeleton',
+    '/docs/installation',
+    // It speaks of 1.0 as a promise, which is no missing feature.
+    '/docs/stability',
+  ]) {
+    const text = await (await request.get(`${path}.md`)).text();
+    const mentioned = [...text.matchAll(/\bfrom (\d+\.\d+\.\d+)/gi)].map(
+      ([, found = '']) => found,
+    );
+    const later = mentioned.some(
+      (found) =>
+        found.split('.')[0] === version.split('.')[0] &&
+        order(found) > order(version),
+    );
+    const note = `npm has version ${version}.`;
+    expect(text.includes(note), path).toBe(later);
+    await page.goto(`${path}/`);
+    await expect(page.locator('main').getByText(note)).toHaveCount(
+      later ? 1 : 0,
+    );
+  }
+});

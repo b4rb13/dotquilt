@@ -474,17 +474,26 @@ test('every docs page starts its text the same distance under the title', async 
   page,
 }) => {
   const gaps: Record<string, number> = {};
+  const noted: Record<string, number> = {};
   for (const path of pages.filter((page) => page.startsWith('/docs/'))) {
     await page.goto(path);
-    gaps[path] = await page.evaluate(() => {
-      const title = document.querySelector('h1')?.getBoundingClientRect();
+    // Some pages say, under the title, what npm doesn't have yet.
+    const note = await page.locator('main .later').count();
+    (note ? noted : gaps)[path] = await page.evaluate(() => {
+      const above =
+        document.querySelector('main .later') ?? document.querySelector('h1');
       const text = document.querySelector('.sl-markdown-content > p');
       return Math.round(
-        (text?.getBoundingClientRect().top ?? 0) - (title?.bottom ?? 0),
+        (text?.getBoundingClientRect().top ?? 0) -
+          (above?.getBoundingClientRect().bottom ?? 0),
       );
     });
   }
   expect(new Set(Object.values(gaps)).size, JSON.stringify(gaps)).toBe(1);
+  expect(
+    new Set(Object.values(noted)).size,
+    JSON.stringify(noted),
+  ).toBeLessThan(2);
 });
 
 // A guide opens with the install command, a short component and its result,

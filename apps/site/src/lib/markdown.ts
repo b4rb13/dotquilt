@@ -1,6 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { upcoming } from './upcoming';
 
 /**
  * A docs page as plain Markdown, for people and agents that read it without
@@ -101,7 +102,8 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
     out.push(line);
   }
   const { title, description } = entry.data;
-  return `# ${title}\n\n${description ? `> ${description}\n\n` : ''}${out
+  const later = upcoming(source);
+  return `# ${title}\n\n${description ? `> ${description}\n\n` : ''}${later ? `${later}\n\n` : ''}${out
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()}\n`;
