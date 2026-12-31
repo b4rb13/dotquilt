@@ -617,3 +617,42 @@ test('the finance example puts its three figures in a row on a tablet', async ({
   await page.setViewportSize({ width: 390, height: 1180 });
   await expect.poll(async () => new Set(await tops()).size).toBe(3);
 });
+
+test('text examples wait as characters from their first load', async ({
+  page,
+}) => {
+  await page.goto('/examples/?show=text');
+  const loaders = page.locator('[data-recipe] dotquilt-text-loader');
+  await expect(loaders).toHaveCount(5);
+  // Not as the plain field of marks for text that can't be drawn.
+  for (const loader of await loaders.all())
+    await expect(loader).toHaveAttribute('data-dotquilt-glyphs', '');
+});
+
+test('the animations guide plays every built-in animation and its own two', async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Dotquilt')) problems.push(message.text());
+  });
+  await page.goto('/docs/guides/custom-animations/');
+  for (const [name, cards] of [
+    ['Skeleton animations', 2],
+    ['TextLoader animations', 7],
+    ['ChartLoader animations', 6],
+    ['TableLoader animations', 2],
+    ['Your own animations: tide and rise', 0],
+  ] as const) {
+    const demo = page.getByRole('figure', { name, exact: true });
+    await demo.scrollIntoViewIfNeeded();
+    await demo
+      .getByRole('button', { name: 'Replay' })
+      .evaluate((button) => button.scrollIntoView());
+    await expect(demo.locator('.card')).toHaveCount(cards);
+    await expect(demo.locator('[data-status]')).toHaveText('Ready', {
+      timeout: 15_000,
+    });
+  }
+  expect(problems).toEqual([]);
+});
