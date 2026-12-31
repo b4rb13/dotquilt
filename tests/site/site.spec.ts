@@ -401,3 +401,25 @@ test('the custom marks guide keeps its three sizes on screen', async ({
       ).toBe(true);
     }
 });
+
+test('the introduction shows every component at work and links to its page', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/docs/');
+  const cards = page.locator('.component-card');
+  await expect(cards).toHaveCount(6);
+  const list = await cards.all();
+  for (const card of list) {
+    // The card is one link: a click on the picture opens the page.
+    const link = card.getByRole('link');
+    await expect(link).toHaveCount(1);
+    const href = (await link.getAttribute('href')) ?? '';
+    expect((await request.get(href)).status(), href).toBe(200);
+    await expect(card.locator('.stage')).toHaveAttribute('inert');
+  }
+  await cards.last().scrollIntoViewIfNeeded();
+  const box = await cards.last().boundingBox();
+  await page.mouse.click((box?.x ?? 0) + 40, (box?.y ?? 0) + 30);
+  await expect(page).toHaveURL(/\/docs\/components\/loading-region\/$/);
+});
