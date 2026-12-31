@@ -28,7 +28,7 @@ interface Sample {
 
 /**
  * Builds `html` in the stage, hands the element with id `owner` over in 4 s,
- * and samples it `at` ms after the handoff starts.
+ * and samples it once its frames have run for `at` ms.
  */
 async function sample(
   page: Page,
@@ -57,7 +57,12 @@ async function sample(
       );
       owner.update({ state: 'ready' });
       await started;
-      await new Promise((resolve) => setTimeout(resolve, at));
+      // The handoff runs on frames, and a busy machine drops some: a timer
+      // could read the page before the frame it means has been drawn.
+      const frame = () => new Promise<number>(requestAnimationFrame);
+      const first = await frame();
+      while ((await frame()) - first < at);
+      await frame();
       const origin = owner.getBoundingClientRect();
       const root = owner.shadowRoot as ShadowRoot;
       const layer =
