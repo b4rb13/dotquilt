@@ -1,0 +1,158 @@
+---
+/**
+ * The motion guide's subject: one load, with motion and without. It takes
+ * five seconds, so the glow is seen to rest after four.
+ */
+import DemoFrame from '../DemoFrame.astro';
+
+const people = [
+  { initials: 'AR', name: 'Ana Reyes', role: 'Product design' },
+  { initials: 'JO', name: 'Jonas Okafor', role: 'Engineering' },
+  { initials: 'MT', name: 'Mei Tanaka', role: 'Research' },
+];
+const panes = [
+  {
+    label: 'With motion',
+    note: 'The glow rests after four seconds. Then the marks turn into the content.',
+    still: false,
+  },
+  {
+    label: 'Still',
+    note: 'With reduced motion or motion="paused": no glow, and the content swaps in at once.',
+    still: true,
+  },
+];
+---
+
+<DemoFrame aria-label="The same load, with motion and still" data-motion-demo>
+  <div class="panes">
+    {
+      panes.map(({ label, note, still }) => (
+        <div>
+          <p class="label">{label}</p>
+          <dotquilt-region state="pending" aria-label={`Team, ${label}`} motion={still ? 'paused' : undefined}>
+            <div slot="placeholder" class="list">
+              {people.map(() => (
+                <div class="person">
+                  <dotquilt-skeleton-circle />
+                  <dotquilt-skeleton-text lines="2" />
+                </div>
+              ))}
+            </div>
+            <div class="list">
+              {people.map(({ initials, name, role }) => (
+                <div class="person">
+                  <span class="avatar" aria-hidden="true">{initials}</span>
+                  <div>
+                    <p>{name}</p>
+                    <p class="role">{role}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </dotquilt-region>
+          <p class="note">{note}</p>
+        </div>
+      ))
+    }
+  </div>
+  <p class="reduced">Your system asks for reduced motion, so both sides are still.</p>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-motion-demo]',
+  )) {
+    const regions = [
+      ...demo.querySelectorAll<LoadingRegion>('dotquilt-region'),
+    ];
+    let loads = 0;
+    replayable(demo, async () => {
+      const cycle = `load-${++loads}`;
+      for (const region of regions) region.update({ state: 'pending', cycle });
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      for (const region of regions) region.update({ state: 'ready' });
+    });
+  }
+</script>
+
+<style>
+  .panes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  .label,
+  .note,
+  .reduced {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+  .note {
+    margin-top: 0.5rem;
+    text-wrap: pretty;
+  }
+  .reduced {
+    display: none;
+    margin-top: 1.25rem;
+  }
+  dotquilt-region {
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .list {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1rem;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .person p {
+    margin: 0;
+  }
+  .role {
+    color: var(--dq-muted);
+  }
+  .avatar,
+  dotquilt-skeleton-circle {
+    width: 40px;
+    height: 40px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--dq-subtle);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reduced {
+      display: block;
+    }
+  }
+</style>
