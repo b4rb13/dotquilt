@@ -345,11 +345,11 @@ for (const mark of ['dot', 'square'] as const)
   test(`text-loader: text outside its glyph set still shows a visible placeholder (${mark})`, async ({
     page,
   }) => {
-    // The character effect covers Latin letters; other scripts fall back
+    // The character effect covers upright alphabets; other scripts fall back
     // to a plain field of marks, which used to be drawn in a transparent colour.
     await open(
       page,
-      `component=text-loader&text=${encodeURIComponent('Привет 12,00 €')}&mark=${mark}`,
+      `component=text-loader&text=${encodeURIComponent('東京 12,00 €')}&mark=${mark}`,
     );
     const result = await page.evaluate(`(() => {
       const markAlpha = ${markAlpha.toString()};

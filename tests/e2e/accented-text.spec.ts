@@ -49,12 +49,56 @@ test('a name with accents waits as the letters under them', async ({
   expect(await first.evaluate((host) => host.textContent)).toBe('José Peña');
 });
 
-test('other alphabets keep the plain grid', async ({ page }) => {
-  await page.goto(
-    '/?component=text-loader&text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82',
-  );
+test('letters of other alphabets wait as themselves', async ({ page }) => {
+  await page.goto('/?component=text-loader');
   await page.waitForFunction(() => document.body.dataset.ready === 'true');
-  await expect(
-    page.locator('dotquilt-text-loader').first(),
-  ).not.toHaveAttribute('data-dotquilt-glyphs');
+  const names = [
+    'Анна Жукова',
+    'Ελένη Παππά',
+    'Արմեն Խաչատրյան',
+    'თამარ ბერიძე',
+    'יעל כהן',
+  ];
+  await page.evaluate((names) => {
+    document.body.innerHTML = names
+      .map(
+        (name) =>
+          `<p style="font:20px/30px sans-serif;margin:0"><dotquilt-text-loader state="pending" motion="paused" aria-label="Name">${name}</dotquilt-text-loader></p>`,
+      )
+      .join('');
+  }, names);
+  const loaders = page.locator('dotquilt-text-loader');
+  for (const [i, name] of names.entries()) {
+    const loader = loaders.nth(i);
+    await expect(loader, name).toHaveAttribute('data-dotquilt-glyphs', '');
+    const marks = await loader.evaluate((host) => {
+      const box = host.getBoundingClientRect();
+      const circles = [
+        ...(host.shadowRoot?.querySelectorAll('svg circle') ?? []),
+      ].map((mark) => mark.getBoundingClientRect());
+      // How much of the name's width has marks in it, in tenths.
+      const tenths = new Set(
+        circles.map(({ x }) => Math.floor((10 * (x - box.x)) / box.width)),
+      );
+      return { count: circles.length, tenths: tenths.size };
+    });
+    const letters = name.replace(/\s/g, '').length;
+    // Neither empty nor a solid block: a letter sets some of its 35 marks.
+    expect(marks.count / letters, name).toBeGreaterThan(5);
+    expect(marks.count / letters, name).toBeLessThan(25);
+    expect(marks.tenths, name).toBeGreaterThanOrEqual(8);
+  }
+});
+
+test('scripts that join their letters or need finer ones keep the plain grid', async ({
+  page,
+}) => {
+  for (const text of ['東京', 'अनिता', 'محمد']) {
+    await page.goto(`/?component=text-loader&text=${encodeURIComponent(text)}`);
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    await expect(
+      page.locator('dotquilt-text-loader').first(),
+      text,
+    ).not.toHaveAttribute('data-dotquilt-glyphs');
+  }
 });

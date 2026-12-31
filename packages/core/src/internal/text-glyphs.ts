@@ -12,8 +12,27 @@ const rows =
  * Their bitmaps follow in this order.
  */
 const beyond = '€£¥￥₹°−–’\u00a0\u202f₪٠١٢٣٤٥٦٧٨٩٫٬٪۴۵۶';
+/**
+ * Alphabets drawn from the reader's own fonts: Greek, Cyrillic, Armenian,
+ * Hebrew and Georgian. Their letters stand upright and apart, so each one
+ * still reads on seven rows. Each entry: the first and last code point, then
+ * the first of its letters to scramble through and how many there are.
+ */
+const alphabets = [
+  [0x386, 0x3ce, 0x391, 17],
+  [0x402, 0x491, 0x410, 32],
+  [0x531, 0x587, 0x531, 38],
+  [0x5d0, 0x5ea, 0x5d0, 27],
+  [0x10d0, 0x10f0, 0x10d0, 33],
+] as const;
+export const alphabetOf = (character: string) =>
+  alphabets.find(
+    ([first, last]) =>
+      character >= String.fromCharCode(first) &&
+      character <= String.fromCharCode(last),
+  );
 const drawable = /* @__PURE__ */ new RegExp(
-  `^[ -~${beyond}۰-۹\u200e\u200f\u061c]*$`,
+  `^[ -~${beyond}۰-۹\u200e\u200f\u061c]$`,
 );
 /** Characters no accent makes, and below each the one it is drawn as. */
 const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿';
@@ -30,10 +49,70 @@ const base = (character: string): string =>
       character);
 /** Whether every character of `text` has a bitmap, or shows nothing. */
 export const canDraw = (text: string): boolean =>
-  drawable.test(text.replace(/[^ -~]/g, base));
+  [...text].every((character) => {
+    const plain = base(character);
+    return drawable.test(plain) || !!alphabetOf(plain);
+  });
 /** Marks that only set the direction of the text around them. */
 export const isDirectionMark = (character: string): boolean =>
   /[\u200e\u200f\u061c]/.test(character);
+
+const sampled = new Map<string, number[]>();
+let canvas: HTMLCanvasElement | undefined;
+/**
+ * A letter's seven rows, read off a small canvas: its ink is stretched over
+ * the matrix, and a mark is set where it covers enough of the square.
+ */
+function sample(letter: string): number[] {
+  const known = sampled.get(letter);
+  if (known) return known;
+  const unit = 8,
+    found: number[] = [];
+  canvas ??= document.createElement('canvas');
+  // Setting its size clears it.
+  canvas.width = 5 * unit;
+  canvas.height = 7 * unit;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (context) {
+    context.font = '500 100px sans-serif';
+    const capital = context.measureText('H').actualBoundingBoxAscent;
+    const ink = context.measureText(letter);
+    const left = ink.actualBoundingBoxLeft,
+      up = ink.actualBoundingBoxAscent,
+      width = left + ink.actualBoundingBoxRight,
+      height = up + ink.actualBoundingBoxDescent;
+    const columns = clamp(Math.round((width / capital) * 7), 1, 5),
+      top = clamp(Math.round(7 - (7 * up) / capital), 0, 2);
+    context.setTransform(
+      (columns * unit) / width,
+      0,
+      0,
+      ((7 - top) * unit) / height,
+      ((5 - columns) >> 1) * unit,
+      top * unit,
+    );
+    context.fillText(letter, left, up);
+    const { data } = context.getImageData(0, 0, 5 * unit, 7 * unit);
+    const cover = new Array<number>(35).fill(0);
+    for (let i = 0; i < 35 * unit * unit; i++) {
+      const x = i % (5 * unit),
+        y = (i - x) / (5 * unit);
+      const cell = Math.floor(y / unit) * 5 + Math.floor(x / unit);
+      cover[cell] = (cover[cell] ?? 0) + (data[i * 4 + 3] ?? 0);
+    }
+    for (let y = 0; y < 7; y++)
+      found.push(
+        cover
+          .slice(y * 5, y * 5 + 5)
+          .reduce(
+            (row, ink) => row * 2 + Number(ink > 255 * unit * unit * 0.35),
+            0,
+          ),
+      );
+  }
+  sampled.set(letter, found);
+  return found;
+}
 
 /** A glyph mark's radius as a share of the matrix pitch. */
 export const glyphMark = 0.36;
@@ -55,6 +134,7 @@ export function glyph(
       : character,
   );
   const index = other < 0 ? character.charCodeAt(0) - 32 : 95 + other;
+  const letter = alphabetOf(character) && sample(character);
   const b = cell.bounds;
   // A square pitch, centred in the character's box, with marks about 70% of
   // it across: distinct LED-like marks that never run into each other. It
@@ -67,7 +147,9 @@ export function glyph(
   for (let y = 0; y < 7; y++)
     for (let x = 0; x < 5; x++) {
       const on = !!(
-        Number.parseInt(rows[index * 7 + y] ?? '0', 32) &
+        (letter
+          ? (letter[y] ?? 0)
+          : Number.parseInt(rows[index * 7 + y] ?? '0', 32)) &
         (16 >> x)
       );
       if (on || matrix)

@@ -30,10 +30,10 @@
     "svelte": 9200
   },
   "TextLoader": {
-    "native": 18300,
-    "react": 20900,
-    "vue": 19750,
-    "svelte": 20000
+    "native": 18900,
+    "react": 21500,
+    "vue": 20350,
+    "svelte": 20600
   },
   "ChartLoader": {
     "native": 20100,
@@ -42,10 +42,10 @@
     "svelte": 21900
   },
   "TableLoader": {
-    "native": 20500,
-    "react": 23900,
-    "vue": 22400,
-    "svelte": 22850
+    "native": 21000,
+    "react": 24450,
+    "vue": 22900,
+    "svelte": 23350
   },
   "LoadingRegion": {
     "native": 13900,
@@ -54,9 +54,9 @@
     "svelte": 15500
   },
   "Everything": {
-    "native": 42700,
-    "react": 48600,
-    "vue": 47800,
-    "svelte": 49400
+    "native": 43300,
+    "react": 49150,
+    "vue": 48400,
+    "svelte": 49950
   }
 }

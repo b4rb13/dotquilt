@@ -7,7 +7,7 @@ import type {
 import { brand } from './binding.js';
 import { morphTiming } from './marks.js';
 import { clamp } from './math.js';
-import { glyph } from './text-glyphs.js';
+import { alphabetOf, glyph } from './text-glyphs.js';
 import { textMorphDefinition } from './text-morph.js';
 import { createTextHandoff, createTextRunner } from './text-playback.js';
 
@@ -58,6 +58,13 @@ export function textBinding<P extends 'idle' | 'handoff', O extends object>(
 }
 export const noise = (seed: number) =>
   Math.abs(Math.sin(seed * 127.1) * 43758.5453) % 1;
+/** The letters a character of another alphabet scrambles through. */
+const letters = (character: string) => {
+  const [, , first, count] = alphabetOf(character) ?? [];
+  return first
+    ? String.fromCharCode(...Array.from({ length: count }, (_, i) => first + i))
+    : character;
+};
 /** Another character of the same kind; `from` 1 leaves out a zero or an A. */
 export const randomCharacter = (character: string, seed: number, from = 0) => {
   const pool = /[0-9]/.test(character)
@@ -68,7 +75,7 @@ export const randomCharacter = (character: string, seed: number, from = 0) => {
         ? '٠١٢٣٤٥٦٧٨٩'
         : /[۰-۹]/.test(character)
           ? '۰۱۲۳۴۵۶۷۸۹'
-          : character;
+          : letters(character);
   return (
     pool[from + Math.floor(noise(seed) * (pool.length - from))] ?? character
   );
@@ -112,7 +119,7 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
         k = sineInOut(clamp((time - step * own) / Math.min(200, own * 0.4)));
-      const unit = leading >= 0 && /[a-z]/i.test(cell.character);
+      const unit = leading >= 0 && /\p{L}/u.test(cell.character);
       const random = (step: number) =>
         unit
           ? cell.character
