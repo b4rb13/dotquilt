@@ -88,8 +88,8 @@ export abstract class LoadingController<
   protected refreshCue(): Element | undefined {
     return undefined;
   }
-  /** Called once each time refreshing starts with the built-in cue. */
-  protected refreshStarted(_cue: Element): void {}
+  /** Called once each time refreshing starts, with the cue's layer and the built-in cue. */
+  protected refreshStarted(_layer: HTMLElement, _cue: Element): void {}
   /** Called when new content replaces the refreshed; `remove` takes the cue away. */
   protected refreshLanded(_layer: HTMLElement, remove: () => void): void {
     remove();
@@ -622,7 +622,7 @@ export abstract class LoadingController<
       const cue = state === 'refreshing' ? this.refreshCue() : undefined;
       if (cue) {
         if (indicator.firstChild !== cue) indicator.replaceChildren(cue);
-        if (prior !== 'refreshing') this.refreshStarted(cue);
+        if (prior !== 'refreshing') this.refreshStarted(refresh, cue);
       } else if (indicator.firstChild) {
         const remove = () => indicator.replaceChildren();
         if (prior === 'refreshing' && state === 'ready')

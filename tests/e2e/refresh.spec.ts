@@ -136,3 +136,58 @@ test('in forced colours the row is a dotted line', async ({ page }) => {
   });
   expect(line).toEqual({ style: 'dotted', glow: 'none' });
 });
+
+// Data that asks again every few seconds would blink otherwise.
+for (const [name, reducedMotion, own] of [
+  ['the row of marks', 'no-preference', false],
+  ['the row of marks, with reduced motion', 'reduce', false],
+  ["the app's own indicator", 'no-preference', true],
+] as const)
+  test(`a refresh shorter than delay never shows ${name}; a longer one does`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/?component=region');
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    const seen = await page.evaluate(async (own) => {
+      const region = window.e2e.owner as HTMLElement & {
+        update(patch: object): void;
+      };
+      if (own)
+        region.insertAdjacentHTML(
+          'beforeend',
+          '<span slot="refresh-indicator">Updating…</span>',
+        );
+      region.update({ state: 'ready', timing: { duration: 0 }, delay: 1500 });
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      await wait(100);
+      const layer = region.shadowRoot?.querySelector(
+        '[part=refresh-indicator]',
+      ) as HTMLElement;
+      let most = 0;
+      let watching = true;
+      const watch = () => {
+        // Once ready, it shows only while it fades out.
+        if (
+          region.dataset.presentation === 'refreshing' ||
+          layer.getAnimations().length
+        )
+          most = Math.max(most, Number(getComputedStyle(layer).opacity));
+        if (watching) requestAnimationFrame(watch);
+      };
+      region.update({ state: 'refreshing' });
+      await wait(0);
+      watch();
+      await wait(300);
+      region.update({ state: 'ready' });
+      await wait(400);
+      const short = most;
+      most = 0;
+      region.update({ state: 'refreshing' });
+      await wait(2600);
+      const long = most;
+      watching = false;
+      return { short, long };
+    }, own);
+    expect(seen).toEqual({ short: 0, long: 1 });
+  });

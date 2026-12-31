@@ -34,43 +34,56 @@ export class LoadingRegion extends LoadingController<'region'> {
     }
     return this.#thread;
   }
-  /** The row of marks leaves softly. */
+  /**
+   * The cue leaves softly, from wherever it had eased in to. A refresh shorter
+   * than `delay` never showed it.
+   */
   protected override refreshLanded(
     layer: HTMLElement,
     remove: () => void,
   ): void {
-    if (!this.canAnimate()) {
-      remove();
-      return;
-    }
     try {
-      const leaving = layer.animate(
-        { opacity: [1, 0], visibility: ['visible', 'visible'] },
-        { duration: 240, easing: curves.fade },
-      );
-      leaving.onfinish = () => {
-        if (this.state !== 'refreshing') remove();
-      };
+      if (this.canAnimate() && +getComputedStyle(layer).opacity) {
+        layer.animate(
+          { opacity: 0, visibility: ['visible', 'visible'] },
+          { duration: 240, easing: curves.fade },
+        ).onfinish = () => {
+          if (this.state !== 'refreshing') remove();
+        };
+        return;
+      }
     } catch {
-      remove();
       this.report('animation-failed', 'animations');
     }
+    remove();
   }
-  /** It eases in, and the glow drifts along it once (2.8 s, under the 4 s limit). */
-  protected override refreshStarted(cue: Element): void {
+  /**
+   * It eases in after `delay`, and the glow drifts along it once (2.8 s, under
+   * the 4 s limit). Without motion it still waits, then shows at once.
+   */
+  protected override refreshStarted(layer: HTMLElement, cue: Element): void {
     for (const animation of this.#pass.splice(0)) animation.cancel();
-    if (!this.canAnimate()) return;
-    try {
+    const { delay } = this;
+    const moves = this.canAnimate();
+    const play = (
+      target: Element,
+      frames: PropertyIndexedKeyframes,
+      duration: number,
+      easing: string,
+    ) =>
       this.#pass.push(
-        cue.animate(
-          { opacity: [0, 1] },
-          { duration: 320, easing: curves.settle },
-        ),
-        (cue.lastElementChild as Element).animate(
-          { maskPosition: ['-70% 0', '170% 0'] },
-          { duration: 2800, easing: curves.sine },
-        ),
+        target.animate(frames, { delay, duration, easing, fill: 'backwards' }),
       );
+    try {
+      if (moves || delay)
+        play(layer, { opacity: [0, 1] }, moves ? 320 : 0, curves.settle);
+      if (moves)
+        play(
+          cue.lastElementChild as Element,
+          { maskPosition: ['-70% 0', '170% 0'] },
+          2800,
+          curves.sine,
+        );
     } catch {
       this.report('animation-failed', 'animations');
     }
