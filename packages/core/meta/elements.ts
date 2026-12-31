@@ -180,7 +180,7 @@ const detail = <T>(name: string, fields: Fields<T>): DetailSpec => ({
 });
 const handoffDetail = detail<HandoffDetail>('HandoffDetail', {
   cycle: {
-    type: 'string | undefined',
+    type: 'string | number | undefined',
     description: 'The `cycle` the handoff belongs to, if one was set.',
   },
   handoffId: {
@@ -324,7 +324,7 @@ const controllerProperties: readonly PropertySpec[] = [
   {
     name: 'cycle',
     attribute: 'cycle',
-    type: 'string',
+    type: 'string | number',
     description:
       'Names one load. A new name starts a new load, even when the state stays the same.',
   },

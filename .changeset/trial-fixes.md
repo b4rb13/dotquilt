@@ -8,4 +8,4 @@
 
 - Focus stays with the region when a Retry button in it disappears as the load begins. It used to fall back to the page.
 - When a list with avatars or images gives way to a message, such as "No one here yet", its rows fade in place. Their marks used to cross each other and spill onto what follows. Rows that a closing list would cut now fade before its edge reaches them.
-- `cycle` also takes a number, such as a page or a counter.
+- `cycle` also takes a number, such as a page or a counter, and reads back as it was set. In TypeScript, `region.cycle` and an event's `detail.cycle` are now `string | number | undefined`.

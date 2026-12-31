@@ -54,7 +54,7 @@ export interface CatalogEvent {
   type: string;
   revision: number;
   id: number;
-  cycle: string | undefined;
+  cycle: string | number | undefined;
   at: number;
   reason: string | undefined;
 }

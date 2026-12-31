@@ -201,3 +201,47 @@ test('authoring adapters retain frozen captured callbacks and revoke late reveal
   late?.();
   expect(calls).toEqual(['captured', 'reveal', 'target']);
 });
+
+test('server markup takes attributes, trusted content and a composed placeholder', () => {
+  const html = renderStatic({
+    kind: 'region',
+    state: 'ready',
+    label: 'Team > all',
+    attributes: {
+      id: 'team',
+      class: 'a "b"',
+      'min-display': 300,
+      inert: true,
+      hidden: false,
+    },
+    placeholder: `<p>${renderStatic({ kind: 'skeleton-circle' })}</p>`,
+    content: '<ul><li>Ada</li></ul>',
+  });
+  expect(html).toMatch(
+    /^<dotquilt-region state="ready" aria-label="Team &gt; all" id="team" class="a &quot;b&quot;" min-display="300" inert="">/,
+  );
+  expect(html).toContain(
+    '<div slot="placeholder" data-dotquilt-placeholder hidden><p><dotquilt-skeleton-circle',
+  );
+  expect(html).toEndWith('<ul><li>Ada</li></ul></dotquilt-region>');
+  for (const name of ['onclick', 'a b', '"', ''])
+    expect(() =>
+      renderStatic({ kind: 'skeleton-block', attributes: { [name]: 'x' } }),
+    ).toThrow('Invalid attribute name');
+});
+
+test('server markup carries a chart’s bars and target', () => {
+  expect(
+    renderStatic({
+      kind: 'chart-loader',
+      variant: 'bar',
+      bars: 6,
+      target: '.bar > path',
+    }),
+  ).toStartWith(
+    '<dotquilt-chart-loader variant="bar" bars="6" target=".bar &gt; path" ',
+  );
+  expect(() => renderStatic({ kind: 'chart-loader', bars: 41 })).toThrow(
+    'Invalid chart bars',
+  );
+});

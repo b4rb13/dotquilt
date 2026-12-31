@@ -29,7 +29,7 @@ export interface FixtureOptions {
 }
 interface Model {
   state: LoadingState;
-  cycle: string | undefined;
+  cycle: string | number | undefined;
   duration: number | undefined;
   motion: Motion;
   show: boolean;
@@ -37,7 +37,7 @@ interface Model {
 }
 interface Observed {
   type: string;
-  cycle: string | undefined;
+  cycle: string | number | undefined;
   id: number;
   version: number;
   target: string;
@@ -175,7 +175,10 @@ export function Fixture(options: FixtureOptions) {
     );
   const observe = (
     type: string,
-    event: CustomEvent<{ cycle: string | undefined; handoffId: number }>,
+    event: CustomEvent<{
+      cycle: string | number | undefined;
+      handoffId: number;
+    }>,
   ) => {
     window.fixtureEvents.push({
       type,

@@ -114,3 +114,12 @@ export const staticTypingMarkStyles: readonly string[] =
     // Custom marks are spaced by their own gap, not the flex gap.
     'dotquilt-typing-dots [data-dotquilt-static]:has(>.dot[data-mark]){gap:0}',
   ]);
+
+/**
+ * A server-rendered region until its element registers: a block, like the
+ * element, so its margins hold, showing only the layer its state calls for.
+ */
+export const staticRegionStyles: readonly string[] =
+  /* @__PURE__ */ Object.freeze([
+    '@layer base{:where(dotquilt-region:not(:defined)){display:flow-root}}dotquilt-region:not(:defined)[hidden],dotquilt-region:not(:defined):not([state=pending])>[slot=placeholder],dotquilt-region:not(:defined):not([state=refreshing])>[slot=refresh-indicator]{display:none}',
+  ]);

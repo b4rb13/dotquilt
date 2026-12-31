@@ -108,6 +108,7 @@ export abstract class LoadingController<
   ];
   #revision = 0;
   #serial = 0;
+  #cycle: string | number | undefined;
   #batching = false;
   #previous: LoadingState = 'ready';
   #participants: string | undefined;
@@ -151,8 +152,13 @@ export abstract class LoadingController<
     if (value === undefined) this.removeAttribute('state');
     else this.setAttribute('state', String(value));
   }
-  get cycle(): string | undefined {
-    return this.getAttribute('cycle') ?? undefined;
+  /**
+   * The current load's name, as it was set: a number set as a number reads
+   * back as one, so a late answer's `region.cycle !== id` check holds.
+   */
+  get cycle(): string | number | undefined {
+    const value = this.getAttribute('cycle') ?? undefined;
+    return String(this.#cycle) === value ? this.#cycle : value;
   }
   /** Milliseconds to wait before showing the placeholder (0–10000). */
   get delay(): number {
@@ -187,6 +193,7 @@ export abstract class LoadingController<
   set cycle(value: string | number | undefined) {
     if (value === undefined) this.removeAttribute('cycle');
     else this.setAttribute('cycle', String(value));
+    this.#cycle = value;
   }
   get timing(): Timing {
     return Object.freeze({ ...this.preset?.timing, ...this.#clockTiming });
@@ -282,14 +289,17 @@ export abstract class LoadingController<
     readonly refreshEffect?: RefreshEffect | undefined;
   }): void {
     const priorState = this.state;
-    const priorCycle = this.cycle;
+    const priorCycle = this.getAttribute('cycle');
     this.#batching = true;
     try {
       this.applyOptions(patch);
     } finally {
       this.#batching = false;
     }
-    if (this.state !== priorState || this.cycle !== priorCycle) {
+    if (
+      this.state !== priorState ||
+      this.getAttribute('cycle') !== priorCycle
+    ) {
       this.#revision++;
       this.#finish('cancel', 'superseded');
       ManagedElement.newCycle(this);
