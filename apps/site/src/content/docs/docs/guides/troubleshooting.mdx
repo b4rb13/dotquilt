@@ -16,21 +16,47 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 ## Start with what you see
 
-**Stacked skeletons look like one block.** A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
+### Stacked skeletons look like one block
 
-**Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
+A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
 
-**The first placeholder ignores `delay`.** In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the first region's placeholder at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
+### Nothing shows while loading
 
-**The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
+In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
-**A number shows nothing while it loads.** Give the TextLoader a [`mask`](#missing-mask).
+### The first placeholder ignores `delay`
 
-**The page jumps when the content arrives.** The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the first region's placeholder at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
 
-**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+### The placeholder never leaves
 
-**An old answer replaced a newer one.** Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
+The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
+
+### A number shows nothing while it loads
+
+Give the TextLoader a [`mask`](#missing-mask).
+
+### A number shows a plain grid of marks
+
+TextLoader draws the characters of one line of text; for anything else it shows a plain grid in the text's place. In plain HTML, versions up to 0.5.0 also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
+
+```html
+<dotquilt-text-loader mask="$00,000" aria-label="Revenue">$48,210</dotquilt-text-loader>
+```
+
+In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
+
+### The page jumps when the content arrives
+
+The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+
+### The content appears without the animation
+
+The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+
+### An old answer replaced a newer one
+
+Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
 
 ## Options
 
@@ -187,7 +213,7 @@ These are limits and fallbacks that work as designed, so the console stays quiet
 
 | `code` | What happened |
 | --- | --- |
-| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows a plain field of marks. |
+| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
 | `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws. The rest use a simpler drawing. |
 | `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
 | `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |
