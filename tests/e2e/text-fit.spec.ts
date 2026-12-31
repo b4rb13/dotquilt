@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { defineMark } from 'dotquilt/marks';
 import { renderStatic } from 'dotquilt/server';
 
 // SkeletonText's `fit="text"`: a placeholder of n lines is exactly as tall as
@@ -84,6 +85,20 @@ test('the server draws them at the same height, before any JavaScript', async ({
     `<!doctype html><style>${reset}</style>${fonts.map((font) => at(font, 'dot')).join('')}${at('16px/24px', 'square')}${at('16px/24px', 'dash')}`,
   );
   expectFitted(await measure(page));
+  // A heading's rows, in each mark, and one row of a custom mark's tiles.
+  const rim = defineMark('fit-rim', {
+    viewBox: '0 0 24 24',
+    path: 'M4 4H20V20H4Z',
+  });
+  await page.setContent(
+    `<!doctype html><style>${reset}</style>${(['dot', 'square', 'dash', rim] as const).map((mark) => `<div style="width:300px;font:44px/52px sans-serif">${renderStatic({ kind: 'skeleton-text', lines: 1, fit: 'text', mark })}</div>`).join('')}`,
+  );
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-dotquilt-static-line]')].map(
+      (line) => line.getBoundingClientRect().height,
+    ),
+  );
+  expect(heights).toEqual([5 * 9, 5 * 8.5, 4 * 9.5, 18]);
   await context.close();
 });
 
