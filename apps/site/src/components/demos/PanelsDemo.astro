@@ -1,0 +1,234 @@
+---
+/**
+ * The dashboard guide's point, side by side: the same three requests behind
+ * one spinner, and with a placeholder for each panel.
+ */
+import { linePath, revenue } from '../../../../../examples/site/data';
+import DemoFrame from '../DemoFrame.astro';
+
+const path = linePath(revenue, 320, 80);
+const orders = ['Northwind, $4,200', 'Globex, $1,150', 'Initech, $860'];
+const boards = [
+  {
+    label: 'One spinner',
+    note: 'Nothing to read for 2.6 seconds',
+    whole: true,
+  },
+  {
+    label: 'A placeholder for each panel',
+    note: 'The first number after 0.7 seconds',
+    whole: false,
+  },
+];
+---
+
+<DemoFrame aria-label="The same dashboard, behind one spinner and panel by panel" data-panels-demo>
+  <div class="boards">
+    {
+      boards.map(({ label, note, whole }) => (
+        <div>
+          <p class="label">{label}</p>
+          {whole ? (
+            <div class="board whole" data-whole>
+              <span class="spinner" />
+              <div class="panels">
+                <div class="panel">
+                  <p class="name">Revenue</p>
+                  <p class="kpi">$48,210</p>
+                </div>
+                <div class="panel">
+                  <p class="name">Orders</p>
+                  <ul>{orders.map((order) => <li>{order}</li>)}</ul>
+                </div>
+                <div class="panel">
+                  <p class="name">By month</p>
+                  <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={path} />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div class="board">
+              <div class="panels">
+                <div class="panel">
+                  <p class="name">Revenue</p>
+                  <p class="kpi">
+                    <dotquilt-text-loader state="pending" mask="$00,000" aria-label="Revenue" data-after="700">
+                      $48,210
+                    </dotquilt-text-loader>
+                  </p>
+                </div>
+                <div class="panel">
+                  <p class="name">Orders</p>
+                  <dotquilt-region state="pending" aria-label="Orders" data-after="1500">
+                    <dotquilt-skeleton-text slot="placeholder" lines="3" />
+                    <ul>{orders.map((order) => <li>{order}</li>)}</ul>
+                  </dotquilt-region>
+                </div>
+                <div class="panel">
+                  <p class="name">By month</p>
+                  <dotquilt-region state="pending" aria-label="Revenue by month" data-after="2600">
+                    <dotquilt-chart-loader slot="placeholder" variant="line" />
+                    <svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true">
+                      <path d={path} />
+                    </svg>
+                  </dotquilt-region>
+                </div>
+              </div>
+            </div>
+          )}
+          <p class="note">{note}</p>
+        </div>
+      ))
+    }
+  </div>
+</DemoFrame>
+
+<script>
+  import { type ChartLoader, registerChartLoader } from 'dotquilt/chart';
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+  import { registerTextLoader, type TextLoader } from 'dotquilt/text';
+  import { linePoints, revenue } from '../../../../../examples/site/data';
+  import { replayable } from '../../lib/replay';
+
+  registerChartLoader();
+  registerLoadingRegion();
+  registerSkeletonText();
+  registerTextLoader();
+
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-panels-demo]',
+  )) {
+    const whole = demo.querySelector<HTMLElement>('[data-whole]');
+    const loaders = [
+      ...demo.querySelectorAll<LoadingRegion | TextLoader>('[data-after]'),
+    ];
+    const chart = demo.querySelector<ChartLoader>('dotquilt-chart-loader');
+    if (chart)
+      chart.targetProvider = ({ width, height }) => ({
+        kind: 'line',
+        points: linePoints(revenue, width, height),
+        baseline: height,
+      });
+
+    let loads = 0;
+    replayable(demo, async () => {
+      const cycle = `load-${++loads}`;
+      whole?.removeAttribute('data-ready');
+      for (const loader of loaders) loader.update({ state: 'pending', cycle });
+      // The same three requests on both sides: one side waits for the last.
+      await Promise.all(
+        loaders.map(async (loader) => {
+          await wait(Number(loader.dataset.after));
+          loader.update({ state: 'ready' });
+        }),
+      );
+      whole?.setAttribute('data-ready', '');
+    });
+  }
+</script>
+
+<style>
+  .boards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  .label,
+  .note {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--dq-muted);
+  }
+  .label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+  .note {
+    margin-top: 0.5rem;
+  }
+  .board {
+    position: relative;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .panel {
+    padding: 0.875rem 1rem;
+  }
+  .panel + .panel {
+    border-top: 1px solid var(--dq-line);
+  }
+  .name {
+    margin: 0 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .kpi {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  dotquilt-skeleton-text {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  svg,
+  dotquilt-chart-loader {
+    display: block;
+    width: 100%;
+    height: 80px;
+  }
+  svg {
+    color: var(--dq-accent);
+  }
+  path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .whole:not([data-ready]) .panels {
+    visibility: hidden;
+  }
+  .spinner {
+    position: absolute;
+    inset: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: auto;
+    border: 2px solid var(--dq-line-2);
+    border-top-color: var(--dq-muted);
+    border-radius: 50%;
+  }
+  .whole[data-ready] .spinner {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spinner {
+      animation: turn 0.9s linear infinite;
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+</style>
