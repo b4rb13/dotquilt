@@ -4,7 +4,7 @@ import {
   input,
   ViewEncapsulation,
 } from '@angular/core';
-import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { Animations, LoadingState, RefreshEffect, Timing } from 'dotquilt';
 import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
@@ -57,6 +57,8 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   readonly delay = input<number>();
   /** Milliseconds a placeholder stays once shown. */
   readonly minDisplay = input<number>();
+  /** `changes` shows that the value changed when a refresh lands. */
+  readonly refreshEffect = input<RefreshEffect>();
   readonly timing = input<Timing>();
   /** How fast the characters change, up to 4. */
   readonly speed = input<number>();
@@ -80,6 +82,7 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
       cycle: this.cycle(),
       delay: this.delay(),
       minDisplay: this.minDisplay(),
+      refreshEffect: this.refreshEffect(),
       timing: this.timing(),
       speed: this.speed(),
       pointerResponse: this.pointerResponse(),

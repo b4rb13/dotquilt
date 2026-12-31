@@ -1,6 +1,6 @@
 import type { ChartLoader } from './chart.js';
 import { chartHandoff, richHandoff } from './internal/chart-participant.js';
-import { node, register, upgradeProperties } from './internal/dom.js';
+import { node, register } from './internal/dom.js';
 import { glide } from './internal/glide.js';
 import type { HandoffSource } from './internal/handoff.js';
 import { LoadingController } from './internal/loading-controller.js';
@@ -9,18 +9,12 @@ import { createSkeletonSource, loadMorph } from './internal/skeleton-source.js';
 import { regionStyles } from './region-styles.js';
 import type { SkeletonBlock } from './skeleton.js';
 import type { TableLoader } from './table.js';
-import type { LoadingState, RefreshEffect } from './types.js';
+import type { LoadingState } from './types.js';
 import type { TypingDots } from './typing.js';
 
-type Changes = typeof import('./internal/changes.js');
-/** Loads the first time a region asks for `refresh-effect="changes"`. */
-let changes: Promise<Changes | undefined> | undefined;
 export class LoadingRegion extends LoadingController<'region'> {
   #thread: HTMLElement | undefined;
   #pass: Animation[] = [];
-  /** What the region showed when it began to refresh. */
-  #before: readonly [Changes, ReturnType<Changes['shown']>] | undefined;
-  #stop: (() => void) | undefined;
   /**
    * The refresh cue (design/SPEC.md): a row of marks along the top edge.
    * It sits just above the region, so the content never moves.
@@ -40,51 +34,11 @@ export class LoadingRegion extends LoadingController<'region'> {
     }
     return this.#thread;
   }
-  static override observedAttributes = [
-    ...LoadingController.observedAttributes,
-    'refresh-effect',
-  ];
-  /** Whether a refresh shows which values changed when it lands. */
-  get refreshEffect(): RefreshEffect {
-    return this.getAttribute('refresh-effect') === 'changes'
-      ? 'changes'
-      : 'none';
-  }
-  set refreshEffect(value: RefreshEffect | undefined) {
-    if (value === undefined) this.removeAttribute('refresh-effect');
-    else this.setAttribute('refresh-effect', String(value));
-  }
-  protected override upgrade(): void {
-    super.upgrade();
-    upgradeProperties(this, ['refreshEffect']);
-  }
-  override attributeChangedCallback(
-    name: string,
-    old: string | null,
-    value: string | null,
-  ): void {
-    if (name === 'state') this.#endChanges();
-    if (name === 'refresh-effect') {
-      if (value === 'changes')
-        changes ??= import('./internal/changes.js').catch(() => undefined);
-      else if (value !== null && value !== 'none') this.invalidOption(name);
-    }
-    super.attributeChangedCallback(name, old, value);
-  }
-  override update(
-    patch: Parameters<LoadingController<'region'>['update']>[0] & {
-      readonly refreshEffect?: RefreshEffect | undefined;
-    },
-  ): void {
-    super.update(patch);
-  }
-  /** The row of marks leaves softly, and changed values take shape. */
+  /** The row of marks leaves softly. */
   protected override refreshLanded(
     layer: HTMLElement,
     remove: () => void,
   ): void {
-    const before = this.#before;
-    this.#before = undefined;
     if (!this.canAnimate()) {
       remove();
       return;
@@ -97,26 +51,14 @@ export class LoadingRegion extends LoadingController<'region'> {
       leaving.onfinish = () => {
         if (this.state !== 'refreshing') remove();
       };
-      if (before) this.#stop = before[0].play(this, before[1]);
     } catch {
       remove();
       this.report('animation-failed', 'animations');
     }
   }
-  #endChanges(): void {
-    this.#stop?.();
-    this.#stop = undefined;
-  }
   /** It eases in, and the glow drifts along it once (2.8 s, under the 4 s limit). */
   protected override refreshStarted(cue: Element): void {
     for (const animation of this.#pass.splice(0)) animation.cancel();
-    this.#endChanges();
-    this.#before = undefined;
-    if (this.refreshEffect === 'changes')
-      changes?.then((module) => {
-        if (module && this.state === 'refreshing')
-          this.#before = [module, module.shown(this)];
-      });
     if (!this.canAnimate()) return;
     try {
       this.#pass.push(
@@ -135,16 +77,11 @@ export class LoadingRegion extends LoadingController<'region'> {
   }
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.#endChanges();
-    this.#before = undefined;
     for (const animation of this.#pass.splice(0)) animation.cancel();
   }
   /** A region draws no marks of its own; its placeholder takes `mark`. */
   protected override get optionNames(): readonly string[] {
-    return [
-      ...super.optionNames.filter((name) => name !== 'mark'),
-      'refreshEffect',
-    ];
+    return super.optionNames.filter((name) => name !== 'mark');
   }
   protected override contentChanged(): void {
     this.refresh();

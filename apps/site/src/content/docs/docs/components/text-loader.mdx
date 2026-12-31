@@ -51,6 +51,16 @@ TextLoader is its own loading region: set its state, and put the value in as its
   </TabItem>
 </Tabs>
 
+### Show that it changed
+
+When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. The same value again shows nothing.
+
+```html
+<dotquilt-text-loader refresh-effect="changes" aria-label="Revenue">$48,215</dotquilt-text-loader>
+```
+
+Set `state="refreshing"` while the newer value loads, then change the text and set `state="ready"` together. TextLoader shows no cue while it refreshes.
+
 ## Options
 
 | Attribute | Prop | Type | Default | Description |
@@ -59,6 +69,7 @@ TextLoader is its own loading region: set its state, and put the value in as its
 | `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
+| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows that the value changed when a refresh lands. |
 | `mask` | `mask` | string | the text | The shape the placeholder shows. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | Squares make a clean pixel font. Dashes read as hatching here. TextLoader draws text out of marks, so it keeps these three: a [custom mark](/docs/guides/custom-marks/)'s name draws dots. |
 | `speed` | `speed` | number | `1` | How fast the characters change. |

@@ -17,7 +17,13 @@ import {
   wrapperRegionStyles,
   wrapperSlot,
 } from 'dotquilt/wrapper';
-import { defineComponent, h, type PropType, type VNode } from 'vue';
+import {
+  defineComponent,
+  h,
+  type PropType,
+  type SlotsType,
+  type VNode,
+} from 'vue';
 import { hostProps, loaderEmits, sheet, useHost } from './host.js';
 
 /**
@@ -48,6 +54,12 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
     revealTargets: Array as PropType<readonly RevealTarget[]>,
   },
   emits: loaderEmits,
+  // Lets vue-tsc and the editor catch a misspelt slot name.
+  slots: Object as SlotsType<{
+    default?: Record<string, never>;
+    placeholder?: Record<string, never>;
+    'refresh-indicator'?: Record<string, never>;
+  }>,
   setup(props, { attrs, emit, expose, slots }) {
     const policy = wrapperPolicy(props.stylePolicy);
     const initialState = props.state;

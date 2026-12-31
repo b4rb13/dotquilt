@@ -1,4 +1,4 @@
-import type { Animations, LoadingState, Timing } from 'dotquilt';
+import type { Animations, LoadingState, RefreshEffect, Timing } from 'dotquilt';
 import type { PointerResponse } from 'dotquilt/text';
 import {
   type TextLoader as NativeTextLoader,
@@ -61,6 +61,8 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
     cycle: [String, Number],
     delay: Number,
     minDisplay: Number,
+    /** `changes` shows that the value changed when a refresh lands. */
+    refreshEffect: String as PropType<RefreshEffect>,
     timing: Object as PropType<Timing>,
     speed: Number,
     pointerResponse: String as PropType<PointerResponse>,
@@ -81,6 +83,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
         cycle: props.cycle,
         delay: props.delay,
         minDisplay: props.minDisplay,
+        refreshEffect: props.refreshEffect,
         timing: props.timing,
         speed: props.speed,
         pointerResponse: props.pointerResponse,
