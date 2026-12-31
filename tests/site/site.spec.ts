@@ -324,3 +324,24 @@ test('names in code never break in the middle of a line of prose', async ({
     expect(broken, path).toEqual([]);
   }
 });
+
+test("a library's name in a title stays on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/docs/compare/react-loading-skeleton/');
+  await page.evaluate(() => document.fonts.ready);
+  const lines = await page.locator('h1').evaluate((title) => {
+    const text = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (text.nextNode()) {
+      const at = text.currentNode.textContent?.indexOf(
+        'react-loading-skeleton',
+      );
+      if (at === undefined || at < 0) continue;
+      range.setStart(text.currentNode, at);
+      range.setEnd(text.currentNode, at + 'react-loading-skeleton'.length);
+      return range.getClientRects().length;
+    }
+    return 0;
+  });
+  expect(lines).toBe(1);
+});
