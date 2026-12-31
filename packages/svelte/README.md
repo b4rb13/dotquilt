@@ -63,7 +63,7 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 Choose a `stylePolicy` before the first render and pass it to every component:
 
 - **`{ mode: 'inline' }`** (default) writes deterministic `<style>` elements. Allow them with CSP hashes.
-- **`{ mode: 'inline', nonce }`** applies your request's nonce (in SvelteKit, `%sveltekit.nonce%`'s value).
+- **`{ mode: 'inline', nonce }`** applies your request's nonce. SvelteKit's own nonce can't be read in a component, so there use an external stylesheet.
 - **`{ mode: 'external', href }`** points at a stylesheet you serve. Copy it from `@dotquilt/svelte/styles/*.css`.
 
 ## Docs

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The Angular example (examples/angular): @dotquilt/angular in a real
 // Angular SSR build, server-rendered, hydrated, and through a client-side
@@ -371,5 +372,13 @@ test('a custom mark is drawn in the server HTML, then hydrates and draws in each
       ),
     )
     .toEqual(checks.map(() => true));
+  expect(problems).toEqual([]);
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
   expect(problems).toEqual([]);
 });
