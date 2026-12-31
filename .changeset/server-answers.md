@@ -12,3 +12,4 @@
 - ChartLoader's `target` finds where the plot ends under a line, so the dots no longer run on through the axis labels.
 - An avatar's marks stay round while it hands over. They used to pull into a diamond.
 - React: TypeScript accepts `fit` on SkeletonText.
+- Under a line chart that hands over, the dots fill the whole area down to the axis. They used to run out where the line is high.

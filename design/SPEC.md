@@ -97,7 +97,7 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 - Total 1.1 s, as before. It must never jump, at the start or at the end.
 - `dissolve()` (marks dim, shrink and drift up; content rises 5 px as a 2 px blur clears) stays available as an alternative.
 
-**Chart:** the field glides onto the real line over about 570 ms, then the line draws in over about 570 ms. This is the reference the other handoffs follow.
+**Chart:** the field glides onto the real line over about 570 ms, then the line draws in over about 570 ms. This is the reference the other handoffs follow. Under the line the field always reaches the baseline: rows from above the line go out, and come back below the last one.
 
 **TextLoader:** while pending, characters cross-fade every 280 ms. On handoff the dot-matrix marks slide into the real characters' shapes, lit while they travel, then the value wipes in left to right as they leave.
 
