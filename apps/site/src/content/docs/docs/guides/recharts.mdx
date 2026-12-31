@@ -13,7 +13,6 @@ import ChartDemo from '../../../../components/demos/ChartDemo.astro';
 import lineTsx from '../../../../../../../examples/libraries/src/recharts-line.tsx?raw';
 import barsTsx from '../../../../../../../examples/libraries/src/recharts-bars.tsx?raw';
 import dataTs from '../../../../../../../examples/libraries/src/months.ts?raw';
-import targetTs from '../../../../../../../examples/libraries/src/svg-target.ts?raw';
 
 Recharts has no loading state of its own: until the data arrives, you decide what to show. A chart skeleton keeps the chart's place, so nothing moves when the data comes. With Dotquilt's [ChartLoader](/docs/components/chart-loader/), the skeleton is a field of small dots, and when the data arrives the dots glide onto the line or bars that Recharts drew.
 
@@ -38,17 +37,19 @@ Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a Char
 
 ## Tell the dots where to go
 
-The dots need to know where the real chart is. You don't have to repeat Recharts' scales and margins: these two functions read the line or the bars from the page, once Recharts has drawn them.
+`target` is a CSS selector for what Recharts draws. The loader measures it in the page, so you don't repeat Recharts' scales and margins:
 
-<Code code={targetTs} lang="ts" title="svg-target.ts" />
+| Chart | `target` |
+| --- | --- |
+| `Line` | `.recharts-line-curve` |
+| `Area` | `.recharts-area-curve` |
+| `Bar`, with `variant="bar"` | `.recharts-bar-rectangle path` |
 
-From version 0.5.0 you don't need this file or the `ref`: pass the selector itself, as in `<ChartLoader target=".recharts-line-curve" />`. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
-
-For an area chart, use the line function with `.recharts-area-curve`. If they find nothing, they return `null`, and the chart fades in over the dots instead.
+If the selector finds nothing, the chart fades in over the dots and the console says so. `target` needs Dotquilt 0.5.0 or later: see [Upgrading](/docs/upgrading/). More in [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 ## A bar chart
 
-Pass `variant="bar"`, and the `bars` animation, so that the skeleton shows bars while it waits. Without the animation it shows a line.
+Pass `variant="bar"`, so that the skeleton shows bars while it waits.
 
 <Code code={barsTsx} lang="tsx" title="recharts-bars.tsx" />
 
@@ -62,7 +63,7 @@ shadcn/ui's charts are Recharts inside a `ChartContainer`, so the same code work
 
 ```tsx
 {data && (
-  <div ref={chart} style={{ height: 240 }}>
+  <div style={{ height: 240 }}>
     <ChartContainer config={config} style={{ width: '100%', height: '100%' }}>
       <BarChart data={data}>
         <XAxis dataKey="month" />

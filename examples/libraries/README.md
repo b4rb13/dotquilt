@@ -2,7 +2,7 @@
 
 A small Vite and React app that puts `@dotquilt/react` in front of the libraries people already use:
 
-- `src/recharts-line.tsx` and `src/recharts-bars.tsx`: Recharts. `src/svg-target.ts` reads the line or the bars it drew, so the marks land on them.
+- `src/recharts-line.tsx` and `src/recharts-bars.tsx`: Recharts. `target` names the line or the bars it draws, so the marks land on them.
 - `src/canvas-charts.tsx`: Chart.js and ECharts, which say where they drew each value.
 - `src/tanstack-table.tsx`: TanStack Table.
 - `src/dashboard.tsx` and `src/panel.tsx`: a KPI, a chart and a table that load, refresh, come back empty and fail on their own (`/dashboard.html`).

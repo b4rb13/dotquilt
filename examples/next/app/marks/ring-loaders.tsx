@@ -24,7 +24,7 @@ export function RingLoaders() {
       <SkeletonBlock data-check="block-2" mark={ring} style={{ height: 36 }} />
       <SkeletonLine data-check="line" mark={ring} />
       <SkeletonCircle data-check="circle" mark={ring} />
-      <SkeletonText data-check="text" mark={ring} lines={2} />
+      <SkeletonText fit="text" data-check="text" mark={ring} lines={2} />
       <TypingDots data-check="dots" mark={ring} />
     </>
   );

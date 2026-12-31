@@ -63,10 +63,3 @@ main {
 .report :is(p, ul) {
   margin: 0;
 }
-/* Lines as tall as this page's text, from the Skeleton page's "Matching your
-   text's line height". */
-.report dotquilt-skeleton-text {
-  --line: 18px;
-  gap: calc(1lh - var(--line));
-  margin-block: calc((1lh - var(--line)) / 2);
-}
