@@ -25,6 +25,9 @@ function watchErrors(page: Page) {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
+    // Astro preloads each island's request. WebKit notes when a page is left
+    // before it was used.
+    if (/was preloaded using link preload/.test(message.text())) return;
     if (message.type() === 'error' || message.type() === 'warning')
       problems.push(message.text());
   });
