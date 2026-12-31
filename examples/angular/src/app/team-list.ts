@@ -28,7 +28,7 @@ interface Member {
       <dotquilt-region
         aria-label="Team members"
         [state]="status() === 'loading' ? 'pending' : 'ready'"
-        [cycle]="cycle().toString()"
+        [cycle]="cycle()"
         [timing]="status() === 'failed' ? { duration: 0 } : undefined"
         (handoffEnd)="handovers.set(handovers() + 1)"
       >

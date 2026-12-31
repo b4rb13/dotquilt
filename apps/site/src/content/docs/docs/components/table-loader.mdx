@@ -68,13 +68,28 @@ You rarely know how many rows will arrive. The handoff pairs the placeholder's r
 - **More rows:** the extra ones appear in their own place as the page makes room.
 - **No rows:** the marks fade, then your empty state wipes in.
 
-It counts every `<tr>` or `role="row"`, header included. So count the header row in `rows`, as the example above does: five for a header and four invoices. The heights then match from the start.
+It counts every visible `<tr>` or `role="row"`, header included. So count the header row in `rows`, as the example above does: five for a header and four invoices. The heights then match from the start. Leave the header out of the count when it sits outside the region, or is visually hidden in it.
+
+### Line up with a header above
+
+When the header stays put above the region, give the loader about the padding your cells have, so the marks start under the header's words, and the line your first row has:
+
+```css
+dotquilt-table-loader {
+  box-sizing: border-box;
+  /* 4px less than the cells' padding: marks start 4px in. */
+  padding-inline: 12px;
+  border-top: 1px solid var(--border);
+}
+```
+
+The line adds a pixel to the loader's height. The first and last columns then line up exactly, and the ones between closely.
 
 ## Options
 
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the real table has one. Up to 100. |
+| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100. |
 | `row-height` | `rowHeight` | number | `32` | Row height in pixels. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |

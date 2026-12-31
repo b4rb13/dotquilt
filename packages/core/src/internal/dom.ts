@@ -118,7 +118,7 @@ export function activeWithin(host: HTMLElement): boolean {
 const mediaQueries = new WeakMap<Window, Map<string, MediaQueryList>>();
 /** Whether a media query matches, reusing one MediaQueryList per window and query. */
 export function media(win: Window | null | undefined, query: string): boolean {
-  if (!win) return false;
+  if (!win?.matchMedia) return false;
   const queries = mediaQueries.get(win) ?? new Map<string, MediaQueryList>();
   mediaQueries.set(win, queries);
   let list = queries.get(query);

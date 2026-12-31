@@ -17,7 +17,7 @@ export interface StatCardProps {
   /** A line under the figure, such as "+12% from last month". */
   hint?: string;
   /** Names the current request: a new name starts a new load. */
-  cycle?: string;
+  cycle?: string | number;
 }
 
 /**

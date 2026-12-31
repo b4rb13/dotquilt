@@ -2,54 +2,58 @@ import { expect, test } from '@playwright/test';
 
 // A streamed reply is ready with its first words. The dots unroll into them,
 // and the bubble follows the text that keeps coming.
-test('the bubble grows with a reply that streams in', async ({ page }) => {
-  await page.goto('/?component=region');
-  await page.waitForFunction(() => document.body.dataset.ready === 'true');
-  const seen = await page.evaluate(async () => {
-    const region = document.createElement('dotquilt-region');
-    region.setAttribute('state', 'pending');
-    region.setAttribute('aria-label', 'Reply');
-    region.style.width = '320px';
-    const bubble = 'width:fit-content;padding:10px 14px;background:#ddd';
-    region.innerHTML = `<div slot="placeholder"><div style="${bubble}"><dotquilt-typing-dots></dotquilt-typing-dots></div></div>`;
-    document.body.append(region);
-    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-    await wait(300);
-    region.insertAdjacentHTML(
-      'beforeend',
-      `<p id="reply" style="margin:0;${bubble}">Revenue</p>`,
-    );
-    const reply = document.querySelector('#reply') as HTMLElement;
-    let ended = false;
-    region.addEventListener('dotquilt-handoff-end', () => {
-      ended = true;
-    });
-    region.setAttribute('state', 'ready');
-    const text = reply.firstChild as Text;
-    for (const word of 'reached $48,120 this month, up 12% from the last one'.split(
-      ' ',
-    )) {
-      await wait(30);
-      text.data += ` ${word}`;
-    }
-    await wait(120);
-    const during = {
-      ended,
-      width: reply.offsetWidth,
-      height: region.offsetHeight,
-    };
-    await new Promise<void>((done) => {
-      if (ended) done();
-      region.addEventListener('dotquilt-handoff-end', () => done());
-    });
-    await wait(50);
-    const after = { width: reply.offsetWidth, height: region.offsetHeight };
-    region.remove();
-    return { during, after };
+for (const [how, wrap] of [
+  ['in a region as wide as the message list', 'width:320px'],
+  // The region is as wide as its text, so it widens with every word.
+  ['in a region as wide as the reply', 'width:fit-content;max-width:320px'],
+] as const)
+  test(`the bubble grows with a reply that streams in, ${how}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?component=region');
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    const seen = await page.evaluate(async (wrap) => {
+      const list = document.createElement('div');
+      list.setAttribute('style', wrap);
+      const bubble = 'width:fit-content;padding:10px 14px;background:#ddd';
+      list.innerHTML = `<dotquilt-region state="pending" aria-label="Reply"><div slot="placeholder"><div style="${bubble}"><dotquilt-typing-dots></dotquilt-typing-dots></div></div></dotquilt-region>`;
+      document.body.append(list);
+      const region = list.firstElementChild as HTMLElement;
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      await wait(300);
+      region.insertAdjacentHTML(
+        'beforeend',
+        `<p id="reply" style="margin:0;${bubble}">Revenue</p>`,
+      );
+      const reply = document.querySelector('#reply') as HTMLElement;
+      let ended = 0;
+      const start = performance.now();
+      region.addEventListener('dotquilt-handoff-end', () => {
+        ended = performance.now() - start;
+      });
+      region.setAttribute('state', 'ready');
+      const text = reply.firstChild as Text;
+      // How much of the reply the region has no room for while it hands over.
+      let short = 0;
+      const words =
+        'reached $48,120 this month, up 12% from the last one and still growing in every region';
+      for (const word of words.split(' ')) {
+        await wait(60);
+        text.data += ` ${word}`;
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        short = Math.max(short, reply.offsetHeight - region.offsetHeight);
+      }
+      list.remove();
+      return { ended, short };
+    }, wrap);
+    // Every word shows from here on: the reply is not held back by a handoff
+    // as long as the one for a reply that arrives whole (about a second).
+    expect(seen.ended).toBeGreaterThan(0);
+    expect(seen.ended).toBeLessThan(700);
+    expect(seen.short).toBeLessThanOrEqual(1);
   });
-  // Still handing over, and already at the size of the text.
-  expect(seen.during).toEqual({ ended: false, ...seen.after });
-});
 
 test('a loader below the fold still moves when someone scrolls to it', async ({
   page,

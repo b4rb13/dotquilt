@@ -17,7 +17,7 @@ export interface ChartCardProps {
   /** The chart's height in pixels. */
   height?: number;
   /** Names the current request: a new name starts a new load. */
-  cycle?: string;
+  cycle?: string | number;
 }
 
 /** Each value's place in a `width` × `height` chart, with headroom on top. */

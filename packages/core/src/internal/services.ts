@@ -19,7 +19,9 @@ export function subscribe(client: Client): Subscription {
   let add = services.get(doc);
   if (!add) {
     const win = doc.defaultView;
-    if (!win)
+    // jsdom, where many apps run their component tests, has no layout and none
+    // of these. Loaders stand still there, and content swaps in at once.
+    if (!win?.matchMedia || !win.ResizeObserver || !win.IntersectionObserver)
       return {
         eligible: () => false,
         watch() {},
@@ -92,6 +94,8 @@ export function subscribe(client: Client): Subscription {
         'data-dotquilt-offscreen',
         'data-dotquilt-paused',
         'data-presentation',
+        // Its placeholder is hidden until the region's `delay` is over.
+        'data-dotquilt-waiting',
         'hidden',
         'class',
         'style',

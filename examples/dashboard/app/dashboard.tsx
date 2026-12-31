@@ -115,7 +115,7 @@ export function Dashboard() {
             value={data.stats[i]}
             mask={stat.mask}
             hint={stat.hint}
-            cycle={String(cycle)}
+            cycle={cycle}
           />
         ))}
       </section>
@@ -127,16 +127,12 @@ export function Dashboard() {
             description="Last ten months, in thousands"
             values={data.revenue}
             height={220}
-            cycle={String(cycle)}
+            cycle={cycle}
           />
         </div>
         <section aria-label="Team" className="grid content-start gap-4">
           {team.map((member, i) => (
-            <MemberCard
-              key={member.name}
-              member={data.team[i]}
-              cycle={String(cycle)}
-            />
+            <MemberCard key={member.name} member={data.team[i]} cycle={cycle} />
           ))}
         </section>
       </div>
@@ -158,7 +154,7 @@ export function Dashboard() {
                 { key: 'amount', header: 'Amount', kind: 'number' },
               ]}
               rows={data.invoices}
-              cycle={String(cycle)}
+              cycle={cycle}
             />
           </CardContent>
         </Card>
@@ -171,7 +167,7 @@ export function Dashboard() {
             <p className="ml-auto w-fit max-w-prose rounded-2xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">
               {question}
             </p>
-            <ChatReply reply={data.reply} cycle={String(cycle)} />
+            <ChatReply reply={data.reply} cycle={cycle} />
           </CardContent>
         </Card>
       </div>

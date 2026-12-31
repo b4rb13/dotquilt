@@ -7,7 +7,6 @@ import {
   LineElement,
   PointElement,
 } from 'chart.js';
-import { bars } from 'dotquilt/animations/chart';
 import type { TargetProvider } from 'dotquilt/chart';
 import { BarChart } from 'echarts/charts';
 import { GridComponent } from 'echarts/components';
@@ -28,8 +27,6 @@ Chart.register(
   PointElement,
 );
 register([BarChart, GridComponent, CanvasRenderer]);
-
-const barAnimations = { idle: bars() };
 
 export function ChartJsLine({ data }: ChartProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -128,7 +125,7 @@ export function EChartsBars({ data }: ChartProps) {
       placeholder={
         <ChartLoader
           variant="bar"
-          animations={barAnimations}
+          bars={6}
           targetProvider={target}
           style={{ height: 240 }}
         />

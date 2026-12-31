@@ -51,7 +51,7 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
 
 ### Show what changed
 
-After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. Everything else stays still:
+After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
 
 ```html
 <dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
@@ -117,7 +117,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
 
@@ -140,7 +140,7 @@ Mistakes also show in the browser console, with a link to their fix: see [Troubl
 
 - **Label every region** with `aria-label`, so people know what is loading.
 - **Pending content is out of reach:** it is inert and hidden from assistive technology until it is ready.
-- **Focus is kept:** if focus is inside content that becomes pending, it moves to the region; completion never moves it back by itself.
+- **Focus is kept:** if focus is inside content that becomes pending, it moves to the region; completion never moves it back by itself. The region shows its focus ring after the keyboard, not after a click.
 - **Status is yours:** announce loading and errors in your own words, for example with a `role="status"` element outside the region.
 
 Every loader is tested with [axe](https://github.com/dequelabs/axe-core) while pending, handing over, ready and refreshing, and no WCAG 2.2 A or AA violation is allowed. Automatic checks can't find everything, so test your own pages with a keyboard and a screen reader too.

@@ -30,7 +30,7 @@ export interface DataTableProps<Row> {
   /** How many rows the placeholder shows. */
   placeholderRows?: number;
   /** Names the current request: a new name starts a new load. */
-  cycle?: string;
+  cycle?: string | number;
 }
 
 /**

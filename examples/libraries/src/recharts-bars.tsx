@@ -10,6 +10,7 @@ export function RevenueBars({ data }: { data?: Month[] | undefined }) {
       placeholder={
         <ChartLoader
           variant="bar"
+          bars={6}
           target=".recharts-bar-rectangle path"
           style={{ height: 240 }}
         />

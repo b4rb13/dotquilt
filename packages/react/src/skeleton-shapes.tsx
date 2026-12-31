@@ -183,7 +183,9 @@ export const SkeletonCircle: ForwardRefExoticComponent<
   reactCircleStyles,
   reactCircleMarkStyles,
 );
-export const SkeletonText = /* @__PURE__ */ component<NativeSkeletonText>(
+export const SkeletonText: ForwardRefExoticComponent<
+  SkeletonTextProps & RefAttributes<NativeSkeletonText>
+> = /* @__PURE__ */ component<NativeSkeletonText>(
   'skeleton-text',
   registerSkeletonText,
   reactTextSkeletonStyles,

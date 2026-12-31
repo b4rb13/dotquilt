@@ -13,7 +13,7 @@ export interface MemberCardProps {
   /** Whether to keep room for a line of bio while it loads. */
   bio?: boolean;
   /** Names the current request: a new name starts a new load. */
-  cycle?: string;
+  cycle?: string | number;
 }
 
 function initials(name: string): string {

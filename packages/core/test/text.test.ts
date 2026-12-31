@@ -28,8 +28,8 @@ const surface: AnimationSurface<'text'> = {
   revealTargetIds: [],
 };
 test('text recipes validate immutable options and preserve approved ranges', () => {
-  // design/SPEC.md: a change every 280 ms.
-  expect(scramble().options.changesPerSecond).toBe(1000 / 280);
+  // design/SPEC.md: about two changes a second.
+  expect(scramble().options.changesPerSecond).toBe(2);
   expect(scramble({ changesPerSecond: 50 }).options.changesPerSecond).toBe(4);
   expect(labelPulse({ travelPxPerSecond: 0 }).options.travelPxPerSecond).toBe(
     20,

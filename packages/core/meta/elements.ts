@@ -418,7 +418,7 @@ export const elements: readonly ElementSpec[] = [
         type: "'none' | 'text'",
         default: "'none'",
         description:
-          '`text` makes each line as tall as a line of the text around it, so the placeholder is exactly as tall as that many lines of text.',
+          '`text` makes each line as tall as a line of the text around it, so the placeholder is exactly as tall as that many lines of text. A heading gets more rows of marks than body text.',
       },
       {
         name: 'widths',
@@ -545,6 +545,14 @@ export const elements: readonly ElementSpec[] = [
           "A CSS selector for the line, bars or points in the region's content, such as `.recharts-line-curve`: where the marks go in the handoff.",
       },
       {
+        name: 'bars',
+        type: 'number',
+        attribute: 'bars',
+        default: '10',
+        description:
+          'How many bars it draws for `variant="bar"`, or groups of points for `scatter`, from 1 to 40. Give it the number in your chart.',
+      },
+      {
         name: 'targetProvider',
         type: 'TargetProvider',
         description:
@@ -561,7 +569,7 @@ export const elements: readonly ElementSpec[] = [
     connectAttributes,
     methods: [
       update(
-        '{ variant?, target?, targetProvider?, speed?, pointerResponse?, animations?, preset?: ChartPreset, motion?, stylePolicy?, mark? }',
+        '{ variant?, target?, bars?, targetProvider?, speed?, pointerResponse?, animations?, preset?: ChartPreset, motion?, stylePolicy?, mark? }',
       ),
       refresh,
     ],

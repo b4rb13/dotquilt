@@ -162,6 +162,26 @@ test('a placeholder bubble grows to the message bubble, and typing dots unroll i
     expect(lines.some((line) => within(line, mark, 6))).toBe(true);
 });
 
+for (const [size, rows] of [
+  [36, [3, 5, 5, 5, 3]],
+  [48, [3, 5, 5, 5, 3]],
+  [56, [3, 5, 7, 7, 7, 5, 3]],
+] as const)
+  test(`a ${size} px circle becomes its avatar as a circle of dots`, async ({
+    page,
+  }) => {
+    await open(page);
+    const html = `<dotquilt-region id="owner" aria-label="Profile" style="display:block;width:320px"><dotquilt-skeleton-circle slot="placeholder" style="width:${size}px"></dotquilt-skeleton-circle><div style="width:${size}px;height:${size}px;border-radius:50%;background:#c9d6df"></div></dotquilt-region>`;
+    const { marks } = await sample(page, html, 1600);
+    const seen = new Map<number, number>();
+    for (const [, y] of marks)
+      seen.set(Math.round(y), (seen.get(Math.round(y)) ?? 0) + 1);
+    // As a SkeletonCircle draws them. A diamond would be 1, 3, 5, 3, 1.
+    expect(
+      [...seen].sort(([a], [b]) => a - b).map(([, count]) => count),
+    ).toEqual(rows);
+  });
+
 test('a circle and lines become the avatar and the name beside it', async ({
   page,
 }) => {
@@ -409,3 +429,27 @@ test('a handoff that starts during a view transition holds its first frame until
   expect(result.reason).toBe('complete');
   expect(result.after).toBeGreaterThanOrEqual(1000);
 });
+
+for (const [line, width] of [
+  ['the title line runs the whole way', '100%'],
+  ['the title line is short', '30%'],
+] as const)
+  test(`a time at the end of a row takes shape where it stands when ${line}`, async ({
+    page,
+  }) => {
+    await open(page);
+    const { marks, width: across } = await sample(
+      page,
+      `<dotquilt-region id="owner" style="width:600px;font:15px/22px sans-serif">
+        <div slot="placeholder"><dotquilt-skeleton-line style="width:${width}"></dotquilt-skeleton-line></div>
+        <div style="display:flex;justify-content:space-between"><b>Payment received</b><small>1h ago</small></div>
+      </dotquilt-region>`,
+      1300,
+    );
+    const at = (from: number, to: number) =>
+      marks.filter(([x]) => x > from * across && x < to * across).length;
+    expect(at(0, 0.35)).toBeGreaterThan(8);
+    expect(at(0.88, 1)).toBeGreaterThan(3);
+    // Marks sent over from the title used to cross the gap one by one.
+    expect(at(0.4, 0.72)).toBe(0);
+  });

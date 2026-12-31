@@ -108,7 +108,7 @@ Cached data often arrives in a few milliseconds. With `delay={150}`, a load shor
 
 ## Empty is not loading
 
-When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. The example passes `timing={{ duration: 0 }}` for this, because there is nothing for the dots to turn into.
+When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. For a table or a chart the example also passes `timing={{ duration: 0 }}`, so the message is there at once. Without it the rows fade and the message wipes in, which suits a list of cards.
 
 ## When a request fails
 

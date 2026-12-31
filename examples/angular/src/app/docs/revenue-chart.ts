@@ -37,7 +37,7 @@ type Result =
     <dotquilt-region
       aria-label="Revenue in {{ year() }}"
       [state]="current.status === 'loading' ? 'pending' : 'ready'"
-      [cycle]="year().toString()"
+      [cycle]="year()"
       [timing]="current.status === 'failed' ? { duration: 0 } : undefined"
     >
       <div dotquiltPlaceholder>

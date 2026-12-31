@@ -112,8 +112,12 @@ for (const family of ['region', 'text'] as const)
 
       await owner.click({ position: { x: 300, y: 80 } });
       await expect(owner).toHaveCSS('outline-style', 'none');
+      // After a click the region takes focus without a frame, and the first key
+      // brings the frame.
       await page.locator('#inside').click();
       await expect(owner).toBeFocused();
+      await expect(owner).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('Shift');
       await expect(owner).toHaveCSS('outline-style', 'solid');
       await expect(owner).toHaveCSS('outline-width', '2px');
       await expect(owner).toHaveAttribute('data-dotquilt-focus', '');
@@ -154,7 +158,7 @@ for (const family of ['region', 'text'] as const)
       const owner = await mount(page, family, mode);
       await page.locator('#inside').click();
       await expect(owner).toBeFocused();
-      await expect(owner).toHaveAttribute('data-dotquilt-focus', '');
+      await expect(owner).toHaveAttribute('data-dotquilt-focus', 'pointer');
       await owner.evaluate((element) => {
         const after = document.getElementById('after');
         element.remove();

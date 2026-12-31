@@ -527,3 +527,65 @@ test('the page follows images that load without a size', async ({ page }) => {
   expect(seen.covered).toBeLessThan(4);
   expect(Math.abs(seen.last - seen.end)).toBeLessThan(2);
 });
+
+test('an extra person has a round avatar of marks, like the others', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const marks = await page.evaluate(async () => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    const card = (inner: string) =>
+      `<li style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ccc">${inner}</li>`;
+    const list = (inner: string, slot = '') =>
+      `<ul ${slot} style="margin:0;padding:0;width:300px;list-style:none">${inner}</ul>`;
+    const waiting = card(
+      '<dotquilt-skeleton-circle style="width:48px;height:48px"></dotquilt-skeleton-circle><dotquilt-skeleton-line style="width:120px"></dotquilt-skeleton-line>',
+    );
+    const person = card(
+      '<span class="avatar" style="display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#63c;color:#fff">AO</span><span>Ada Osei</span>',
+    );
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team">${list(waiting, 'slot="placeholder"')}</dotquilt-region>`;
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    await new Promise((done) => setTimeout(done, 200));
+    region.insertAdjacentHTML('beforeend', list(person.repeat(3)));
+    region.update({ state: 'ready', timing: { duration: 3000 } });
+    await new Promise((done) => setTimeout(done, 1000));
+    const origin = region.getBoundingClientRect();
+    // The first card's marks travel; the extra cards' are one path each.
+    const all = [
+      ...[
+        ...(region.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-morph] > circle',
+        ) ?? []),
+      ].map((mark) => {
+        const box = mark.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      }),
+      ...[
+        ...(region.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-unfold] path',
+        ) ?? []),
+      ].flatMap((path) =>
+        [
+          ...(path.getAttribute('d') ?? '').matchAll(/M([\d.-]+) ([\d.-]+)/g),
+        ].map(([, x, y]) => ({
+          x: origin.x + Number(x),
+          y: origin.y + Number(y) + 1,
+        })),
+      ),
+    ];
+    return [...region.querySelectorAll('.avatar')].map((avatar) => {
+      const box = avatar.getBoundingClientRect();
+      return all.filter(
+        ({ x, y }) =>
+          x > box.left && x < box.right && y > box.top && y < box.bottom,
+      ).length;
+    });
+  });
+  expect(marks[0]).toBeGreaterThan(8);
+  expect(marks[1]).toBe(marks[0]);
+  expect(marks[2]).toBe(marks[0]);
+});

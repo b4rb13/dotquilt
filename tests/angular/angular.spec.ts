@@ -90,6 +90,50 @@ test('the page hydrates without errors and hands over when the data arrives', as
   expect(problems).toEqual([]);
 });
 
+test('an httpResource() answered on the server is ready in the server HTML', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/resource')).text();
+  expect(html).toContain('Ana Kovač');
+  expect(html).toMatch(/<dotquilt-region[^>]*state="ready"/);
+  expect(html).toMatch(/<dotquilt-text-loader[^>]*state="ready"/);
+  expect(html).toMatch(/<span(?![^>]*inert)[^>]*data-dotquilt-text-content/);
+  const problems = await watchErrors(page);
+  // The browser takes over without going back to a placeholder.
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      for (const element of document.querySelectorAll<HTMLElement>(
+        'dotquilt-region, dotquilt-text-loader',
+      ))
+        seen.add(element.dataset.presentation ?? 'none');
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-presentation'],
+    });
+  });
+  await page.goto('/resource');
+  const team = page.getByRole('group', { name: 'Team', exact: true });
+  await expect
+    .poll(() => team.evaluate((element) => element.matches(':defined')))
+    .toBe(true);
+  await expect(page.getByText('Ana Kovač')).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(team).toHaveAttribute('data-presentation', 'refreshing');
+  await expect(page.getByText('Ana Kovač')).toBeVisible();
+  await expect(team).toHaveAttribute('data-presentation', 'ready');
+  expect(
+    await page.evaluate(() => [
+      ...(window as unknown as { seen: Set<string> }).seen,
+    ]),
+  ).not.toContain('pending');
+  expect(problems).toEqual([]);
+});
+
 test('pending content is hidden from assistive technology until it is ready', async ({
   page,
 }) => {
@@ -164,6 +208,18 @@ test('with reduced motion, the placeholders stay still', async ({ page }) => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
+
+  test('a value and a region answered on the server show their content', async ({
+    page,
+  }) => {
+    await page.goto('/resource');
+    await expect(page.getByText('Ana Kovač')).toBeVisible();
+    const team = page.getByRole('group', { name: 'Team', exact: true });
+    await expect(team.locator('[slot=placeholder]')).toBeHidden();
+    expect(await team.ariaSnapshot()).toContain('Ana Kovač');
+    const total = page.getByLabel('Members in total');
+    expect(await total.ariaSnapshot()).toContain('3');
+  });
 
   test('the placeholders keep the page layout: each component is one element', async ({
     page,

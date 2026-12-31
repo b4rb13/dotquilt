@@ -1,3 +1,4 @@
+import * as Dotquilt from '@dotquilt/react';
 import {
   type DotquiltStyle,
   type HandoffDetail,
@@ -11,7 +12,7 @@ import type {
   LoadingRegion as NativeRegion,
   SkeletonBlock as NativeSkeleton,
 } from 'dotquilt';
-import { createRef } from 'react';
+import { type ComponentProps, createRef } from 'react';
 
 const region = createRef<NativeRegion>();
 const skeleton = createRef<NativeSkeleton>();
@@ -238,3 +239,24 @@ const invalidChartState = <ChartComponent state="pending" />;
 // @ts-expect-error tables have no application readiness cycle
 const invalidTableCycle = <Table cycle="request" />;
 void [invalidChartState, invalidTableCycle];
+
+// Every component takes exactly the props its exported type declares.
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+type PropsMatch<Name extends keyof typeof Dotquilt, Props> = Same<
+  Exclude<keyof ComponentProps<(typeof Dotquilt)[Name]>, 'key' | 'ref'>,
+  Exclude<keyof Props, 'key' | 'ref'>
+>;
+const propsMatch: [
+  PropsMatch<'LoadingRegion', Dotquilt.LoadingRegionProps>,
+  PropsMatch<'SkeletonBlock', Dotquilt.SkeletonBlockProps>,
+  PropsMatch<'SkeletonLine', Dotquilt.SkeletonLineProps>,
+  PropsMatch<'SkeletonCircle', Dotquilt.SkeletonCircleProps>,
+  PropsMatch<'SkeletonText', Dotquilt.SkeletonTextProps>,
+  PropsMatch<'TextLoader', Dotquilt.TextLoaderProps>,
+  PropsMatch<'ChartLoader', Dotquilt.ChartLoaderProps>,
+  PropsMatch<'TableLoader', Dotquilt.TableLoaderProps>,
+  PropsMatch<'TypingDots', Dotquilt.TypingDotsProps>,
+] = [true, true, true, true, true, true, true, true, true];
+void propsMatch;
+const fitted = <Dotquilt.SkeletonText fit="text" lines={2} />;
+void fitted;

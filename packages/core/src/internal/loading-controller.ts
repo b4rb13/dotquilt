@@ -235,9 +235,23 @@ export abstract class LoadingController<
     return this.#targets;
   }
   set revealTargets(value: readonly RevealTarget[]) {
+    let targets: RevealTarget[] = [];
+    let problem: 'invalid-target' | 'target-limit' | undefined;
+    try {
+      targets = [...(value ?? [])];
+      // A list of bare elements is the likely mistake: each needs an id too.
+      if (!targets.every((target) => target.element.nodeType === 1))
+        throw new TypeError();
+    } catch {
+      targets = [];
+      problem = 'invalid-target';
+    }
+    if (targets.length > 100) problem = 'target-limit';
+    if (problem) this.report(problem, 'revealTargets');
+    else this.accept('revealTargets');
     if (
-      value?.length === this.#targets.length &&
-      value.every(
+      targets.length === this.#targets.length &&
+      targets.every(
         (target, i) =>
           target.id === this.#targets[i]?.id &&
           target.element === this.#targets[i]?.element,
@@ -245,10 +259,8 @@ export abstract class LoadingController<
     )
       return;
     this.#targets = Object.freeze(
-      [...(value ?? [])].slice(0, 100).map((v) => Object.freeze({ ...v })),
+      targets.slice(0, 100).map((target) => Object.freeze({ ...target })),
     );
-    if (value?.length > 100) this.report('target-limit', 'revealTargets');
-    else this.accept('revealTargets');
     this.#settleTargets();
     this.requestRender();
   }
@@ -440,6 +452,8 @@ export abstract class LoadingController<
     )
       this.contentChanged();
   };
+  /** Whether the visitor last used a pointer here, not the keyboard. */
+  #pointer = false;
   /** The control in the content that last had focus. */
   #focused: Node | undefined;
   #onFocus = (event: Event): void => {
@@ -451,6 +465,8 @@ export abstract class LoadingController<
         if (this.#focused?.isConnected && !activeWithin(this))
           this.#focused = undefined;
       });
+    if (event.type === 'pointerdown' || event.type === 'keydown')
+      this.#pointer = event.type === 'pointerdown';
     if (event.type === 'pointerdown')
       this.setAttribute('data-dotquilt-focus', 'pointer');
     else if (event.type === 'keydown')
@@ -549,9 +565,13 @@ export abstract class LoadingController<
         this.#temporaryTabIndex = true;
       }
       this.focus({ preventScroll: true });
-      // A before-hide transfer stays visible even when initiated by a pointer.
+      // As for any control, focus shows after the keyboard, not after a click:
+      // a frame round the whole chart would look like a fault.
       if (this.isConnected && this.ownerDocument.activeElement === this)
-        this.setAttribute('data-dotquilt-focus', '');
+        this.setAttribute(
+          'data-dotquilt-focus',
+          this.#pointer ? 'pointer' : '',
+        );
       else {
         this.removeAttribute('data-dotquilt-focus');
         this.#releaseTabIndex();
@@ -882,7 +902,7 @@ export abstract class LoadingController<
       this.#finish('end', 'fallback');
       return;
     }
-    if (p >= 1) this.#finish('end', 'complete');
+    if (p >= 1 || work.driver?.over?.()) this.#finish('end', 'complete');
   }
   #finish(outcome: 'end' | 'cancel', reason: string): void {
     const work = this.#work;

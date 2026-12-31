@@ -5,7 +5,8 @@ import { expect, type Page, test } from '@playwright/test';
 // the site's guides.
 
 interface Landing {
-  kind: string;
+  kind?: string;
+  shapes?: { width: number; height: number }[];
   points?: { x: number; y: number }[];
   bars?: { x: number; y: number; width: number; height: number }[];
 }
@@ -24,7 +25,10 @@ const charts = [
 const region = (page: Page, name: string) =>
   page.getByRole('group', { name, exact: true });
 
-/** Records where each chart's marks are sent, as its handoff starts. */
+/**
+ * Records where each chart's marks are sent, as its handoff starts: what its
+ * `targetProvider` returns, or the shapes its `target` finds, as drawn then.
+ */
 async function recordLandings(page: Page) {
   await page.addInitScript(() => {
     window.landings = {};
@@ -34,6 +38,7 @@ async function recordLandings(page: Page) {
         const host = event.target as HTMLElement;
         const loader = host.querySelector('dotquilt-chart-loader') as
           | (HTMLElement & {
+              target?: string;
               targetProvider?: (size: {
                 width: number;
                 height: number;
@@ -42,8 +47,14 @@ async function recordLandings(page: Page) {
           | null;
         if (!loader) return;
         const { width, height } = loader.getBoundingClientRect();
-        window.landings[host.getAttribute('aria-label') ?? ''] =
-          loader.targetProvider?.({ width, height }) ?? null;
+        window.landings[host.getAttribute('aria-label') ?? ''] = loader.target
+          ? {
+              shapes: Array.from(host.querySelectorAll(loader.target), (el) => {
+                const box = el.getBoundingClientRect();
+                return { width: box.width, height: box.height };
+              }),
+            }
+          : (loader.targetProvider?.({ width, height }) ?? null);
       },
       true,
     );
@@ -101,38 +112,27 @@ test('the marks land on the line and the bars each library really draws', async 
   const landings = await page.evaluate(() => window.landings);
   for (const name of charts) expect(landings[name], name).not.toBeNull();
 
-  // Recharts' dots sit on its line: the marks start and end at the outer two.
-  const dots = await region(page, 'Revenue by month').evaluate((host) => {
-    const box = host.getBoundingClientRect();
-    return Array.from(host.querySelectorAll('.recharts-line-dot'), (dot) => {
-      const { left, top, width, height } = dot.getBoundingClientRect();
-      return {
-        x: left + width / 2 - box.left,
-        y: top + height / 2 - box.top,
-      };
-    });
-  });
-  expect(dots).toHaveLength(6);
-  const line = landings['Revenue by month']?.points ?? [];
-  for (const [mark, dot] of [
-    [line[0], dots[0]],
-    [line.at(-1), dots.at(-1)],
-  ]) {
-    expect(Math.abs((mark?.x ?? 0) - (dot?.x ?? 0))).toBeLessThan(1);
-    expect(Math.abs((mark?.y ?? 0) - (dot?.y ?? 0))).toBeLessThan(1);
+  // Recharts' shapes, already at the size they keep: a chart that is still
+  // growing from zero would send the marks nowhere.
+  for (const [name, selector, count] of [
+    ['Revenue by month', '.recharts-line-curve', 1],
+    ['Revenue bars', '.recharts-bar-rectangle path', 6],
+  ] as const) {
+    const shapes = landings[name]?.shapes ?? [];
+    expect(shapes, name).toHaveLength(count);
+    const drawn = await region(page, name).evaluate(
+      (host, selector) =>
+        Array.from(
+          host.querySelectorAll(selector),
+          (shape) => shape.getBoundingClientRect().height,
+        ),
+      selector,
+    );
+    for (const [i, shape] of shapes.entries()) {
+      expect(shape.height).toBeGreaterThan(10);
+      expect(Math.abs(shape.height - (drawn[i] ?? 0))).toBeLessThan(1);
+    }
   }
-
-  // Its bars, at their full height.
-  const drawn = await region(page, 'Revenue bars').evaluate((host) =>
-    Array.from(
-      host.querySelectorAll('.recharts-bar-rectangle path'),
-      (bar) => bar.getBoundingClientRect().height,
-    ),
-  );
-  const bars = landings['Revenue bars']?.bars ?? [];
-  expect(bars).toHaveLength(6);
-  for (const [i, bar] of bars.entries())
-    expect(Math.abs(bar.height - (drawn[i] ?? 0))).toBeLessThan(1);
 
   expect(landings['Chart.js line']?.points).toHaveLength(6);
   expect(landings['ECharts bars']?.bars).toHaveLength(6);

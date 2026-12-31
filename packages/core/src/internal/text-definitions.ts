@@ -58,7 +58,8 @@ export function textBinding<P extends 'idle' | 'handoff', O extends object>(
 }
 export const noise = (seed: number) =>
   Math.abs(Math.sin(seed * 127.1) * 43758.5453) % 1;
-export const randomCharacter = (character: string, seed: number) => {
+/** Another character of the same kind; `from` 1 leaves out a zero or an A. */
+export const randomCharacter = (character: string, seed: number, from = 0) => {
   const pool = /[0-9]/.test(character)
     ? '0123456789'
     : /[a-z]/i.test(character)
@@ -68,7 +69,9 @@ export const randomCharacter = (character: string, seed: number) => {
         : /[۰-۹]/.test(character)
           ? '۰۱۲۳۴۵۶۷۸۹'
           : character;
-  return pool[Math.floor(noise(seed) * pool.length)] ?? character;
+  return (
+    pool[from + Math.floor(noise(seed) * (pool.length - from))] ?? character
+  );
 };
 function still(context: TextDraw): undefined {
   if (context.surface.input.precise)
@@ -82,9 +85,11 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   runner: createTextRunner,
   still,
   /**
-   * design/SPEC.md: each character changes every ~280 ms (with a small
+   * design/SPEC.md: each character changes every ~500 ms (with a small
    * per-character offset, so they don't flip together) and cross-fades to
-   * the next over 260 ms. A teal glow drifts across every 2.8 s.
+   * the next over 200 ms, so most of them can be read at any moment. An
+   * amount never starts with a zero, and letters beside digits, such as the
+   * unit in `00 min`, keep still. A teal glow drifts across every 2.8 s.
    */
   frame(context: TextDraw, options: ScrambleOptions): undefined {
     const { surface } = context;
@@ -92,11 +97,23 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
     const time = context.timeMs,
       period = 1000 / options.changesPerSecond,
       glowAt = -0.5 + 2 * sineInOut((time / 2800) % 1),
-      width = Math.max(1, surface.width);
+      width = Math.max(1, surface.width),
+      leading = surface.input.mask.findIndex((cell) =>
+        /[0-9٠-٩۰-۹]/.test(cell.character),
+      );
     surface.input.mask.forEach((cell, i) => {
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
-        k = sineInOut(clamp((time - step * own) / 260));
+        k = sineInOut(clamp((time - step * own) / Math.min(200, own * 0.4)));
+      const unit = leading >= 0 && /[a-z]/i.test(cell.character);
+      const random = (step: number) =>
+        unit
+          ? cell.character
+          : randomCharacter(
+              cell.character,
+              step * 83 + i + 1,
+              i === leading ? 1 : 0,
+            );
       // Merge the outgoing and incoming glyphs pixel by pixel.
       const pixels = new Map<string, Dot>();
       const add = (dot: Dot, weight: number) => {
@@ -107,24 +124,8 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
           opacity: (prior?.opacity ?? 0) + dot.opacity * weight,
         });
       };
-      glyph(
-        cell,
-        randomCharacter(cell.character, (step - 1) * 83 + i + 1),
-        (dot) => add(dot, 1 - k),
-        1,
-        0,
-        1,
-        true,
-      );
-      glyph(
-        cell,
-        randomCharacter(cell.character, step * 83 + i + 1),
-        (dot) => add(dot, k),
-        1,
-        0,
-        1,
-        true,
-      );
+      glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, true);
+      glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, true);
       for (const dot of pixels.values()) {
         context.dot(dot);
         const d = ((dot.x / width) * 0.8 + 0.1 - glowAt) / 0.2,
@@ -308,7 +309,7 @@ export const defaultTextIdle = /* @__PURE__ */ Object.freeze({
   family: 'text' as const,
   phase: 'idle' as const,
   id: 'dotquilt/scramble',
-  options: /* @__PURE__ */ Object.freeze({ changesPerSecond: 1000 / 280 }),
+  options: /* @__PURE__ */ Object.freeze({ changesPerSecond: 2 }),
   [brand]: scrambleDefinition,
 });
 export const defaultTextHandoff = /* @__PURE__ */ Object.freeze({
