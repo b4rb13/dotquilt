@@ -82,3 +82,23 @@ test('a fallback that works as documented says nothing', async ({ page }) => {
     }),
   ).toEqual([]);
 });
+
+test('reveal targets without names warn, and the rest still applies', async ({
+  page,
+}) => {
+  expect(
+    await warningsOf(page, () => {
+      const region = document.createElement('dotquilt-region');
+      region.innerHTML =
+        '<div slot="placeholder">Loading</div><p id="late">Paid</p>';
+      document.getElementById('stage')?.append(region);
+      const row = region.querySelector('p');
+      for (const wrong of [[row], [null], 'p', 5])
+        region.update({
+          state: 'ready',
+          revealTargets: wrong as unknown as [],
+        });
+    }),
+  ).toEqual([`Dotquilt invalid-target: revealTargets. ${link}invalid-target`]);
+  await expect(page.locator('#late')).toBeVisible();
+});

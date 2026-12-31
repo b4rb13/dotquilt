@@ -110,6 +110,14 @@ The region is `refreshing` but holds no content to keep on screen. Use `pending`
 
 A `pending` TextLoader has no `mask` and no text, so it has nothing to draw and takes no space. Give it a `mask` in the shape of the value, such as `$00,000`.
 
+### invalid-target
+
+`revealTargets` got something other than a list of `{ id, element }`, such as the bare elements. The region carries on without targets. Give each one a name:
+
+```js
+region.revealTargets = rows.map((row, index) => ({ id: `row-${index}`, element: row }));
+```
+
 ## Animations
 
 ### invalid-binding
