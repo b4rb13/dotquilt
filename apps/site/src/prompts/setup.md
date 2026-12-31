@@ -77,7 +77,7 @@ Then reply with:
      | Paragraphs, lists of text | `SkeletonText` with about as many `lines` as the text (and `widths`, shares of the full width such as `[1, 0.92, 0.6]`, when its lines have clear lengths), or one `SkeletonLine` per line with widths like the real ones |
      | A list of rows, each with an avatar and text | one region around the list, with a small row component of `SkeletonCircle` and `SkeletonText` repeated about as often as the rows a screen shows, in the same markup and classes as the real list (`ul > li`) |
      | An avatar | `SkeletonCircle` at the avatar's size |
-     | An image, media or a card | `SkeletonBlock` at the content's height or aspect ratio |
+     | An image, media or a card | `SkeletonBlock` at the content's height, or its aspect ratio (before version 0.5, add `height: auto` for that) |
      | A number or a short label | `TextLoader` with a `mask` in the value's shape, such as `$00,000`: zeros for the digits |
      | A line, bar or scatter chart | `ChartLoader` with its `variant`, at the chart's height, and where the real line, bars or points will be: from version 0.5, `target` with a CSS selector for the shapes the chart draws in SVG, such as `target=".chart path"`; before that, or for a canvas chart, a `targetProvider` that returns them. A bar chart with a known number of bars also takes `bars` (from version 0.5), such as `bars={6}` for six months |
      | A table's rows | `TableLoader` with the real table's `rows` (plus one if its header row is inside the region), `rowHeight` and `columns` (`text`, `number`, `badge` or `date`, with width shares; `number` cells end-align, so use it only for end-aligned figures) |
