@@ -60,7 +60,7 @@ function factory<O extends object, P extends 'idle' | 'handoff'>(
 }
 export const scramble = /* @__PURE__ */ factory<ScrambleOptions, 'idle'>(
   scrambleDefinition,
-  { changesPerSecond: [1000 / 280, 0.5, 4] },
+  { changesPerSecond: [2, 0.5, 4] },
 );
 /** Independent, deterministic character phases; rate applies to each character. */
 export const scrambleCharacters = /* @__PURE__ */ factory<

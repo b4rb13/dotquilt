@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AnimationSurface, Dot } from '../src/animations.js';
 import { definitionOf } from '../src/internal/binding.js';
 import type { TextDraw } from '../src/internal/text-definitions.js';
+import { glyph } from '../src/internal/text-glyphs.js';
 import { renderStatic } from '../src/server.js';
 import {
   type ScrambleOptions,
@@ -154,4 +155,45 @@ test('both variants retain the original still frame, generic fallback and finite
     'data-dotquilt-text-placeholder aria-hidden="true" inert',
   );
   expect(html).toContain('Actual content');
+});
+
+const lit = (dots: Dot[]) =>
+  dots.filter((dot) => dot.tone === 'base' && dot.opacity > 0.4);
+const place = (dot: Dot) => `${dot.x.toFixed(2)},${dot.y.toFixed(2)}`;
+
+test('most of a loading number can be read at any moment', () => {
+  const text = '$48,247',
+    digits = [1, 2, 4, 5, 6];
+  let clear = 0,
+    seen = 0;
+  for (let time = 1000; time < 9000; time += 37) {
+    const dots = draw(scramble(), text, time).filter(
+      (dot) => dot.tone === 'base',
+    );
+    for (const i of digits) {
+      const own = dots.filter((dot) => Math.floor(dot.x / 10) === i);
+      seen++;
+      // A dot between on and off belongs to two digits at once.
+      if (own.every((dot) => dot.opacity > 0.7 || dot.opacity < 0.16)) clear++;
+    }
+  }
+  expect(clear / seen).toBeGreaterThan(0.65);
+});
+
+test('a loading amount never starts with a zero', () => {
+  for (const text of ['$48,247', '1,285', '٤٥٦']) {
+    const surface = textSurface(text),
+      cell = surface.input.mask.find((c) => !/[$,]/.test(c.character));
+    if (!cell) throw new Error('no digit');
+    const zero: Dot[] = [];
+    glyph(cell, text === '٤٥٦' ? '٠' : '0', (dot) => zero.push(dot));
+    const shape = zero.map(place).sort().join(' '),
+      { x, width } = cell.bounds;
+    for (let time = 0; time < 40000; time += 90) {
+      const first = lit(draw(scramble(), text, time)).filter(
+        (dot) => dot.x >= x && dot.x < x + width,
+      );
+      expect(first.map(place).sort().join(' ')).not.toBe(shape);
+    }
+  }
 });
