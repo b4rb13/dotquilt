@@ -469,3 +469,20 @@ test('component cards hold their loader and text, on a phone too', async ({
     }
   }
 });
+
+test('every docs page starts its text the same distance under the title', async ({
+  page,
+}) => {
+  const gaps: Record<string, number> = {};
+  for (const path of pages.filter((page) => page.startsWith('/docs/'))) {
+    await page.goto(path);
+    gaps[path] = await page.evaluate(() => {
+      const title = document.querySelector('h1')?.getBoundingClientRect();
+      const text = document.querySelector('.sl-markdown-content > p');
+      return Math.round(
+        (text?.getBoundingClientRect().top ?? 0) - (title?.bottom ?? 0),
+      );
+    });
+  }
+  expect(new Set(Object.values(gaps)).size, JSON.stringify(gaps)).toBe(1);
+});
