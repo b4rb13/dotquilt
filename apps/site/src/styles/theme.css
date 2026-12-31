@@ -74,8 +74,8 @@ h1#_top,
 .sl-markdown-content :is(h2, h3, h4):has(code) {
   line-height: 1.6;
 }
-.sl-markdown-content p,
-.sl-markdown-content li {
+/* Text only: what runs inside a demo sets its own widths. */
+.sl-markdown-content :is(p, li):not(:where(.not-content *)) {
   /* 68ch in Inter at 15 px; ch would follow the stand-in font. */
   max-width: 41.5rem;
 }
