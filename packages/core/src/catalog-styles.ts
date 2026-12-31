@@ -6,7 +6,6 @@ import {
   dotGrid,
   fitLines,
   lineHeight,
-  linePitches,
   lineTrim,
   markLineHeights,
   markShapes,
@@ -18,7 +17,7 @@ import { skeletonStyles } from './styles.js';
 export const skeletonLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ skeletonStyles.concat(
-      `:host{height:${lineHeight};border-radius:999px}:host::before{content:none}:host .surface{${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}])`)}${linePitches((mark) => `:host([mark=${mark}])`, '.surface')}${lineTrim(':host', '.surface')}${customStart(':host .surface')}`,
+      `:host{height:${lineHeight};border-radius:999px}:host::before{content:none}:host .surface{${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', 'line')}${markLineHeights((mark) => `:host([mark=${mark}])`)}${lineTrim(':host', '.surface')}${customStart(':host .surface')}`,
       // Its own rule: a browser without custom states drops only this one.
       customLine(':host(:state(custom-mark))', '.surface'),
     ),
@@ -33,7 +32,7 @@ export const skeletonCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
 export const skeletonTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ skeletonStyles.concat(
-      `:host [data-dotquilt-dissolve]>svg{border-radius:999px}:host{height:auto;overflow:visible;display:grid;gap:.5em;border-radius:0}:host::before{content:none}:host .lines{display:grid;gap:inherit}:host .lines.pulse{position:absolute;inset:0}:host .line{box-sizing:border-box;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden;${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.line', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}]) .line`)}${fitLines(':host([fit=text])', '.lines', '.line')}${linePitches((mark) => `:host([mark=${mark}])`, '.line')}${lineTrim(':host', '.line')}${customTextLines(':host .line')}`,
+      `:host [data-dotquilt-dissolve]>svg{border-radius:999px}:host{height:auto;overflow:visible;display:grid;gap:.5em;border-radius:0}:host::before{content:none}:host .lines{display:grid;gap:inherit}:host .lines.pulse{position:absolute;inset:0}:host .line{box-sizing:border-box;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden;${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.line', 'line')}${markLineHeights((mark) => `:host([mark=${mark}]) .line`)}${fitLines(':host([fit=text])', '.lines', '.line')}${lineTrim(':host', '.line')}${customTextLines(':host .line')}`,
     ),
   );
 export { typingStyles } from './typing-styles.js';

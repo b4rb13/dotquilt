@@ -111,21 +111,23 @@ function maskGrid(
 }
 
 /**
- * Squares or dashes for a skeleton or chart surface. `position` works like
- * dotGrid's: `space` (whole marks only) unless a position is given.
+ * Squares or dashes for a skeleton or chart surface: whole marks only, spread
+ * evenly, unless they start at the left, in a chart's field or in a line.
+ *
+ * A line needs its pitch in `--g` (lineTrim). WebKit draws tiles a whole
+ * number of screen pixels wide, so there a pitch of 8.5 px drifts along the
+ * line and the trim would cut its last square: in lines it is 9 px.
  */
 export function shapeGrid(
   mark: keyof typeof shapes,
-  position?: string,
+  start?: 'field' | 'line',
 ): string {
-  return maskGrid(
-    mark,
-    shapes[mark],
-    position
-      ? { position, repeat: 'repeat' }
-      : { position: 'center', repeat: 'space' },
-    markColor,
-  );
+  const place = start
+    ? { position: '0 0', repeat: 'repeat' }
+    : { position: 'center', repeat: 'space' };
+  if (start !== 'line') return maskGrid(mark, shapes[mark], place, markColor);
+  const across = Math.ceil(shapes[mark].across);
+  return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across }, place, markColor)}`;
 }
 
 /**
@@ -140,21 +142,6 @@ export function shapeGrid(
 export function lineTrim(host: string, surface: string): string {
   const line = `${host} ${surface}`;
   return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{clip-path:inset(0 mod(100%,var(--g)) 0 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
-}
-
-/**
- * The pitch of squares and dashes, for `lineTrim`. WebKit draws tiles a whole
- * number of screen pixels wide. A square's pitch is 8.5 px, so after twenty of
- * them the trim would cut the last one: where half a pixel isn't whole, the
- * pitch is the nearest that is.
- */
-export function linePitches(
-  host: (mark: keyof typeof shapes) => string,
-  surface: string,
-): string {
-  const { square, dash } = shapes;
-  const line = `${host('square')} ${surface}`;
-  return `${host('dash')} ${surface}{--g:${dash.across}px}${line}{--g:${square.across}px;background-size:var(--g) ${square.down}px;mask-size:var(--g) ${square.down}px}@media(max-resolution:1dppx){${line}{--g:9px}}@media(min-resolution:3dppx){${line}{--g:calc(26px/3)}}`;
 }
 
 /**
@@ -389,10 +376,10 @@ export function markBox(
 export function markShapes(
   host: (mark: keyof typeof shapes) => string,
   surface: string,
-  position?: string,
+  start?: 'field' | 'line',
 ): string {
   return (['square', 'dash'] as const)
-    .map((mark) => `${host(mark)} ${surface}{${shapeGrid(mark, position)}}`)
+    .map((mark) => `${host(mark)} ${surface}{${shapeGrid(mark, start)}}`)
     .join('');
 }
 

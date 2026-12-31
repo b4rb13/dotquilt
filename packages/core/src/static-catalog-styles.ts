@@ -8,7 +8,6 @@ import {
   dotGrid,
   fitLines,
   lineHeight,
-  linePitches,
   lineTrim,
   markColor,
   markLineHeights,
@@ -59,13 +58,9 @@ export const staticLineMarkStyles: readonly string[] =
     markShapes(
       (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
       '[data-dotquilt-static]',
-      '0 0',
+      'line',
     ) +
       `@layer base{${markLineHeights((mark) => `dotquilt-skeleton-line[mark=${mark}]`)}}` +
-      linePitches(
-        (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
-        '[data-dotquilt-static]',
-      ) +
       customTiles(staticLine) +
       customStart(staticLine),
     // Its own rule: a browser without :has() drops only this one.
@@ -92,15 +87,11 @@ export const staticTextMarkStyles: readonly string[] =
     markShapes(
       (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
       '[data-dotquilt-static-line]',
-      '0 0',
+      'line',
     ) +
       markLineHeights(
         (mark) =>
           `dotquilt-skeleton-text[mark=${mark}] [data-dotquilt-static-line]`,
-      ) +
-      linePitches(
-        (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
-        '[data-dotquilt-static-line]',
       ) +
       customTextLines(
         'dotquilt-skeleton-text [data-dotquilt-static-line][data-dotquilt-static-line]',
