@@ -85,12 +85,12 @@ Import alternatives from `dotquilt/animations/text` and pass them as `animations
 
 | Phase | Default | Also available |
 | --- | --- | --- |
-| Idle | `scramble`: characters cross-fade about every 280 ms | `scrambleCharacters`: each character changes on its own clock; `scrambleWords`: one word changes at a time, in reading order; `labelPulse`: a calm highlight moves across the placeholder |
+| Idle | `scramble`: characters cross-fade to another one about twice a second | `scrambleCharacters`: each character changes on its own clock; `scrambleWords`: one word changes at a time, in reading order; `labelPulse`: a calm highlight moves across the placeholder |
 | Handoff | `morphWipe`: the marks take the real characters' shapes, then the value wipes in | `lock`: characters lock left to right, each easing in over 300 ms; `printText`: the value prints in from the left as the characters lock; `fade`: the value fades in |
 
 | Animation | Options (default) |
 | --- | --- |
-| `scramble`, `scrambleCharacters`, `scrambleWords` | `changesPerSecond` 0.5–4 |
+| `scramble`, `scrambleCharacters`, `scrambleWords` | `changesPerSecond` 0.5–4 (2 for `scramble`, 2.8 for the others) |
 | `labelPulse` | `travelPxPerSecond` 20–140 (70) |
 | `morphWipe` | `travel` 0.2–0.5 (0.34), `wipeStart` 0.3–0.6 (0.46), `edge` 4–80 px (36) |
 | `lock`, `printText` | `staggerMs` 0–60 (40), `reelMs` 0–100 (55), `settleMs` 40–400 (300), `pop` 0–0.3 (0) |

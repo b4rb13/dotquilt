@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { renderStatic } from 'dotquilt/server';
 
 // Loaders take their content's size: a pending TextLoader keeps its line's
 // height, a region is as tall as its content once it has handed over, and the
@@ -189,3 +190,67 @@ for (const mark of ['dot', 'square', 'dash'] as const)
     }
     expect(result.height).toBeCloseTo(3 * result.lineHeight, 1);
   });
+
+// Each way a page sizes an element, on a block in a 320 px wide parent with
+// 20 px text: [the block's own style, its parent's, width, height].
+const blocks = {
+  'nothing: one line': ['', '', 320, 20],
+  'an aspect ratio': ['aspect-ratio:16/9', '', 320, 180],
+  'an aspect ratio and a width': ['aspect-ratio:2;width:100px', '', 100, 50],
+  'a small height': ['height:8px', '', 320, 8],
+  inset: [
+    'position:absolute;inset:0',
+    'position:relative;height:90px',
+    320,
+    90,
+  ],
+  'a stretched cell': ['', 'display:grid;height:64px', 320, 64],
+  'a full height': ['height:100%', 'height:70px', 320, 70],
+} as const;
+const block = renderStatic({ kind: 'skeleton-block' });
+
+for (const stage of ['in server HTML', 'once defined'])
+  test(`a SkeletonBlock takes its size from the page ${stage}`, async ({
+    page,
+  }) => {
+    if (stage === 'once defined') await open(page);
+    const html = Object.values(blocks)
+      .map(
+        ([own, parent]) =>
+          `<div style="width:320px;font:20px/1 sans-serif;${parent}">${block.replace('<dotquilt-skeleton-block', `<dotquilt-skeleton-block style="${own}"`)}</div>`,
+      )
+      .join('');
+    if (stage === 'once defined') await build(page, html);
+    else await page.setContent(`<!doctype html>${html}`);
+    const sizes = await page
+      .locator('dotquilt-skeleton-block')
+      .evaluateAll((all) =>
+        all.map((el) => {
+          const { width, height } = el.getBoundingClientRect();
+          return [Math.round(width), Math.round(height)];
+        }),
+      );
+    expect(
+      Object.fromEntries(Object.keys(blocks).map((k, i) => [k, sizes[i]])),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(blocks).map(([k, [, , w, h]]) => [k, [w, h]]),
+      ),
+    );
+  });
+
+test('a ChartLoader fills an aspect ratio once its own height is off', async ({
+  page,
+}) => {
+  await open(page);
+  await build(
+    page,
+    '<dotquilt-chart-loader style="height:auto;aspect-ratio:2;width:300px"></dotquilt-chart-loader>',
+  );
+  const drawn = await page.evaluate(() => {
+    const loader = document.querySelector('dotquilt-chart-loader');
+    const height = (el?: Element | null) => el?.getBoundingClientRect().height;
+    return [height(loader), height(loader?.shadowRoot?.querySelector('svg'))];
+  });
+  expect(drawn).toEqual([150, 150]);
+});

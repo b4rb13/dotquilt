@@ -65,7 +65,7 @@ export const animationOptions: Record<string, readonly AnimationOption[]> = {
     n('duration', 'Duration', 300, 0, 2000, 50, 'ms'),
     n('fallPx', 'Fall', 5, 0, 8, 0.5, 'px'),
   ],
-  scramble: scrambleRate(3.6),
+  scramble: scrambleRate(2),
   scrambleCharacters: scrambleRate(2.8),
   scrambleWords: scrambleRate(2.8),
   labelPulse: [n('travelPxPerSecond', 'Travel', 70, 20, 140, 1, 'px/s')],
