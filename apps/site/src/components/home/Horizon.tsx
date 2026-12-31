@@ -35,7 +35,7 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
     ];
     if (!box || !words || !board || !field || !plot) return;
     const still = calm();
-    const stop = drawField(field, plot, () => progress.current);
+    const stop = drawField(field, plot, words, () => progress.current);
     // It draws once the page has its code, so it comes in softly.
     if (stop && !still)
       field.parentElement?.animate(

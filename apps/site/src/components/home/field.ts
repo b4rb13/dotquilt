@@ -10,7 +10,7 @@ const SAMPLES = 32;
 
 const vertex = `#version 300 es
 precision highp float;
-uniform float time, progress, aspect, ratio;
+uniform float time, progress, aspect, ratio, sink;
 uniform vec2 pointer;
 uniform vec4 box;
 uniform float series[${SAMPLES}];
@@ -34,7 +34,7 @@ void main() {
     + .3 * sin(x * .31 + z * .9 - time * .13))
     + far * .55 * max(0., x * .16)
     + .05 * sin(x * 3. + z * 4. + time * .8);
-  vec2 hill = vec2(x * 1.35 / (z * aspect), (h - 1.75 + z * .1) * 1.35 / z);
+  vec2 hill = vec2(x * 1.35 / (z * aspect), (h - 1.75 + z * .1) * 1.35 / z - sink);
   vec2 away = (hill - pointer) * vec2(aspect, 1.);
   float near = exp(-dot(away, away) * 16.);
   hill.y += near * .05;
@@ -107,19 +107,24 @@ const resting = (u: number) =>
       0.2 * Math.sin(2.2 * Math.PI * u) +
       0.07 * Math.sin(5.8 * Math.PI * u));
 
+/** How high the hills reach at most: 0 is the middle of the canvas, 1 its top. */
+const CREST = 0.16;
+
 /** How long the hills keep drifting on their own, and how long they ease out. */
 const REST = 4000;
 const EASE = 2000;
 
 /**
  * Draws the field on `canvas`. `progress` runs from hills (0) to a chart in
- * the box of `chart` (0.5 and later). The hills drift for four seconds after
+ * the box of `chart` (0.5 and later). On an upright screen the hills start
+ * under `copy`, which is as wide as the screen there. The hills drift for four seconds after
  * the last scroll or pointer move, then rest and draw nothing. Returns null
  * without WebGL.
  */
 export function drawField(
   canvas: HTMLCanvasElement,
   chart: HTMLElement,
+  copy: HTMLElement,
   progress: () => number,
 ): (() => void) | null {
   const gl = canvas.getContext('webgl2', {
@@ -137,6 +142,7 @@ export function drawField(
     progress: at('progress'),
     aspect: at('aspect'),
     ratio: at('ratio'),
+    sink: at('sink'),
     pointer: at('pointer'),
     box: at('box'),
     mark: at('mark'),
@@ -221,9 +227,15 @@ export function drawField(
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1f(uniforms.ratio, ratio);
     gl.uniform1f(uniforms.aspect, width / height);
+    const under = 1 - ((copy.offsetTop + copy.offsetHeight) / height) * 2;
+    gl.uniform1f(
+      uniforms.sink,
+      width < height ? Math.max(0, CREST - under) : 0,
+    );
     wake();
   });
   size.observe(canvas);
+  size.observe(copy);
   const view = new IntersectionObserver((entries) => {
     visible = entries.at(-1)?.isIntersecting ?? true;
     wake();
