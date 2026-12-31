@@ -8,9 +8,10 @@ registerChartLoader();
 const region = document.getElementById('revenue') as LoadingRegion | null;
 const chart = region?.querySelector('dotquilt-chart-loader') as ChartLoader;
 const line = region?.querySelector('path');
+const error = region?.querySelector<HTMLElement>('.chart-error');
 
 export async function showRevenue(year: number): Promise<void> {
-  if (!region || !line) return;
+  if (!region || !line || !error) return;
   const cycle = String(year);
   // Each load starts with the default handoff; an error below swaps at once.
   region.update({ state: 'pending', cycle, timing: undefined });
@@ -27,10 +28,12 @@ export async function showRevenue(year: number): Promise<void> {
       points: linePoints(series, width, height),
       baseline: height,
     });
+    error.hidden = true;
     region.update({ state: 'ready' });
   } catch {
     if (region.cycle !== cycle) return;
-    region.querySelector('.chart-error')?.removeAttribute('hidden');
+    line.removeAttribute('d');
+    error.hidden = false;
     region.update({ state: 'ready', timing: { duration: 0 } });
   }
 }

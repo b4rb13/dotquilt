@@ -731,3 +731,58 @@ test('the server rendering demo shows one page before the script and both after'
     await expect(server.getByText('Ana Reyes')).toBeVisible();
   }
 });
+
+test('the member card demo drops a late answer and recovers from an error', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/html/');
+  const demo = page.getByRole('figure', {
+    name: 'A member card that loads, reloads and fails',
+  });
+  const status = demo.locator('[data-status]');
+  await demo.scrollIntoViewIfNeeded();
+  await demo.getByRole('button', { name: 'Ana, 3 seconds' }).press('Enter');
+  await demo.getByRole('button', { name: 'Jonas, 1 second' }).press('Enter');
+  await expect(status).toHaveText('Ready');
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+  // Ana's answer arrives now, too late to show.
+  await page.waitForTimeout(2500);
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+
+  await demo.getByRole('button', { name: 'A failing request' }).press('Enter');
+  await expect(status).toHaveText('Failed');
+  await expect(demo.getByText('We couldn’t load this member')).toBeVisible();
+  await expect(demo.getByText('Jonas Okafor')).toBeHidden();
+  await demo.getByRole('button', { name: 'Jonas, 1 second' }).press('Enter');
+  await expect(status).toHaveText('Ready');
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+  await expect(demo.getByText('We couldn’t load this member')).toBeHidden();
+});
+
+test('the server island demo swaps one side and hands over the other', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/astro/');
+  const demo = page.getByRole('figure', {
+    name: 'The same server island, swapped in and handed over',
+  });
+  await demo.evaluate((figure) => {
+    const reasons: string[] = [];
+    Reflect.set(window, 'handoffs', reasons);
+    // The event doesn't bubble.
+    figure.addEventListener(
+      'dotquilt-handoff-end',
+      (event) =>
+        reasons.push((event as CustomEvent<{ reason: string }>).detail.reason),
+      true,
+    );
+  });
+  await demo.scrollIntoViewIfNeeded();
+  await expect(demo.locator('[data-status]')).toHaveText('Ready', {
+    timeout: 15_000,
+  });
+  await expect(demo.getByText('Northwind')).toHaveCount(2);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'handoffs')))
+    .toEqual(['immediate', 'complete']);
+});

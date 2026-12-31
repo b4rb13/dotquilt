@@ -1,0 +1,135 @@
+---
+/**
+ * The Astro guide's point: the same server island arriving, swapped in by
+ * Astro alone and handed over by a loading region.
+ */
+import DemoFrame from '../DemoFrame.astro';
+
+const orders = [
+  { customer: 'Northwind', total: '$4,200' },
+  { customer: 'Globex', total: '$1,150' },
+  { customer: 'Initech', total: '$860' },
+];
+const islands = [
+  {
+    label: 'Fallback slot',
+    note: 'Astro replaces the skeleton in one frame.',
+    swap: true,
+  },
+  {
+    label: 'Loading region',
+    note: 'The marks take the shape of the text, then it wipes in.',
+    swap: false,
+  },
+];
+---
+
+<DemoFrame aria-label="The same server island, swapped in and handed over" data-island-demo>
+  <div class="islands">
+    {
+      islands.map(({ label, note, swap }) => (
+        <div>
+          <p class="label">{label}</p>
+          <div class="card">
+            <p class="heading">Latest orders</p>
+            <dotquilt-region state="pending" aria-label={`Latest orders, ${label}`} data-swap={swap ? '' : undefined}>
+              <dotquilt-skeleton-text slot="placeholder" lines="3" />
+              <ul>
+                {orders.map(({ customer, total }) => (
+                  <li>
+                    {customer} <span class="total">{total}</span>
+                  </li>
+                ))}
+              </ul>
+            </dotquilt-region>
+          </div>
+          <p class="note">{note}</p>
+        </div>
+      ))
+    }
+  </div>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonText();
+
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-island-demo]',
+  )) {
+    const regions = [
+      ...demo.querySelectorAll<LoadingRegion>('dotquilt-region'),
+    ];
+    // Astro's own swap has no handoff, like a region with a zero duration.
+    for (const region of regions)
+      if (region.hasAttribute('data-swap')) region.timing = { duration: 0 };
+    let loads = 0;
+    replayable(demo, async () => {
+      const cycle = `load-${++loads}`;
+      for (const region of regions) region.update({ state: 'pending', cycle });
+      await wait(2000);
+      for (const region of regions) region.update({ state: 'ready' });
+      await wait(900);
+    });
+  }
+</script>
+
+<style>
+  .islands {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  .label,
+  .note {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+  .note {
+    margin-top: 0.5rem;
+    text-wrap: pretty;
+  }
+  .card {
+    padding: 0.875rem 1rem 1rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .heading {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  ul,
+  dotquilt-skeleton-text {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+  }
+  .total {
+    font-variant-numeric: tabular-nums;
+  }
+</style>
