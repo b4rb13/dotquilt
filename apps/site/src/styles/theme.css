@@ -86,6 +86,18 @@ h1#_top,
   text-wrap: pretty;
 }
 
+/* A page without a table of contents keeps the column its neighbours have, so
+   the title stays put from the list of articles to an article. */
+@media (min-width: 72rem) {
+  :root[data-has-sidebar]:not([data-has-toc], [data-has-hero]) .main-pane {
+    --sl-content-margin-inline: auto 0;
+    width: min(
+      calc(100% - var(--sl-sidebar-width)),
+      calc((100% + var(--sl-content-width) - var(--sl-sidebar-width)) / 2)
+    );
+  }
+}
+
 /* One column from the title down: no rule between it and the text. */
 .content-panel + .content-panel {
   border-top: 0;
