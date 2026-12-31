@@ -245,15 +245,16 @@ for (const path of ['/docs/components/table-loader/', '/docs/api/'])
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(390);
     }
-    // Each value says what it is, as the header row is hidden.
+    // The option's name heads its block. Each value after it says what it is,
+    // as the header row is hidden, and the description needs no name.
     expect(
       await cells.evaluateAll((all) =>
         all.map((cell) => getComputedStyle(cell, '::before').content),
       ),
     ).toEqual(
       path === '/docs/api/'
-        ? ['"Property"', '"Attribute"', '"Type"', '"Default"', 'none']
-        : ['"Attribute"', '"Prop"', '"Type"', '"Default"', 'none'],
+        ? ['none', '"Type"', 'none']
+        : ['none', '"Prop"', '"Type"', '"Default"', 'none'],
     );
   });
 
@@ -344,4 +345,197 @@ test("a library's name in a title stays on one line", async ({ page }) => {
     return 0;
   });
   expect(lines).toBe(1);
+});
+
+test('on a phone, a table shows each value under its column name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/docs/api/', '/docs/components/loading-region/']) {
+    await page.goto(path);
+    const tables = await page
+      .locator('.sl-markdown-content table')
+      .evaluateAll((all) =>
+        all.map((table) => ({
+          cut: table.scrollWidth - table.clientWidth,
+          // The names a table of three or more columns would lose with its head.
+          unnamed: [...table.querySelectorAll('th')]
+            .slice(1)
+            .map((head) => head.textContent?.trim())
+            .filter(
+              (name) =>
+                name && !table.querySelector(`td[data-label="${name}"]`),
+            ),
+        })),
+      );
+    expect(tables.length).toBeGreaterThan(2);
+    for (const table of tables) {
+      expect(table.cut).toBeLessThanOrEqual(2);
+      expect(table.unnamed).toEqual([]);
+    }
+  }
+  const row = page.getByRole('cell', { name: 'visible and usable' });
+  await expect(row).toBeVisible();
+  expect(
+    await row.evaluate((cell) => getComputedStyle(cell, '::before').content),
+  ).toBe('"Your content"');
+});
+
+test('the custom marks guide keeps its three sizes on screen', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/custom-marks/');
+  const cards = page.locator('[data-look]');
+  await expect(cards).toHaveCount(3);
+  for (const [index, mark] of ['rim-sm', 'rim', 'rim-lg'].entries())
+    for (const loader of await cards
+      .nth(index)
+      .locator('[data-custom-mark]')
+      .all()) {
+      await expect(loader).toHaveAttribute('mark', mark);
+      // Drawn as its own shape, not as dots.
+      expect(
+        await loader.evaluate(
+          (element) => !!element.shadowRoot?.querySelector('svg pattern path'),
+        ),
+      ).toBe(true);
+    }
+});
+
+test('the introduction shows every component at work and links to its page', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/docs/');
+  const cards = page.locator('.component-card');
+  await expect(cards).toHaveCount(6);
+  const list = await cards.all();
+  for (const card of list) {
+    // The card is one link: a click on the picture opens the page.
+    const link = card.getByRole('link');
+    await expect(link).toHaveCount(1);
+    const href = (await link.getAttribute('href')) ?? '';
+    expect((await request.get(href)).status(), href).toBe(200);
+    await expect(card.locator('.stage')).toHaveAttribute('inert');
+  }
+  await cards.last().scrollIntoViewIfNeeded();
+  const box = await cards.last().boundingBox();
+  await page.mouse.click((box?.x ?? 0) + 40, (box?.y ?? 0) + 30);
+  await expect(page).toHaveURL(/\/docs\/components\/loading-region\/$/);
+});
+
+test('the TanStack Table guide has a complete table for each framework', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/tanstack-table/');
+  for (const [name, adapter, hook] of [
+    ['React', '@dotquilt/react', 'useTable'],
+    ['Vue', '@dotquilt/vue', 'useTable'],
+    ['Svelte', '@dotquilt/svelte', 'createTable'],
+    ['Angular', '@dotquilt/angular', 'injectTable'],
+  ] as const) {
+    // One choice switches the install command and the code together.
+    await page.getByRole('tab', { name, exact: true }).first().click();
+    const shown = page.getByRole('tabpanel').filter({ visible: true });
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first()).toContainText(`npm install ${adapter}`);
+    await expect(shown.last()).toContainText(hook);
+    await expect(shown.last()).toContainText(adapter);
+  }
+});
+
+test('component cards hold their loader and text, on a phone too', async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, count] of [
+      ['/docs/', 6],
+      ['/docs/components/skeleton/', 4],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.locator('.component-card')).toHaveCount(count);
+      const spills = await page
+        .locator('.component-card')
+        .evaluateAll((cards) =>
+          cards.flatMap((card) => {
+            const edge = card.getBoundingClientRect().right;
+            return [...card.querySelectorAll('.stage > *, .about *')]
+              .filter((part) => part.getBoundingClientRect().right > edge - 12)
+              .map((part) => part.localName);
+          }),
+        );
+      expect(spills, `${path} at ${width}px`).toEqual([]);
+    }
+  }
+});
+
+test('every docs page starts its text the same distance under the title', async ({
+  page,
+}) => {
+  const gaps: Record<string, number> = {};
+  for (const path of pages.filter((page) => page.startsWith('/docs/'))) {
+    await page.goto(path);
+    gaps[path] = await page.evaluate(() => {
+      const title = document.querySelector('h1')?.getBoundingClientRect();
+      const text = document.querySelector('.sl-markdown-content > p');
+      return Math.round(
+        (text?.getBoundingClientRect().top ?? 0) - (title?.bottom ?? 0),
+      );
+    });
+  }
+  expect(new Set(Object.values(gaps)).size, JSON.stringify(gaps)).toBe(1);
+});
+
+// A guide opens with the install command, a short component and its result,
+// before the longer examples.
+for (const [guide, name] of [
+  ['react', '@dotquilt/react'],
+  ['vue', '@dotquilt/vue'],
+  ['svelte', '@dotquilt/svelte'],
+  ['angular', '@dotquilt/angular'],
+] as const)
+  for (const width of [390, 1280])
+    test(`the ${guide} guide opens with a component that loads, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/docs/guides/${guide}/`);
+      const blocks = page.locator('.sl-markdown-content .expressive-code');
+      await expect(blocks.first()).toContainText(
+        `npm install ${name} dotquilt`,
+      );
+      await expect(blocks.nth(1)).toContainText('/api/summary');
+      const region = page.getByRole('group', { name: 'Quarterly summary' });
+      await region.scrollIntoViewIfNeeded();
+      const height = async (part: string) =>
+        (await region.locator(part).boundingBox())?.height ?? 0;
+      const placeholder = await height('dotquilt-skeleton-text');
+      await page.getByRole('button', { name: 'Reveal' }).click();
+      await expect(region).toHaveAttribute('data-presentation', 'ready');
+      // As many lines as the dots stood for, so the page doesn't move.
+      expect(Math.abs((await height('p')) - placeholder)).toBeLessThan(6);
+    });
+
+test('the dashboard guide compares one spinner with a placeholder per panel', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/dashboard-loading/');
+  const demo = page.locator('[data-panels-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const replay = demo.getByRole('button', { name: 'Replay' });
+  await expect(replay).toHaveAttribute('aria-disabled', 'false');
+  const height = (await demo.boundingBox())?.height;
+
+  await replay.press('Enter');
+  const whole = demo.locator('[data-whole]');
+  const total = demo.getByRole('group', { name: 'Revenue', exact: true });
+  await expect(whole.getByText('$48,210')).toBeHidden();
+  await expect(total).toHaveAttribute('state', 'ready');
+  // The first number is there while the other side still spins.
+  await expect(whole.getByText('$48,210')).toBeHidden();
+  await expect(whole.getByText('$48,210')).toBeVisible();
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  await expect(replay).toBeFocused();
+  expect((await demo.boundingBox())?.height).toBe(height);
 });

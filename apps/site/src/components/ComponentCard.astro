@@ -1,0 +1,177 @@
+---
+/**
+ * One component or element: the live loader, then what the slot says about it:
+ * its name and what it stands in for. A link in the slot makes the whole card
+ * a link. The Markdown copy of the page keeps the slot's text.
+ */
+interface Props {
+  loader:
+    | 'skeleton'
+    | 'block'
+    | 'line'
+    | 'circle'
+    | 'paragraph'
+    | 'text'
+    | 'chart'
+    | 'table'
+    | 'typing'
+    | 'region';
+}
+const { loader } = Astro.props;
+---
+
+<div class="component-card">
+  <div class="stage not-content" aria-hidden="true" inert>
+    {
+      loader === 'skeleton' && (
+        <div class="person">
+          <dotquilt-skeleton-circle style="width: 44px" />
+          <dotquilt-skeleton-text lines="2" />
+        </div>
+      )
+    }
+    {loader === 'block' && <dotquilt-skeleton-block style="height: 92px" />}
+    {loader === 'line' && <dotquilt-skeleton-line />}
+    {
+      loader === 'circle' && (
+        <div class="circles">
+          <dotquilt-skeleton-circle style="width: 72px" />
+          <dotquilt-skeleton-circle style="width: 48px" />
+        </div>
+      )
+    }
+    {loader === 'paragraph' && <dotquilt-skeleton-text lines="3" />}
+    {
+      loader === 'text' && (
+        <dotquilt-text-loader class="figure" state="pending" mask="$48,120" />
+      )
+    }
+    {loader === 'chart' && <dotquilt-chart-loader variant="line" />}
+    {
+      loader === 'table' && (
+        <dotquilt-table-loader rows="3" columns="3" row-height="30" />
+      )
+    }
+    {loader === 'typing' && <dotquilt-typing-dots class="bubble" />}
+    {
+      loader === 'region' && (
+        <dotquilt-region state="refreshing" aria-label="Invoices">
+          <div class="invoice">
+            <strong>Northwind</strong>
+            <span>paid $4,200</span>
+          </div>
+        </dotquilt-region>
+      )
+    }
+  </div>
+  <div class="about"><slot /></div>
+</div>
+
+<script>
+  import { registerAll } from 'dotquilt/register-all';
+
+  registerAll();
+</script>
+
+<style>
+  .component-card {
+    position: relative;
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr);
+    margin: 0;
+    border: 1px solid var(--dq-line);
+    border-radius: 12px;
+    background: var(--dq-surface);
+    overflow: hidden;
+    transition: border-color 200ms;
+  }
+  .component-card:has(a:hover) {
+    border-color: var(--dq-accent);
+  }
+  .component-card:has(a:focus-visible) {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: 2px;
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    height: 132px;
+    padding: 20px;
+    border-bottom: 1px solid var(--dq-line);
+  }
+  .stage > * {
+    min-width: 0;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    gap: 14px;
+  }
+  .circles {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .stage dotquilt-chart-loader {
+    height: 92px;
+  }
+  .figure {
+    font-size: 34px;
+    font-weight: 600;
+    justify-self: center;
+  }
+  .bubble {
+    justify-self: start;
+    height: auto;
+    padding: 14px 18px;
+    border-radius: 16px 16px 16px 4px;
+    background: color-mix(in oklab, var(--dq-ink) 7%, transparent);
+  }
+  .invoice {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border: 1px solid var(--dq-line);
+    border-radius: 8px;
+    color: var(--dq-muted);
+    font-size: 14px;
+  }
+  .invoice strong {
+    color: var(--dq-ink);
+    font-weight: 600;
+  }
+  .about {
+    margin: 0;
+    padding: 14px 20px 18px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .about :global(p) {
+    margin: 0;
+    color: var(--dq-muted);
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .about :global(strong) {
+    color: var(--dq-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .about :global(a) {
+    color: var(--dq-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  /* The whole card is the link. */
+  .about :global(a)::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+  .about :global(a:focus-visible) {
+    outline: none;
+  }
+</style>

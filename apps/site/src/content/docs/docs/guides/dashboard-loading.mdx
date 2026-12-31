@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import PanelsDemo from '../../../../components/demos/PanelsDemo.astro';
 // Real files, tested in a browser, so the code here always works.
 import dashboardTsx from '../../../../../../../examples/libraries/src/dashboard.tsx?raw';
 import panelTsx from '../../../../../../../examples/libraries/src/panel.tsx?raw';
@@ -15,6 +16,10 @@ import panelSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/Pa
 import panelAngular from '../../../../../../../examples/angular/src/app/docs/panel.ts?raw';
 
 While a dashboard loads, show its layout and headings at once, and give each number, chart and table a skeleton of its own size. Let each one appear as soon as its data arrives. When the data refreshes, keep the old values on screen.
+
+Compare one spinner for the whole page with a placeholder for each panel. The three requests are the same, but the first number can be read after 0.7 seconds instead of 2.6.
+
+<PanelsDemo />
 
 You can watch a whole dashboard load in the [live demo](https://demo.dotquilt.dev).
 

@@ -1,0 +1,8 @@
+---
+import { type DecorativeDescription, renderStatic } from 'dotquilt/server';
+
+/** A skeleton in the first HTML: it shows before, or without, JavaScript. */
+type Props = DecorativeDescription;
+---
+
+<Fragment set:html={renderStatic(Astro.props)} />

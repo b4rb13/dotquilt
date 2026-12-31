@@ -38,9 +38,12 @@ for (const colorScheme of ['light', 'dark'] as const)
 test('the keyboard reaches a table that scrolls, and skips one that fits', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/docs/theming/');
-  const table = page.locator('.sl-markdown-content table').first();
+  // Just wider than the screens on which tables stack.
+  await page.setViewportSize({ width: 810, height: 844 });
+  await page.goto('/docs/api/');
+  const table = page
+    .locator('.sl-markdown-content table', { hasText: '@handoff-start' })
+    .first();
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
   // Held, as WebKit's test build ignores a tap, even on a plain box.

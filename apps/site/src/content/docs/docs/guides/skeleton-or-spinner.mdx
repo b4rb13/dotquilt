@@ -8,6 +8,8 @@ head:
 
 import Preview from '../../../../components/Preview.astro';
 
+A skeleton loader, a spinner and a progress bar all say that something is loading. They differ in what else they tell people: a skeleton shows what is coming and where, a spinner only that the page is working, and a progress bar how long is left. Choose by what is loading and how long it takes.
+
 <style>{`
   .wait-chart { display: block; width: 100%; height: 180px; fill: var(--dq-accent); }
   .long-wait { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 1rem; font-size: 0.875rem; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.15s, visibility 0.15s; animation: long-wait 0.4s 2s ease-out forwards; }
@@ -15,8 +17,6 @@ import Preview from '../../../../components/Preview.astro';
   @keyframes long-wait { to { opacity: 1; visibility: visible; } }
   dotquilt-region:not([state='pending']) .long-wait { animation: none; }
 `}</style>
-
-A skeleton loader, a spinner and a progress bar all say that something is loading. They differ in what else they tell people: a skeleton shows what is coming and where, a spinner only that the page is working, and a progress bar how long is left. Choose by what is loading and how long it takes.
 
 ## Use a skeleton when you know the shape
 

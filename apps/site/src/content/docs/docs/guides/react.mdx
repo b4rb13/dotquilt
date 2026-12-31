@@ -7,18 +7,28 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
 import pageTsx from '../../../../../../../examples/site/react/next-page.tsx?raw';
+import summaryTsx from '../../../../../../../examples/next/app/summary/summary.tsx?raw';
 
 To show a skeleton loader in React, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
 The React adapter wraps the same native components in typed React components. They register themselves, render their placeholder on the server, and take their state from your props.
 
-```tsx
-import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+```sh
+npm install @dotquilt/react dotquilt
 ```
 
 Each component also has its own entry point, such as `@dotquilt/react/region`, if you prefer to import only what a page uses.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryTsx} lang="tsx" title="components/summary.tsx" />
+
+<SummaryPreview />
 
 ## State comes from your data
 

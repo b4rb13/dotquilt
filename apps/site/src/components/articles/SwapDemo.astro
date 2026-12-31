@@ -1,4 +1,6 @@
 ---
+import DemoFrame from '../DemoFrame.astro';
+
 /**
  * The same placeholder twice, loading the same note: on the left it swaps
  * to the content at once, as most skeleton screens do; on the right it
@@ -14,19 +16,8 @@ const panes = [
 ];
 ---
 
-<figure
-  class="swap-demo not-content"
-  aria-label="The same placeholder, swapped at once and handed over"
-  data-swap-demo
->
-  <div class="bar">
-    <span class="title">Preview</span>
-    <div class="actions">
-      <button type="button" class="button" data-replay aria-disabled="true">Replay</button>
-      <span class="status" role="status" data-status>Loading</span>
-    </div>
-  </div>
-  <div class="stage">
+<DemoFrame aria-label="The same placeholder, swapped at once and handed over" data-swap-demo>
+  <div class="panes">
     {
       panes.map((pane) => (
         <div class="pane">
@@ -49,11 +40,12 @@ const panes = [
       Your system asks for reduced motion, so both swap at once.
     </p>
   </div>
-</figure>
+</DemoFrame>
 
 <script>
   import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
   import { registerSkeletonText } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
 
   registerLoadingRegion();
   registerSkeletonText();
@@ -64,126 +56,27 @@ const panes = [
     const regions = [
       ...demo.querySelectorAll<LoadingRegion>('dotquilt-region'),
     ];
-    const replay = demo.querySelector<HTMLButtonElement>('[data-replay]');
-    const status = demo.querySelector<HTMLElement>('[data-status]');
-    if (!replay || !status || regions.length === 0) continue;
     // A zero-length handoff is how a skeleton usually ends: one swap.
     for (const region of regions)
       if (region.hasAttribute('data-swap'))
         region.update({ timing: { duration: 0 } });
 
     let loads = 0;
-    const show = (state: 'loading' | 'ready') => {
-      demo.dataset.state = state;
-      status.textContent = state === 'ready' ? 'Ready' : 'Loading';
-      // Not `disabled`: that would drop the keyboard's place on the page.
-      replay.setAttribute('aria-disabled', String(state === 'loading'));
-    };
     // Both "requests" settle together, so the two endings sit side by side.
-    const load = async () => {
+    replayable(demo, async () => {
       const cycle = `load-${++loads}`;
       for (const region of regions) region.update({ state: 'pending', cycle });
-      show('loading');
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      if (regions[0]?.cycle !== cycle) return;
       for (const region of regions) region.update({ state: 'ready' });
-      show('ready');
-    };
-
-    replay.addEventListener('click', () => {
-      if (replay.getAttribute('aria-disabled') !== 'true') void load();
     });
-    // The first load starts when the demo comes into view.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        void load();
-      },
-      { threshold: 0.4 },
-    );
-    observer.observe(demo);
   }
 </script>
 
 <style>
-  .swap-demo {
-    margin: 1.5rem 0;
-    background: var(--dq-surface);
-    border: 1px solid var(--dq-line);
-    border-radius: var(--dq-radius-md);
-    box-shadow: var(--dq-shadow);
-    overflow: hidden;
-  }
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--dq-line);
-  }
-  .title {
-    padding-inline: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--dq-muted);
-  }
-  .actions {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-  }
-  .button {
-    height: 34px;
-    padding: 0 0.875rem;
-    border-radius: var(--dq-radius-sm);
-    border: 1px solid var(--dq-line-2);
-    background: var(--dq-surface);
-    color: var(--dq-ink);
-    font: 500 0.8125rem/1 var(--dq-font);
-    cursor: pointer;
-    transition:
-      background var(--dq-duration-ui) var(--dq-ease-settle),
-      border-color var(--dq-duration-ui) var(--dq-ease-settle);
-  }
-  .button:hover:not([aria-disabled='true']) {
-    background: var(--dq-subtle);
-  }
-  .button[aria-disabled='true'] {
-    cursor: default;
-    opacity: 0.5;
-  }
-  .button:focus-visible {
-    outline: 2px solid var(--dq-accent);
-    outline-offset: 2px;
-  }
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-width: 4.5rem;
-    font-size: 0.8125rem;
-    color: var(--dq-muted);
-  }
-  .status::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--dq-faint);
-  }
-  [data-state='ready'] .status::before {
-    background: var(--dq-positive);
-  }
-  .stage {
+  .panes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
     gap: 1.25rem;
-    padding: 1.75rem;
-    background: var(--dq-subtle);
-    color: var(--dq-ink);
   }
   .label {
     margin: 0 0 0.5rem;

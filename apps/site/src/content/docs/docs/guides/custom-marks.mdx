@@ -8,6 +8,7 @@ head:
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import CustomMarks from '../../../../components/CustomMarks.astro';
+import MarkSizes from '../../../../components/MarkSizes.astro';
 import Preview from '../../../../components/Preview.astro';
 // A real file, type-checked with the repository, and the one the preview runs.
 import markTs from '../../../../../../../examples/site/custom-mark.ts?raw';
@@ -101,6 +102,8 @@ A name is lowercase letters, digits and hyphens, starting with a letter, up to 3
 A mark is a filled silhouette in one colour, with no strokes, gradients or images. Most outline icon sets draw with strokes, so turn the icon into a filled outline first: "Outline stroke" in Figma, or "Stroke to Path" in Inkscape. Then copy the path's `d` and the icon's `viewBox`.
 
 ## Size and spacing
+
+<MarkSizes />
 
 Marks sit on a grid of `size + gap`: 18 px with the defaults. Loaders draw whole marks only, so none is cut by an edge:
 

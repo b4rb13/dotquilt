@@ -4,6 +4,7 @@ import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { codeThemes } from './src/code-theme.mjs';
+import { tableLabels } from './src/table-labels.mjs';
 
 export default defineConfig({
   // The production address: canonical links and the sitemap use it.
@@ -19,6 +20,7 @@ export default defineConfig({
   integrations: [
     // The home page's first screens and the playground (shadcn/ui on UI SDK).
     react(),
+    tableLabels(),
     starlight({
       title: 'Dotquilt',
       description:
@@ -118,6 +120,7 @@ export default defineConfig({
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
+            { label: 'Astro', slug: 'docs/guides/astro' },
             { label: 'Plain HTML', slug: 'docs/guides/html' },
           ],
         },

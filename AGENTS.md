@@ -36,6 +36,7 @@ Use Bun (pinned in `.bun-version`) and Node 24.15+ (Angular 22 in `examples/angu
   - `tests/<suite>/`: coordination, presets, table, shared-wrapper, api, layout, react and m4. Each has its own fixture server, listed in `playwright.config.ts`.
   - `tests/next/` runs against `examples/next`, a Next.js App Router project that `bun run build` builds (server rendering, hydration and a client-side navigation).
   - `tests/dashboard/` runs against `examples/dashboard`, a shadcn/ui app built from the shadcn registry blocks in `examples/dashboard/registry/dotquilt` (served at dotquilt.dev/r/).
+  - `tests/astro/` runs against `examples/astro`: skeletons for server islands. The Astro guide shows its code.
   - `tests/libraries/` runs against `examples/libraries`: Recharts, Chart.js, ECharts and TanStack Table behind the loaders. The Recharts and TanStack Table guides show its code.
   - `tests/site/` has its own config: `bun run test:e2e:site` (after `bun run build:site`).
   - `bun run test:e2e:all` runs both and adds Firefox and WebKit (`bunx playwright install firefox webkit` once).

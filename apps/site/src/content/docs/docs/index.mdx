@@ -6,6 +6,8 @@ head:
     content: 'Introduction: how Dotquilt’s skeleton loaders work | Dotquilt'
 ---
 
+import ComponentCard from '../../../components/ComponentCard.astro';
+import ComponentCards from '../../../components/ComponentCards.astro';
 import Preview from '../../../components/Preview.astro';
 
 Dotquilt is a set of skeleton loaders (loading placeholders) drawn from small marks. While your data loads, the marks hold the shape of what is coming. When it arrives, they move to your content's real shape and hand over to it.
@@ -38,14 +40,37 @@ Your application owns the data, the request and the state. Dotquilt owns only th
 
 ## The components
 
-| Component | Holds the place of |
-| --- | --- |
-| SkeletonBlock, SkeletonLine, SkeletonCircle, SkeletonText | images, text lines, avatars and paragraphs |
-| TextLoader | a number or short label |
-| ChartLoader | a chart |
-| TableLoader | a table |
-| TypingDots | a reply that is being written |
-| LoadingRegion | the area that switches from placeholder to content |
+<ComponentCards>
+<ComponentCard loader="skeleton">
+[Skeleton](/docs/components/skeleton/)\
+Images, avatars, lines and paragraphs: SkeletonBlock, SkeletonCircle, SkeletonLine and SkeletonText.
+</ComponentCard>
+
+<ComponentCard loader="text">
+[TextLoader](/docs/components/text-loader/)\
+A number or a short label, drawn in its own marks.
+</ComponentCard>
+
+<ComponentCard loader="chart">
+[ChartLoader](/docs/components/chart-loader/)\
+A line, area, bar or scatter chart, handed over to its real shape.
+</ComponentCard>
+
+<ComponentCard loader="table">
+[TableLoader](/docs/components/table-loader/)\
+Rows and columns under your table's header.
+</ComponentCard>
+
+<ComponentCard loader="typing">
+[TypingDots](/docs/components/typing-dots/)\
+A reply that is being written.
+</ComponentCard>
+
+<ComponentCard loader="region">
+[LoadingRegion](/docs/components/loading-region/)\
+The area around them, which switches from placeholder to content.
+</ComponentCard>
+</ComponentCards>
 
 ## Works everywhere
 
