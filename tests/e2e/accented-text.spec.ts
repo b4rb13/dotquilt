@@ -46,7 +46,7 @@ test('a name with accents waits as the letters under them', async ({
     host.setAttribute('state', 'ready');
   });
   await expect(first).toHaveAttribute('data-presentation', 'ready');
-  await expect(first).toHaveText('José Peña');
+  expect(await first.evaluate((host) => host.textContent)).toBe('José Peña');
 });
 
 test('other alphabets keep the plain grid', async ({ page }) => {
