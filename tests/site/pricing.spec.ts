@@ -40,3 +40,42 @@ test('pricing links to GitHub Sponsors without loading anything from GitHub', as
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(fromGitHub).toEqual([]);
 });
+
+test('the two plans line up row by row, and the intro sits beside the headline', async ({
+  page,
+}) => {
+  const top = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((elements) =>
+        elements.map((element) =>
+          Math.round(element.getBoundingClientRect().top),
+        ),
+      );
+  for (const width of [800, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/pricing/');
+    for (const part of ['.note', 'ul', '.home-button']) {
+      const [free, pro] = await top(`.plan ${part}`);
+      expect(pro, `${part} at ${width} px`).toBe(free);
+    }
+  }
+  // At 1280 px it used to drop below, into a narrow column.
+  const headline = await page.locator('.page-hero h1').boundingBox();
+  const lead = await page.locator('.page-hero .lead').boundingBox();
+  expect(lead?.x).toBeGreaterThan(
+    (headline?.x ?? 0) + (headline?.width ?? 0) - 1,
+  );
+});
+
+test('the line between steps ends at the last step', async ({ page }) => {
+  await page.goto('/docs/ai-setup/');
+  const lines = await page
+    .locator('.sl-steps > li')
+    .evaluateAll((steps) =>
+      steps.map((step) => getComputedStyle(step, '::after').content),
+    );
+  expect(lines.length).toBeGreaterThan(2);
+  expect(lines.at(-1)).toBe('none');
+  expect(lines.slice(0, -1)).not.toContain('none');
+});

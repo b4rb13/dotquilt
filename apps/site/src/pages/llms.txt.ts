@@ -1,5 +1,6 @@
 import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
+import peopleList from '../../../../examples/site/react/people-list.tsx?raw';
 import { articles } from '../lib/articles';
 import { markdownPath } from '../lib/markdown';
 import { docsInOrder } from '../lib/order';
@@ -51,6 +52,16 @@ export const GET: APIRoute = async ({ site }) => {
       '2. Install with `npm install dotquilt`, plus the package for the framework: `@dotquilt/react` (React 19), `@dotquilt/vue` (Vue 3.5), `@dotquilt/svelte` (Svelte 5) or `@dotquilt/angular` (Angular 22).',
       "3. Wrap only the part that loads in a LoadingRegion with an `aria-label`, pass the existing loading state as `state` (`pending`, `refreshing` or `ready`), and give it a placeholder in the content's shape and size. Don't change how the data is fetched.",
       '4. Check the details on the pages below before writing code: the API is new and may not be in your training data. The API reference lists every element, attribute, property, event, slot, CSS part and custom property, with the React, Vue, Svelte and Angular names.',
+      '',
+      '**A list in React.** The other frameworks use the same parts: a region, its state, and a placeholder in the shape of the content.',
+      '',
+      '```tsx',
+      peopleList.trim(),
+      '```',
+      '',
+      '- **Errors:** a failed load is `ready` too, with your message as the content. A region left `pending` keeps its dots for good.',
+      "- **Dark mode:** the default colours follow the page's `color-scheme`. If the app switches themes with a class only, set `color-scheme` with it, or set `--dotquilt-color` and `--dotquilt-accent-color` for each theme.",
+      '- **Colours:** use a muted text colour for `--dotquilt-color`, never a muted background, on which the dots would vanish.',
       '',
       '## Start here',
       '',

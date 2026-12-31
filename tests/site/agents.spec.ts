@@ -163,6 +163,11 @@ test('the setup prompt is served as Markdown, linked for agents, and copied in o
   expect(index).toContain('https://dotquilt.dev/setup-prompt.md');
   expect(index).toContain('npm install dotquilt');
   expect(index).not.toContain('not yet on npm');
+  // One whole example, for an assistant that reads nothing else, with the
+  // three things that go wrong most: errors, dark mode and invisible dots.
+  expect(index).toMatch(/```tsx\n'use client';\n[^`]*<LoadingRegion[^`]*```/);
+  for (const text of ['role="alert"', '`color-scheme`', '`--dotquilt-color`'])
+    expect(index).toContain(text);
 
   await allowClipboard(context, browserName, baseURL);
   for (const path of ['/docs/ai-setup/', '/']) {
