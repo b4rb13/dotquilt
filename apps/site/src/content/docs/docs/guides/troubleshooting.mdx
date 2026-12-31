@@ -146,6 +146,17 @@ A `pending` TextLoader has no `mask` and no text, so it has nothing to draw and 
 region.revealTargets = rows.map((row, index) => ({ id: `row-${index}`, element: row }));
 ```
 
+### ignored-content
+
+Your content is inside a loader that only draws marks, so it never shows (from 0.6.0 the console says so). Of the loaders, only TextLoader wraps its text. For the others, put the loader and the content side by side in a region:
+
+```html
+<dotquilt-region state="pending" aria-label="Invoices">
+  <dotquilt-table-loader slot="placeholder" rows="5"></dotquilt-table-loader>
+  <table>…</table>
+</dotquilt-region>
+```
+
 ## Animations
 
 ### invalid-binding

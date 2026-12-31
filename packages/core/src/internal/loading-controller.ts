@@ -61,6 +61,7 @@ interface RunningHandoff {
 export abstract class LoadingController<
   F extends 'region' | 'text' = 'region',
 > extends EventElement<F> {
+  protected override readonly showsContent = true;
   protected override upgrade(): void {
     upgradeProperties(this, [
       'stylePolicy',

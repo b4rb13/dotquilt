@@ -79,6 +79,8 @@ export abstract class ManagedElement<
   #unwatchMarks: (() => void) | undefined;
   // Cached between environment changes so animation frames don't walk ancestors.
   #restricted: boolean | undefined;
+  /** Whether what is inside the element shows; most loaders only draw marks. */
+  protected readonly showsContent: boolean = false;
   #owner: { value: unknown } | undefined;
   #preset: Preset<K> | undefined;
   protected abstract capturePreset(value: Preset<K>): Preset<K>;
@@ -317,8 +319,27 @@ export abstract class ManagedElement<
       },
     });
     this.#motionChanged();
+    if (!this.showsContent) queueMicrotask(() => this.#checkContent());
   }
   protected abstract upgrade(): void;
+  /** Content put inside a loader that only draws marks would never show. */
+  #checkContent(): void {
+    // Server markup brings its own drawing, which a framework may wrap.
+    if (this.querySelector('[data-dotquilt-static]')) return;
+    for (const child of this.childNodes)
+      if (
+        child.nodeType === 1
+          ? child.nodeName !== 'STYLE'
+          : child.nodeType === 3 && child.nodeValue?.trim()
+      ) {
+        this.report(
+          'ignored-content',
+          'children',
+          'what is inside this loader never shows',
+        );
+        return;
+      }
+  }
 
   disconnectedCallback(): void {
     this.forget();

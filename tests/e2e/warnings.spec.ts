@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { renderStatic } from 'dotquilt/server';
 
 // A mistake shows in the console, with the value, the element and a link to
 // the page that explains it. `dotquilt-error` alone reaches nobody who isn't
@@ -101,4 +102,57 @@ test('reveal targets without names warn, and the rest still applies', async ({
     }),
   ).toEqual([`Dotquilt invalid-target: revealTargets. ${link}invalid-target`]);
   await expect(page.locator('#late')).toBeVisible();
+});
+
+test('content inside a loader that never shows it is pointed out', async ({
+  page,
+}) => {
+  expect(
+    await warningsOf(page, () => {
+      const stage = document.getElementById('stage') as HTMLElement;
+      stage.innerHTML = `
+        <dotquilt-table-loader><table><tr><td>Ann</td></tr></table></dotquilt-table-loader>
+        <dotquilt-skeleton-line>Ann</dotquilt-skeleton-line>
+        <dotquilt-text-loader aria-label="Name">Ann</dotquilt-text-loader>
+        <dotquilt-skeleton-block>
+        </dotquilt-skeleton-block>
+        <dotquilt-region state="pending" aria-label="Team">
+          <dotquilt-skeleton-text slot="placeholder"></dotquilt-skeleton-text>
+          <p>Ann</p>
+        </dotquilt-region>`;
+    }),
+  ).toEqual(
+    // Once for each kind of loader; what wraps content on purpose is quiet.
+    Array(2).fill(
+      `Dotquilt ignored-content: what is inside this loader never shows. ${link}ignored-content`,
+    ),
+  );
+});
+
+test('the drawing in server markup is not taken for content', async ({
+  page,
+}) => {
+  const markup = [
+    renderStatic({ kind: 'skeleton-block' }),
+    renderStatic({ kind: 'skeleton-line' }),
+    renderStatic({ kind: 'skeleton-circle' }),
+    renderStatic({ kind: 'skeleton-text', lines: 3 }),
+    renderStatic({ kind: 'table-loader', rows: 3 }),
+    renderStatic({ kind: 'chart-loader' }),
+    renderStatic({ kind: 'typing-dots' }),
+    // As the React package renders it.
+    '<dotquilt-skeleton-line><span data-dotquilt-react-static aria-hidden="true"><span data-dotquilt-static></span></span></dotquilt-skeleton-line>',
+  ].join('');
+  const warnings: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'warning') warnings.push(message.text());
+  });
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => customElements.get('dotquilt-region'));
+  await page.evaluate((html) => {
+    (document.getElementById('stage') as HTMLElement).innerHTML = html;
+  }, markup);
+  await page.waitForTimeout(100);
+  await expect(page.locator('#stage > *')).toHaveCount(8);
+  expect(warnings).toEqual([]);
 });
