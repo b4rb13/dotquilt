@@ -98,11 +98,20 @@ function lowContrast(): string[] {
   return found;
 }
 
-for (const scheme of ['light', 'dark'] as const)
-  test(`text meets AA contrast on every page, ${scheme}`, async ({ page }) => {
+for (const [scheme, contrast, name] of [
+  ['light', 'no-preference', 'light'],
+  ['dark', 'no-preference', 'dark'],
+  ['light', 'more', 'light with more contrast'],
+  ['dark', 'more', 'dark with more contrast'],
+] as const)
+  test(`text meets AA contrast on every page, ${name}`, async ({ page }) => {
     test.slow();
     // At rest: no fades in flight, so every value is measured as it settles.
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.emulateMedia({
+      colorScheme: scheme,
+      contrast,
+      reducedMotion: 'reduce',
+    });
     const problems: string[] = [];
     for (const path of pages) {
       await open(page, path);
@@ -110,6 +119,71 @@ for (const scheme of ['light', 'dark'] as const)
         problems.push(`${path} ${problem}`);
     }
     expect(problems).toEqual([]);
+  });
+
+for (const scheme of ['light', 'dark'] as const)
+  test(`borders and marks get stronger for people who ask for contrast, ${scheme}`, async ({
+    page,
+  }) => {
+    const look = async (contrast: 'no-preference' | 'more') => {
+      // Set before the page loads, as people have it: Firefox's emulation may
+      // not restyle a page that is already open.
+      await page.emulateMedia({ colorScheme: scheme, contrast });
+      await open(page, '/playground/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+      await expect(
+        page.locator('.ui [data-slot="card"]').first(),
+      ).toBeVisible();
+      return page.evaluate(() => {
+        // What each colour looks like on the page, as the canvas mixes it.
+        const context = document.createElement('canvas').getContext('2d', {
+          willReadFrequently: true,
+        }) as CanvasRenderingContext2D;
+        const light = (...layers: string[]) => {
+          for (const layer of layers) {
+            context.fillStyle = layer;
+            context.fillRect(0, 0, 1, 1);
+          }
+          const [r = 0, g = 0, b = 0] = [
+            ...context.getImageData(0, 0, 1, 1).data,
+          ].map((value) => {
+            const part = value / 255;
+            return part <= 0.04045
+              ? part / 12.92
+              : ((part + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const against = (color: string, ground: string) => {
+          const [low = 0, high = 0] = [
+            light(ground),
+            light(ground, color),
+          ].sort((a, b) => a - b);
+          return (high + 0.05) / (low + 0.05);
+        };
+        const read = (name: string) =>
+          getComputedStyle(document.body).getPropertyValue(name).trim();
+        const card = document.querySelector('.ui [data-slot="card"]');
+        const ring =
+          /(?:rgba?|oklab|oklch|color)\([^)]*\)(?= 0px 0px 0px 1px)/.exec(
+            card ? getComputedStyle(card).boxShadow : '',
+          )?.[0] ?? 'transparent';
+        const ground = read('--dq-bg');
+        return {
+          line: against(read('--dq-line'), ground),
+          mark: against(read('--dotquilt-color'), ground),
+          card: against(ring, read('--dq-surface')),
+        };
+      });
+    };
+    const usual = await look('no-preference');
+    const more = await look('more');
+    expect(more.line).toBeGreaterThan(3);
+    expect(more.card).toBeGreaterThan(3);
+    expect(more.mark).toBeGreaterThan(usual.mark * 1.5);
+    // Quiet as designed for everyone else.
+    expect(usual.line).toBeLessThan(2);
+    expect(usual.card).toBeLessThan(2);
   });
 
 for (const path of pages)
