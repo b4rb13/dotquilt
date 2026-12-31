@@ -166,8 +166,9 @@ test('cards that make way for a message fade, they never blink out', async ({
 }) => {
   const seen = await handOver(page, { from: 12, to: 0 });
   expect(seen.faded).toHaveLength(12);
-  // The handoff takes 1600 ms here: at its fastest, a card goes in 200.
-  expect(seen.blink).toBeLessThan(1 / 200);
+  // A fade takes at least a fifth of the 1600 ms, and is steepest in its
+  // middle: 0.005 per ms. A card that blinks out was at 0.02.
+  expect(seen.blink).toBeLessThan(0.01);
 });
 
 test('cards beyond the placeholders open in their own place', async ({
