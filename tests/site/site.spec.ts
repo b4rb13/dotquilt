@@ -539,3 +539,28 @@ test('the dashboard guide compares one spinner with a placeholder per panel', as
   await expect(replay).toBeFocused();
   expect((await demo.boundingBox())?.height).toBe(height);
 });
+
+test('the motion guide shows one load with motion and still', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/docs/guides/motion/');
+  const demo = page.locator('[data-motion-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const [moving, still] = ['With motion', 'Still'].map((name) =>
+    demo.getByRole('group', { name: `Team, ${name}` }),
+  );
+  if (!moving || !still) throw new Error('no panes');
+  await expect(demo.getByText('both sides are still')).toBeHidden();
+  const height = (await demo.boundingBox())?.height;
+  // The still side swaps while the other one hands over.
+  await expect(moving).toHaveAttribute('data-presentation', 'handoff', {
+    timeout: 15_000,
+  });
+  await expect(still).toHaveAttribute('data-presentation', 'ready');
+  await expect(moving).toHaveAttribute('data-presentation', 'ready');
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  expect((await demo.boundingBox())?.height).toBe(height);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(demo.getByText('both sides are still')).toBeVisible();
+});
