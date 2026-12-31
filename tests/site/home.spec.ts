@@ -373,7 +373,12 @@ test('on a phone the landscape starts under the install command', async ({
       clip: { x: 0, y: box.y, width: size.width, height: box.height },
     });
     expect(await contrast(page, behind), `${size.width} px`).toBeLessThan(40);
-    // And it is there, right below.
+    // And it is there, right below, where the browser can draw it (Firefox has
+    // no WebGL on the CI machines).
+    const draws = await page.evaluate(
+      () => !!document.createElement('canvas').getContext('webgl2'),
+    );
+    if (!draws) continue;
     const below = await page.screenshot({
       clip: { x: 0, y: box.y + box.height, width: size.width, height: 120 },
     });
