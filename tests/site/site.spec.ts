@@ -564,3 +564,35 @@ test('the motion guide shows one load with motion and still', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(demo.getByText('both sides are still')).toBeVisible();
 });
+
+test('the skeleton or spinner guide shows all three at work', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/skeleton-or-spinner/');
+  const demo = page.locator('[data-choice-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const height = (await demo.boundingBox())?.height;
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  await expect(demo.getByText('Ana Reyes')).toBeVisible();
+  await expect(demo.getByText('Saved')).toBeVisible();
+  const bar = demo.getByRole('progressbar', { name: 'Upload' });
+  await expect(bar).toHaveAttribute('aria-valuenow', '100');
+  expect((await demo.boundingBox())?.height).toBe(height);
+  await demo.getByRole('button', { name: 'Replay' }).press('Enter');
+  await expect(demo.getByText('Saving')).toBeVisible();
+  await expect(bar).toHaveAttribute('aria-valuenow', '0');
+});
+
+test('no page name wraps in the sidebar, selected or not', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/docs/guides/skeleton-or-spinner/');
+  // Every name as the selected page shows it.
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll('.sidebar-content a')].map((link) => {
+      link.setAttribute('aria-current', 'page');
+      return `${link.textContent?.trim()}: ${link.getBoundingClientRect().height > 36 ? 'wraps' : 'fits'}`;
+    }),
+  );
+  expect(heights.length).toBeGreaterThan(30);
+  expect(heights.filter((name) => name.endsWith('wraps'))).toEqual([]);
+});
