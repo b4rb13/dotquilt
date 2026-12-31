@@ -1,20 +1,23 @@
 ---
 /**
- * The frame of a demo with one Replay button, like the docs' live previews.
+ * The frame of a demo, usually with one Replay button, like the docs' live previews.
  * Its script calls `replayable` (src/lib/replay.ts) with what a load does.
  */
 import type { HTMLAttributes } from 'astro/types';
 
 interface Props extends HTMLAttributes<'figure'> {
   'aria-label': string;
+  /** `false` for a demo that has buttons of its own. */
+  replay?: boolean;
 }
+const { replay = true, ...rest } = Astro.props;
 ---
 
-<figure class="frame not-content" {...Astro.props}>
+<figure class="frame not-content" {...rest}>
   <div class="bar">
     <span class="title">Preview</span>
     <div class="actions">
-      <button type="button" class="button" data-replay aria-disabled="true">Replay</button>
+      {replay && <button type="button" class="button" data-replay aria-disabled="true">Replay</button>}
       <span class="status" role="status" data-status>Loading</span>
     </div>
   </div>
@@ -36,6 +39,7 @@ interface Props extends HTMLAttributes<'figure'> {
     gap: 0.5rem;
     align-items: center;
     justify-content: space-between;
+    min-height: 51px;
     padding: 0.5rem 0.75rem;
     border-bottom: 1px solid var(--dq-line);
   }
