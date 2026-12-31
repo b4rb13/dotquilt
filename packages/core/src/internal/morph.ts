@@ -1406,7 +1406,11 @@ export function createMorph(
       shell.draw({
         width: `${w.toFixed(1)}px`,
         height: `${h.toFixed(1)}px`,
+        // Limits of its own, tighter than the content's, would stop it short.
+        minWidth: '0px',
+        maxWidth: 'none',
         minHeight: '0px',
+        maxHeight: 'none',
         // Its neighbours keep their places: the margins take up the change.
         marginRight: `${(shell.right + from.w - w).toFixed(1)}px`,
         marginBottom: `${(shell.bottom + from.h - h).toFixed(1)}px`,
