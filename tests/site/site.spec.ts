@@ -253,7 +253,7 @@ for (const path of ['/docs/components/table-loader/', '/docs/api/'])
       ),
     ).toEqual(
       path === '/docs/api/'
-        ? ['none', '"Attribute"', '"Type"', '"Default"', 'none']
+        ? ['none', '"Type"', 'none']
         : ['none', '"Prop"', '"Type"', '"Default"', 'none'],
     );
   });
@@ -441,5 +441,31 @@ test('the TanStack Table guide has a complete table for each framework', async (
     await expect(shown.first()).toContainText(`npm install ${adapter}`);
     await expect(shown.last()).toContainText(hook);
     await expect(shown.last()).toContainText(adapter);
+  }
+});
+
+test('component cards hold their loader and text, on a phone too', async ({
+  page,
+}) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [path, count] of [
+      ['/docs/', 6],
+      ['/docs/components/skeleton/', 4],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.locator('.component-card')).toHaveCount(count);
+      const spills = await page
+        .locator('.component-card')
+        .evaluateAll((cards) =>
+          cards.flatMap((card) => {
+            const edge = card.getBoundingClientRect().right;
+            return [...card.querySelectorAll('.stage > *, .about *')]
+              .filter((part) => part.getBoundingClientRect().right > edge - 12)
+              .map((part) => part.localName);
+          }),
+        );
+      expect(spills, `${path} at ${width}px`).toEqual([]);
+    }
   }
 });

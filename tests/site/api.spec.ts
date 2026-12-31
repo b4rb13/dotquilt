@@ -6,19 +6,26 @@ import { components } from './pages';
 // in packages/core/meta/elements.ts. Nothing there may be missing from the
 // page or its Markdown copy, and the docs link to it.
 
-/** What an element's section must show, each as code. */
+const sharedTitle = 'Shared by the loaders';
+/**
+ * What an element's section must show, each as code. What most elements share
+ * is described once, under `sharedTitle`, and named in the section.
+ */
 const expected = (element: ElementSpec) => [
   `<${element.tag}>`,
   element.className,
   element.register,
-  ...element.properties.flatMap((property) =>
-    property.attribute ? [property.name, property.attribute] : [property.name],
-  ),
+  ...element.properties.map((property) => property.name),
   ...element.connectAttributes.map((attribute) => attribute.name),
-  ...element.events.flatMap((event) => [event.name, event.detail.name]),
+  ...element.events.map((event) => event.name),
   ...element.slots.flatMap((slot) => (slot.name ? [slot.name] : [])),
   ...element.parts.map((part) => part.name),
   ...element.cssProperties.map((css) => css.name),
+];
+/** What stands beside those names, in the section or in the shared one. */
+const beside = (element: ElementSpec) => [
+  ...element.properties.flatMap((property) => property.attribute ?? []),
+  ...element.events.map((event) => event.detail.name),
 ];
 const fields = [
   ...new Set(
@@ -52,10 +59,16 @@ test('the API reference shows every element, attribute and event in elements.ts'
       } else found[heading]?.push(node.textContent ?? '');
     return found;
   });
+  const shared = sections[sharedTitle] ?? [];
   for (const element of elements) {
     const shown = sections[element.className] ?? [];
     expect(
-      expected(element).filter((name) => !shown.includes(name)),
+      [
+        ...expected(element).filter((name) => !shown.includes(name)),
+        ...beside(element).filter(
+          (name) => ![...shown, ...shared].includes(name),
+        ),
+      ],
       element.tag,
     ).toEqual([]);
   }
@@ -85,6 +98,7 @@ test('the API reference shows every element, attribute and event in elements.ts'
     'Overview',
     'Elements',
     'Framework components',
+    sharedTitle,
     'Event detail',
     ...elements.map((element) => element.className),
   ]);
@@ -101,10 +115,16 @@ test('its Markdown copy holds the same, and llms.txt lists it', async ({
     const end = markdown.indexOf('\n## ', start + 1);
     return markdown.slice(start, end < 0 ? undefined : end);
   };
+  const shared = section(sharedTitle);
+  const lacks = (text: string) => (name: string) =>
+    !text.includes(`\`${name}\``);
   for (const element of elements) {
     const text = section(element.className);
     expect(
-      expected(element).filter((name) => !text.includes(`\`${name}\``)),
+      [
+        ...expected(element).filter(lacks(text)),
+        ...beside(element).filter(lacks(text + shared)),
+      ],
       element.tag,
     ).toEqual([]);
   }
@@ -159,7 +179,7 @@ test('options newer than 0.4 say which version they need', async ({
       rows: (await (await request.get(path)).text())
         .split('\n')
         // An animation may share an option's name; its row has two columns.
-        .filter((line) => line.split(' | ').length > 3)
+        .filter((line) => line.split(' | ').length > 2)
         .filter((line) =>
           /^\| `(pointer-response|pointerResponse|refresh-effect|refreshEffect|fit|bars|target)`/.test(
             line,
@@ -170,5 +190,26 @@ test('options newer than 0.4 say which version they need', async ({
   for (const { path, rows } of pages) {
     expect(rows, path).not.toEqual([]);
     for (const row of rows) expect(row, path).toContain('0.5.0');
+  }
+});
+
+// Five columns pushed the last one, the descriptions, off the page.
+test('on a desktop, every reference table shows all its columns', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of [
+    '/docs/api/',
+    ...components.map((name) => `/docs/components/${name}/`),
+  ]) {
+    await page.goto(path);
+    const cut = await page
+      .locator('.sl-markdown-content table:has([data-label])')
+      .evaluateAll((all) =>
+        all
+          .filter((table) => table.scrollWidth > table.clientWidth + 1)
+          .map((table) => table.querySelector('td')?.textContent),
+      );
+    expect(cut, path).toEqual([]);
   }
 });

@@ -7,6 +7,8 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import ComponentCard from '../../../../components/ComponentCard.astro';
+import ComponentCards from '../../../../components/ComponentCards.astro';
 import Preview from '../../../../components/Preview.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import memberCard from '../../../../../../../examples/site/react/member-card.tsx?raw';
@@ -132,12 +134,31 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) h
 
 ## Elements
 
-| Element | Component | Use |
-| --- | --- | --- |
-| `<dotquilt-skeleton-block>` | `SkeletonBlock` | images, charts and other rectangles |
-| `<dotquilt-skeleton-line>` | `SkeletonLine` | one line of text |
-| `<dotquilt-skeleton-circle>` | `SkeletonCircle` | avatars and icons; under 45 px its dots shrink with it, so it stays round (from 0.5.0) |
-| `<dotquilt-skeleton-text>` | `SkeletonText` | a paragraph of lines |
+<ComponentCards pairs>
+<ComponentCard loader="block">
+**SkeletonBlock**\
+`<dotquilt-skeleton-block>`\
+Images, charts and other rectangles.
+</ComponentCard>
+
+<ComponentCard loader="line">
+**SkeletonLine**\
+`<dotquilt-skeleton-line>`\
+One line of text.
+</ComponentCard>
+
+<ComponentCard loader="circle">
+**SkeletonCircle**\
+`<dotquilt-skeleton-circle>`\
+Avatars and icons. Under 45 px its dots shrink with it, so it stays round (from 0.5.0).
+</ComponentCard>
+
+<ComponentCard loader="paragraph">
+**SkeletonText**\
+`<dotquilt-skeleton-text>`\
+A paragraph of lines.
+</ComponentCard>
+</ComponentCards>
 
 ## Options
 
