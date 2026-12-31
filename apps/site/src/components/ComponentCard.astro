@@ -1,11 +1,21 @@
 ---
 /**
- * One component on the introduction: the live loader, then its name (a link
- * to its page) and what it stands in for, from the slot. The Markdown copy of
- * the page keeps the slot's text.
+ * One component or element: the live loader, then what the slot says about it:
+ * its name and what it stands in for. A link in the slot makes the whole card
+ * a link. The Markdown copy of the page keeps the slot's text.
  */
 interface Props {
-  loader: 'skeleton' | 'text' | 'chart' | 'table' | 'typing' | 'region';
+  loader:
+    | 'skeleton'
+    | 'block'
+    | 'line'
+    | 'circle'
+    | 'paragraph'
+    | 'text'
+    | 'chart'
+    | 'table'
+    | 'typing'
+    | 'region';
 }
 const { loader } = Astro.props;
 ---
@@ -20,6 +30,17 @@ const { loader } = Astro.props;
         </div>
       )
     }
+    {loader === 'block' && <dotquilt-skeleton-block style="height: 92px" />}
+    {loader === 'line' && <dotquilt-skeleton-line />}
+    {
+      loader === 'circle' && (
+        <div class="circles">
+          <dotquilt-skeleton-circle style="width: 72px" />
+          <dotquilt-skeleton-circle style="width: 48px" />
+        </div>
+      )
+    }
+    {loader === 'paragraph' && <dotquilt-skeleton-text lines="3" />}
     {
       loader === 'text' && (
         <dotquilt-text-loader class="figure" state="pending" mask="$48,120" />
@@ -56,7 +77,7 @@ const { loader } = Astro.props;
   .component-card {
     position: relative;
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template: auto 1fr / minmax(0, 1fr);
     margin: 0;
     border: 1px solid var(--dq-line);
     border-radius: 12px;
@@ -73,6 +94,7 @@ const { loader } = Astro.props;
   }
   .stage {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     height: 132px;
     padding: 20px;
@@ -86,6 +108,11 @@ const { loader } = Astro.props;
     grid-template-columns: 44px 1fr;
     align-items: center;
     gap: 14px;
+  }
+  .circles {
+    display: flex;
+    align-items: center;
+    gap: 20px;
   }
   .stage dotquilt-chart-loader {
     height: 92px;
@@ -126,6 +153,11 @@ const { loader } = Astro.props;
     color: var(--dq-muted);
     font-size: inherit;
     line-height: inherit;
+  }
+  .about :global(strong) {
+    color: var(--dq-ink);
+    font-size: 15px;
+    font-weight: 600;
   }
   .about :global(a) {
     color: var(--dq-ink);

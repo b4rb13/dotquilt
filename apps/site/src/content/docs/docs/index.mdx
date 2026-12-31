@@ -7,6 +7,7 @@ head:
 ---
 
 import ComponentCard from '../../../components/ComponentCard.astro';
+import ComponentCards from '../../../components/ComponentCards.astro';
 import Preview from '../../../components/Preview.astro';
 
 Dotquilt is a set of skeleton loaders (loading placeholders) drawn from small marks. While your data loads, the marks hold the shape of what is coming. When it arrives, they move to your content's real shape and hand over to it.
@@ -39,7 +40,7 @@ Your application owns the data, the request and the state. Dotquilt owns only th
 
 ## The components
 
-<div class="component-cards">
+<ComponentCards>
 <ComponentCard loader="skeleton">
 [Skeleton](/docs/components/skeleton/)\
 Images, avatars, lines and paragraphs: SkeletonBlock, SkeletonCircle, SkeletonLine and SkeletonText.
@@ -69,12 +70,7 @@ A reply that is being written.
 [LoadingRegion](/docs/components/loading-region/)\
 The area around them, which switches from placeholder to content.
 </ComponentCard>
-</div>
-
-<style>{`
-  .component-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-block: 24px; }
-  .component-cards > * { margin: 0 !important; }
-`}</style>
+</ComponentCards>
 
 ## Works everywhere
 
