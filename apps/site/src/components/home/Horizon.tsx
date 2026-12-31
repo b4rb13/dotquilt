@@ -145,7 +145,11 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
             {title}
           </h1>
           <div className="mt-7 flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-[40ch]">
+            {/* The landscape fades behind the small text, so no dot crosses it. */}
+            <div
+              className="relative max-w-[40ch] before:absolute before:-inset-x-8 before:-inset-y-5 before:-z-10 before:bg-background before:blur-lg"
+              data-lead
+            >
               <p className="text-lg/7 text-muted-foreground">{lead}</p>
               <p className="mt-3 text-sm/6">
                 Free and MIT licensed. For React, Vue, Svelte, Angular and plain
