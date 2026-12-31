@@ -87,6 +87,64 @@ test('the server draws them at the same height, before any JavaScript', async ({
   await context.close();
 });
 
+test('a heading takes more rows of marks, and keeps them as its text lands', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const seen = await page.evaluate(async (reset) => {
+    document.head.insertAdjacentHTML('beforeend', `<style>${reset}</style>`);
+    const stage = document.getElementById('stage') as HTMLElement;
+    const out: { placeholder: number; landed: number }[] = [];
+    // Rows of marks: 5, 3, and 2, where a third would fill the line's gap.
+    for (const font of ['44px/52px', '28px/34px', '20px/28px', '16px/24px']) {
+      stage.innerHTML = `<dotquilt-region state="pending" aria-label="Title" style="width:300px;font:${font} Arial"><dotquilt-skeleton-text slot="placeholder" fit="text" lines="2"></dotquilt-skeleton-text><p>Mmmm mmmm<br>mmmm</p></dotquilt-region>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      const frame = () => new Promise(requestAnimationFrame);
+      for (let i = 0; i < 6; i++) await frame();
+      const line = region
+        .querySelector('dotquilt-skeleton-text')
+        ?.shadowRoot?.querySelector('.line');
+      const rows = (line?.getBoundingClientRect().height ?? 0) / 9;
+      const counts: number[] = [];
+      let over = false;
+      region.addEventListener('dotquilt-handoff-end', () => {
+        over = true;
+      });
+      region.update({ state: 'ready', timing: { duration: 900 } });
+      const began = performance.now();
+      while (!over && performance.now() - began < 5000) {
+        await frame();
+        // The marks at the start of the first line, whichever way they go.
+        const first = [
+          ...(region.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-morph] > circle',
+          ) ?? []),
+        ].filter((mark) => Number(mark.getAttribute('cx')) < 4);
+        const top = new Set(
+          first
+            .map((mark) => Math.round(Number(mark.getAttribute('cy'))))
+            .filter((y) => y < Number.parseFloat(font.split('/')[1] ?? '')),
+        );
+        if (top.size) counts.push(top.size);
+      }
+      out.push({
+        placeholder: Math.round(rows),
+        landed: Math.max(...counts),
+      });
+    }
+    return out;
+  }, reset);
+  expect(seen).toEqual([
+    { placeholder: 5, landed: 5 },
+    { placeholder: 3, landed: 3 },
+    { placeholder: 2, landed: 2 },
+    { placeholder: 2, landed: 2 },
+  ]);
+});
+
 test('a custom mark fits too, with whole marks', async ({ page }) => {
   await page.goto('/?component=skeleton-text&mark=rim');
   await page.waitForFunction(() => document.body.dataset.ready === 'true');

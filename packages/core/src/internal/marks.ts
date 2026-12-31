@@ -392,7 +392,10 @@ export function markLineHeights(
   host: (mark: keyof typeof shapes) => string,
 ): string {
   return (['square', 'dash'] as const)
-    .map((mark) => `${host(mark)}{height:${2 * shapes[mark].down}px}`)
+    .map(
+      (mark) =>
+        `${host(mark)}{--h:${shapes[mark].down}px;height:calc(2*var(--h))}`,
+    )
     .join('');
 }
 
@@ -473,10 +476,16 @@ export function customTextLines(line: string): string {
  * whatever it draws. Under 24 px the dots shrink with the row, so a line's two
  * rows of dots still read as one line and not as part of a grid. Their pitch
  * is whole pixels, for the reason in `circlePitch`.
+ *
+ * A line has as many rows of marks as cover its letters, two to five, and
+ * stays one pitch (`--h` for squares and dashes) short of the line height, so
+ * two lines never read as one block. The handoff counts them the same way for
+ * the real text (`textRows` in morph.ts), so a heading keeps its rows as it
+ * lands. No round ends: they would cut the corner marks of a tall line.
  */
 export function fitLines(host: string, lines: string, line: string): string {
-  const pitch = `min(${markSize} + ${markGap},round(.37lh,1px))`;
-  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{height:calc(2*${pitch});--s:min(${markSize},.18lh);--g:${pitch}}}`;
+  const pitch = 'var(--h,var(--g))';
+  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:min(${markSize} + ${markGap},round(.37lh,1px));height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
 }
 
 /**

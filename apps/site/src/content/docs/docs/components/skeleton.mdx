@@ -69,7 +69,7 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 ### Matching your text's line height
 
-Give SkeletonText the text's own class, or its font and line height, and set `fit="text"` (from 0.5.0). A placeholder of three lines is then exactly as tall as three lines of text, each in the middle of its line:
+Give SkeletonText the text's own class, or its font and line height, and set `fit="text"` (from 0.5.0). A placeholder of three lines is then exactly as tall as three lines of text, each in the middle of its line. A heading gets more rows of marks than body text, so the placeholder already looks like the page:
 
 ```tsx
 <SkeletonText className="excerpt" fit="text" lines={3} />
@@ -131,7 +131,7 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) h
 | `speed` | number | `1` | How fast the idle glow moves, from above 0 up to 4. |
 | `pointer-response` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
 | `lines` | number | `3` | SkeletonText only: how many lines, up to 50. |
-| `fit` | `none` \| `text` | `none` | SkeletonText only, from 0.5.0: `text` makes each line as tall as a line of the text around it. |
+| `fit` | `none` \| `text` | `none` | SkeletonText only, from 0.5.0: `text` makes each line as tall as a line of the text around it, with as many rows of marks as cover its letters. |
 | (property) `widths` | number[] | last line 0.6 | SkeletonText only: each line's length as a share of the width, from above 0 to 1. Set it as a property, or as the `widths` prop in a framework package. |
 
 In the React, Vue, Svelte and Angular packages the props have the same names in camelCase (`pointerResponse`).

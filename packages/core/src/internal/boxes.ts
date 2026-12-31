@@ -7,6 +7,8 @@ export interface Box {
   readonly h: number;
   /** Corner radius in px. */
   readonly r: number;
+  /** A line of text's line height in px, unless it is `normal`. */
+  readonly lead?: number;
 }
 export const relative = (rect: LocalBox, origin: LocalBox, r = 0): Box => ({
   x: rect.left - origin.left,

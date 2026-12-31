@@ -13,7 +13,7 @@
   },
   "SkeletonCircle": {
     "native": 10300,
-    "react": 12800,
+    "react": 12900,
     "vue": 13500,
     "svelte": 12600
   },
