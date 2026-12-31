@@ -106,7 +106,7 @@ The provider receives the loader's `width` and `height` and returns one of these
 | | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. A custom mark leaves out marks an edge would cut. |
 | `speed` | `speed` | number | `1` | How fast the ridge and glow move. |
-| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
+| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |
 
 The chart sizes like a block: it fills its width and is 12rem tall unless you set a height. For an aspect ratio, turn its own height off: `height: auto; aspect-ratio: 16 / 9`. A responsive SVG has the ratio of its `viewBox`: for `0 0 700 220`, `aspect-ratio: 700 / 220`.

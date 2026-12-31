@@ -130,6 +130,7 @@ test('pointer lift, handoff length and text samples reach the stage and the code
   await playground.getByRole('radio', { name: 'Ripple', exact: true }).check();
   await expect(loader).toHaveAttribute('pointer-response', 'ripple');
   await expect(code).toContainText('pointerResponse="ripple"');
+  await expect(playground.getByText('needs Dotquilt 0.5.0')).toBeVisible();
   // TypingDots take no pointer response: the control steps aside.
   await playground
     .getByRole('radio', { name: 'TypingDots', exact: true })

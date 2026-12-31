@@ -156,37 +156,24 @@ const local = (code: string) => code.replaceAll("'../data'", "'./data'");
 </div>
 
 <script>
-  import { registerAll } from 'dotquilt/register-all';
+  import { registerChartLoader } from 'dotquilt/chart';
+  import { registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonBlock,
+    registerSkeletonCircle,
+    registerSkeletonLine,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+  import { registerTableLoader } from 'dotquilt/table';
+  import { registerTextLoader } from 'dotquilt/text';
+  import { registerTypingDots } from 'dotquilt/typing';
   import { animate, load, loaderSelector, wire } from './live';
 
-  registerAll();
   const gallery = document.querySelector<HTMLElement>('[data-gallery]');
 
   if (gallery) {
     const cards = [...gallery.querySelectorAll<HTMLElement>('[data-recipe]')];
     for (const card of cards) {
-      const { idle, handoff, pointer } = card.dataset;
-      if (idle || handoff) animate(card, idle, handoff);
-      if (pointer)
-        for (const loader of card.querySelectorAll(loaderSelector))
-          loader.setAttribute('pointer-response', pointer);
-      wire(card);
-    }
-    const run = (card: HTMLElement) => load(card, Number(card.dataset.delay) || 2400);
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          observer.unobserve(entry.target);
-          run(entry.target as HTMLElement);
-        }
-      },
-      { threshold: 0.4 },
-    );
-    for (const card of cards) {
-      observer.observe(card);
-      card.querySelector('[data-again]')?.addEventListener('click', () => run(card));
       const toggle = card.querySelector<HTMLButtonElement>('[data-show-code]');
       const code = card.querySelector<HTMLElement>('.code');
       toggle?.addEventListener('click', () => {
@@ -219,6 +206,52 @@ const local = (code: string) => code.replaceAll("'../data'", "'./data'");
       });
     const initial = new URL(location.href).searchParams.get('show');
     if (initial && buttons.some((button) => button.dataset.filter === initial)) show(initial);
+
+    // Registering a kind of loader starts every one on the page, and this page
+    // has about fifty. With a pause after each kind, a phone can scroll and
+    // answer taps while they start.
+    const pause = () =>
+      'scheduler' in window && 'yield' in (window.scheduler as object)
+        ? (window.scheduler as { yield(): Promise<void> }).yield()
+        : new Promise<void>((resolve) => setTimeout(resolve));
+    for (const register of [
+      registerSkeletonLine,
+      registerSkeletonCircle,
+      registerSkeletonText,
+      registerSkeletonBlock,
+      registerTypingDots,
+      registerTextLoader,
+      registerChartLoader,
+      registerTableLoader,
+      registerLoadingRegion,
+    ]) {
+      register();
+      await pause();
+    }
+
+    for (const card of cards) {
+      const { idle, handoff, pointer } = card.dataset;
+      if (idle || handoff) animate(card, idle, handoff);
+      if (pointer)
+        for (const loader of card.querySelectorAll(loaderSelector))
+          loader.setAttribute('pointer-response', pointer);
+      wire(card);
+    }
+    const run = (card: HTMLElement) => load(card, Number(card.dataset.delay) || 2400);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          run(entry.target as HTMLElement);
+        }
+      },
+      { threshold: 0.4 },
+    );
+    for (const card of cards) {
+      observer.observe(card);
+      card.querySelector('[data-again]')?.addEventListener('click', () => run(card));
+    }
   }
 </script>
 

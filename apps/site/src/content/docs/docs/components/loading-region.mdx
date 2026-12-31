@@ -51,7 +51,7 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
 
 ### Show what changed
 
-After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
+After a refresh it's easy to miss which number moved. From 0.5.0, with `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
 
 ```html
 <dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
@@ -76,6 +76,16 @@ You rarely know how many items will arrive. Show a few placeholder cards, and th
 - **No items:** the cards fade, and your empty state wipes in.
 
 It treats a placeholder as a list when it holds two or more sibling elements with the same loaders inside, such as six `<li>` cards. A single placeholder card can also stand for a list of cards like it. Real items count as a list when they share a tag and most of their classes, and are about as wide as the placeholder's.
+
+### Search as you type
+
+While someone types, keep the last results on screen and set the state to `refreshing`: nothing moves until the new ones are there. Going back to `pending` brings the placeholder back at once, and the page jumps from the height of the results to the height of the placeholder. Do that only when the old results would be wrong, such as after a change of filter or account, and then show about as many placeholder rows as there were results.
+
+Give each request its own `cycle`, cancel the one before it, and ignore an answer that isn't for the latest text.
+
+### Load more
+
+Put each page of results in a region of its own, one after the other. The new page's region shows its placeholder and hands over, and the rows above it don't move.
 
 ## Usage
 
@@ -116,7 +126,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
-| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |
+| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
 | | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
