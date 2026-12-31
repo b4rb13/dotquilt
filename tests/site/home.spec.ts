@@ -341,5 +341,7 @@ test('no dot of the landscape crosses the small text under the headline', async 
       greens.reduce((a, b) => Math.min(a, b))
     );
   }, picture);
-  expect(spread).toBeLessThan(12);
+  // A dot there gives about 146. The patch's own soft edge gives up to 12,
+  // depending on the graphics card.
+  expect(spread).toBeLessThan(40);
 });

@@ -200,6 +200,26 @@ test('nothing shows between the marks of a skeleton circle and its edge', async 
   expect(rim).toBeLessThan(0.005);
 });
 
+test('a skeleton circle stays cheap to style', async ({ page }) => {
+  await open(page);
+  await build(
+    page,
+    '<dotquilt-skeleton-circle id="circle" style="width:40px"></dotquilt-skeleton-circle>',
+  );
+  // A custom property is pasted in at every place that uses it, and the
+  // browser works through the whole text for each circle, each time the page
+  // is laid out. At 21,000 characters a list of 36 avatars took a third of a
+  // second to start.
+  const length = await page.evaluate(() => {
+    const surface = document
+      .getElementById('circle')
+      ?.shadowRoot?.querySelector('.surface') as Element;
+    return getComputedStyle(surface).getPropertyValue('--m').length;
+  });
+  expect(length).toBeGreaterThan(0);
+  expect(length).toBeLessThan(5500);
+});
+
 test('a large skeleton circle fades the marks its edge cuts', async ({
   page,
 }) => {
