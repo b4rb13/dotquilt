@@ -339,3 +339,47 @@ test('a promise streamed from the server hands over, thread after thread', async
   await expect(page.getByRole('alert')).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+// The Content Security Policy guide's answer for SvelteKit, whose own nonce no
+// component can read: the package's stylesheets, served as this app's files.
+test.describe('under a policy that allows only stylesheets from this site', () => {
+  test('the placeholder is styled, and hands over without a violation', async ({
+    page,
+  }) => {
+    const problems = await watchErrors(page);
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (event) =>
+        console.error(`blocked ${event.violatedDirective}`),
+      ),
+    );
+    const response = await page.goto('/csp');
+    expect(response?.headers()['content-security-policy']).toContain(
+      "style-src 'self'",
+    );
+    const region = page.getByLabel('Note');
+    const text = region.locator('dotquilt-skeleton-text');
+    await expect(text).toHaveAttribute(
+      'data-dotquilt-style-href',
+      /\/_app\/.*\.css$/,
+    );
+    await expect
+      .poll(async () => (await text.boundingBox())?.height)
+      .toBe(43.5);
+    await page.getByRole('button', { name: 'Load' }).click();
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 5000,
+    });
+    await expect(page.getByText('The invoice was paid.')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+    test('the placeholder in the server HTML is styled', async ({ page }) => {
+      await page.goto('/csp');
+      const text = page.locator('dotquilt-skeleton-text');
+      await expect(text).toBeVisible();
+      expect((await text.boundingBox())?.height).toBe(43.5);
+    });
+  });
+});
