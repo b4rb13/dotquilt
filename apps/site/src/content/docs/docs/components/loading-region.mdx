@@ -94,12 +94,15 @@ A form whose saved values are still loading already knows its labels. Keep them 
 ```html
 <label for="bio">Bio</label>
 <dotquilt-region state="pending" aria-label="Bio">
-  <dotquilt-skeleton-block slot="placeholder" style="height: 6rem"></dotquilt-skeleton-block>
+  <dotquilt-skeleton-block
+    slot="placeholder"
+    style="height: 6rem"
+  ></dotquilt-skeleton-block>
   <textarea id="bio" style="height: 6rem"></textarea>
 </dotquilt-region>
 ```
 
-Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote. From 0.5.0 one region around the whole form works too: each block becomes its field, and labels repeated in the placeholder stay as they are.
+Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote.
 
 ### Drawers and menus
 
