@@ -1,0 +1,139 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// What the marks do on the way from placeholder to content, sampled on every
+// frame: they stay in their card, a line of text gets one set of them, and a
+// grid of pictures too large to move its marks still changes as one.
+
+interface Frame {
+  marks: { x: number; y: number }[];
+  /** The placeholder's cards, or its first block's own marks. */
+  cards: { top: number; right: number; bottom: number; left: number }[];
+  ink: number[];
+}
+
+async function film(page: Page, markup: string): Promise<Frame[]> {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  return page.evaluate(async (markup) => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML = markup;
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    for (let i = 0; i < 6; i++) await frame();
+    let over = false;
+    region.addEventListener('dotquilt-handoff-end', () => {
+      over = true;
+    });
+    region.update({ state: 'ready', timing: { duration: 1600 } });
+    const frames: Frame[] = [];
+    const began = performance.now();
+    while (!over && performance.now() - began < 8000) {
+      await frame();
+      const { left, top } = region.getBoundingClientRect();
+      frames.push({
+        marks: [
+          ...(region.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-morph] > circle',
+          ) ?? []),
+        ]
+          .filter((mark) => Number(mark.getAttribute('opacity')) > 0.05)
+          .map((mark) => ({
+            x: left + Number(mark.getAttribute('cx')),
+            y: top + Number(mark.getAttribute('cy')),
+          })),
+        cards: [...region.querySelectorAll('[slot=placeholder] > .card')].map(
+          (card) => card.getBoundingClientRect().toJSON(),
+        ),
+        ink: [...region.querySelectorAll('dotquilt-skeleton-block')].map(
+          (block) =>
+            Number(
+              getComputedStyle(
+                block.shadowRoot?.querySelector('.surface') as Element,
+              ).opacity,
+            ),
+        ),
+      });
+    }
+    return frames;
+  }, markup);
+}
+
+test('marks stay in their card while it grows', async ({ page }) => {
+  const style =
+    '<style>#stage{width:300px}ul{margin:0;padding:0;display:grid;gap:10px}.card{display:block;padding:14px;border:1px solid #ccc}</style>';
+  const card =
+    '<li class="card"><dotquilt-skeleton-text fit="text" lines="1"></dotquilt-skeleton-text></li>';
+  const real =
+    '<li class="card">I moved the budget table to the end and cut two pages from the intro, so it now fits what we agreed on Monday.</li>';
+  const frames = await film(
+    page,
+    `${style}<dotquilt-region state="pending" aria-label="Thread"><ul slot="placeholder">${card.repeat(3)}</ul><ul>${real.repeat(3)}</ul></dotquilt-region>`,
+  );
+  const drawn = frames.filter(({ marks }) => marks.length);
+  expect(drawn.length).toBeGreaterThan(10);
+  for (const { marks, cards } of drawn) {
+    expect(cards).toHaveLength(3);
+    const outside = marks.filter(
+      ({ x, y }) =>
+        !cards.some(
+          (card) =>
+            x > card.left - 1 &&
+            x < card.right + 1 &&
+            y > card.top - 1 &&
+            y < card.bottom + 1,
+        ),
+    );
+    expect(outside).toEqual([]);
+  }
+});
+
+test('text cut with an ellipsis gets one set of marks', async ({ page }) => {
+  const frames = await film(
+    page,
+    `<style>#stage{width:250px}p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style><dotquilt-region state="pending" aria-label="Mail"><dotquilt-skeleton-text slot="placeholder" lines="1"></dotquilt-skeleton-text><p>I moved the budget table to the end and cut two pages.</p></dotquilt-region>`,
+  );
+  // At their fullest, just before the text wipes in.
+  const marks = frames.reduce((a, b) =>
+    b.marks.length > a.marks.length ? b : a,
+  ).marks;
+  // Two rows across 250px, 9px apart.
+  expect(marks.length).toBeGreaterThan(40);
+  expect(marks.length).toBeLessThanOrEqual(60);
+});
+
+test('a grid of pictures too large to move darkens as one', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1040, height: 900 });
+  const block =
+    '<div><dotquilt-skeleton-block style="height:240px"></dotquilt-skeleton-block></div>';
+  const real = '<div><div style="height:240px;background:#68a"></div></div>';
+  const frames = await film(
+    page,
+    `<style>#stage{width:960px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}</style><dotquilt-region state="pending" aria-label="Shop"><div class="grid" slot="placeholder">${block.repeat(6)}</div><div class="grid">${real.repeat(9)}</div></dotquilt-region>`,
+  );
+  // As dark as the marks that are drawn for the third row.
+  const darkest = frames.map(({ ink }) =>
+    ink.length === 6 ? Math.min(...ink) : 0,
+  );
+  expect(Math.max(...darkest)).toBeCloseTo(0.62, 2);
+});
+
+test('padding on a table loader stays inside its width', async ({ page }) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const widths = await page.evaluate(() => {
+    // Without the fixture's reset, which sizes every box by its border.
+    for (const sheet of document.styleSheets) sheet.disabled = true;
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<style>#stage{width:500px}</style><dotquilt-table-loader style="padding-inline:12px"></dotquilt-table-loader>';
+    const loader = stage.lastElementChild as HTMLElement;
+    const frame = loader.shadowRoot?.querySelector('[data-dotquilt-frame]');
+    return [loader, frame].map((box) => box?.getBoundingClientRect().width);
+  });
+  expect(widths).toEqual([500, 476]);
+});

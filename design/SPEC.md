@@ -100,7 +100,7 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 
 **Chart:** the field glides onto the real line over about 570 ms, then the line draws in over about 570 ms. This is the reference the other handoffs follow. Under the line the field always reaches the baseline: rows from above the line go out, and come back below the last one.
 
-**TextLoader:** while pending, each character changes about every 500 ms and cross-fades over 200 ms, so most of them can be read at any moment. An amount never starts with a zero. On handoff the dot-matrix marks slide into the real characters' shapes, lit while they travel, then the value wipes in left to right as they leave.
+**TextLoader:** while pending, each character changes about every 500 ms and cross-fades over 200 ms, so most of them can be read at any moment. An amount never starts with a zero, and letters beside digits (the unit in `00 min`) keep still. On handoff the dot-matrix marks slide into the real characters' shapes, lit while they travel, then the value wipes in left to right as they leave.
 
 **Refreshing (owner's pick, 2026-11-19: "Thread"):** while a region refreshes, a single row of whole marks sits 3 px above its top edge, across its width, so the content never moves. It eases in over 320 ms and the glow drifts along it once (2.8 s, sine), then the row rests until the refresh ends. Reduced motion and pause show the still row; forced colours draw a dotted line. An app's own `refresh-indicator` replaces it. When the refresh lands, the row fades out over 240 ms.
 

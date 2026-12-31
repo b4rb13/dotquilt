@@ -5,7 +5,7 @@ import type { HandoffDriver, HandoffRequest } from './handoff.js';
 import { listItems } from './items.js';
 import { available, lease } from './ledger.js';
 import { hostBox, type LocalBox, localBox, localRect } from './local-box.js';
-import { dotRadius, markBox, morphTiming } from './marks.js';
+import { dotRadius, markBox, morphTiming, restOpacity } from './marks.js';
 import { clamp } from './math.js';
 import {
   type Kind,
@@ -62,8 +62,12 @@ interface Travel {
   readonly dies: boolean;
   /** Stays where it is until the front passes: a mark with nowhere to go. */
   readonly holds?: boolean;
+  /** Appears where it ends up: a mark with nothing near to come from. */
+  readonly appears?: boolean;
   /** 0 at the front's start, 1 at its end: when this mark sets off. */
   readonly order: number;
+  /** The placeholder card it is in, and moves with. */
+  readonly card?: Element | undefined;
 }
 
 const centre = (box: Box) => [box.x + box.w / 2, box.y + box.h / 2] as const;
@@ -320,9 +324,11 @@ function textRuns(
         Math.min(run.b, rect.bottom) - Math.max(run.t, rect.top) >=
           0.5 * Math.min(run.b - run.t, height) &&
         rect.left - run.r <= 0.6 * height &&
-        rect.left - run.r >= -2,
+        // Text cut with an ellipsis has two boxes, one over the other.
+        run.l - rect.right <= 0.6 * height,
     );
     if (run) {
+      run.l = Math.min(run.l, rect.left);
       run.r = Math.max(run.r, rect.right);
       run.t = Math.min(run.t, rect.top);
       run.b = Math.max(run.b, rect.bottom);
@@ -472,6 +478,8 @@ function pair<A, B>(
 
 /** A card or bubble that grows into the content's own. */
 interface Shell {
+  /** The placeholder item it is the card of: its marks move with it. */
+  readonly item: Element;
   readonly element: HTMLElement;
   readonly target: HTMLElement;
   readonly from: Box;
@@ -492,6 +500,8 @@ export interface MorphPlan {
   readonly shells: readonly Shell[];
   /** Loaders the overlay draws; the others keep their own marks. */
   readonly drawn: readonly HTMLElement[];
+  /** Blocks that keep their own marks, as there are too many to move. */
+  readonly kept: readonly { surface: HTMLElement; order: number }[];
   /** Placeholder items with no real item, which fade where they are. */
   readonly spare: readonly HTMLElement[];
   readonly ghosts: readonly Ghost[];
@@ -515,6 +525,8 @@ function partsOf(participant: HTMLElement, origin: LocalBox): readonly Part[] {
 
 /** What becomes what: the marks of `parts` and the shapes they turn into. */
 interface Group {
+  /** The placeholder card these marks are in. */
+  readonly card?: Element | undefined;
   readonly parts: readonly Part[];
   readonly runs: readonly Box[];
   readonly boxes: readonly Atom[];
@@ -739,12 +751,14 @@ export function planMorph(
     const inItem = drawn.filter((participant) => item.contains(participant));
     for (const participant of inItem) loose.delete(participant);
     plans.push({
+      card: item,
       parts: inItem.flatMap((participant) => partsBy.get(participant) ?? []),
       ...group,
     });
   }
   if (drawnRows.length || emptied) loose.clear();
   plans.push({
+    card: list ? undefined : roots[0],
     parts: [...loose].flatMap((participant) => partsBy.get(participant) ?? []),
     ...rest,
   });
@@ -767,6 +781,15 @@ export function planMorph(
     }
     return best;
   };
+  const kept = participants.flatMap((participant) => {
+    const surface =
+      !drawn.includes(participant) &&
+      !spare.some((item) => item.contains(participant)) &&
+      participant.shadowRoot?.querySelector<HTMLElement>('.surface');
+    if (!surface) return [];
+    const [x, y] = centre(place(participant));
+    return [{ surface, order: clamp(along(x, y) / span) }];
+  });
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
     for (const { part, atom, shared } of match(group)) {
@@ -788,6 +811,8 @@ export function planMorph(
             r: part.radius,
             born: true,
             dies: false,
+            appears: true,
+            card: group.card,
             order: clamp(along(x, y) / span),
           });
         continue;
@@ -809,6 +834,7 @@ export function planMorph(
           r: part.radius,
           born: used.has(seed),
           dies: false,
+          card: group.card,
           order: clamp(along(point.x, point.y) / span),
         });
         used.add(seed);
@@ -842,6 +868,7 @@ export function planMorph(
           born: false,
           dies: !!to,
           holds: !to,
+          card: group.card,
           order: clamp(along(seed.x, seed.y) / span),
         });
       }
@@ -877,10 +904,11 @@ export function planMorph(
   // A card or bubble around a placeholder grows into the content's own.
   const shells: Shell[] = [];
   const grow = (
+    item: Element | undefined,
     element: HTMLElement | undefined,
     target: HTMLElement | undefined,
   ) => {
-    if (!element || !target) return;
+    if (!item || !element || !target) return;
     const from = place(element),
       to = place(target);
     if (
@@ -890,16 +918,16 @@ export function planMorph(
         Math.abs(from.y - to.y) >
       1
     )
-      shells.push({ element, target, from, to });
+      shells.push({ item, element, target, from, to });
   };
   if (list)
     for (let i = 0; i < count; i++)
-      grow(cardOf(list.from[i]), cardOf(list.to[i]));
+      grow(list.from[i], cardOf(list.from[i]), cardOf(list.to[i]));
   else if (
     elements.length === 1 &&
     !nodes.some((node) => node instanceof Text && /\S/.test(node.data))
   )
-    grow(shellOf(roots[0]), shellOf(elements[0]));
+    grow(roots[0], shellOf(roots[0]), shellOf(elements[0]));
 
   // Real items without a placeholder: the marks the first item would have
   // sent there, already in place.
@@ -946,6 +974,7 @@ export function planMorph(
     height,
     rtl,
     shells,
+    kept,
     drawn,
     spare,
     ghosts,
@@ -1209,6 +1238,10 @@ export function createMorph(
       draw: createEffect(shell.element, own),
     };
   });
+  const kept = plan.kept.map(({ surface, order }) => ({
+    order,
+    ink: createEffect(surface, own),
+  }));
   // The region's own height: spare items are gone before it closes over them,
   // and it has opened before the front reaches the new ones.
   let glide = {
@@ -1217,6 +1250,10 @@ export function createMorph(
     start: after < before ? 0.14 : 0,
     span: 0.48,
   };
+  // Cards grow with the region, so the last one's edge is always in it.
+  const opening = Math.abs(after - before) > 1 ? glide : undefined;
+  /** Where each card is now, and where it was and will be. */
+  const cards = new Map<Element | undefined, Shell & { now: Box }>();
   let shown = before,
     clock = 0,
     progress = 0;
@@ -1331,11 +1368,16 @@ export function createMorph(
       });
     });
     for (const shell of shells) {
-      const q = settle(p / (wipeStart + 0.1));
+      const q = opening
+        ? sine((p - opening.start) / opening.span)
+        : settle(p / (wipeStart + 0.1));
       const { from, to, target } = shell;
       const grown = grew !== undefined;
       const w = mix(from.w, grown ? target.offsetWidth : to.w, q),
-        h = mix(from.h, grown ? target.offsetHeight : to.h, q);
+        h = mix(from.h, grown ? target.offsetHeight : to.h, q),
+        x = mix(from.x, to.x, q),
+        y = mix(from.y, to.y, q);
+      cards.set(shell.item, { ...shell, now: { x, y, w, h, r: 0 } });
       shell.draw({
         width: `${w.toFixed(1)}px`,
         height: `${h.toFixed(1)}px`,
@@ -1343,14 +1385,31 @@ export function createMorph(
         // Its neighbours keep their places: the margins take up the change.
         marginRight: `${(shell.right + from.w - w).toFixed(1)}px`,
         marginBottom: `${(shell.bottom + from.h - h).toFixed(1)}px`,
-        translate: `${(mix(from.x, to.x, q) - from.x).toFixed(1)}px ${(mix(from.y, to.y, q) - from.y).toFixed(1)}px`,
+        translate: `${(x - from.x).toFixed(1)}px ${(y - from.y).toFixed(1)}px`,
         boxSizing: 'border-box',
       });
     }
+    // Marks that stay in their block darken like the ones that travel.
+    for (const { order, ink } of kept)
+      ink({
+        opacity: mix(restOpacity, arrive, sine((p - stagger * order) / travel)),
+      });
     plan.travels.forEach((item, index) => {
       const q = sine((p - stagger * item.order) / travel);
-      const x = mix(item.from.x, item.x, q),
-        y = mix(item.from.y, item.y, q);
+      let x = mix(item.from.x, item.x, q),
+        y = mix(item.from.y, item.y, q),
+        held = 1;
+      const card = item.card && cards.get(item.card);
+      if (card) {
+        // Its place in the card, which is on its way too. A line the card has
+        // no room for yet waits until it has.
+        const { from, to, now } = card;
+        const there = item.appears ? 1 : q;
+        x += now.x - mix(from.x, to.x, there);
+        y += now.y - mix(from.y, to.y, there);
+        const edge = Math.min(now.y + now.h - y, now.x + now.w - x, x - now.x);
+        held = clamp((edge - item.r) / 4 + 1);
+      }
       const start = item.born ? 0 : item.from.o;
       const opacity = item.holds
         ? start
@@ -1372,7 +1431,7 @@ export function createMorph(
         x,
         y,
         mix(item.from.r, item.r, q),
-        opacity * stay * room,
+        opacity * stay * room * held,
         // Lit while travelling, as if the idle glow carried it; ink on arrival.
         !item.holds && q > 0.08 && q < 0.82,
       );

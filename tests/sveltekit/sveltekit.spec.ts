@@ -270,3 +270,38 @@ test('a custom mark is drawn in the server HTML, then hydrates and draws in each
     .toEqual(checks.map(() => true));
   expect(problems).toEqual([]);
 });
+
+test('a promise streamed from the server hands over, thread after thread', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/thread/1')).text();
+  expect(html).toMatch(/<dotquilt-region[^>]*state="pending"/);
+  const problems = await watchErrors(page);
+  await page.addInitScript(() => {
+    const ends: string[] = [];
+    Object.assign(window, { ends });
+    document.addEventListener(
+      'dotquilt-handoff-end',
+      (event) => ends.push((event as CustomEvent).detail.reason),
+      true,
+    );
+  });
+  const ends = () =>
+    page.evaluate(() => (window as unknown as { ends: string[] }).ends);
+  // The page finishes loading only once the messages are in.
+  await page.goto('/thread/1', { waitUntil: 'commit' });
+  const thread = page.getByRole('group', { name: 'Thread' });
+  await expect(thread).toHaveAttribute('data-presentation', 'pending');
+  await expect(page.getByText('Thread 1: the budget')).toBeVisible();
+  await expect.poll(ends).toHaveLength(1);
+  // The next thread shows its placeholder, not the last one's messages.
+  await page.getByRole('link', { name: 'Second' }).click();
+  await expect(thread).toHaveAttribute('data-presentation', 'pending');
+  await expect(page.getByText('Thread 1: the budget')).toHaveCount(0);
+  await expect(page.getByText('Thread 2: the budget')).toBeVisible();
+  await expect.poll(ends).toHaveLength(2);
+  await page.getByRole('link', { name: 'Missing' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(problems).toEqual([]);
+});
