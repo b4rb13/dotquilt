@@ -445,8 +445,9 @@ export function Workbench() {
         </section>
 
         <div className="grid min-w-0 gap-4 max-lg:contents">
+          {/* The outline hides the controls that pass above it on a phone. */}
           <Card
-            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)]"
+            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)] max-lg:tall:outline-8 max-lg:tall:outline-offset-1 max-lg:tall:outline-background"
             role="region"
             aria-label="Live preview"
           >
@@ -492,8 +493,9 @@ export function Workbench() {
             </div>
           </Card>
 
+          {/* On a phone the code slides over the preview, so it can be read. */}
           <Card
-            className="gap-0 py-0 max-lg:order-2"
+            className="gap-0 py-0 max-lg:z-20 max-lg:order-2"
             role="region"
             aria-label="Code"
           >

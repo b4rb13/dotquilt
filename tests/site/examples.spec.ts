@@ -237,3 +237,12 @@ test('a reply and its waiting bubble share one width limit', async ({
   expect(limit).toBe('88%');
   expect(share).toBeLessThan(0.89);
 });
+
+test("the dots behind an example don't show through its frame", async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const frame = page.locator('.ui .rounded-xl.border').first();
+  await expect(frame).toHaveCSS('background-image', /radial-gradient/);
+  await expect(frame).toHaveCSS('background-clip', 'padding-box');
+});
