@@ -432,7 +432,7 @@ test('a message in place of a list with avatars leaves no marks behind', async (
     const row =
       '<li style="display:flex;gap:12px;padding:6px 0"><dotquilt-skeleton-circle style="width:40px;height:40px"></dotquilt-skeleton-circle><dotquilt-skeleton-text lines="2" style="width:200px"></dotquilt-skeleton-text></li>';
     stage.style.width = '600px';
-    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team"><ul slot="placeholder" style="list-style:none;margin:0;padding:0;height:auto">${row.repeat(6)}</ul></dotquilt-region><footer style="height:300px"></footer>`;
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team"><ul slot="placeholder" style="list-style:none;margin:0;padding:0;height:auto">${row.repeat(6)}</ul></dotquilt-region><footer style="height:900px"></footer>`;
   });
   const pictures: string[] = [];
   await page.waitForTimeout(400);
@@ -449,7 +449,8 @@ test('a message in place of a list with avatars leaves no marks behind', async (
   for (let i = 0; i < 6; i++) {
     await page.waitForTimeout(150);
     // What follows only moves up, so all below its edge now is white by the
-    // time of the picture.
+    // time of the picture. The footer is tall, so the fixture's own mark
+    // under it stays out.
     const edge = await page.locator('footer').boundingBox();
     if (!edge) throw new Error('no footer');
     last = edge.y;
