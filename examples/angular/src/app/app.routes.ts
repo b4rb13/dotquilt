@@ -6,6 +6,7 @@ import { MarksPage } from './marks-page';
 import { PanelPage } from './panel-page';
 import { ResourcePage } from './resource-page';
 import { RevenuePage } from './revenue-page';
+import { Summary } from './summary';
 import { TeamPage } from './team-page';
 
 export const routes: Routes = [
@@ -17,4 +18,5 @@ export const routes: Routes = [
   { path: 'marks', component: MarksPage },
   { path: 'look', component: LookPage },
   { path: 'panel', component: PanelPage },
+  { path: 'summary', component: Summary },
 ];

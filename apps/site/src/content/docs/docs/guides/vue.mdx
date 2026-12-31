@@ -7,9 +7,11 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import productsVue from '../../../../../../../examples/nuxt/app/components/ProductList.vue?raw';
 import teamVue from '../../../../../../../examples/nuxt/app/components/TeamList.vue?raw';
 import chartVue from '../../../../../../../examples/nuxt/app/components/RevenueChart.vue?raw';
+import summaryVue from '../../../../../../../examples/nuxt/app/components/QuarterSummary.vue?raw';
 
 To show a skeleton loader in Vue, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, put a loader such as `<SkeletonText :lines="3" />` in its `#placeholder` slot, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
@@ -19,11 +21,15 @@ To show a skeleton loader in Vue, wrap the part of the page that loads in Dotqui
 npm install @dotquilt/vue dotquilt
 ```
 
-```ts
-import { LoadingRegion, SkeletonText } from '@dotquilt/vue';
-```
-
 Each component also has its own entry point, such as `@dotquilt/vue/region`, if you prefer to import only what a page uses.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryVue} lang="vue" title="components/QuarterSummary.vue" />
+
+<SummaryPreview />
 
 ## State comes from your data
 

@@ -30,6 +30,12 @@ app.get(
   ]),
 );
 app.get(
+  '/api/summary',
+  slow({
+    text: 'Revenue reached $482,000 this quarter, up 12% on the last. Renewals brought in most of it, new customers the rest.',
+  }),
+);
+app.get(
   '/api/revenue',
   slow({
     total: 48120,
