@@ -75,8 +75,15 @@ export const randomCharacter = (character: string, seed: number, from = 0) => {
 };
 function still(context: TextDraw): undefined {
   if (context.surface.input.precise)
+    // At body-text size the marks are under a pixel and a half across, so
+    // they need more ink to look as strong as a skeleton's.
     for (const cell of context.surface.input.mask)
-      glyph(cell, cell.character, context.dot, 0.4);
+      glyph(
+        cell,
+        cell.character,
+        context.dot,
+        clamp(9 / cell.bounds.height, 0.4, 0.75),
+      );
 }
 export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   family: 'text' as const,
