@@ -1,9 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+/** Opens the playground once its code runs: before that, a click does nothing. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+}
 
 test('a shared link opens the playground with its settings', async ({
   page,
 }) => {
-  await page.goto(
+  await open(
+    page,
     '/playground/?component=chart&mark=square&variant=bar&idle=bars&palette=sage',
   );
   const playground = page.locator('[data-playground]');
@@ -33,7 +40,7 @@ test('a shared link opens the playground with its settings', async ({
 test('unknown or out-of-range settings fall back to the defaults', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=nope&mark=heart&size=999');
+  await open(page, '/playground/?component=nope&mark=heart&size=999');
   const playground = page.locator('[data-playground]');
   await expect(
     playground.getByRole('radio', { name: 'Skeleton', exact: true }),
@@ -49,7 +56,7 @@ test('unknown or out-of-range settings fall back to the defaults', async ({
 test('changing a setting restyles the stage, rewrites the code and the link', async ({
   page,
 }) => {
-  await page.goto('/playground/');
+  await open(page, '/playground/');
   const playground = page.locator('[data-playground]');
   await playground
     .getByRole('radio', { name: 'TextLoader', exact: true })
@@ -75,7 +82,7 @@ test('changing a setting restyles the stage, rewrites the code and the link', as
 test('Reveal hands over at once, and Start loading begins again', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=typing&delay=6000');
+  await open(page, '/playground/?component=typing&delay=6000');
   const playground = page.locator('[data-playground]');
   const region = playground.locator('[data-demo="typing"] dotquilt-region');
   await expect(region).toHaveAttribute('state', 'pending');
@@ -91,7 +98,7 @@ test('Reveal hands over at once, and Start loading begins again', async ({
 test('animation options live in the link, the sliders and the code', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=chart&idle=scan&i.bandWidth=48');
+  await open(page, '/playground/?component=chart&idle=scan&i.bandWidth=48');
   const playground = page.locator('[data-playground]');
   await expect(
     playground.getByRole('slider', { name: 'Band', exact: true }),
@@ -113,7 +120,7 @@ test('animation options live in the link, the sliders and the code', async ({
 test('pointer lift, handoff length and text samples reach the stage and the code', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=text');
+  await open(page, '/playground/?component=text');
   const playground = page.locator('[data-playground]');
   await playground.getByRole('radio', { name: 'Lift', exact: true }).check();
   await playground.getByRole('radio', { name: '0.6 s', exact: true }).check();
@@ -143,7 +150,7 @@ test('pointer lift, handoff length and text samples reach the stage and the code
 test('a custom mark is drawn on the stage and defined in the code', async ({
   page,
 }) => {
-  await page.goto('/playground/?component=table');
+  await open(page, '/playground/?component=table');
   const playground = page.locator('[data-playground]');
   await playground.getByRole('radio', { name: 'Star', exact: true }).check();
   await expect(
@@ -164,7 +171,7 @@ test('a custom mark is drawn on the stage and defined in the code', async ({
 test('the wall follows the settings, and can be kept loading', async ({
   page,
 }) => {
-  await page.goto('/playground/?mark=square&delay=600');
+  await open(page, '/playground/?mark=square&delay=600');
   const playground = page.locator('[data-playground]');
   const wall = playground.locator('[data-wall]');
   await wall.scrollIntoViewIfNeeded();
@@ -197,7 +204,7 @@ test('the wall follows the settings, and can be kept loading', async ({
 });
 
 test('copied chart code says where the real chart is', async ({ page }) => {
-  await page.goto('/playground/?component=chart&variant=bar');
+  await open(page, '/playground/?component=chart&variant=bar');
   const playground = page.locator('[data-playground]');
   const code = playground.locator('[data-code-out]');
   await expect(code).toContainText('targetProvider={target}');
@@ -208,7 +215,7 @@ test('copied chart code says where the real chart is', async ({ page }) => {
 
 test('the load buttons are always in reach on a desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/playground/');
+  await open(page, '/playground/');
   await page
     .locator('.controls')
     .evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 80));
@@ -221,7 +228,7 @@ test('the preview stays on a phone while its settings scroll', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/playground/');
+  await open(page, '/playground/');
   await page.getByRole('slider').last().scrollIntoViewIfNeeded();
   await expect(
     page.getByRole('region', { name: 'Live preview' }),
