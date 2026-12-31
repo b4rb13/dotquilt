@@ -176,3 +176,43 @@ test('the typing bubble is as wide as its dots, not as its card', async ({
   await expect(bubble).toBeVisible();
   expect((await bubble.boundingBox())?.width).toBeLessThan(90);
 });
+
+test('on a phone, the request bars line up and the controls fill their rows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/examples/');
+  const app = page.locator('section[aria-label="Finance dashboard"]');
+  const bars = await app
+    .locator('ul > li > span:nth-child(2)')
+    .evaluateAll((spans) =>
+      spans.slice(-4).map((span) => {
+        const { left, right } = span.getBoundingClientRect();
+        return `${Math.round(left)}-${Math.round(right)}`;
+      }),
+    );
+  expect(bars).toHaveLength(4);
+  expect(new Set(bars).size).toBe(1);
+  const code = await app.getByRole('button', { name: 'Code' }).boundingBox();
+  const again = await app
+    .getByRole('button', { name: 'Load again' })
+    .boundingBox();
+  expect(code?.y).toBe(again?.y);
+});
+
+test('a long prompt wraps, and the keyboard can scroll it', async ({
+  page,
+}) => {
+  await page.goto('/docs/ai-setup/');
+  const box = page.getByRole('region', { name: 'The prompt' });
+  expect(
+    await box
+      .locator('pre')
+      .evaluate((pre) => pre.scrollWidth - pre.clientWidth),
+  ).toBe(0);
+  await box.focus();
+  await page.keyboard.press('End');
+  await expect
+    .poll(() => box.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(1000);
+});

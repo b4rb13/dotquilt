@@ -9,7 +9,6 @@ import prompt from '../../../prompts/setup.md?raw';
 
 <style>{`
   .prompt-actions { margin: 1.5rem 0 0.5rem; }
-  .prompt-code .expressive-code pre { max-height: 34rem; overflow: auto; }
 `}</style>
 
 Paste one prompt into your coding assistant, such as Claude Code, Codex, Cursor or GitHub Copilot. It reads your project, shows you every place that waits for content and asks a few questions, then adds Dotquilt one place at a time and checks its work.
@@ -39,7 +38,7 @@ Paste one prompt into your coding assistant, such as Claude Code, Codex, Cursor 
 - **Paste it** into a new chat in your assistant's agent mode, at the root of your project. Review the plan it proposes before you answer its questions.
 - **Or point to it.** If your assistant can read web pages, one line is enough:
 
-  ```text
+  ```text wrap
   Read https://dotquilt.dev/setup-prompt.md and follow it to add Dotquilt to this project.
   ```
 
@@ -68,6 +67,6 @@ A request that doesn't ask for HTML (an agent or script sending `Accept: applica
 
 ## The prompt
 
-<div class="prompt-code">
-  <Code code={prompt} lang="md" title="setup-prompt.md" />
+<div class="prompt-code" tabindex="0" role="region" aria-label="The prompt">
+  <Code code={prompt} lang="md" title="setup-prompt.md" wrap />
 </div>

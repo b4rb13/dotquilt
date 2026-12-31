@@ -216,7 +216,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
           <h2 className="text-3xl font-medium tracking-tight">{app.name}</h2>
           <p className="mt-1.5 text-muted-foreground">{app.text}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-md:w-full">
           <ToggleGroup
             aria-label="Network"
             value={[speed]}
@@ -228,9 +228,14 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
             }}
             variant="outline"
             spacing={0}
+            className="max-md:w-full"
           >
             {Object.keys(NETWORK).map((name) => (
-              <ToggleGroupItem key={name} value={name} className={item}>
+              <ToggleGroupItem
+                key={name}
+                value={name}
+                className={`${item} max-md:flex-1`}
+              >
                 {name}
               </ToggleGroupItem>
             ))}
@@ -260,13 +265,16 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
           </ToggleGroup>
           <Button
             variant="outline"
-            className={item}
+            className={`${item} max-md:flex-1`}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
             {open ? 'Hide code' : 'Code'}
           </Button>
-          <Button className={`gap-1.5 ${item}`} onClick={loads.reload}>
+          <Button
+            className={`gap-1.5 ${item} max-md:flex-1`}
+            onClick={loads.reload}
+          >
             <IconRefresh />
             Load again
           </Button>
@@ -286,11 +294,12 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
         >
           <app.View loads={loads} />
         </div>
-        <ul className="grid gap-x-8 border-t bg-card px-5 py-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* One set of columns, so every bar in a column starts and ends in line. */}
+        <ul className="grid grid-cols-[auto_1fr_auto] gap-x-3 border-t bg-card px-5 py-3 sm:grid-cols-[repeat(2,auto_1fr_auto)] sm:pe-0 lg:grid-cols-[repeat(4,auto_1fr_auto)]">
           {app.parts.map(([name, share], i) => (
             <li
               key={name}
-              className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-1.5 text-[13px]"
+              className="col-span-3 grid grid-cols-subgrid items-center py-1.5 text-[13px]"
             >
               <span>{name}</span>
               <span className="relative h-1.5 bg-[radial-gradient(circle,var(--muted-foreground)_1.2px,transparent_1.6px)] bg-size-[6px_6px]">
@@ -300,7 +309,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
                   style={{ transform: `scaleX(${loads.ready[i] ? 1 : 0})` }}
                 />
               </span>
-              <span className="text-muted-foreground tabular-nums">
+              <span className="text-muted-foreground tabular-nums sm:pe-5">
                 {((share * ms) / 1000).toFixed(1)} s
               </span>
             </li>
