@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import BrandColor from '../../../components/demos/BrandColor.astro';
 import Looks from '../../../components/Looks.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import lookTsx from '../../../../../../examples/site/react/loaders.tsx?raw';
@@ -49,6 +50,8 @@ At full strength, a bright brand colour makes a waiting page loud, and red looks
   --dotquilt-accent-color: color-mix(in oklab, var(--brand) 55%, gray);
 }
 ```
+
+<BrandColor />
 
 Every loader takes any CSS colour here, including the ones that draw on a canvas.
 

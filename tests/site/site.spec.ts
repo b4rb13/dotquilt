@@ -656,3 +656,47 @@ test('the animations guide plays every built-in animation and its own two', asyn
   }
   expect(problems).toEqual([]);
 });
+
+test('the theming page shows any brand colour on real loaders', async ({
+  page,
+}) => {
+  await page.goto('/docs/theming/');
+  const demo = page.getByRole('figure', { name: 'Try your brand colour' });
+  const field = demo.locator('[data-text]');
+  const css = demo.locator('[data-css]');
+  const glow = () =>
+    demo
+      .locator('dotquilt-skeleton-block')
+      .first()
+      .evaluate((loader) => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--dotquilt-accent-color)';
+        loader.parentElement?.append(probe);
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      });
+  const first = await glow();
+  // Hex colours copied from a design tool come without their #.
+  await field.fill('0a6');
+  await expect(css).toContainText('color-mix(in oklab, #0a6 55%, gray)');
+  await expect(demo.locator('[data-picker]')).toHaveValue('#00aa66');
+  expect(await glow()).not.toBe(first);
+
+  await demo.getByRole('slider', { name: 'Strength' }).fill('80');
+  await expect(css).toContainText('#0a6 80%');
+  await demo.getByRole('button', { name: 'Orange' }).click();
+  await expect(field).toHaveValue('#ff6a13');
+
+  // Half a colour is no mistake until the field is left.
+  await field.fill('var(--brand)');
+  await expect(demo.locator('[data-help]')).toBeEmpty();
+  await field.press('Tab');
+  await expect(demo.locator('[data-help]')).toContainText('solid CSS colour');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(css).toContainText('#ff6a13 80%');
+  await field.fill('rebeccapurple');
+  await field.press('Tab');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await expect(css).toContainText('rebeccapurple 80%');
+});
