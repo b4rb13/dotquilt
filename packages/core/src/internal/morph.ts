@@ -743,7 +743,7 @@ export function planMorph(
   const loaderRows = table ? byRow(partsOf(table, origin)) : [];
   const drawnRows = rows.length ? loaderRows : [];
   const real = list?.to ?? rows;
-  const count = Math.min(list?.from.length ?? drawnRows.length, real.length);
+  const count = list?.paired ?? Math.min(drawnRows.length, real.length);
   const far = new Set<Node>(real.filter((item) => !near(place(item))));
 
   const area = Math.max(1, width * origin.height);
@@ -766,10 +766,13 @@ export function planMorph(
     drawn.map((participant) => [participant, partsOf(participant, origin)]),
   );
   const spots = real.map((item) => ({ item, box: place(item) }));
+  // The smallest one it is in: a board's column holds its cards.
   const holder = (box: Box) =>
-    spots.findIndex(
-      (spot) => near(spot.box) && inside(spot.box, ...centre(box), 1),
-    );
+    spots.reduce((best, { box: spot }, i) => {
+      if (!near(spot) || !inside(spot, ...centre(box), 1)) return best;
+      const other = spots[best]?.box;
+      return other && other.w * other.h <= spot.w * spot.h ? best : i;
+    }, -1);
   const groups = spots.map((): { runs: Box[]; boxes: Atom[] } => ({
     runs: [],
     boxes: [],
@@ -790,7 +793,8 @@ export function planMorph(
       spot &&
       atom.text &&
       atom.box.w * atom.box.h > 0.6 * spot.box.w * spot.box.h;
-    const block = list?.from[index]?.localName.startsWith('dotquilt-');
+    const block =
+      index < count && list?.from[index]?.localName.startsWith('dotquilt-');
     if (!own || block) (groups[index] ?? rest).boxes.push(atom);
   }
   const plans: Group[] = [];
@@ -801,7 +805,9 @@ export function planMorph(
       group = groups[i];
     if (group && row) plans.push({ parts: row, ...group });
     if (!item || !group) continue;
-    const inItem = drawn.filter((participant) => item.contains(participant));
+    const inItem = [...loose].filter((participant) =>
+      item.contains(participant),
+    );
     for (const participant of inItem) loose.delete(participant);
     plans.push({
       card: item,
@@ -974,8 +980,23 @@ export function planMorph(
       shells.push({ item, element, target, from, to });
   };
   if (list)
-    for (let i = 0; i < count; i++)
-      grow(list.from[i], cardOf(list.from[i]), cardOf(list.to[i]));
+    for (let i = 0; i < count; i++) {
+      const from = list.from[i],
+        to = list.to[i];
+      // A board's column grows only with a frame of its own, in its place: its
+      // cards move inside it.
+      if (i < (list.cards ?? count)) grow(from, cardOf(from), cardOf(to));
+      else if (
+        from &&
+        to &&
+        shellOf(from) === from &&
+        shellOf(to) === to &&
+        Math.abs(place(from).x - place(to).x) +
+          Math.abs(place(from).y - place(to).y) <
+          2
+      )
+        grow(from, shellOf(from), shellOf(to));
+    }
   else if (
     elements.length === 1 &&
     !nodes.some((node) => node instanceof Text && /\S/.test(node.data))
@@ -1286,6 +1307,8 @@ export function createMorph(
     const css = doc.defaultView?.getComputedStyle(shell.element);
     return {
       ...shell,
+      // A board's column waits for its spare cards to go before it closes.
+      wait: plan.spare.some((item) => shell.element.contains(item)) ? 0.2 : 0,
       right: parseFloat(css?.marginRight ?? '') || 0,
       bottom: parseFloat(css?.marginBottom ?? '') || 0,
       draw: createEffect(shell.element, own),
@@ -1421,9 +1444,10 @@ export function createMorph(
       });
     });
     for (const shell of shells) {
-      const q = opening
-        ? sine((p - opening.start) / opening.span)
-        : settle(p / (wipeStart + 0.1));
+      const q =
+        opening || shell.wait
+          ? sine((p - Math.max(shell.wait, glide.start)) / glide.span)
+          : settle(p / (wipeStart + 0.1));
       const { from, to, target } = shell;
       const grown = grew !== undefined;
       const w = mix(from.w, grown ? target.offsetWidth : to.w, q),

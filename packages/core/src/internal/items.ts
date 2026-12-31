@@ -9,8 +9,12 @@ import type { LocalBox } from './local-box.js';
  * items beyond the last placeholder appear in their own place.
  */
 export interface Items {
+  /** The first `paired` of each belong together; the rest are spare or new. */
   readonly from: readonly Element[];
   readonly to: readonly Element[];
+  readonly paired: number;
+  /** A board's pairs of cards come first, and then its pairs of columns. */
+  readonly cards?: number;
 }
 
 const depthLimit = 6;
@@ -43,11 +47,8 @@ function* siblings(roots: readonly Element[]): Generator<readonly Element[]> {
   }
 }
 
-/** The placeholder's repeated items: siblings that hold the same loaders. */
-function placeholderItems(
-  roots: readonly Element[],
-  participants: readonly HTMLElement[],
-): readonly Element[] {
+/** What each placeholder element holds: the names of the loaders in it. */
+function holdings(participants: readonly HTMLElement[]): Map<Element, string> {
   const holds = new Map<Element, string>();
   for (const participant of participants)
     for (
@@ -59,6 +60,14 @@ function placeholderItems(
         element,
         `${holds.get(element) ?? ''}${participant.localName} `,
       );
+  return holds;
+}
+
+/** The placeholder's repeated items: siblings that hold the same loaders. */
+function placeholderItems(
+  roots: readonly Element[],
+  holds: ReadonlyMap<Element, string>,
+): readonly Element[] {
   for (const group of siblings(roots)) {
     const items = group.filter((element) => holds.has(element));
     const first = items[0];
@@ -116,6 +125,75 @@ function contentItems(
   return single ? [single] : [];
 }
 
+/** The cards of a board's column, or of a grid's row: the nearest ones in it. */
+function cardsIn(
+  column: Element,
+  isCard: (element: Element) => boolean,
+): readonly Element[] {
+  for (const group of siblings([...column.children])) {
+    const cards = group.filter(isCard);
+    if (cards.length) return cards;
+  }
+  return [];
+}
+
+/**
+ * A board: columns of cards side by side. Its cards pair column by column, so
+ * a longer column gets new cards and a shorter one loses some, as a list does.
+ * Each column pairs as well, after its cards, for its heading and its frame.
+ */
+function boardItems(
+  placeholder: readonly Element[],
+  content: readonly Element[],
+  holds: ReadonlyMap<Element, string>,
+  boxOf: (element: Element) => LocalBox,
+  framed: (element: Element) => boolean,
+): Items | undefined {
+  for (const group of siblings(placeholder)) {
+    const columns = group.filter((element) => holds.has(element));
+    const first = columns[0];
+    if (!first || columns.length < 2) continue;
+    const from = columns.map((column) =>
+      cardsIn(column, (element) => holds.has(element) && framed(element)),
+    );
+    const sample = from[0]?.[0];
+    if (!sample || !from.every((cards) => cards.length)) continue;
+    const model = boxOf(sample).width;
+    const real = contentItems(content, first, boxOf);
+    const to = real.map((column) =>
+      cardsIn(
+        column,
+        (element) =>
+          framed(element) &&
+          Math.abs(boxOf(element).width - model) <= 0.35 * model,
+      ),
+    );
+    // One card in each is a plain grid whose cards have a wrapper.
+    if (
+      !to.flat().length ||
+      [...from, ...to].every((cards) => cards.length < 2)
+    )
+      return undefined;
+    const pairs = from.map((cards, i) =>
+      Math.min(cards.length, to[i]?.length ?? 0),
+    );
+    const wide = Math.min(columns.length, real.length);
+    const side = (all: readonly Element[], cards: readonly Element[][]) => [
+      ...cards.flatMap((own, i) => own.slice(0, pairs[i] ?? 0)),
+      ...all.slice(0, wide),
+      ...cards.flatMap((own, i) => own.slice(pairs[i] ?? 0)),
+    ];
+    const cards = pairs.reduce((sum, n) => sum + n, 0);
+    return {
+      from: side(columns, from as Element[][]),
+      to: side(real, to as Element[][]),
+      paired: cards + wide,
+      cards,
+    };
+  }
+  return undefined;
+}
+
 /**
  * Pairs a list's placeholder items with its real ones, or returns undefined
  * when the placeholder isn't a list. `to` is empty when the content is
@@ -131,10 +209,22 @@ export function listItems(
   boxOf: (element: Element) => LocalBox,
   cardOf: (element: Element | undefined) => Element | undefined,
 ): Items | undefined {
-  const repeated = placeholderItems(placeholder, participants);
+  const holds = holdings(participants);
+  const board = boardItems(
+    placeholder,
+    content,
+    holds,
+    boxOf,
+    (element) => cardOf(element) === element,
+  );
+  if (board) return board;
+  const repeated = placeholderItems(placeholder, holds);
   const card = repeated[0] ?? cardOf(placeholder[0]);
   if (!card) return undefined;
   const to = contentItems(content, card, boxOf);
-  if (repeated.length) return { from: repeated, to };
-  return to.length > 1 && to.every(cardOf) ? { from: [card], to } : undefined;
+  if (repeated.length)
+    return { from: repeated, to, paired: Math.min(repeated.length, to.length) };
+  return to.length > 1 && to.every(cardOf)
+    ? { from: [card], to, paired: 1 }
+    : undefined;
 }
