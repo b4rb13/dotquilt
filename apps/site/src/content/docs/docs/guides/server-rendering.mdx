@@ -26,19 +26,41 @@ The framework components render their placeholder markup and styles on the serve
 
 <Code code={serverTs} lang="ts" title="server.ts" />
 
-Then register the components in the browser, as usual. The region continues from the state the server rendered.
+Then register the components in the browser, as usual. The region continues from the state the server rendered, and each element keeps the `stylePolicy` it was rendered with. (Before 0.5.0, an element's markup needs the policy as an attribute too: `nonce="…"`, or `data-dotquilt-style-href="…"` for an external stylesheet.)
 
 | `kind` | Fields |
 | --- | --- |
-| `region` | `state`, `label`, `placeholder` (any loader below) |
+| `region` | `state`, `label`, `placeholder` (any loader below, or HTML), `content` (HTML) |
 | `skeleton-block`, `skeleton-line`, `skeleton-circle` | |
-| `skeleton-text` | `lines`, `widths` |
+| `skeleton-text` | `lines`, `widths`, `fit` |
 | `text-loader` | `text`, `mask`, `state` |
-| `chart-loader` | `variant` |
+| `chart-loader` | `variant`, `bars`, `target` |
 | `table-loader` | `rows`, `rowHeight`, `columns` |
 | `typing-dots` | `count` |
 
-Every kind also takes `mark`, `preset` and `stylePolicy`.
+Every loader also takes `mark`. Every kind takes `preset`, `stylePolicy` and `attributes`.
+
+From 0.5.0, `attributes` adds anything else the element needs, such as an `id`, a `class` or an option from the [API reference](/docs/api/), and a region takes your own HTML as its `content` and `placeholder`. So a placeholder can hold several loaders in your own layout:
+
+```ts
+const row = (html: string) => `<div class="member">${html}</div>`;
+
+renderStatic({
+  kind: 'region',
+  state: member ? 'ready' : 'pending',
+  label: 'Team member',
+  attributes: { id: 'member', class: 'card', 'min-display': 300 },
+  placeholder: row(
+    renderStatic({ kind: 'skeleton-circle', attributes: { class: 'avatar' } }) +
+      renderStatic({ kind: 'skeleton-text', lines: 2 }),
+  ),
+  content: member ? row(memberTemplate(member)) : '',
+});
+```
+
+Both go into the page as they are, so escape any data in them first. Attribute values are escaped for you.
+
+A region that starts `ready` can have a placeholder too, for the loads that follow, such as a search. It stays hidden until then, also without JavaScript.
 
 ## Without JavaScript
 

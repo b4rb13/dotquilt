@@ -51,7 +51,7 @@ onMount(() => {
   <LoadingRegion
     aria-label="Team members"
     state={status === 'loading' ? 'pending' : 'ready'}
-    cycle={String(cycle)}
+    cycle={cycle}
     timing={status === 'failed' ? { duration: 0 } : undefined}
     onHandoffEnd={() => handovers++}
   >

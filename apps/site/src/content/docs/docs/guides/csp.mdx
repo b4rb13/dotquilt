@@ -28,6 +28,14 @@ Content-Security-Policy: style-src 'self' 'nonce-…'
 
 The option has the same name in every package (`style-policy` in Vue templates). Where the nonce comes from depends on the framework: see [Vue and Nuxt](/docs/guides/vue/#styles-and-csp), [Svelte and SvelteKit](/docs/guides/svelte/#styles-and-csp) and [Angular](/docs/guides/angular/#styles-and-csp), which uses your app's `CSP_NONCE` without any option.
 
+In HTML, write the nonce on each element:
+
+```html
+<dotquilt-region state="pending" aria-label="Team" nonce="…">
+  <dotquilt-skeleton-text slot="placeholder" lines="3" nonce="…"></dotquilt-skeleton-text>
+</dotquilt-region>
+```
+
 Never reuse a nonce across requests, and don't cache HTML that contains one.
 
 ## Hashes
@@ -53,6 +61,22 @@ Serve Dotquilt's stylesheets as files, and point each component at the one for i
 >
 ```
 
+In HTML, name the file on each element:
+
+```html
+<dotquilt-region
+  state="pending"
+  aria-label="Team"
+  data-dotquilt-style-href="/styles/region.css"
+>
+  <dotquilt-skeleton-text
+    slot="placeholder"
+    lines="3"
+    data-dotquilt-style-href="/styles/skeleton-text.css"
+  ></dotquilt-skeleton-text>
+</dotquilt-region>
+```
+
 The files ship in the package as `dotquilt/styles/<file>.css`. Copy them into your public folder from the same installed version as your JavaScript. With a framework package, copy them from that package instead, from `@dotquilt/react/styles/`, `@dotquilt/vue/styles/`, `@dotquilt/svelte/styles/` or `@dotquilt/angular/styles/`: each file also holds the rules for the placeholder markup the package renders on the server.
 
 | File | For |
@@ -66,3 +90,7 @@ The files ship in the package as `dotquilt/styles/<file>.css`. Copy them into yo
 | `typing.css` | TypingDots |
 
 Set the policy before a component connects. Changing it afterwards reports an error rather than restyling the component.
+
+## Sizes in HTML
+
+Your own `style="…"` attributes are blocked by a strict `style-src` as well. Where an example on this site sizes a loader with one, use a class from your stylesheet instead.

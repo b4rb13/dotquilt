@@ -11,7 +11,8 @@
  *
  * Changesets writes no dates, so a release PR runs `bun run release:version`:
  * `changeset version`, then scripts/changelog-dates.ts, which stamps today's
- * date (UTC) on each version that has none. changelog.test.ts checks that
+ * date (UTC) on each version that has none and gives every change its own
+ * bullet. changelog.test.ts checks that
  * every version has one, and the site's changelog page
  * (apps/site/src/lib/changelog.ts) reads them with `parseChangelog`.
  */
@@ -34,6 +35,32 @@ export function stampReleaseDates(text: string, date: string): string {
       out.push('', `Released: ${date}`);
   });
   return out.join('\n');
+}
+
+/**
+ * Gives each change its own bullet. A changeset that is a list comes out of
+ * Changesets as a list in a list, with the first item stuck to the hash:
+ *
+ *   - 1a2b3c4: - One change.
+ *     - Another.
+ */
+export function splitChanges(text: string): string {
+  let hash: string | undefined;
+  return text
+    .split('\n')
+    .map((line) => {
+      const list = line.match(/^- ([0-9a-f]{7,40}: )- (.*)$/);
+      if (list) {
+        hash = list[1];
+        return `- ${hash}${list[2]}`;
+      }
+      if (/^\S/.test(line)) hash = undefined;
+      if (hash === undefined) return line;
+      return line.startsWith('  - ')
+        ? `- ${hash}${line.slice(4)}`
+        : line.replace(/^ {2}/, '');
+    })
+    .join('\n');
 }
 
 export interface Release {

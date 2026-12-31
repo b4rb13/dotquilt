@@ -606,7 +606,7 @@ function Refresh() {
         aria-label="Latest report"
         className="mt-5"
         timing={timing}
-        cycle={String(refreshing ? version + 1 : version)}
+        cycle={refreshing ? version + 1 : version}
         state={refreshing ? 'refreshing' : 'ready'}
         refreshEffect="changes"
         placeholder={null}

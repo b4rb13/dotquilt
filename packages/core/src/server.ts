@@ -19,6 +19,7 @@ import {
   staticCircleStyles,
   staticLineMarkStyles,
   staticLineStyles,
+  staticRegionStyles,
   staticTextMarkStyles,
   staticTextStyles,
   staticTypingMarkStyles,
@@ -45,6 +46,7 @@ import {
   type StylePolicy,
 } from './types.js';
 
+export type { StylePolicy } from './types.js';
 export {
   chartStyles,
   skeletonCircleStyles,
@@ -56,6 +58,7 @@ export {
   staticCircleStyles,
   staticLineMarkStyles,
   staticLineStyles,
+  staticRegionStyles,
   staticSkeletonMarkStyles,
   staticTableStyles,
   staticTextLoaderMarkStyles,
@@ -68,8 +71,19 @@ export {
   textStyles,
   typingStyles,
 };
-
-export type DecorativeDescription =
+/** Fields every kind takes. */
+export interface StaticCommon {
+  /**
+   * More attributes for the element, such as `id`, `class` or an option this
+   * description has no field for. `true` writes an empty attribute; `false`
+   * and `undefined` leave it out.
+   */
+  readonly attributes?: Readonly<
+    Record<string, string | number | boolean | undefined>
+  >;
+}
+export type DecorativeDescription = StaticCommon & Decoration;
+type Decoration =
   | Readonly<{
       kind: 'table-loader';
       preset?: Preset<'table'>;
@@ -83,6 +97,10 @@ export type DecorativeDescription =
       kind: 'chart-loader';
       preset?: Preset<'chart'>;
       variant?: import('./chart.js').ChartVariant;
+      /** A CSS selector for the shapes the real chart draws. */
+      target?: string;
+      /** How many bars, or groups of points, the chart has: 1 to 40. */
+      bars?: number;
       mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
@@ -112,8 +130,8 @@ export type DecorativeDescription =
     }>;
 
 export { regionStyles, skeletonStyles, staticSkeletonStyles };
-export type StaticDescription =
-  | DecorativeDescription
+export type StaticDescription = DecorativeDescription | (StaticCommon & Owner);
+type Owner =
   | Readonly<{
       kind: 'text-loader';
       preset?: Preset<'text'>;
@@ -128,7 +146,10 @@ export type StaticDescription =
       preset?: Preset<'region'>;
       state?: LoadingState;
       label?: string;
-      placeholder?: DecorativeDescription;
+      /** A loader, or trusted HTML that holds several. */
+      placeholder?: DecorativeDescription | string;
+      /** Your content, as trusted HTML: escape any data in it first. */
+      content?: string;
       stylePolicy?: StylePolicy;
     }>;
 const escapeHTML = (value: string): string =>
@@ -182,9 +203,33 @@ export function renderStatic(description: StaticDescription): string {
   // The shape the static marks use; the default dot needs no attribute.
   const html = renderDescription(description);
   const mark = shapeOf(description);
-  return mark
-    ? html.replace(/^<dotquilt-[a-z-]+/, (tag) => `${tag} mark="${mark}"`)
-    : html;
+  const { attributes, stylePolicy: policy } = description;
+  // The element reads its style policy from its host, as the packages' does.
+  // First: the browser keeps the first of two attributes with one name.
+  const all = {
+    ...(mark && { mark }),
+    ...(policy?.mode === 'external'
+      ? { 'data-dotquilt-style-href': policy.href }
+      : policy?.nonce && { nonce: policy.nonce }),
+  };
+  return html.replace(
+    /^(<dotquilt-[a-z-]+)([^>]*)/,
+    (_, tag: string, own: string) =>
+      tag + written(all) + own + written(attributes ?? {}),
+  );
+}
+function written(attributes: Readonly<Record<string, unknown>>): string {
+  return Object.entries(attributes)
+    .map(([name, value]) => {
+      if (!/^[a-z_][\w:.-]*$/i.test(name) || /^on/i.test(name))
+        throw new LoaderConfigurationError(
+          'invalid-static-description',
+          `Invalid attribute name: ${name}`,
+        );
+      if (value === undefined || value === null || value === false) return '';
+      return ` ${name}="${value === true ? '' : escapeHTML(String(value))}"`;
+    })
+    .join('');
 }
 /**
  * A square, dash or defined custom mark this markup draws, or undefined for
@@ -295,7 +340,17 @@ function renderDescription(description: StaticDescription): string {
         'invalid-static-description',
         'Invalid chart variant',
       );
-    return `<dotquilt-chart-loader variant="${variant}"${description.variant === undefined && preset?.variant !== undefined ? ` data-dotquilt-preset-variant="${variant}"` : ''} aria-hidden="true" data-dotquilt-surface>${style(marked(staticChartStyles, staticChartMarkStyles, description), description.stylePolicy)}${staticSurface(customOf(description))}</dotquilt-chart-loader>`;
+    const { bars, target } = description;
+    if (
+      (bars !== undefined &&
+        !(Number.isInteger(bars) && bars >= 1 && bars <= 40)) ||
+      (target !== undefined && typeof target !== 'string')
+    )
+      throw new LoaderConfigurationError(
+        'invalid-static-description',
+        'Invalid chart bars or target',
+      );
+    return `<dotquilt-chart-loader variant="${variant}"${description.variant === undefined && preset?.variant !== undefined ? ` data-dotquilt-preset-variant="${variant}"` : ''}${written({ bars, target })} aria-hidden="true" data-dotquilt-surface>${style(marked(staticChartStyles, staticChartMarkStyles, description), description.stylePolicy)}${staticSurface(customOf(description))}</dotquilt-chart-loader>`;
   }
   if (description.kind === 'text-loader') {
     const state = description.state ?? 'ready';
@@ -363,8 +418,16 @@ function renderDescription(description: StaticDescription): string {
       'invalid-static-description',
       'Invalid region state or label',
     );
-  const placeholder = description.placeholder
-    ? `<span slot="placeholder" data-dotquilt-placeholder${state === 'ready' ? ' hidden' : ''}>${renderStatic(description.placeholder)}</span>`
+  const { content = '', placeholder: loading } = description;
+  if (typeof content !== 'string')
+    throw new LoaderConfigurationError(
+      'invalid-static-description',
+      'Content must be HTML',
+    );
+  // HTML may hold blocks, which a span can't.
+  const tag = typeof loading === 'string' ? 'div' : 'span';
+  const placeholder = loading
+    ? `<${tag} slot="placeholder" data-dotquilt-placeholder${state === 'ready' ? ' hidden' : ''}>${typeof loading === 'string' ? loading : renderStatic(loading)}</${tag}>`
     : '';
-  return `<dotquilt-region state="${state}"${description.label ? ` aria-label="${escapeHTML(description.label)}"` : ''}>${style(regionStyles, description.stylePolicy)}${placeholder}</dotquilt-region>`;
+  return `<dotquilt-region state="${state}"${description.label ? ` aria-label="${escapeHTML(description.label)}"` : ''}>${style(staticRegionStyles, description.stylePolicy)}${placeholder}${content}</dotquilt-region>`;
 }

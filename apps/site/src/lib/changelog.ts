@@ -69,7 +69,10 @@ export function changelogPage(read: (path: string) => string) {
     // Grouped by those packages, in the order they are released.
     const groups = new Map<string, string[]>();
     for (const [change, names] of changes) {
-      const label = and(names.map(code));
+      const label =
+        names.length === packages.length
+          ? 'All packages'
+          : and(names.map(code));
       groups.set(label, [...(groups.get(label) ?? []), change]);
     }
     const quiet = released.filter(

@@ -64,7 +64,28 @@ To try Dotquilt on a page with no build step, import every element from a CDN as
 </script>
 ```
 
-`dotquilt@0` is the newest 0.x release; put an exact version there in production, such as `dotquilt@0.5.0`. If your site has a Content Security Policy, allow the CDN in `script-src`, or copy the file to your own server.
+`dotquilt@0` is the newest 0.x release; put an exact version there in production, such as `dotquilt@0.5.0`. If your site has a Content Security Policy, allow the CDN in `script-src`, or serve the files yourself.
+
+### From your own server
+
+The package's files are plain ES modules that import each other by relative path, so any static file server can serve them. Copy the whole folder, because each file loads others:
+
+```sh
+npm install dotquilt
+cp -R node_modules/dotquilt/dist public/dotquilt
+```
+
+```html
+<script type="module">
+  import { registerLoadingRegion } from '/dotquilt/region.js';
+  import { registerSkeletonText } from '/dotquilt/skeleton.js';
+
+  registerLoadingRegion();
+  registerSkeletonText();
+</script>
+```
+
+The browser fetches only the files these two need. Under a policy such as `script-src 'self'`, put the script in a file of its own. Copy the folder again with each upgrade, all of it at once.
 
 ## A complete example
 
@@ -75,6 +96,7 @@ A team member's card that loads from an API. The placeholder holds the card's sh
 <Code code={memberTs} lang="ts" title="member.ts" />
 
 - **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
+- **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With htmx, for example, target the content element.
 - **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
 - **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
 
@@ -111,13 +133,13 @@ Listen with `addEventListener`. A region, and a TextLoader, dispatch `dotquilt-h
 
 ## Styles and CSP
 
-By default each element adds its own styles. If your site has a Content Security Policy, give each element a `stylePolicy` before it connects: a nonce, or an external stylesheet from `dotquilt/styles/`. See [Content Security Policy](/docs/guides/csp/).
+By default each element adds its own styles. If your site has a Content Security Policy, give each element a nonce, or the address of an external stylesheet from `dotquilt/styles/`, as an attribute. See [Content Security Policy](/docs/guides/csp/).
 
 ## Editor support
 
 The package describes every element in `custom-elements.json` (the Custom Elements Manifest) and `web-types.json`. JetBrains IDEs read `web-types.json` and complete the tags and attributes in your HTML; tools that read the Custom Elements Manifest find the other.
 
-VS Code and editors built on it need one line in the project's `.vscode/settings.json` (from 0.5.0):
+VS Code and editors built on it need one line in the project's `.vscode/settings.json`:
 
 ```json title=".vscode/settings.json"
 {

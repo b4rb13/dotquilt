@@ -36,7 +36,7 @@ export interface DemoProps extends Load {
 
 const region = ({ cycle, ready }: Load) => ({
   state: ready ? ('ready' as const) : ('pending' as const),
-  cycle: String(cycle),
+  cycle,
 });
 const series = (cycle: number) => SERIES[cycle % SERIES.length] ?? [];
 const COLUMNS = [

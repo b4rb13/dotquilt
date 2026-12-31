@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseChangelog, stampReleaseDates } from './changelog';
+import { parseChangelog, splitChanges, stampReleaseDates } from './changelog';
 import { releaseOrder } from './packages';
 
 const root = resolve(import.meta.dir, '..');
@@ -16,6 +16,9 @@ describe('every package changelog', () => {
         readFileSync(join(root, dir, 'package.json'), 'utf8'),
       ) as { version: string };
       expect(releases[0]?.version).toBe(version);
+      // A list in a list: `bun run release:version` splits it.
+      for (const { changes } of releases)
+        for (const change of changes) expect(change).not.toStartWith('- ');
       for (const release of releases)
         expect(
           release.date,
@@ -73,4 +76,35 @@ test('a parsed changelog keeps the changes and drops hashes and dependency updat
       changes: ['A fix, written without a commit.'],
     },
   ]);
+});
+
+test('a changeset that is a list becomes one bullet per change', () => {
+  const text = `### Minor Changes
+
+- 1a2b3c4: - One change.
+
+    Its second paragraph.
+  - Another.
+- 5d6e7f8: Effects:
+
+  - \`grow\`
+  - \`part\`
+
+### Patch Changes
+`;
+  const split = splitChanges(text);
+  expect(split).toBe(`### Minor Changes
+
+- 1a2b3c4: One change.
+
+  Its second paragraph.
+- 1a2b3c4: Another.
+- 5d6e7f8: Effects:
+
+  - \`grow\`
+  - \`part\`
+
+### Patch Changes
+`);
+  expect(splitChanges(split)).toBe(split);
 });
