@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import MemberDemo from '../../../../components/demos/MemberDemo.astro';
 import memberHtml from '../../../../../../../examples/site/native/member.html?raw';
 import memberTs from '../../../../../../../examples/site/native/member.ts?raw';
 
@@ -92,7 +93,11 @@ The browser fetches only the files these two need. Under a policy such as `scrip
 
 ## A complete example
 
-A team member's card that loads from an API. The placeholder holds the card's shape, a late answer to an older request is dropped, and an error replaces the placeholder at once:
+A team member's card that loads from an API. The placeholder holds the card's shape, a late answer to an older request is dropped, and an error replaces the placeholder at once.
+
+<MemberDemo />
+
+Load Ana, then Jonas while Ana is still on the way: only Jonas shows, because Ana's answer came too late. The code:
 
 <Code code={memberHtml} lang="html" title="member.html" />
 

@@ -7,12 +7,15 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import IslandDemo from '../../../../components/demos/IslandDemo.astro';
 // Real files, tested in tests/astro, so the code here always works.
 import skeleton from '../../../../../../../examples/astro/src/components/Skeleton.astro?raw';
 import islandRegion from '../../../../../../../examples/astro/src/components/IslandRegion.astro?raw';
 import orders from '../../../../../../../examples/astro/src/components/Orders.astro?raw';
 
 An Astro page only waits for content in two places: a [server island](https://docs.astro.build/en/guides/server-islands/), which arrives after the page, and a framework component that loads its own data. For a server island, put a skeleton in its `fallback` slot. To have the skeleton turn into the content, put a loading region around the island.
+
+<IslandDemo />
 
 ```sh
 npm install dotquilt

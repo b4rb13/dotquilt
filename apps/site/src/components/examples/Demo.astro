@@ -44,6 +44,8 @@ const scatter = [
   [274, 138],
   [296, 160],
 ].map(([x, y]) => ({ x, y: height - (y / 180) * height }));
+// Text loaders take their value from `set:text`: up to 0.5.0, line breaks
+// around it in the HTML turn the characters into a plain field of marks.
 const people = [
   { name: 'Inês Costa', role: 'Design lead', joined: 'Mar 3' },
   { name: 'Tomás Silva', role: 'Engineer', joined: 'Jun 17' },
@@ -147,9 +149,8 @@ const comments = [
         aria-label="Revenue this month"
         data-owner
         data-value="$48,210"
-      >
-        $48,210
-      </dotquilt-text-loader>
+        set:text="$48,210"
+      />
     </div>
   )
 }
@@ -165,9 +166,8 @@ const comments = [
         aria-label="Order number"
         data-owner
         data-value="INV-2043"
-      >
-        INV-2043
-      </dotquilt-text-loader>
+        set:text="INV-2043"
+      />
     </div>
   )
 }
@@ -183,9 +183,8 @@ const comments = [
         aria-label="Delivery status"
         data-owner
         data-value="Shipped, Nov 2"
-      >
-        Shipped, Nov 2
-      </dotquilt-text-loader>
+        set:text="Shipped, Nov 2"
+      />
     </div>
   )
 }

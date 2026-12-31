@@ -60,6 +60,8 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 
 While pending, the region is as tall as the taller of the two: your content is laid out, hidden, so the handoff can read its shape. Once the handoff ends, and while refreshing, the placeholder takes no space and the region is as tall as your content. Give the placeholder roughly your content's size, so nothing moves when the handoff ends.
 
+For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
+
 While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
 
 When one button refreshes a whole page, a row over every card is too much. Keep it on the main region and hide the others:
@@ -79,8 +81,6 @@ After a refresh it's easy to miss which number moved. From 0.5.0, with `refresh-
 ```
 
 There is nothing to mark up or measure. The region reads its text when it becomes `refreshing` and again when it is `ready`, so change the content together with the state. A row that only moved doesn't count as changed. When more than 24 values change, such as a new page of results, the content eases in as a whole instead. Nothing plays with reduced motion, and a value inside the focused element changes at once.
-
-For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
 
 ## The handoff
 
@@ -110,6 +110,30 @@ Not every request needs a loading state. Two kinds are better without one, with 
 
 - **Data that updates by itself**, such as a price you ask for every few seconds. A row of marks that comes and goes that often draws the eye without telling people anything. Use `refreshing` for an update someone asked for, or one that takes a while.
 - **What someone just did**, such as a comment they posted or a task they ticked off. They know what it says, so show it at once, and take it back with a message if saving fails. A placeholder would hide their own words from them.
+
+### Errors and trying again
+
+A load that failed is `ready` too, with your message as the content. Set `timing` to `{ duration: 0 }` for it, so the message is there at once, and put a button beside it:
+
+```tsx
+<LoadingRegion
+  aria-label="Team"
+  state={loading ? 'pending' : 'ready'}
+  timing={failed ? { duration: 0 } : undefined}
+  placeholder={<SkeletonText lines={3} />}
+>
+  {failed ? (
+    <p role="alert">
+      We couldn’t load your team.{' '}
+      <button type="button" onClick={reload}>Try again</button>
+    </p>
+  ) : (
+    <TeamList team={team} />
+  )}
+</LoadingRegion>
+```
+
+The button disappears when the load starts again, and the region takes the focus, so someone using a keyboard carries on from the same place. You don't have to move focus yourself. The dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state) in React, Vue, Svelte and Angular.
 
 ### Load more
 

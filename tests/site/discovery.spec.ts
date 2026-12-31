@@ -112,8 +112,8 @@ for (const [path, title, heading] of [
   ],
   [
     '/docs/guides/custom-animations/',
-    'Custom skeleton loader animations | Dotquilt',
-    'Custom animations',
+    'Skeleton loader animations, built-in and custom | Dotquilt',
+    'Animations',
   ],
   [
     '/docs/guides/custom-marks/',

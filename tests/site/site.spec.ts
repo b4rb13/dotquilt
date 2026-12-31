@@ -539,3 +539,252 @@ test('the dashboard guide compares one spinner with a placeholder per panel', as
   await expect(replay).toBeFocused();
   expect((await demo.boundingBox())?.height).toBe(height);
 });
+
+test('the motion guide shows one load with motion and still', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/docs/guides/motion/');
+  const demo = page.locator('[data-motion-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const [moving, still] = ['With motion', 'Still'].map((name) =>
+    demo.getByRole('group', { name: `Team, ${name}` }),
+  );
+  if (!moving || !still) throw new Error('no panes');
+  await expect(demo.getByText('both sides are still')).toBeHidden();
+  const height = (await demo.boundingBox())?.height;
+  // The still side swaps while the other one hands over.
+  await expect(moving).toHaveAttribute('data-presentation', 'handoff', {
+    timeout: 15_000,
+  });
+  await expect(still).toHaveAttribute('data-presentation', 'ready');
+  await expect(moving).toHaveAttribute('data-presentation', 'ready');
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  expect((await demo.boundingBox())?.height).toBe(height);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(demo.getByText('both sides are still')).toBeVisible();
+});
+
+test('the skeleton or spinner guide shows all three at work', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/skeleton-or-spinner/');
+  const demo = page.locator('[data-choice-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const height = (await demo.boundingBox())?.height;
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  await expect(demo.getByText('Ana Reyes')).toBeVisible();
+  await expect(demo.getByText('Saved')).toBeVisible();
+  const bar = demo.getByRole('progressbar', { name: 'Upload' });
+  await expect(bar).toHaveAttribute('aria-valuenow', '100');
+  expect((await demo.boundingBox())?.height).toBe(height);
+  await demo.getByRole('button', { name: 'Replay' }).press('Enter');
+  await expect(demo.getByText('Saving')).toBeVisible();
+  await expect(bar).toHaveAttribute('aria-valuenow', '0');
+});
+
+test('no page name wraps in the sidebar, selected or not', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/docs/guides/skeleton-or-spinner/');
+  // Every name as the selected page shows it.
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll('.sidebar-content a')].map((link) => {
+      link.setAttribute('aria-current', 'page');
+      return `${link.textContent?.trim()}: ${link.getBoundingClientRect().height > 36 ? 'wraps' : 'fits'}`;
+    }),
+  );
+  expect(heights.length).toBeGreaterThan(30);
+  expect(heights.filter((name) => name.endsWith('wraps'))).toEqual([]);
+});
+
+test('the finance example puts its three figures in a row on a tablet', async ({
+  page,
+}) => {
+  const tops = () =>
+    Promise.all(
+      ['Revenue', 'Customers', 'Refund rate'].map(async (name) => {
+        const title = page
+          .locator('[data-screen]')
+          .getByText(name, { exact: true })
+          .first();
+        await title.scrollIntoViewIfNeeded();
+        return (await title.boundingBox())?.y ?? 0;
+      }),
+    );
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/examples/');
+  await expect.poll(async () => new Set(await tops()).size).toBe(1);
+  await page.setViewportSize({ width: 390, height: 1180 });
+  await expect.poll(async () => new Set(await tops()).size).toBe(3);
+});
+
+test('text examples wait as characters from their first load', async ({
+  page,
+}) => {
+  await page.goto('/examples/?show=text');
+  const loaders = page.locator('[data-recipe] dotquilt-text-loader');
+  await expect(loaders).toHaveCount(5);
+  // Not as the plain field of marks for text that can't be drawn.
+  for (const loader of await loaders.all())
+    await expect(loader).toHaveAttribute('data-dotquilt-glyphs', '');
+});
+
+test('the animations guide plays every built-in animation and its own two', async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Dotquilt')) problems.push(message.text());
+  });
+  await page.goto('/docs/guides/custom-animations/');
+  for (const [name, cards] of [
+    ['Skeleton animations', 2],
+    ['TextLoader animations', 7],
+    ['ChartLoader animations', 6],
+    ['TableLoader animations', 2],
+    ['Your own animations: tide and rise', 0],
+  ] as const) {
+    const demo = page.getByRole('figure', { name, exact: true });
+    await demo.scrollIntoViewIfNeeded();
+    await demo
+      .getByRole('button', { name: 'Replay' })
+      .evaluate((button) => button.scrollIntoView());
+    await expect(demo.locator('.card')).toHaveCount(cards);
+    await expect(demo.locator('[data-status]')).toHaveText('Ready', {
+      timeout: 15_000,
+    });
+  }
+  expect(problems).toEqual([]);
+});
+
+test('the theming page shows any brand colour on real loaders', async ({
+  page,
+}) => {
+  await page.goto('/docs/theming/');
+  const demo = page.getByRole('figure', { name: 'Try your brand colour' });
+  const field = demo.locator('[data-text]');
+  const css = demo.locator('[data-css]');
+  const glow = () =>
+    demo
+      .locator('dotquilt-skeleton-block')
+      .first()
+      .evaluate((loader) => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--dotquilt-accent-color)';
+        loader.parentElement?.append(probe);
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      });
+  const first = await glow();
+  // Hex colours copied from a design tool come without their #.
+  await field.fill('0a6');
+  await expect(css).toContainText('color-mix(in oklab, #0a6 55%, gray)');
+  await expect(demo.locator('[data-picker]')).toHaveValue('#00aa66');
+  expect(await glow()).not.toBe(first);
+
+  await demo.getByRole('slider', { name: 'Strength' }).fill('80');
+  await expect(css).toContainText('#0a6 80%');
+  await demo.getByRole('button', { name: 'Orange' }).click();
+  await expect(field).toHaveValue('#ff6a13');
+
+  // Half a colour is no mistake until the field is left.
+  await field.fill('var(--brand)');
+  await expect(demo.locator('[data-help]')).toBeEmpty();
+  await field.press('Tab');
+  await expect(demo.locator('[data-help]')).toContainText('solid CSS colour');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(css).toContainText('#ff6a13 80%');
+  await field.fill('rebeccapurple');
+  await field.press('Tab');
+  await expect(field).not.toHaveAttribute('aria-invalid');
+  await expect(css).toContainText('rebeccapurple 80%');
+});
+
+test('the server rendering demo shows one page before the script and both after', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/docs/guides/server-rendering/');
+  const demo = page.getByRole('figure', {
+    name: 'The same page load, built in the browser and rendered on the server',
+  });
+  const browser = demo.locator('[data-page=browser]');
+  const server = demo.locator('[data-page=server]');
+  const lines = server.locator('dotquilt-skeleton-text .lines').first();
+  await demo.scrollIntoViewIfNeeded();
+  const status = demo.locator('[data-status]');
+  await expect(status).toHaveText('Ready', { timeout: 15_000 });
+  for (let load = 0; load < 2; load++) {
+    await page.waitForTimeout(1200);
+    await demo.getByRole('button', { name: 'Replay' }).press('Enter');
+    await expect(demo).toHaveAttribute('data-reached', 'html');
+    await expect(server.getByText('Your team')).toBeVisible();
+    await expect(browser.getByText('Your team')).toBeHidden();
+    await expect(demo).toHaveAttribute('data-reached', 'script');
+    await expect(browser.getByText('Your team')).toBeVisible();
+    // In Chrome the lines used to vanish here, from the second load on.
+    await expect(lines).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(lines).toBeVisible();
+    await expect(status).toHaveText('Ready', { timeout: 15_000 });
+    await expect(server.getByText('Ana Reyes')).toBeVisible();
+  }
+});
+
+test('the member card demo drops a late answer and recovers from an error', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/html/');
+  const demo = page.getByRole('figure', {
+    name: 'A member card that loads, reloads and fails',
+  });
+  const status = demo.locator('[data-status]');
+  await demo.scrollIntoViewIfNeeded();
+  await demo.getByRole('button', { name: 'Ana, 3 seconds' }).press('Enter');
+  await demo.getByRole('button', { name: 'Jonas, 1 second' }).press('Enter');
+  await expect(status).toHaveText('Ready');
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+  // Ana's answer arrives now, too late to show.
+  await page.waitForTimeout(2500);
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+
+  await demo.getByRole('button', { name: 'A failing request' }).press('Enter');
+  await expect(status).toHaveText('Failed');
+  await expect(demo.getByText('We couldn’t load this member')).toBeVisible();
+  await expect(demo.getByText('Jonas Okafor')).toBeHidden();
+  await demo.getByRole('button', { name: 'Try again' }).press('Enter');
+  // The button is gone, and the keyboard keeps its place on the page.
+  await expect(demo.locator('dotquilt-region')).toBeFocused();
+  await expect(status).toHaveText('Ready');
+  await expect(demo.getByText('Jonas Okafor')).toBeVisible();
+  await expect(demo.getByText('We couldn’t load this member')).toBeHidden();
+});
+
+test('the server island demo swaps one side and hands over the other', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/astro/');
+  const demo = page.getByRole('figure', {
+    name: 'The same server island, swapped in and handed over',
+  });
+  await demo.evaluate((figure) => {
+    const reasons: string[] = [];
+    Reflect.set(window, 'handoffs', reasons);
+    // The event doesn't bubble.
+    figure.addEventListener(
+      'dotquilt-handoff-end',
+      (event) =>
+        reasons.push((event as CustomEvent<{ reason: string }>).detail.reason),
+      true,
+    );
+  });
+  await demo.scrollIntoViewIfNeeded();
+  await expect(demo.locator('[data-status]')).toHaveText('Ready', {
+    timeout: 15_000,
+  });
+  await expect(demo.getByText('Northwind')).toHaveCount(2);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'handoffs')))
+    .toEqual(['immediate', 'complete']);
+});

@@ -32,12 +32,12 @@ const KPIS = [
   ['Refund rate', '0.8%', 'Down 0.2 points'],
 ] as const;
 const Finance = ({ loads }: { loads: Loads }) => (
-  <div className="grid gap-4 p-2 min-[361px]:p-4 @3xl:grid-cols-6 @3xl:p-6">
-    <h3 className="text-xl font-medium tracking-tight @3xl:col-span-6">
+  <div className="grid gap-4 p-2 min-[361px]:p-4 @xl:grid-cols-6 @3xl:p-6">
+    <h3 className="text-xl font-medium tracking-tight @xl:col-span-6">
       Overview
     </h3>
     {KPIS.map(([name, value, note]) => (
-      <Tile key={name} title={name} className="@3xl:col-span-2">
+      <Tile key={name} title={name} className="@xl:col-span-2">
         <p className="text-3xl font-medium tracking-tight">
           <Total {...loads.at(0)} value={value} label={name} />
         </p>
@@ -53,13 +53,13 @@ const Finance = ({ loads }: { loads: Loads }) => (
         </LoadingRegion>
       </Tile>
     ))}
-    <Tile title="Revenue by week" className="@3xl:col-span-4">
+    <Tile title="Revenue by week" className="@xl:col-span-6 @3xl:col-span-4">
       <Line {...loads.at(2)} height={210} />
     </Tile>
-    <Tile title="Activity" className="@3xl:col-span-2">
+    <Tile title="Activity" className="@xl:col-span-6 @3xl:col-span-2">
       <Activity {...loads.at(1)} />
     </Tile>
-    <Tile title="Invoices" className="@3xl:col-span-6">
+    <Tile title="Invoices" className="@xl:col-span-6">
       <Invoices {...loads.at(3)} />
     </Tile>
   </div>
