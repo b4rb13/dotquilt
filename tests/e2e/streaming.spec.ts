@@ -6,7 +6,7 @@ for (const [how, wrap] of [
   ['in a region as wide as the message list', 'width:320px'],
   // The region is as wide as its text, so it widens with every word.
   ['in a region as wide as the reply', 'width:fit-content;max-width:320px'],
-])
+] as const)
   test(`the bubble grows with a reply that streams in, ${how}`, async ({
     page,
   }) => {
