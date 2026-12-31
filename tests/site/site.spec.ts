@@ -486,3 +486,33 @@ test('every docs page starts its text the same distance under the title', async 
   }
   expect(new Set(Object.values(gaps)).size, JSON.stringify(gaps)).toBe(1);
 });
+
+// A guide opens with the install command, a short component and its result,
+// before the longer examples.
+for (const [guide, name] of [
+  ['react', '@dotquilt/react'],
+  ['vue', '@dotquilt/vue'],
+  ['svelte', '@dotquilt/svelte'],
+  ['angular', '@dotquilt/angular'],
+] as const)
+  for (const width of [390, 1280])
+    test(`the ${guide} guide opens with a component that loads, at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/docs/guides/${guide}/`);
+      const blocks = page.locator('.sl-markdown-content .expressive-code');
+      await expect(blocks.first()).toContainText(
+        `npm install ${name} dotquilt`,
+      );
+      await expect(blocks.nth(1)).toContainText('/api/summary');
+      const region = page.getByRole('group', { name: 'Quarterly summary' });
+      await region.scrollIntoViewIfNeeded();
+      const height = async (part: string) =>
+        (await region.locator(part).boundingBox())?.height ?? 0;
+      const placeholder = await height('dotquilt-skeleton-text');
+      await page.getByRole('button', { name: 'Reveal' }).click();
+      await expect(region).toHaveAttribute('data-presentation', 'ready');
+      // As many lines as the dots stood for, so the page doesn't move.
+      expect(Math.abs((await height('p')) - placeholder)).toBeLessThan(6);
+    });

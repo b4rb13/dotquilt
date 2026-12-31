@@ -7,7 +7,7 @@ head:
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
-import Preview from '../../../components/Preview.astro';
+import SummaryPreview from '../../../components/SummaryPreview.astro';
 
 Three steps: install the package for your framework, import the components you use, and show a placeholder where your content will be.
 
@@ -154,16 +154,7 @@ Each component has its own entry point, so you only ship what you use.
   </TabItem>
 </Tabs>
 
-<Preview label="Quarterly revenue loading">
-  <dotquilt-region class="install-demo" state="pending" aria-label="Quarterly revenue">
-    <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
-    <article>Revenue reached $482,000 this quarter, up 12% on the last. Renewals brought in most of it, new customers the rest.</article>
-  </dotquilt-region>
-</Preview>
-
-<style>{`
-  .install-demo { display: block; max-width: 24rem; line-height: 1.5; }
-`}</style>
+<SummaryPreview />
 
 Give each region a label, so assistive technology can name what is loading.
 

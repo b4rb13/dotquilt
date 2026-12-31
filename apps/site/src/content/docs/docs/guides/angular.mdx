@@ -7,8 +7,10 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import teamTs from '../../../../../../../examples/angular/src/app/team-list.ts?raw';
 import chartTs from '../../../../../../../examples/angular/src/app/revenue-chart.ts?raw';
+import summaryTs from '../../../../../../../examples/angular/src/app/summary.ts?raw';
 
 To show a skeleton loader in Angular, wrap the part of the page that loads in Dotquilt's `<dotquilt-region>`, put a loader such as `<dotquilt-skeleton-text [lines]="3" />` in an element marked `dotquiltPlaceholder`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
@@ -18,11 +20,15 @@ To show a skeleton loader in Angular, wrap the part of the page that loads in Do
 npm install @dotquilt/angular dotquilt
 ```
 
-```ts
-import { DotquiltPlaceholder, LoadingRegion, SkeletonText } from '@dotquilt/angular';
-```
-
 Import the components a template uses into its component's `imports`, with the `DotquiltPlaceholder` directive wherever you mark a placeholder: without it the build still passes, but the placeholder renders as content and never leaves. The package has one entry point: an Angular build keeps only the components you use.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryTs} lang="ts" title="summary.ts" />
+
+<SummaryPreview />
 
 ## State comes from your data
 
