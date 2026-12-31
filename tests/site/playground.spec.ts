@@ -1,9 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
-/** Opens the playground once its code runs: before that, a click does nothing. */
+/**
+ * Opens the playground once it has taken its settings from the link: a choice
+ * made before that would be lost.
+ */
 async function open(page: Page, path: string) {
   await page.goto(path);
-  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+  await expect(page.locator('[data-playground][data-ready]')).toBeVisible();
 }
 
 test('a shared link opens the playground with its settings', async ({

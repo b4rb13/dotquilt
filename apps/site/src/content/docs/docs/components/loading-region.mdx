@@ -87,6 +87,27 @@ Give each request its own `cycle`, cancel the one before it, and ignore an answe
 
 Put each page of results in a region of its own, one after the other. The new page's region shows its placeholder and hands over, and the rows above it don't move.
 
+### Forms
+
+A form whose saved values are still loading already knows its labels. Keep them on the page, and give each field a region of its own, with a SkeletonBlock as tall as the field:
+
+```html
+<label for="bio">Bio</label>
+<dotquilt-region state="pending" aria-label="Bio">
+  <dotquilt-skeleton-block
+    slot="placeholder"
+    style="height: 6rem"
+  ></dotquilt-skeleton-block>
+  <textarea id="bio" style="height: 6rem"></textarea>
+</dotquilt-region>
+```
+
+Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote.
+
+### Drawers and menus
+
+Something people open many times a day should not make them wait for its handoff. Shorten it with `timing`, to `{ duration: 500 }` for example. With a `delay` of 150 as well, an answer that is already cached shows no placeholder at all.
+
 ## Usage
 
 <Tabs syncKey="framework">

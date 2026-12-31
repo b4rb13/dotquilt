@@ -20,6 +20,8 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 **Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
+**The first placeholder ignores `delay`.** In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the first region's placeholder at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
+
 **The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
 
 **A number shows nothing while it loads.** Give the TextLoader a [`mask`](#missing-mask).
