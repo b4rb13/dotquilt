@@ -55,3 +55,17 @@ Loaders are decoration: they don't announce anything. Label every region, so peo
 ## Forced colours
 
 In Windows high-contrast mode the marks are replaced by a dotted outline in the system text colour.
+
+## More contrast
+
+macOS, iOS, Android and Windows can also ask pages for more contrast without changing their colours. The marks are quiet by design, so give people who asked for it stronger ones, next to where you set your own colours:
+
+```css
+@media (prefers-contrast: more) {
+  :root {
+    --dotquilt-color: light-dark(#000, #fff);
+  }
+}
+```
+
+`light-dark()` follows your page's `color-scheme`. If your app sets `--dotquilt-color` on another element, such as `body`, put the rule there.

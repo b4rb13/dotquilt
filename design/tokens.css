@@ -153,3 +153,34 @@
     --dq-rise-distance: 0px;
   }
 }
+
+/* "Increase contrast" in the system settings: quiet text, hairlines and marks
+   get stronger. Lines reach 3:1 against the page. */
+@media (prefers-contrast: more) {
+  :root {
+    --dq-muted: #2f3c3e;
+    --dq-faint: #3a474a;
+    --dq-line: #7d898c;
+    --dq-line-2: #5f6c6f;
+    --dq-code-punct: #2f3c3e;
+    --dq-mark: #000000;
+  }
+  :root[data-theme="dark"] {
+    --dq-muted: #d3dbdd;
+    --dq-faint: #c6cfd1;
+    --dq-line: rgb(255 255 255 / 0.42);
+    --dq-line-2: rgb(255 255 255 / 0.6);
+    --dq-code-punct: #d3dbdd;
+    --dq-mark: #ffffff;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --dq-muted: #d3dbdd;
+    --dq-faint: #c6cfd1;
+    --dq-line: rgb(255 255 255 / 0.42);
+    --dq-line-2: rgb(255 255 255 / 0.6);
+    --dq-code-punct: #d3dbdd;
+    --dq-mark: #ffffff;
+  }
+}
