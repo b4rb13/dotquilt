@@ -14,6 +14,12 @@ const ends = { dot: [4, 4], square: [4, 4], dash: [5.1, 3.8] } as const;
 /** Inks each grid black and gives the last inked column and row, in px. */
 async function edges(page: Page) {
   const grids = page.locator('[data-grid]');
+  // On whole pixels, so a grid's first mark is where its box starts.
+  await grids.evaluateAll((elements) => {
+    for (const [i, element] of elements.entries())
+      (element as HTMLElement).style.cssText +=
+        `;position:absolute;left:16px;top:${16 + 60 * i}px`;
+  });
   const found: { mark: keyof typeof ends; ink: number[]; box: number[] }[] = [];
   for (const grid of await grids.all()) {
     const mark = (await grid.getAttribute('data-grid')) as keyof typeof ends;
@@ -65,7 +71,7 @@ function expectWhole(found: Awaited<ReturnType<typeof edges>>) {
 }
 
 const ink =
-  'body{margin:16px;background:#fff;font-family:sans-serif;--dotquilt-color:#000}p{margin:8px 0}[data-grid]{margin-right:12px}';
+  'body{margin:16px;background:#fff;font-family:sans-serif;--dotquilt-color:#000}';
 
 test('a plain grid of text marks ends on whole marks', async ({ page }) => {
   await page.goto('/?component=text-loader');
@@ -76,14 +82,13 @@ test('a plain grid of text marks ends on whole marks', async ({ page }) => {
   await page.evaluate(
     ([sizes, marks]) => {
       document.body.innerHTML = sizes
-        .map(
-          (size) =>
-            `<p>${marks
-              .map(
-                (mark) =>
-                  `<dotquilt-text-loader style="font-size:${size}px" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name">Ñandú 12</dotquilt-text-loader>`,
-              )
-              .join('')}</p>`,
+        .flatMap((size) =>
+          marks
+            .map(
+              (mark) =>
+                `<dotquilt-text-loader style="font:${size}px/${size + 5}px sans-serif" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name">Ñandú 12</dotquilt-text-loader>`,
+            )
+            .join(''),
         )
         .join('');
       for (const host of document.querySelectorAll('dotquilt-text-loader'))
@@ -103,7 +108,7 @@ test('a plain grid of text marks ends on whole marks', async ({ page }) => {
 test('so does the grid in the server HTML', async ({ page }) => {
   const loaders = sizes.map(
     (size) =>
-      `<p style="font-size:${size}px">${marks
+      `<p style="font:${size}px/${size + 5}px sans-serif">${marks
         .map(
           (mark) =>
             `<span data-grid="${mark}" style="display:inline-grid">${renderStatic(
