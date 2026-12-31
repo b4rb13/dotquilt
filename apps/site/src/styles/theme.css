@@ -70,6 +70,10 @@ h1#_top,
   font-weight: var(--dq-title-weight);
   letter-spacing: -0.01em;
 }
+h1#_top,
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
 /* Code in a heading has a background: two lines of it need more room. */
 .sl-markdown-content :is(h2, h3, h4):has(code) {
   line-height: 1.6;
@@ -78,6 +82,8 @@ h1#_top,
 .sl-markdown-content :is(p, li):not(:where(.not-content *)) {
   /* 68ch in Inter at 15 px; ch would follow the stand-in font. */
   max-width: 41.5rem;
+  /* No line of one short word at the end. */
+  text-wrap: pretty;
 }
 
 /* One column from the title down: no rule between it and the text. */
@@ -161,10 +167,18 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 }
 
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
-   "color"): a narrow table scrolls sideways instead. Prose still wraps. */
+   "color"): a narrow table scrolls sideways instead. */
 .sl-markdown-content :is(th, td) code {
   white-space: nowrap;
   overflow-wrap: normal;
+}
+
+/* In prose too, where a line is long enough for any name. On a phone it
+   isn't, so names wrap there. */
+@media (min-width: 50.01rem) {
+  .sl-markdown-content :is(p, li) > code {
+    white-space: nowrap;
+  }
 }
 
 /* Phones: an options table shows one block per option, each value beside its

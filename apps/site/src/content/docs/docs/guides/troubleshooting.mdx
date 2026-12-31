@@ -20,13 +20,15 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 **Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
+**The first placeholder ignores `delay`.** In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the first region's placeholder at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
+
 **The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
 
 **A number shows nothing while it loads.** Give the TextLoader a [`mask`](#missing-mask).
 
 **The page jumps when the content arrives.** The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
 
-**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its `detail.reason` says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
 
 **An old answer replaced a newer one.** Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
 

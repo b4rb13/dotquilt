@@ -378,6 +378,12 @@ export function Workbench() {
                   onChange={pick('pointer')}
                 />
               )}
+              {component !== 'typing' &&
+                !['none', 'lift'].includes(settings.pointer) && (
+                  <p className="text-xs text-muted-foreground">
+                    This effect needs Dotquilt 0.5.0.
+                  </p>
+                )}
               <Choice
                 label="Handoff length"
                 value={settings.duration}

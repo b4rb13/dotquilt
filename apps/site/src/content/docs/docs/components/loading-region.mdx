@@ -51,7 +51,7 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
 
 ### Show what changed
 
-After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
+After a refresh it's easy to miss which number moved. From 0.5.0, with `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
 
 ```html
 <dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
@@ -76,6 +76,37 @@ You rarely know how many items will arrive. Show a few placeholder cards, and th
 - **No items:** the cards fade, and your empty state wipes in.
 
 It treats a placeholder as a list when it holds two or more sibling elements with the same loaders inside, such as six `<li>` cards. A single placeholder card can also stand for a list of cards like it. Real items count as a list when they share a tag and most of their classes, and are about as wide as the placeholder's.
+
+### Search as you type
+
+While someone types, keep the last results on screen and set the state to `refreshing`: nothing moves until the new ones are there. Going back to `pending` brings the placeholder back at once, and the page jumps from the height of the results to the height of the placeholder. Do that only when the old results would be wrong, such as after a change of filter or account, and then show about as many placeholder rows as there were results.
+
+Give each request its own `cycle`, cancel the one before it, and ignore an answer that isn't for the latest text.
+
+### Load more
+
+Put each page of results in a region of its own, one after the other. The new page's region shows its placeholder and hands over, and the rows above it don't move.
+
+### Forms
+
+A form whose saved values are still loading already knows its labels. Keep them on the page, and give each field a region of its own, with a SkeletonBlock as tall as the field:
+
+```html
+<label for="bio">Bio</label>
+<dotquilt-region state="pending" aria-label="Bio">
+  <dotquilt-skeleton-block
+    slot="placeholder"
+    style="height: 6rem"
+  ></dotquilt-skeleton-block>
+  <textarea id="bio" style="height: 6rem"></textarea>
+</dotquilt-region>
+```
+
+Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote.
+
+### Drawers and menus
+
+Something people open many times a day should not make them wait for its handoff. Shorten it with `timing`, to `{ duration: 500 }` for example. With a `delay` of 150 as well, an answer that is already cached shows no placeholder at all.
 
 ## Usage
 
@@ -116,7 +147,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
-| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |
+| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
 | | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
@@ -128,11 +159,28 @@ The [API reference](/docs/api/#loadingregion) lists every attribute, property, e
 | Event | When |
 | --- | --- |
 | `dotquilt-handoff-start` | the handoff begins |
-| `dotquilt-handoff-end` | it finishes; `detail.reason` is `complete`, or why it swapped at once |
+| `dotquilt-handoff-end` | it finishes; [`detail.reason`](#why-a-handoff-ended) says how |
 | `dotquilt-handoff-cancel` | a newer state or cycle replaced it |
 | `dotquilt-error` | an option was invalid or an animation failed; `detail.code` says which |
 
 In React and Svelte, use `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`; in Vue, `@handoff-start`, `@handoff-end`, `@handoff-cancel` and `@loader-error`; in Angular, `(handoffStart)`, `(handoffEnd)`, `(handoffCancel)` and `(loaderError)`.
+
+### Why a handoff ended
+
+Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-cancel`, with a `detail.reason`:
+
+| `detail.reason` | What happened |
+| --- | --- |
+| `complete` | the animation ran to its end |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion, `motion` is `paused`, the region is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `focus` | someone tabbed or clicked into the content, so the rest was skipped |
+| `restricted` | motion was switched off, or the region left the view, partway through |
+| `targets-changed`, `geometry-changed` | the `revealTargets` changed, or `refresh()` was called, partway through |
+| `fallback` | an animation failed; `dotquilt-error` says more |
+| `superseded` | on cancel: `state` or `cycle` changed before the end |
+| `removed` | on cancel: the region left the page |
+
+Content that arrives within the `delay` sends neither event: no placeholder was shown, so nothing hands over.
 
 Mistakes also show in the browser console, with a link to their fix: see [Troubleshooting](/docs/guides/troubleshooting/). `dotquilt-error` doesn't repeat itself. A configuration problem, such as an invalid `speed`, reports again only after the option held a valid value in between. A failure while loading, such as an animation that throws, reports at most once per load: the next pending state or new `cycle` can report it again.
 

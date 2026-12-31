@@ -7,6 +7,31 @@ const scrollStory = (page: Page, at: number) =>
     scrollTo(0, top + at * ((story as HTMLElement).offsetHeight - innerHeight));
   }, at);
 
+/** How far the lightest and darkest pixels of a picture are apart. */
+function contrast(page: Page, picture: Buffer) {
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(
+      0,
+      0,
+      image.width,
+      image.height,
+    );
+    const greens = pixels.filter((_, i) => i % 4 === 1);
+    return (
+      greens.reduce((a, b) => Math.max(a, b)) -
+      greens.reduce((a, b) => Math.min(a, b))
+    );
+  }, picture.toString('base64'));
+}
+
 const states = (page: Page, scope: string) =>
   page
     .locator(`${scope} dotquilt-region`)
@@ -319,29 +344,44 @@ test('no dot of the landscape crosses the small text under the headline', async 
     for (const line of element.querySelectorAll('p'))
       line.style.color = 'transparent';
   });
-  const picture = (await lead.screenshot()).toString('base64');
-  const spread = await page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
-    context.drawImage(image, 0, 0);
-    const { data: pixels } = context.getImageData(
-      0,
-      0,
-      image.width,
-      image.height,
-    );
-    const greens = pixels.filter((_, i) => i % 4 === 1);
-    return (
-      greens.reduce((a, b) => Math.max(a, b)) -
-      greens.reduce((a, b) => Math.min(a, b))
-    );
-  }, picture);
+  const spread = await contrast(page, await lead.screenshot());
   // A dot there gives about 146. The patch's own soft edge gives up to 12,
   // depending on the graphics card.
   expect(spread).toBeLessThan(40);
+});
+
+test('on a phone the landscape starts under the install command', async ({
+  page,
+}) => {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 360, height: 640 },
+    { width: 700, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.waitForTimeout(2500);
+    // The words and buttons go; what is left there is the landscape.
+    const lead = page.locator('[data-lead]');
+    const actions = lead.locator('xpath=following-sibling::div');
+    const box = await actions.boundingBox();
+    if (!box) throw new Error('the buttons are not on the page');
+    await actions.evaluate((element) => {
+      element.style.visibility = 'hidden';
+    });
+    const behind = await page.screenshot({
+      clip: { x: 0, y: box.y, width: size.width, height: box.height },
+    });
+    expect(await contrast(page, behind), `${size.width} px`).toBeLessThan(40);
+    // And it is there, right below, where the browser can draw it (Firefox has
+    // no WebGL on the CI machines).
+    const draws = await page.evaluate(
+      () => !!document.createElement('canvas').getContext('webgl2'),
+    );
+    if (!draws) continue;
+    const below = await page.screenshot({
+      clip: { x: 0, y: box.y + box.height, width: size.width, height: 120 },
+    });
+    expect(await contrast(page, below), `${size.width} px`).toBeGreaterThan(80);
+  }
 });

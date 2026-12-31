@@ -1,6 +1,7 @@
 /* Until the scripts run, the loaders are unknown tags: a region would stack
    its placeholder on its content, then shrink. Lay them out as they will be.
-   Without scripting the content simply shows. */
+   The content waits for the scripts, but never more than three seconds: if
+   they fail to load, it shows. Without scripting it shows at once. */
 @media (scripting: enabled) {
   html dotquilt-region:not(:defined) {
     display: grid;
@@ -8,10 +9,21 @@
   html dotquilt-region:not(:defined) > * {
     grid-area: 1 / 1;
     min-width: 0;
+  }
+  html dotquilt-region:not(:defined) > [slot] {
     visibility: hidden;
+  }
+  html dotquilt-region:not(:defined) > :not([slot]) {
+    animation: dq-wait 3s;
   }
   dotquilt-text-loader:not(:defined) {
     display: inline-grid;
     min-height: 1lh;
+  }
+}
+@keyframes dq-wait {
+  from,
+  to {
+    visibility: hidden;
   }
 }

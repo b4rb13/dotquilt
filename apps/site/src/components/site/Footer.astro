@@ -37,10 +37,12 @@ const columns = [
     links: [
       ['Introduction', '/docs/'],
       ['Installation', '/docs/installation/'],
+      ['Theming', '/docs/theming/'],
       ['Server rendering', '/docs/guides/server-rendering/'],
       ['Motion and accessibility', '/docs/guides/motion/'],
+      ['Custom animations', '/docs/guides/custom-animations/'],
+      ['Content Security Policy', '/docs/guides/csp/'],
       ['Skeleton loader or spinner?', '/docs/guides/skeleton-or-spinner/'],
-      ['Articles', '/articles/'],
     ],
   },
   {
@@ -50,9 +52,7 @@ const columns = [
       ['Sponsor', 'https://github.com/sponsors/b4rb13'],
       ['Changelog', '/docs/changelog/'],
       ['Pricing', '/pricing/'],
-      ['Theming', '/docs/theming/'],
-      ['Content Security Policy', '/docs/guides/csp/'],
-      ['Custom animations', '/docs/guides/custom-animations/'],
+      ['Articles', '/articles/'],
       ['MIT License', '/license/'],
     ],
   },
@@ -97,6 +97,7 @@ const home = Astro.url.pathname === '/';
 
 <style>
   .site-footer {
+    container: site-footer / inline-size;
     position: relative;
     margin-top: 4rem;
     padding-top: 3.5rem;
@@ -172,12 +173,19 @@ const home = Astro.url.pathname === '/';
   .trust a:hover {
     color: var(--dq-ink);
   }
-  @media (max-width: 56rem) {
+  /* A docs page gives the footer about 720 px on any screen: four columns of
+     links fit there once the text about Dotquilt has its own row. */
+  @container site-footer (max-width: 62rem) {
     .grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: repeat(4, minmax(0, auto));
     }
     .about {
       grid-column: 1 / -1;
+    }
+  }
+  @container site-footer (max-width: 42rem) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }
   /* Phones: every link is a full 44 px target. */

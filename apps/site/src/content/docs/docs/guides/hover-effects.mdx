@@ -9,7 +9,7 @@ head:
 import { TabItem, Tabs } from '@astrojs/starlight/components';
 import HoverEffects from '../../../../components/HoverEffects.astro';
 
-While a placeholder waits, its marks can answer the pointer. It is off by default, and one option turns it on. Move your mouse over each of these:
+While a placeholder waits, its marks can answer the pointer. It is off by default, and one option turns it on. Version 0.4 has only `lift`; the others are from 0.5.0. Move your mouse over each of these:
 
 <HoverEffects />
 
@@ -18,27 +18,27 @@ While a placeholder waits, its marks can answer the pointer. It is off by defaul
 <Tabs syncKey="framework">
   <TabItem label="React">
     ```tsx
-    <SkeletonBlock pointerResponse="part" />
+    <SkeletonBlock pointerResponse="lift" />
     ```
   </TabItem>
   <TabItem label="Vue">
     ```vue-html
-    <SkeletonBlock pointer-response="part" />
+    <SkeletonBlock pointer-response="lift" />
     ```
   </TabItem>
   <TabItem label="Svelte">
     ```svelte
-    <SkeletonBlock pointerResponse="part" />
+    <SkeletonBlock pointerResponse="lift" />
     ```
   </TabItem>
   <TabItem label="Angular">
     ```html
-    <dotquilt-skeleton-block pointerResponse="part" />
+    <dotquilt-skeleton-block pointerResponse="lift" />
     ```
   </TabItem>
   <TabItem label="HTML">
     ```html
-    <dotquilt-skeleton-block pointer-response="part"></dotquilt-skeleton-block>
+    <dotquilt-skeleton-block pointer-response="lift"></dotquilt-skeleton-block>
     ```
   </TabItem>
 </Tabs>
@@ -57,7 +57,7 @@ Use one effect on a page. To set it once, put it in a preset:
 ```ts
 import { definePreset } from 'dotquilt';
 
-export const card = definePreset({ kind: 'skeleton', pointerResponse: 'trail' });
+export const card = definePreset({ kind: 'skeleton', pointerResponse: 'lift' });
 ```
 
 ## Neighbours answer together

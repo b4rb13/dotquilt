@@ -6,7 +6,6 @@
  * and reading time.
  */
 import { getCollection } from 'astro:content';
-import Default from '@astrojs/starlight/components/PageTitle.astro';
 import {
   author,
   isArticle,
@@ -16,7 +15,9 @@ import {
 } from '../../lib/articles';
 import { markdownPath } from '../../lib/markdown';
 
-const { id } = Astro.locals.starlightRoute.entry;
+const { id, data } = Astro.locals.starlightRoute.entry;
+// A library's name, such as react-loading-skeleton, stays on one line.
+const words = data.title.split(/(\S+-\S+-\S+)/);
 const docs = id === 'docs' || id.startsWith('docs/');
 const article = isArticle(id)
   ? (await getCollection('docs', (entry) => entry.id === id))[0]
@@ -24,10 +25,12 @@ const article = isArticle(id)
 const published = article?.data.published;
 ---
 
-{
-  docs ? (
-    <div class="title-row">
-      <Default />
+<div class="title-row">
+  <h1 id="_top">
+    {words.map((word, i) => (i % 2 ? <span class="name">{word}</span> : word))}
+  </h1>
+  {
+    docs && (
       <a
         class="copy-page"
         href={markdownPath(id)}
@@ -36,11 +39,9 @@ const published = article?.data.published;
       >
         Copy page
       </a>
-    </div>
-  ) : (
-    <Default />
-  )
-}
+    )
+  }
+</div>
 {
   article && published && (
     <p class="byline">
@@ -54,6 +55,19 @@ const published = article?.data.published;
 }
 
 <style>
+  /* As Starlight's own title. */
+  h1 {
+    margin-top: 1rem;
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  @media (min-width: 50.01rem) {
+    .name {
+      white-space: nowrap;
+    }
+  }
   .title-row {
     display: flex;
     flex-wrap: wrap;
