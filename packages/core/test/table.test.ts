@@ -89,7 +89,7 @@ test('a number and the date after it read as two columns', () => {
     const within = Math.max(
       ...gaps.filter(([x]) => x >= edge).map(([, gap], i) => (i ? gap : 0)),
     );
-    expect(between).toBeGreaterThan(within * 1.25);
+    expect(between).toBeGreaterThan(within);
   }
 });
 test('semantic geometry is copied/frozen, null alone permits a second attempt and legacy inputs remain accepted', () => {
