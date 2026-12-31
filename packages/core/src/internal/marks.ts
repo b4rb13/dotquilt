@@ -287,6 +287,14 @@ const textShapes = {
 } as const;
 
 /**
+ * Ends TextLoader's plain grid on its last whole mark across and down. All its
+ * marks share one 6 px tile, whose empty edge (0.9 px after a dash, 2 px under
+ * a dot) may be cut. Browsers without CSS round() ignore the rule.
+ */
+export const wholeTextMarks =
+  'clip-path:inset(0 calc(100% - max(6px,round(down,100% + .9px,6px))) calc(100% - max(6px,round(down,100% + 2px,6px))) 0)';
+
+/**
  * Rules that draw TextLoader's placeholder with squares or dashes, in the
  * mark colour: the placeholder's own text is transparent, so `currentColor`
  * would draw nothing.
