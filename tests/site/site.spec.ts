@@ -596,3 +596,24 @@ test('no page name wraps in the sidebar, selected or not', async ({ page }) => {
   expect(heights.length).toBeGreaterThan(30);
   expect(heights.filter((name) => name.endsWith('wraps'))).toEqual([]);
 });
+
+test('the finance example puts its three figures in a row on a tablet', async ({
+  page,
+}) => {
+  const tops = () =>
+    Promise.all(
+      ['Revenue', 'Customers', 'Refund rate'].map(async (name) => {
+        const title = page
+          .locator('[data-screen]')
+          .getByText(name, { exact: true })
+          .first();
+        await title.scrollIntoViewIfNeeded();
+        return (await title.boundingBox())?.y ?? 0;
+      }),
+    );
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/examples/');
+  await expect.poll(async () => new Set(await tops()).size).toBe(1);
+  await page.setViewportSize({ width: 390, height: 1180 });
+  await expect.poll(async () => new Set(await tops()).size).toBe(3);
+});
