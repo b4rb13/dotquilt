@@ -22,7 +22,7 @@ The framework components render their placeholder markup and styles on the serve
 
 ## Native
 
-`renderStatic` from `dotquilt/server` returns a loader's HTML as a string. It runs anywhere: Node, Bun, Deno or an edge function. It draws only Dotquilt's own decoration; your content comes from your own template.
+`renderStatic` from `dotquilt/server` returns a loader's HTML as a string. It runs anywhere: Node, Bun, Deno or an edge function. In Astro, it can draw [a server island's skeleton](/docs/guides/astro/). It draws only Dotquilt's own decoration; your content comes from your own template.
 
 <Code code={serverTs} lang="ts" title="server.ts" />
 

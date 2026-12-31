@@ -1,0 +1,16 @@
+{
+  "name": "dotquilt-example-astro",
+  "private": true,
+  "type": "module",
+  "description": "Dotquilt in an Astro project: skeletons for server islands, handed over when each island arrives.",
+  "scripts": {
+    "dev": "astro dev --port 4366",
+    "build": "astro build",
+    "start": "PORT=4366 HOST=127.0.0.1 node dist/server/entry.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.1.15",
+    "astro": "7.4.12",
+    "dotquilt": "workspace:*"
+  }
+}

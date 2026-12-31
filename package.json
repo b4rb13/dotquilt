@@ -15,6 +15,7 @@
     "examples/nuxt",
     "examples/sveltekit",
     "examples/angular",
+    "examples/astro",
     "examples/libraries"
   ],
   "scripts": {
