@@ -49,7 +49,7 @@
   },
   "LoadingRegion": {
     "native": 13800,
-    "react": 15500,
+    "react": 15400,
     "vue": 15200,
     "svelte": 15500
   },
