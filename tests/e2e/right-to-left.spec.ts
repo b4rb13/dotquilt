@@ -131,3 +131,60 @@ for (const kind of kinds)
     );
     expect(problems).toEqual([]);
   });
+
+for (const mark of ['dot', 'square', 'dash'])
+  test(`${mark} lines keep whole marks and start flush in both directions`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?component=region');
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    /** How far in the first and last mark are, and how wide, from the pixels. */
+    const read = async (dir: string, width: number) => {
+      await page.evaluate(
+        ([mark, dir, width]) => {
+          const stage = document.getElementById('stage') as HTMLElement;
+          stage.innerHTML = `<div dir="${dir}" style="width:${width}px;background:#fff;--dotquilt-color:#000"><dotquilt-skeleton-text motion="paused" lines="1" mark="${mark}"></dotquilt-skeleton-text></div>`;
+        },
+        [mark, dir, width] as const,
+      );
+      const box = page.locator('#stage > div');
+      await expect(box.locator('dotquilt-skeleton-text')).toBeVisible();
+      const image = (await box.screenshot()).toString('base64');
+      return page.evaluate(async (image) => {
+        const picture = new Image();
+        picture.src = `data:image/png;base64,${image}`;
+        await picture.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+        const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+        context.drawImage(picture, 0, 0);
+        const { data } = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        );
+        const ink = Array.from({ length: canvas.width }, (_, x) => {
+          let dark = 255;
+          for (let y = 0; y < canvas.height; y++)
+            dark = Math.min(dark, data[(y * canvas.width + x) * 4] ?? 255);
+          return dark < 225;
+        });
+        const run = (columns: boolean[]) => {
+          const start = columns.indexOf(true);
+          return { start, wide: columns.indexOf(false, start) - start };
+        };
+        return { left: run(ink), right: run([...ink].reverse()) };
+      }, image);
+    };
+    for (const width of [201, 237, 330]) {
+      const ltr = await read('ltr', width),
+        rtl = await read('rtl', width);
+      for (const { left, right } of [ltr, rtl])
+        expect(Math.abs(left.wide - right.wide), `${width}`).toBeLessThan(2);
+      expect(ltr.left.start).toBeLessThan(5);
+      expect(Math.abs(rtl.right.start - ltr.left.start)).toBeLessThan(2);
+    }
+  });

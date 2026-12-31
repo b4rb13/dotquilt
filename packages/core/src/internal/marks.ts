@@ -84,7 +84,7 @@ interface Shape {
 function maskGrid(
   mark: keyof typeof shapes,
   shape: Shape,
-  place: { position: string; repeat: string; trim?: boolean },
+  place: { position: string; repeat: string },
   color: string,
 ): string {
   const { width, height, across, down } = shape;
@@ -103,13 +103,6 @@ function maskGrid(
           band(x + height / 2, x + width - height / 2, '90deg,'),
         ];
   const composite = mark === 'square' ? 'intersect' : 'add,add,intersect';
-  if (place.trim) {
-    // A line ends on its last whole mark: one more layer, on top, keeps only
-    // whole tiles from the left (lineTrim).
-    const n = layers.length;
-    const size = `${px(across)} ${px(down)}`;
-    return `mask-image:linear-gradient(#000 0 0),${layers.join(',')};mask-size:round(down,100%,${px(across)})${`,${size}`.repeat(n)};mask-position:0${`,${place.position}`.repeat(n)};mask-repeat:no-repeat${`,${place.repeat}`.repeat(n)};mask-composite:intersect,${composite}`;
-  }
   const size = `${px(across)} ${px(down)}`;
   // Every layer shares one tile. The fill carries it too, so code that reads
   // the grid from the background (the dissolve, the chart and table fields)
@@ -136,23 +129,32 @@ export function shapeGrid(
 }
 
 /**
- * Lines end on their last whole mark instead of a mark cut in half: a mask
- * keeps whole tiles from the left. It needs CSS round(); without it a line
- * looks as before. Forced colours draw an outline, so they keep no mask.
+ * Lines end on their last whole mark instead of a mark cut in half. It needs
+ * CSS mod(); without it a line looks as before. Forced colours draw an
+ * outline, so there nothing is cut. A custom mark's line trims itself, and its
+ * rules (customLine, customTextLines) undo these.
+ *
+ * What is left over is at the end of the line. Text that runs right to left
+ * ends at the left, so there the line moves over by as much.
  */
-export function lineTrim(
-  host: (mark?: keyof typeof shapes) => string,
+export function lineTrim(host: string, surface: string): string {
+  const line = `${host} ${surface}`;
+  return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{clip-path:inset(0 mod(100%,var(--g)) 0 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
+}
+
+/**
+ * The pitch of squares and dashes, for `lineTrim`. WebKit draws tiles a whole
+ * number of screen pixels wide. A square's pitch is 8.5 px, so after twenty of
+ * them the trim would cut the last one: where half a pixel isn't whole, the
+ * pitch is the nearest that is.
+ */
+export function linePitches(
+  host: (mark: keyof typeof shapes) => string,
   surface: string,
-  marks: readonly Mark[] = ['dot', 'square', 'dash'],
 ): string {
-  const rules = marks
-    .map((mark) =>
-      mark === 'dot'
-        ? `${host()} ${surface}{mask:linear-gradient(#000 0 0) 0/round(down,100%,var(--g)) no-repeat}`
-        : `${host(mark)} ${surface}{${maskGrid(mark, shapes[mark], { position: '0 0', repeat: 'repeat', trim: true }, markColor)}}`,
-    )
-    .join('');
-  return `@supports (width:round(down,1px,1px)){@media(forced-colors:none){${rules}}}`;
+  const { square, dash } = shapes;
+  const line = `${host('square')} ${surface}`;
+  return `${host('dash')} ${surface}{--g:${dash.across}px}${line}{--g:${square.across}px;background-size:var(--g) ${square.down}px;mask-size:var(--g) ${square.down}px}@media(max-resolution:1dppx){${line}{--g:9px}}@media(min-resolution:3dppx){${line}{--g:calc(26px/3)}}`;
 }
 
 /**
@@ -464,7 +466,7 @@ export function customStart(surface: string): string {
  */
 export function customLine(host: string, surface: string): string {
   const row = `${host} ${surface}>svg[data-dotquilt-mark]`;
-  return `${host}{height:auto;border-radius:0}${host} ${surface}[data-mark]{position:relative;inset:auto}${row}{position:relative;display:block;height:1em}@media(forced-colors:active){${row}{visibility:hidden}}`;
+  return `${host}{height:auto;border-radius:0}${host} ${surface}[data-mark]{position:relative;inset:auto;clip-path:none;translate:none}${row}{position:relative;display:block;height:1em}@media(forced-colors:active){${row}{visibility:hidden}}`;
 }
 
 /**
@@ -474,7 +476,7 @@ export function customLine(host: string, surface: string): string {
  * outline, as dot lines do.
  */
 export function customTextLines(line: string): string {
-  return `${line}[data-mark]{height:1em;border-radius:0;background:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}@media(forced-colors:active){${line}[data-mark]>*{display:none}}`;
+  return `${line}[data-mark]{height:1em;border-radius:0;background:none;clip-path:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}${line}[data-mark]:dir(rtl){translate:mod(100%,1em)}@media(forced-colors:active){${line}[data-mark]>*{display:none}}`;
 }
 
 /**

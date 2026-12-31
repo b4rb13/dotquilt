@@ -8,6 +8,7 @@ import {
   dotGrid,
   fitLines,
   lineHeight,
+  linePitches,
   lineTrim,
   markColor,
   markLineHeights,
@@ -28,7 +29,7 @@ const staticDots = `${dotGrid()};opacity:${restOpacity}`;
 const staticLineDots = `${dotGrid('0 0')};opacity:${restOpacity}`;
 export const staticLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-line', '[data-dotquilt-static]', ['dot'])}`,
+    `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim('dotquilt-skeleton-line', '[data-dotquilt-static]')}`,
   ]);
 // Built inside a pure call, so bundlers drop it from loaders without a circle.
 export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
@@ -42,7 +43,7 @@ export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
 // the host's gap; the fallback then uses the host's default gap directly.
 export const staticTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-text [data-dotquilt-static-line]{outline:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-text', '[data-dotquilt-static-line]', ['dot'])}${fitLines('dotquilt-skeleton-text[fit=text][fit]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
+    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-text [data-dotquilt-static-line]{outline:1px dotted CanvasText}}${lineTrim('dotquilt-skeleton-text', '[data-dotquilt-static-line]')}${fitLines('dotquilt-skeleton-text[fit=text][fit]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
   ]);
 export const staticTypingStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
@@ -61,10 +62,9 @@ export const staticLineMarkStyles: readonly string[] =
       '0 0',
     ) +
       `@layer base{${markLineHeights((mark) => `dotquilt-skeleton-line[mark=${mark}]`)}}` +
-      lineTrim(
+      linePitches(
         (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
         '[data-dotquilt-static]',
-        ['square', 'dash'],
       ) +
       customTiles(staticLine) +
       customStart(staticLine),
@@ -98,10 +98,9 @@ export const staticTextMarkStyles: readonly string[] =
         (mark) =>
           `dotquilt-skeleton-text[mark=${mark}] [data-dotquilt-static-line]`,
       ) +
-      lineTrim(
+      linePitches(
         (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
         '[data-dotquilt-static-line]',
-        ['square', 'dash'],
       ) +
       customTextLines(
         'dotquilt-skeleton-text [data-dotquilt-static-line][data-dotquilt-static-line]',
