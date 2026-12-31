@@ -429,3 +429,27 @@ test('a handoff that starts during a view transition holds its first frame until
   expect(result.reason).toBe('complete');
   expect(result.after).toBeGreaterThanOrEqual(1000);
 });
+
+for (const [line, width] of [
+  ['the title line runs the whole way', '100%'],
+  ['the title line is short', '30%'],
+] as const)
+  test(`a time at the end of a row takes shape where it stands when ${line}`, async ({
+    page,
+  }) => {
+    await open(page);
+    const { marks, width: across } = await sample(
+      page,
+      `<dotquilt-region id="owner" style="width:600px;font:15px/22px sans-serif">
+        <div slot="placeholder"><dotquilt-skeleton-line style="width:${width}"></dotquilt-skeleton-line></div>
+        <div style="display:flex;justify-content:space-between"><b>Payment received</b><small>1h ago</small></div>
+      </dotquilt-region>`,
+      1300,
+    );
+    const at = (from: number, to: number) =>
+      marks.filter(([x]) => x > from * across && x < to * across).length;
+    expect(at(0, 0.35)).toBeGreaterThan(8);
+    expect(at(0.88, 1)).toBeGreaterThan(5);
+    // Marks sent over from the title used to cross the gap one by one.
+    expect(at(0.4, 0.72)).toBe(0);
+  });
