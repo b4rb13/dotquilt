@@ -188,3 +188,54 @@ test('every kind of field in a form gets its marks, and its label none', async (
     expect(Math.max(...across)).toBeGreaterThan(box.right - 12);
   }
 });
+
+test('a checkbox, a switch and a slider keep their marks on the way', async ({
+  page,
+}) => {
+  const style =
+    '<style>#stage{width:360px}.row{display:flex;align-items:center;gap:10px;margin:0 0 16px;font:14px/20px sans-serif}input{margin:0;flex:none}[type=checkbox]{width:18px;height:18px}[type=range]{width:240px;height:20px}.name{box-sizing:border-box;width:240px;height:40px}button{position:relative;flex:none;box-sizing:border-box;width:36px;height:20px;padding:0;border:0;border-radius:99px;background:teal}button i{position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}button + input{position:absolute;opacity:0;pointer-events:none}</style>';
+  // The last row differs: rows from one template are a list, not a form.
+  const rows = [
+    ['Email', 18, 18, '<input class="to" type="checkbox" checked>'],
+    [
+      'Dark',
+      36,
+      20,
+      '<button class="to" type="button" role="switch" aria-checked="true"><i></i></button><input type="checkbox" checked aria-hidden="true" tabindex="-1">',
+    ],
+    ['Volume', 240, 20, '<input class="to" type="range">'],
+  ] as const;
+  const placeholder = rows.map(
+    ([label, width, height]) =>
+      `<div class="row"><dotquilt-skeleton-block style="flex:none;width:${width}px;height:${height}px"></dotquilt-skeleton-block><span>${label}</span></div>`,
+  );
+  const real = rows.map(
+    ([label, , , control]) =>
+      `<div class="row">${control}<label>${label}</label></div>`,
+  );
+  const frames = await film(
+    page,
+    `${style}<dotquilt-region state="pending" aria-label="Settings"><div slot="placeholder">${placeholder.join('')}<p class="row"><dotquilt-skeleton-block style="width:240px;height:40px"></dotquilt-skeleton-block></p></div><form>${real.join('')}<p class="row"><input class="to name" value="Ada"></p></form></dotquilt-region>`,
+  );
+  const controls = await page
+    .locator('form .to')
+    .evaluateAll((all) =>
+      all.map((element) => element.getBoundingClientRect().toJSON()),
+    );
+  expect(controls).toHaveLength(4);
+  const drawn = frames.filter(({ marks }) => marks.length);
+  const settled = drawn[Math.floor(drawn.length * 0.4)]?.marks ?? [];
+  for (const box of controls) {
+    const own = settled.filter(
+      (mark) =>
+        mark.x > box.left - 1 &&
+        mark.x < box.right + 1 &&
+        mark.y > box.top - 1 &&
+        mark.y < box.bottom + 1,
+    );
+    expect(own.length).toBeGreaterThanOrEqual(4);
+    const across = own.map((mark) => mark.x);
+    expect(Math.min(...across)).toBeLessThan(box.left + 8);
+    expect(Math.max(...across)).toBeGreaterThan(box.right - 8);
+  }
+});

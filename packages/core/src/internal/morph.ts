@@ -381,7 +381,7 @@ function contentBoxes(
       if (++seen > 1200) return atoms;
       if (element.parentElement?.closest('svg')) continue;
       const rect = localBox(element, origin);
-      if (rect.width < 14 || rect.height < 14) continue;
+      if (rect.width < 12 || rect.height < 12) continue;
       // A container around most of the content is not a shape to become.
       // A field is one, as an input is: what it holds is not the page's text.
       const text =
@@ -391,6 +391,8 @@ function contentBoxes(
       const css = win.getComputedStyle(element);
       if (
         !element.matches('img,svg,video,canvas,iframe,object') &&
+        // Checkboxes and sliders paint themselves. A switch may hide its own.
+        !(element.matches('input,progress,meter') && css.opacity !== '0') &&
         !visual(css)
       )
         continue;
@@ -398,7 +400,7 @@ function contentBoxes(
       if (!shown) continue;
       const width = shown.right - shown.left,
         height = shown.bottom - shown.top;
-      if (width < 14 || height < 14) continue;
+      if (width < 12 || height < 12) continue;
       const r = radiusOf(css, width, height);
       const box: Box = {
         x: shown.left - origin.left,
@@ -478,7 +480,8 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
     for (let i = 0; i < count; i++) {
       const x = box.x + r + i * stepX,
         y = box.y + r + j * step;
-      if (inside(box, x, y, r * 0.15)) points.push({ x, y });
+      // Two rows in a pill, such as a switch, would lose half their marks.
+      if (rows < 3 || inside(box, x, y, r * 0.15)) points.push({ x, y });
     }
   return points;
 }
@@ -577,9 +580,22 @@ const gap = (a: Box, b: Box) =>
 function match({ parts, runs, boxes }: Group): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
-  const shapes = parts.filter((part) => part.kind !== 'row');
+  // A block too thin to tell from a line is one too, such as a checkbox or a
+  // slider, when a box without text is there in its place.
+  const ratioOf = (part: Part, atom: Atom) =>
+    (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
+  const shapes = parts.filter(
+    (part) =>
+      part.kind !== 'row' ||
+      boxes.some(
+        (atom) =>
+          !atom.text &&
+          distance(part.box, atom.box) < 16 &&
+          Math.abs(Math.log(ratioOf(part, atom))) < 1,
+      ),
+  );
   const shapePairs = pair(shapes, boxes, (part, atom) => {
-    const ratio = (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
+    const ratio = ratioOf(part, atom);
     if (ratio < 0.12 || ratio > 8) return Number.POSITIVE_INFINITY;
     const mismatch = (part.kind === 'round') !== (atom.kind === 'round');
     return (
@@ -598,7 +614,9 @@ function match({ parts, runs, boxes }: Group): Job[] {
   // Lines become text lines: the nearest in height first, then along the line.
   // The two blocks are aligned first, so a placeholder that sits lower or
   // further in than its content still pairs its lines in reading order.
-  const rows = parts.filter((part) => part.kind === 'row');
+  const rows = parts.filter(
+    (part) => part.kind === 'row' && !shapePairs.has(part),
+  );
   const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
     boxes.length ? Math.min(...boxes.map((box) => box[key])) : 0;
   const lines = free.map((atom) => atom.box),
@@ -618,9 +636,7 @@ function match({ parts, runs, boxes }: Group): Job[] {
   for (const [part, atom] of shapePairs) jobs.push({ part, atom });
   for (const [part, atom] of rowPairs) jobs.push({ part, atom });
   const paired = new Set([...rowPairs.values()]);
-  const sources = parts.filter(
-    (part) => part.kind === 'row' || !shapePairs.has(part),
-  );
+  const sources = parts.filter((part) => !shapePairs.has(part));
   for (const atom of free) {
     if (paired.has(atom) || !parts.length) continue;
     const nearest = (sources.length ? sources : parts).reduce((best, part) =>
