@@ -753,7 +753,9 @@ test('the member card demo drops a late answer and recovers from an error', asyn
   await expect(status).toHaveText('Failed');
   await expect(demo.getByText('We couldn’t load this member')).toBeVisible();
   await expect(demo.getByText('Jonas Okafor')).toBeHidden();
-  await demo.getByRole('button', { name: 'Jonas, 1 second' }).press('Enter');
+  await demo.getByRole('button', { name: 'Try again' }).press('Enter');
+  // The button is gone, and the keyboard keeps its place on the page.
+  await expect(demo.locator('dotquilt-region')).toBeFocused();
   await expect(status).toHaveText('Ready');
   await expect(demo.getByText('Jonas Okafor')).toBeVisible();
   await expect(demo.getByText('We couldn’t load this member')).toBeHidden();

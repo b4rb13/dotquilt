@@ -30,7 +30,10 @@ const requests = [
         <p data-field="bio">Draws the things people press.</p>
       </div>
     </div>
-    <p class="error" data-error hidden>We couldn’t load this member. Try again later.</p>
+    <div class="error" data-error hidden>
+      <p>We couldn’t load this member.</p>
+      <button type="button" data-load="jonas">Try again</button>
+    </div>
   </dotquilt-region>
   </div>
 </DemoFrame>
@@ -197,7 +200,12 @@ const requests = [
     font-size: 0.875rem;
     font-weight: 500;
   }
-  .error {
+  .error:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
     font-size: 0.9375rem;
     line-height: 1.6;
   }
