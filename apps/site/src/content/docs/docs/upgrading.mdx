@@ -12,7 +12,6 @@ import prompt from '../../../prompts/upgrade.md?raw';
 
 <style>{`
   .prompt-actions { margin: 1.5rem 0 0.5rem; }
-  .prompt-code .expressive-code pre { max-height: 34rem; overflow: auto; }
 `}</style>
 
 No release so far has removed or renamed anything: code written for 0.1 still compiles and runs on the latest version, and every change is tested against the examples of each earlier one. Most upgrades are one command.
@@ -93,8 +92,11 @@ Nothing has to change.
 - **Charts draw only whole marks,** so their right and bottom edges look a little different. Snapshots change.
 - **Small avatars are round.** A `SkeletonCircle` under 45 px used to draw a square or a plus of dots. Snapshots change.
 - **Text placeholders match your text's height in one attribute.** If you set `gap` and `margin-block` from `1lh` on a `SkeletonText`, replace that CSS with [`fit="text"`](/docs/components/skeleton/#matching-your-texts-line-height). It keeps working if you don't.
+- **Focus stays in the region after Retry.** If you moved it yourself when a Retry button disappeared, you can remove that.
+- **`cycle` takes numbers.** `String(page)` can become `page`.
+- **Vue:** the slots of `LoadingRegion` are typed, so `vue-tsc` now reports a misspelt slot name. That slot never showed.
 - **A dot size in `rem` keeps its size in the handoff.** If you switched `--dotquilt-dot-size` to `px` for that, you can go back.
-- **New to try:** [show what changed](/docs/components/loading-region/#show-what-changed) when a refresh lands, and five more [hover effects](/docs/guides/hover-effects/).
+- **New to try:** [show what changed](/docs/components/loading-region/#show-what-changed) when a refresh lands, in a region or a single [figure](/docs/components/text-loader/#show-that-it-changed), [completion in VS Code](/docs/guides/html/#editor-support) for the HTML tags, and five more [hover effects](/docs/guides/hover-effects/).
 
 ### From 0.3 to 0.4
 
@@ -119,6 +121,6 @@ Nothing has to change.
 
 ## The prompt
 
-<div class="prompt-code">
+<div class="prompt-code" tabindex="0" role="region" aria-label="The prompt">
   <Code code={prompt} lang="md" title="upgrade-prompt.md" wrap />
 </div>

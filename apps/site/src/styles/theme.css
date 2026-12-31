@@ -200,3 +200,21 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   font-size: 17px;
   font-weight: 500;
 }
+
+/* A long prompt scrolls in its own box, named and reachable by keyboard. (The
+   code block inside only watches for lines that are too wide.) */
+.prompt-code {
+  max-height: 34rem;
+  overflow: auto;
+  border: 1px solid var(--dq-line);
+  border-radius: 12px;
+}
+.prompt-code .expressive-code :is(pre, .header) {
+  border: 0;
+  border-radius: 0;
+}
+.prompt-code .expressive-code .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
