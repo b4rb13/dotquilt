@@ -47,7 +47,8 @@ export const textMorphDefinition = /* @__PURE__ */ Object.freeze({
   id: 'dotquilt/text/morph-wipe',
   handoff: createTextHandoff,
   duration(surface: AnimationSurface<'text'>) {
-    return surface.input.precise ? handoff.duration : 150;
+    // Text without characters has no shape to take first: only the wipe.
+    return handoff.duration * (surface.input.precise ? 1 : 0.6);
   },
   prepare(surface: AnimationSurface<'text'>): readonly Travel[] {
     const cells = surface.input.value;
@@ -103,16 +104,11 @@ export const textMorphDefinition = /* @__PURE__ */ Object.freeze({
     options: TextMorphOptions,
   ): undefined {
     const { surface, progress: p, prepared } = context;
-    if (!surface.input.precise) {
-      for (const dot of surface.source)
-        context.dot({ ...dot, opacity: dot.opacity * (1 - p) });
-      context.reveal({ opacity: p });
-      return;
-    }
     const width = Math.max(1, surface.width);
     const rtl = context.rtl === true;
     const { stagger } = morphTiming;
-    const { travel, wipeStart, edge } = options;
+    const { travel, edge } = options;
+    const wipeStart = surface.input.precise ? options.wipeStart : 0;
     const at =
       -edge + (width + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     for (const item of prepared) {
@@ -133,6 +129,14 @@ export const textMorphDefinition = /* @__PURE__ */ Object.freeze({
         tone: !item.dies && q > 0.08 && q < 0.82 ? 'accent' : 'base',
       });
     }
+    if (!surface.input.precise)
+      for (const dot of surface.source)
+        context.dot({
+          ...dot,
+          opacity:
+            dot.opacity *
+            clamp(((rtl ? width - dot.x : dot.x) - at) / edge + 1),
+        });
     context.reveal({ opacity: 1, front: at, edge, rtl });
   },
 });
