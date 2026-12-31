@@ -138,7 +138,8 @@ export default defineConfig({
             { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
             { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
             {
-              label: 'Skeleton loader or spinner?',
+              // Short enough for one line when selected.
+              label: 'Skeleton or spinner?',
               slug: 'docs/guides/skeleton-or-spinner',
             },
             {

@@ -1,0 +1,226 @@
+---
+/**
+ * The three loading signs, each where it fits: a skeleton for content, a
+ * spinner for an action, a progress bar for a wait that can be measured.
+ */
+import DemoFrame from '../DemoFrame.astro';
+---
+
+<DemoFrame aria-label="A skeleton, a spinner and a progress bar, each where it fits" data-choice-demo>
+  <div class="cards">
+    <div>
+      <p class="label">Skeleton: content</p>
+      <div class="card">
+        <dotquilt-region state="pending" aria-label="Profile">
+          <div slot="placeholder" class="person">
+            <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+            <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+          </div>
+          <div class="person">
+            <span class="avatar" aria-hidden="true">AR</span>
+            <div>
+              <p>Ana Reyes</p>
+              <p class="quiet">Designer</p>
+            </div>
+          </div>
+        </dotquilt-region>
+      </div>
+    </div>
+    <div>
+      <p class="label">Spinner: an action</p>
+      <div class="card">
+        <p class="save">
+          <span class="spinner"></span>
+          <span data-save>Saving</span>
+        </p>
+      </div>
+    </div>
+    <div>
+      <p class="label">Progress bar: a long wait</p>
+      <div class="card">
+        <div class="upload">
+          <p class="line"><span>photos.zip</span><span class="quiet" data-percent>0%</span></p>
+          <div class="track" role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
+            <span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-choice-demo]',
+  )) {
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    const save = demo.querySelector<HTMLElement>('[data-save]');
+    const percent = demo.querySelector<HTMLElement>('[data-percent]');
+    const bar = demo.querySelector<HTMLElement>('[data-progress]');
+    if (!region || !save || !percent || !bar) continue;
+    const show = (value: number) => {
+      percent.textContent = `${value}%`;
+      bar.setAttribute('aria-valuenow', String(value));
+      bar.style.setProperty('--done', String(value / 100));
+    };
+
+    let loads = 0;
+    replayable(demo, async () => {
+      region.update({ state: 'pending', cycle: `load-${++loads}` });
+      demo.removeAttribute('data-saved');
+      save.textContent = 'Saving';
+      show(0);
+      await Promise.all([
+        wait(1800).then(() => region.update({ state: 'ready' })),
+        wait(1100).then(() => {
+          demo.setAttribute('data-saved', '');
+          save.textContent = 'Saved';
+        }),
+        (async () => {
+          for (const value of [8, 21, 34, 52, 67, 83, 100]) {
+            await wait(550);
+            show(value);
+          }
+        })(),
+      ]);
+    });
+  }
+</script>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
+    gap: 1.25rem 1rem;
+  }
+  p {
+    margin: 0;
+  }
+  .label {
+    margin-bottom: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .card {
+    display: grid;
+    align-items: center;
+    min-height: 5rem;
+    padding: 0.875rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .avatar,
+  dotquilt-skeleton-circle {
+    width: 40px;
+    height: 40px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--dq-subtle);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .quiet {
+    color: var(--dq-muted);
+  }
+  .save {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    /* Drawn as a button; wide enough for both of its words. */
+    justify-self: center;
+    min-width: 7rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-subtle);
+    font-weight: 500;
+  }
+  .spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--dq-line-2);
+    border-top-color: var(--dq-ink);
+    border-radius: 50%;
+  }
+  /* Saved: the ring becomes a tick, in the same place. */
+  [data-saved] .spinner {
+    width: 0.5rem;
+    margin-inline: 0.25rem;
+    border-color: var(--dq-accent);
+    border-width: 0 2px 2px 0;
+    border-radius: 0;
+    rotate: 45deg;
+    scale: 1 0.85;
+    animation: none;
+  }
+  .line {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    height: 6px;
+    margin-top: 0.5rem;
+    border-radius: 3px;
+    background: var(--dq-line-2);
+    overflow: hidden;
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    background: var(--dq-accent);
+    transform: scaleX(var(--done, 0));
+    transform-origin: left;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spinner {
+      animation: turn 0.9s linear infinite;
+    }
+    .track span {
+      transition: transform 0.4s var(--dq-ease-settle);
+    }
+  }
+  @media (forced-colors: active) {
+    .track {
+      border: 1px solid;
+    }
+    .track span {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+</style>
