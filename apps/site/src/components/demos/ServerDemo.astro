@@ -1,0 +1,200 @@
+---
+/**
+ * The server rendering guide's point: one page load, with the page built in
+ * the browser and with its placeholder in the first HTML.
+ */
+import DemoFrame from '../DemoFrame.astro';
+
+const people = [
+  { initials: 'AR', name: 'Ana Reyes', role: 'Product design' },
+  { initials: 'JO', name: 'Jonas Okafor', role: 'Engineering' },
+  { initials: 'MT', name: 'Mei Tanaka', role: 'Research' },
+];
+const pages = [
+  {
+    label: 'Built in the browser',
+    note: 'Nothing to see until the JavaScript has run.',
+    server: false,
+  },
+  {
+    label: 'Rendered on the server',
+    note: 'The page has its shape at once. The glow starts with the JavaScript.',
+    server: true,
+  },
+];
+---
+
+<DemoFrame aria-label="The same page load, built in the browser and rendered on the server" data-server-demo>
+  <ol class="steps" aria-hidden="true">
+    <li data-step="html">HTML</li>
+    <li data-step="script">JavaScript</li>
+    <li data-step="data">Data</li>
+  </ol>
+  <div class="pages">
+    {
+      pages.map(({ label, note, server }) => (
+        <div>
+          <p class="label">{label}</p>
+          <div class="page" data-page={server ? 'server' : 'browser'}>
+            <p class="heading">Your team</p>
+            <dotquilt-region state="pending" motion="paused" aria-label={`Team, ${label}`}>
+              <div slot="placeholder" class="list">
+                {people.map(() => (
+                  <div class="person">
+                    <dotquilt-skeleton-circle />
+                    <dotquilt-skeleton-text lines="2" />
+                  </div>
+                ))}
+              </div>
+              <div class="list">
+                {people.map(({ initials, name, role }) => (
+                  <div class="person">
+                    <span class="avatar" aria-hidden="true">{initials}</span>
+                    <div>
+                      <p>{name}</p>
+                      <p class="role">{role}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </dotquilt-region>
+          </div>
+          <p class="note">{note}</p>
+        </div>
+      ))
+    }
+  </div>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-server-demo]',
+  )) {
+    const regions = [
+      ...demo.querySelectorAll<LoadingRegion>('dotquilt-region'),
+    ];
+    let loads = 0;
+    replayable(demo, async () => {
+      const cycle = `load-${++loads}`;
+      demo.dataset.reached = 'html';
+      for (const region of regions) {
+        region.setAttribute('motion', 'paused');
+        region.update({ state: 'pending', cycle });
+      }
+      await wait(1600);
+      demo.dataset.reached = 'script';
+      for (const region of regions) region.removeAttribute('motion');
+      await wait(2400);
+      demo.dataset.reached = 'data';
+      for (const region of regions) region.update({ state: 'ready' });
+    });
+  }
+</script>
+
+<style>
+  .steps {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .steps li {
+    flex: 1;
+    margin: 0;
+    padding-top: 0.5rem;
+    border-top: 2px solid var(--dq-line-2);
+    transition:
+      color var(--dq-duration-ui) var(--dq-ease-settle),
+      border-color var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  [data-reached] [data-step='html'],
+  :is([data-reached='script'], [data-reached='data']) [data-step='script'],
+  [data-reached='data'] [data-step='data'] {
+    border-color: var(--dq-accent);
+    color: var(--dq-ink);
+  }
+  .pages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  .label,
+  .note {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--dq-muted);
+  }
+  .label {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+  .note {
+    margin-top: 0.5rem;
+    text-wrap: pretty;
+  }
+  .page {
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .heading {
+    margin: 0;
+    padding: 0.875rem 1rem 0;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  [data-reached='html'] [data-page='browser'] > * {
+    visibility: hidden;
+  }
+  .list {
+    display: grid;
+    gap: 0.875rem;
+    padding: 0.875rem 1rem 1rem;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .person p {
+    margin: 0;
+  }
+  .role {
+    color: var(--dq-muted);
+  }
+  .avatar,
+  dotquilt-skeleton-circle {
+    width: 40px;
+    height: 40px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--dq-subtle);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+</style>

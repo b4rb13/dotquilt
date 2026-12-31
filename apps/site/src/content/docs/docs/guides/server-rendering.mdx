@@ -7,9 +7,12 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import ServerDemo from '../../../../components/demos/ServerDemo.astro';
 import serverTs from '../../../../../../../examples/site/server-render.ts?raw';
 
 A placeholder rendered on the server reserves its space in the first HTML, so the page doesn't jump when JavaScript arrives. When the components register in the browser, they take over the same elements.
+
+<ServerDemo />
 
 ## React, Vue, Svelte and Angular
 

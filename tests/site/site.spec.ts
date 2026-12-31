@@ -700,3 +700,34 @@ test('the theming page shows any brand colour on real loaders', async ({
   await expect(field).not.toHaveAttribute('aria-invalid');
   await expect(css).toContainText('rebeccapurple 80%');
 });
+
+test('the server rendering demo shows one page before the script and both after', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto('/docs/guides/server-rendering/');
+  const demo = page.getByRole('figure', {
+    name: 'The same page load, built in the browser and rendered on the server',
+  });
+  const browser = demo.locator('[data-page=browser]');
+  const server = demo.locator('[data-page=server]');
+  const lines = server.locator('dotquilt-skeleton-text .lines').first();
+  await demo.scrollIntoViewIfNeeded();
+  const status = demo.locator('[data-status]');
+  await expect(status).toHaveText('Ready', { timeout: 15_000 });
+  for (let load = 0; load < 2; load++) {
+    await page.waitForTimeout(1200);
+    await demo.getByRole('button', { name: 'Replay' }).press('Enter');
+    await expect(demo).toHaveAttribute('data-reached', 'html');
+    await expect(server.getByText('Your team')).toBeVisible();
+    await expect(browser.getByText('Your team')).toBeHidden();
+    await expect(demo).toHaveAttribute('data-reached', 'script');
+    await expect(browser.getByText('Your team')).toBeVisible();
+    // In Chrome the lines used to vanish here, from the second load on.
+    await expect(lines).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(lines).toBeVisible();
+    await expect(status).toHaveText('Ready', { timeout: 15_000 });
+    await expect(server.getByText('Ana Reyes')).toBeVisible();
+  }
+});
