@@ -253,7 +253,7 @@ for (const path of ['/docs/components/table-loader/', '/docs/api/'])
       ),
     ).toEqual(
       path === '/docs/api/'
-        ? ['none', '"Attribute"', '"Type"', '"Default"', 'none']
+        ? ['none', '"Type"', 'none']
         : ['none', '"Prop"', '"Type"', '"Default"', 'none'],
     );
   });
