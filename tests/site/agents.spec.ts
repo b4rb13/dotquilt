@@ -252,3 +252,14 @@ test('the shadcn registry serves its index, and every item with its file', async
       expect(file.content.length, name).toBeGreaterThan(100);
   }
 });
+
+// Markdown reads four spaces before a fence as plain indented text, so code
+// written inside a tab has to lose the tab's indent.
+test('code from the tabs is fenced, not indented, in the Markdown copies', async ({
+  request,
+}) => {
+  const all = await (await request.get('/llms-full.txt')).text();
+  expect(all.match(/^ {4,}```.*$/gm)).toBeNull();
+  const install = await (await request.get('/docs/installation.md')).text();
+  expect(install).toMatch(/^```sh\n(npm|bun|pnpm)/m);
+});

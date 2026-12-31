@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The loaders with the app's own look, from the Theming page; tests/nuxt.
-import { SkeletonText } from '~/docs/loaders';
+import SkeletonText from '~/docs/loaders/SkeletonText.vue';
 </script>
 
 <template>

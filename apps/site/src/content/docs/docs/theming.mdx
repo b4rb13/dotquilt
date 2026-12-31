@@ -9,9 +9,8 @@ head:
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 // Real files, type-checked with the repository, so the code here always works.
 import lookTsx from '../../../../../../examples/site/react/loaders.tsx?raw';
-import lookVue from '../../../../../../examples/nuxt/app/docs/loaders.ts?raw';
+import lookVue from '../../../../../../examples/nuxt/app/docs/loaders/SkeletonText.vue?raw';
 import lookSvelte from '../../../../../../examples/sveltekit/src/lib/docs/loaders/SkeletonText.svelte?raw';
-import lookSvelteTs from '../../../../../../examples/sveltekit/src/lib/docs/loaders/look.ts?raw';
 import lookAngular from '../../../../../../examples/angular/src/app/docs/app-skeleton-text.ts?raw';
 
 Dotquilt's marks use a slate close to your text colour and a soft teal glow, so they sit inside any product without imposing a brand colour. Every part of that is a CSS custom property you can set on any element: it applies to every loader inside.
@@ -98,10 +97,19 @@ Colours, size and spacing are CSS, so setting them once on `:root` covers every 
     <Code code={lookTsx} lang="tsx" title="loaders.tsx" />
   </TabItem>
   <TabItem label="Vue">
-    <Code code={lookVue} lang="ts" title="loaders.ts" />
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
+    <Code code={lookVue} lang="vue" title="SkeletonText.vue" />
   </TabItem>
   <TabItem label="Svelte">
-    <Code code={lookSvelteTs} lang="ts" title="look.ts" />
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
     <Code code={lookSvelte} lang="svelte" title="SkeletonText.svelte" />
   </TabItem>
   <TabItem label="Angular">
