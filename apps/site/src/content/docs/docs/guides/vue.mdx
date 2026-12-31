@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import productsVue from '../../../../../../../examples/nuxt/app/components/ProductList.vue?raw';
 import teamVue from '../../../../../../../examples/nuxt/app/components/TeamList.vue?raw';
 import chartVue from '../../../../../../../examples/nuxt/app/components/RevenueChart.vue?raw';
 
@@ -50,7 +51,13 @@ const state = computed(() =>
 );
 ```
 
-Data the server already fetched renders `ready`. While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
+Data the server already fetched renders `ready`: with `useFetch`, even a `lazy` one, the first HTML holds the answer. To see the placeholder, come to the page through a link, or set `server: false`.
+
+When a request's query changes, Nuxt keeps the old data until the new answer arrives. That suits paging, where the rows stay while the next page loads. After a filter or an account change the old data is wrong, so note what each answer is for, and go back to `pending` when it isn't what the page asks for now:
+
+<Code code={productsVue} lang="vue" title="components/ProductList.vue" />
+
+While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
 
 Functions such as `target-provider` and custom animations stay in the browser, so a chart's marks can glide onto the real line once it's there:
 

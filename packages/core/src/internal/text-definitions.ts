@@ -88,7 +88,8 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
    * design/SPEC.md: each character changes every ~500 ms (with a small
    * per-character offset, so they don't flip together) and cross-fades to
    * the next over 200 ms, so most of them can be read at any moment. An
-   * amount never starts with a zero. A teal glow drifts across every 2.8 s.
+   * amount never starts with a zero, and letters beside digits, such as the
+   * unit in `00 min`, keep still. A teal glow drifts across every 2.8 s.
    */
   frame(context: TextDraw, options: ScrambleOptions): undefined {
     const { surface } = context;
@@ -104,12 +105,15 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
         k = sineInOut(clamp((time - step * own) / Math.min(200, own * 0.4)));
+      const unit = leading >= 0 && /[a-z]/i.test(cell.character);
       const random = (step: number) =>
-        randomCharacter(
-          cell.character,
-          step * 83 + i + 1,
-          i === leading ? 1 : 0,
-        );
+        unit
+          ? cell.character
+          : randomCharacter(
+              cell.character,
+              step * 83 + i + 1,
+              i === leading ? 1 : 0,
+            );
       // Merge the outgoing and incoming glyphs pixel by pixel.
       const pixels = new Map<string, Dot>();
       const add = (dot: Dot, weight: number) => {

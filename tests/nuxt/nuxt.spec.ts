@@ -272,3 +272,24 @@ test('a custom mark is drawn in the server HTML, then hydrates and draws in each
     .toEqual(checks.map(() => true));
   expect(problems).toEqual([]);
 });
+
+test('another filter shows the placeholder, not the last answer', async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await page.goto('/products', { waitUntil: 'networkidle' });
+  const region = page.getByRole('group', { name: 'Products' });
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  await expect(page.getByText('Soup bowl')).toBeVisible();
+  for (const [kind, text] of [
+    ['vases', 'Nothing here yet.'],
+    ['lamps', 'Desk lamp'],
+  ] as const) {
+    await page.getByLabel('Show').selectOption(kind);
+    await expect(region).toHaveAttribute('data-presentation', 'pending');
+    await expect(region.locator('li')).toHaveCount(0);
+    await expect(page.getByText('Nothing here yet.')).toHaveCount(0);
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  expect(problems).toEqual([]);
+});

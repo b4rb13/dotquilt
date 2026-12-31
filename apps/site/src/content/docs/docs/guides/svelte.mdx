@@ -8,6 +8,7 @@ head:
 
 import { Code } from '@astrojs/starlight/components';
 import teamSvelte from '../../../../../../../examples/sveltekit/src/lib/TeamList.svelte?raw';
+import threadSvelte from '../../../../../../../examples/sveltekit/src/lib/Thread.svelte?raw';
 import totalSvelte from '../../../../../../../examples/sveltekit/src/lib/RevenueTotal.svelte?raw';
 
 To show a skeleton loader in Svelte, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` snippet such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
@@ -37,6 +38,16 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 ## SvelteKit
 
 The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration keeps it, because the elements register only after the component mounts. Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
+
+### Streamed promises
+
+Data that `load` awaits is already in the first HTML, so its region renders `ready`. For slow data, return the promise without awaiting it: the page arrives at once and the answer follows. An `{#await}` block can show a placeholder while it waits, but it swaps to the answer with no handoff. For the handoff, keep the answer in `$state`:
+
+<Code code={threadSvelte} lang="svelte" title="src/lib/Thread.svelte" />
+
+Pass it the promise from the page: `<Thread id={data.id} messages={data.messages} />`.
+
+### Numbers
 
 A `TextLoader`'s value is a snippet, whose text the server can't read ahead of time. Give it a `mask` with the shape of the answer, so the placeholder in the server HTML has that shape:
 

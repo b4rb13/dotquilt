@@ -197,3 +197,16 @@ test('a loading amount never starts with a zero', () => {
     }
   }
 });
+
+test('letters beside digits, such as a unit, keep still while the digits change', () => {
+  // The marks right of `from` that belong to the figure, not to its glow.
+  const after = (text: string, from: number, timeMs: number) =>
+    JSON.stringify(
+      draw(scramble(), text, timeMs)
+        .filter((dot) => dot.x >= from && dot.tone !== 'accent')
+        .map(({ x, y, opacity }) => [x, y, +opacity.toFixed(3)]),
+    );
+  expect(after('00 min', 30, 5000)).toBe(after('00 min', 30, 900));
+  expect(after('00 min', 0, 5000)).not.toBe(after('00 min', 0, 900));
+  expect(after('min', 0, 5000)).not.toBe(after('min', 0, 900));
+});
