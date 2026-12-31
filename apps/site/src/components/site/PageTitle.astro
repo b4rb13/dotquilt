@@ -75,6 +75,14 @@ const published = article?.data.published;
     justify-content: space-between;
     gap: 0.5rem 1rem;
   }
+  /* A long title wraps beside the button, which keeps its place. On a phone
+     there is no room for both, so the button goes below. */
+  @media (min-width: 50.01rem) {
+    .title-row {
+      flex-wrap: nowrap;
+      align-items: last baseline;
+    }
+  }
   .copy-page {
     flex: none;
     padding: 0.3rem 0.7rem;
