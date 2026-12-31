@@ -79,7 +79,7 @@ for (const [name, shapes, floor] of [
   ['its axis', '<path d="M40 102V96H240V102" fill="none" stroke="gray"/>', 96],
   [
     'the lowest grid line',
-    '<path d="M40 30H240" stroke="gray"/><path d="M40 96H240" stroke="gray"/>',
+    '<path d="M40 30H240" stroke="gray"/><path d="M40 96H240" stroke="gray" stroke-width="4"/>',
     96,
   ],
   // Another series, a short rule and nothing at all say nothing about a floor.

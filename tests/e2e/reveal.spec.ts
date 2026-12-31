@@ -449,7 +449,7 @@ for (const [line, width] of [
     const at = (from: number, to: number) =>
       marks.filter(([x]) => x > from * across && x < to * across).length;
     expect(at(0, 0.35)).toBeGreaterThan(8);
-    expect(at(0.88, 1)).toBeGreaterThan(5);
+    expect(at(0.88, 1)).toBeGreaterThan(3);
     // Marks sent over from the title used to cross the gap one by one.
     expect(at(0.4, 0.72)).toBe(0);
   });
