@@ -285,7 +285,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
       </div>
       <div
         ref={box}
-        className="overflow-hidden rounded-xl border bg-[radial-gradient(var(--input)_1px,transparent_1.4px)] bg-size-[14px_14px]"
+        className="overflow-hidden rounded-xl border bg-clip-padding bg-[radial-gradient(var(--input)_1px,transparent_1.4px)] bg-size-[14px_14px]"
       >
         <div
           className="@container mx-auto bg-background transition-[max-width] duration-700 ease-settle motion-reduce:transition-none"
