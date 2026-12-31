@@ -110,9 +110,12 @@ export function tableField(
     } else if (kind === 'date') {
       for (let g = 0; g < 3; g++)
         band(b.x + 4 + g * available * 0.24, available * 0.17);
-    } else
+    }
+    // A number ends as far in as a table's cell padding, so it neither runs
+    // into the next column nor misses its digits.
+    else
       band(
-        kind === 'number' ? b.x + b.width - barWidth - 4 : b.x + 4,
+        kind === 'number' ? b.x + b.width - barWidth - 10 : b.x + 4,
         barWidth,
       );
   }

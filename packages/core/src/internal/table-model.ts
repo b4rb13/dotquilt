@@ -96,7 +96,7 @@ const staticBars = (
     ? [0.02, 0.25, 0.48].map((start) => [start, 0.16] as const)
     : [
         [
-          kind === 'number' ? 0.3 : 0.02,
+          kind === 'number' ? 0.25 : 0.02,
           kind === 'badge' ? 0.42 : 0.68,
         ] as const,
       ];
