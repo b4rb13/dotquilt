@@ -418,7 +418,7 @@ export const elements: readonly ElementSpec[] = [
         type: "'none' | 'text'",
         default: "'none'",
         description:
-          '`text` makes each line as tall as a line of the text around it, so the placeholder is exactly as tall as that many lines of text.',
+          '`text` makes each line as tall as a line of the text around it, so the placeholder is exactly as tall as that many lines of text. A heading gets more rows of marks than body text.',
       },
       {
         name: 'widths',

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { defineMark } from 'dotquilt/marks';
 import { renderStatic } from 'dotquilt/server';
 
 // SkeletonText's `fit="text"`: a placeholder of n lines is exactly as tall as
@@ -84,7 +85,79 @@ test('the server draws them at the same height, before any JavaScript', async ({
     `<!doctype html><style>${reset}</style>${fonts.map((font) => at(font, 'dot')).join('')}${at('16px/24px', 'square')}${at('16px/24px', 'dash')}`,
   );
   expectFitted(await measure(page));
+  // A heading's rows, in each mark, and one row of a custom mark's tiles.
+  const rim = defineMark('fit-rim', {
+    viewBox: '0 0 24 24',
+    path: 'M4 4H20V20H4Z',
+  });
+  await page.setContent(
+    `<!doctype html><style>${reset}</style>${(['dot', 'square', 'dash', rim] as const).map((mark) => `<div style="width:300px;font:44px/52px sans-serif">${renderStatic({ kind: 'skeleton-text', lines: 1, fit: 'text', mark })}</div>`).join('')}`,
+  );
+  const heights = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-dotquilt-static-line]')].map(
+      (line) => line.getBoundingClientRect().height,
+    ),
+  );
+  expect(heights).toEqual([5 * 9, 5 * 8.5, 4 * 9.5, 18]);
   await context.close();
+});
+
+test('a heading takes more rows of marks, and keeps them as its text lands', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const seen = await page.evaluate(async (reset) => {
+    document.head.insertAdjacentHTML('beforeend', `<style>${reset}</style>`);
+    const stage = document.getElementById('stage') as HTMLElement;
+    const out: { placeholder: number; landed: number }[] = [];
+    // Rows of marks: 5, 3, and 2, where a third would fill the line's gap.
+    for (const font of ['44px/52px', '28px/34px', '20px/28px', '16px/24px']) {
+      stage.innerHTML = `<dotquilt-region state="pending" aria-label="Title" style="width:300px;font:${font} Arial"><dotquilt-skeleton-text slot="placeholder" fit="text" lines="2"></dotquilt-skeleton-text><p>Mmmm mmmm<br>mmmm</p></dotquilt-region>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      const frame = () => new Promise(requestAnimationFrame);
+      for (let i = 0; i < 6; i++) await frame();
+      const line = region
+        .querySelector('dotquilt-skeleton-text')
+        ?.shadowRoot?.querySelector('.line');
+      const rows = (line?.getBoundingClientRect().height ?? 0) / 9;
+      const counts: number[] = [];
+      let over = false;
+      region.addEventListener('dotquilt-handoff-end', () => {
+        over = true;
+      });
+      region.update({ state: 'ready', timing: { duration: 900 } });
+      const began = performance.now();
+      while (!over && performance.now() - began < 5000) {
+        await frame();
+        // The marks at the start of the first line, whichever way they go.
+        const first = [
+          ...(region.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-morph] > circle',
+          ) ?? []),
+        ].filter((mark) => Number(mark.getAttribute('cx')) < 4);
+        const top = new Set(
+          first
+            .map((mark) => Math.round(Number(mark.getAttribute('cy'))))
+            .filter((y) => y < Number.parseFloat(font.split('/')[1] ?? '')),
+        );
+        if (top.size) counts.push(top.size);
+      }
+      out.push({
+        placeholder: Math.round(rows),
+        landed: Math.max(...counts),
+      });
+    }
+    return out;
+  }, reset);
+  expect(seen).toEqual([
+    { placeholder: 5, landed: 5 },
+    { placeholder: 3, landed: 3 },
+    { placeholder: 2, landed: 2 },
+    { placeholder: 2, landed: 2 },
+  ]);
 });
 
 test('a custom mark fits too, with whole marks', async ({ page }) => {

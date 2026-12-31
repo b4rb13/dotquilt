@@ -235,9 +235,23 @@ export abstract class LoadingController<
     return this.#targets;
   }
   set revealTargets(value: readonly RevealTarget[]) {
+    let targets: RevealTarget[] = [];
+    let problem: 'invalid-target' | 'target-limit' | undefined;
+    try {
+      targets = [...(value ?? [])];
+      // A list of bare elements is the likely mistake: each needs an id too.
+      if (!targets.every((target) => target.element.nodeType === 1))
+        throw new TypeError();
+    } catch {
+      targets = [];
+      problem = 'invalid-target';
+    }
+    if (targets.length > 100) problem = 'target-limit';
+    if (problem) this.report(problem, 'revealTargets');
+    else this.accept('revealTargets');
     if (
-      value?.length === this.#targets.length &&
-      value.every(
+      targets.length === this.#targets.length &&
+      targets.every(
         (target, i) =>
           target.id === this.#targets[i]?.id &&
           target.element === this.#targets[i]?.element,
@@ -245,10 +259,8 @@ export abstract class LoadingController<
     )
       return;
     this.#targets = Object.freeze(
-      [...(value ?? [])].slice(0, 100).map((v) => Object.freeze({ ...v })),
+      targets.slice(0, 100).map((target) => Object.freeze({ ...target })),
     );
-    if (value?.length > 100) this.report('target-limit', 'revealTargets');
-    else this.accept('revealTargets');
     this.#settleTargets();
     this.requestRender();
   }

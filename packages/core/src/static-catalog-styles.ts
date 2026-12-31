@@ -35,12 +35,14 @@ export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
   Object.freeze([
     `@layer base{dotquilt-skeleton-circle{display:block;width:2.5rem;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;${circleEdge}}}@media(forced-colors:active){dotquilt-skeleton-circle{mask:none}}dotquilt-skeleton-circle [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticDots}}@media(forced-colors:active){dotquilt-skeleton-circle [data-dotquilt-static]{border:1px dotted CanvasText}}${wholeCircle('dotquilt-skeleton-circle', '[data-dotquilt-static]')}`,
   ]))();
+// `[fit=text][fit]` beats the line height of squares and dashes, which comes
+// later (staticTextMarkStyles). A custom mark's own height beats both.
 // While the external stylesheet loads (`:state(unstyled)`), a slot projects the
 // fallback and sits between it and the host, so `gap: inherit` would not reach
 // the host's gap; the fallback then uses the host's default gap directly.
 export const staticTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-text [data-dotquilt-static-line]{outline:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-text', '[data-dotquilt-static-line]', ['dot'])}${fitLines('dotquilt-skeleton-text[fit=text]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
+    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-text [data-dotquilt-static-line]{outline:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-text', '[data-dotquilt-static-line]', ['dot'])}${fitLines('dotquilt-skeleton-text[fit=text][fit]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
   ]);
 export const staticTypingStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
@@ -101,7 +103,9 @@ export const staticTextMarkStyles: readonly string[] =
         '[data-dotquilt-static-line]',
         ['square', 'dash'],
       ) +
-      customTextLines('dotquilt-skeleton-text [data-dotquilt-static-line]'),
+      customTextLines(
+        'dotquilt-skeleton-text [data-dotquilt-static-line][data-dotquilt-static-line]',
+      ),
   ]);
 export const staticTypingMarkStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([

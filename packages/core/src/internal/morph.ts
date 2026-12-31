@@ -293,16 +293,22 @@ function textRuns(
 ): Box[] {
   const doc = nodes[0]?.ownerDocument;
   if (!doc) return [];
-  const rects: Edges[] = [];
+  const rects: (Edges & { lead: number })[] = [];
   const range = doc.createRange();
   const collect = (text: Text) => {
     if (!/\S/.test(text.data) || rects.length > 600) return;
     const parent = text.parentElement;
     if (parent?.closest('[aria-hidden=true] svg, script, style')) return;
+    // NaN for `normal`.
+    let lead: number | undefined;
     range.selectNodeContents(text);
     for (const rect of range.getClientRects()) {
       const shown = visiblePart(localRect(rect, origin), parent, region, clips);
-      if (shown) rects.push(shown);
+      if (!shown) continue;
+      lead ??= parent
+        ? Number.parseFloat(getComputedStyle(parent).lineHeight)
+        : Number.NaN;
+      rects.push({ ...shown, lead: lead || rect.height });
     }
   };
   for (const node of nodes) {
@@ -316,7 +322,8 @@ function textRuns(
       Math.round((a.top + a.bottom) / 8) - Math.round((b.top + b.bottom) / 8) ||
       a.left - b.left,
   );
-  const runs: { l: number; t: number; r: number; b: number }[] = [];
+  const runs: { l: number; t: number; r: number; b: number; lead: number }[] =
+    [];
   for (const rect of rects) {
     const height = rect.bottom - rect.top;
     const run = runs.find(
@@ -332,8 +339,15 @@ function textRuns(
       run.r = Math.max(run.r, rect.right);
       run.t = Math.min(run.t, rect.top);
       run.b = Math.max(run.b, rect.bottom);
+      run.lead = Math.max(run.lead, rect.lead);
     } else
-      runs.push({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom });
+      runs.push({
+        l: rect.left,
+        t: rect.top,
+        r: rect.right,
+        b: rect.bottom,
+        lead: rect.lead,
+      });
   }
   return runs.slice(0, 240).map((run) => ({
     x: run.l - origin.left,
@@ -341,6 +355,7 @@ function textRuns(
     w: run.r - run.l,
     h: run.b - run.t,
     r: 0,
+    lead: run.lead,
   }));
 }
 
@@ -396,6 +411,18 @@ function contentBoxes(
   return atoms;
 }
 
+/**
+ * As many rows of marks as cover a line of text's letters: two for body text,
+ * up to five for large figures. Above two they stay one pitch short of the
+ * line height, so two lines of a heading never read as one block. The same
+ * count as SkeletonText's `fit="text"` (`rowsHeight` in marks.ts).
+ */
+function textRows({ h, lead = h }: Box, pitch: number): number {
+  const letters = Math.round(h / pitch),
+    room = Math.max(2, Math.round(lead / pitch - 1));
+  return Math.max(1, Math.min(5, letters, room));
+}
+
 /** Destination marks for an atom, laid out at the part's pitch. */
 function layout(atom: Atom, part: Part): { x: number; y: number }[] {
   const { box } = atom,
@@ -413,9 +440,7 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
         });
   };
   if (atom.kind === 'run') {
-    // A text line: as many rows of marks as cover its letters (two for body
-    // text, more for large figures), centred on the line.
-    const rows = Math.max(1, Math.min(5, Math.round(box.h / pitch)));
+    const rows = textRows(box, pitch);
     across(box.w, rows, box.y + box.h / 2 - ((rows - 1) * pitch) / 2);
     return points;
   }

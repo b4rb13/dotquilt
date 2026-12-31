@@ -163,6 +163,78 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   overflow-wrap: normal;
 }
 
+/* Phones: an options table shows one block per option, each value beside its
+   column's name. As a table its descriptions sat two screens to the right,
+   and every row was mostly empty. */
+@media (max-width: 50rem) {
+  .sl-markdown-content
+    .sl-heading-wrapper:has(
+      > :is([id="options"], [id^="attributes-and-properties"])
+    )
+    + table {
+    &,
+    tbody,
+    tr {
+      display: block;
+    }
+    tbody {
+      margin: 0;
+    }
+    thead,
+    td:empty {
+      display: none;
+    }
+    tr {
+      margin: 0;
+      padding-block: 0.875rem;
+      border-bottom: 1px solid var(--dq-line);
+    }
+    td {
+      position: relative;
+      display: block;
+      margin: 0;
+      padding: 0.125rem 0 0.125rem 5.75rem;
+      border: 0;
+    }
+    td::before {
+      position: absolute;
+      left: 0;
+      color: var(--dq-muted);
+      font-size: 0.875rem;
+    }
+    td code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    td:first-child::before {
+      content: "Attribute";
+    }
+    td:nth-last-child(4):not(:first-child)::before {
+      content: "Prop";
+    }
+    td:nth-last-child(3)::before {
+      content: "Type";
+    }
+    td:nth-last-child(2)::before {
+      content: "Default";
+    }
+    td:last-child {
+      padding: 0.375rem 0 0;
+    }
+  }
+  /* The API reference names the property first. */
+  .sl-markdown-content
+    .sl-heading-wrapper:has(> [id^="attributes-and-properties"])
+    + table {
+    td:first-child::before {
+      content: "Property";
+    }
+    td:nth-last-child(4):not(:first-child)::before {
+      content: "Attribute";
+    }
+  }
+}
+
 /* The phone menu button: the same quiet fill in both themes. Starlight
    inverts it in dark mode, which makes it the loudest thing on the page. */
 :root[data-theme] .sl-menu-button {

@@ -229,3 +229,42 @@ test('pages name dotquilt.dev as their address, and the sitemap lists them', asy
   const sitemap = await request.get('/sitemap-0.xml');
   expect(await sitemap.text()).toContain('https://dotquilt.dev/pricing/');
 });
+
+for (const path of ['/docs/components/table-loader/', '/docs/api/'])
+  test(`on a phone, ${path} shows each option whole`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const table = page
+      .locator('.sl-markdown-content table', { hasText: 'row-height' })
+      .first();
+    const cells = table
+      .locator('tr', { hasText: 'row-height' })
+      .locator('td:not(:empty)');
+    for (const cell of await cells.all()) {
+      const box = await cell.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(390);
+    }
+    // Each value says what it is, as the header row is hidden.
+    expect(
+      await cells.evaluateAll((all) =>
+        all.map((cell) => getComputedStyle(cell, '::before').content),
+      ),
+    ).toEqual(
+      path === '/docs/api/'
+        ? ['"Property"', '"Attribute"', '"Type"', '"Default"', 'none']
+        : ['"Attribute"', '"Prop"', '"Type"', '"Default"', 'none'],
+    );
+  });
+
+test('the home page keeps its two code boxes apart', async ({ page }) => {
+  await page.goto('/');
+  const boxes = page.locator('.build [role="tabpanel"]:visible pre');
+  const [install, code] = await Promise.all([
+    boxes.nth(0).boundingBox(),
+    boxes.nth(1).boundingBox(),
+  ]);
+  expect(
+    (code?.y ?? 0) - (install?.y ?? 0) - (install?.height ?? 0),
+  ).toBeGreaterThan(8);
+});

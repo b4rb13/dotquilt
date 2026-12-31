@@ -392,7 +392,10 @@ export function markLineHeights(
   host: (mark: keyof typeof shapes) => string,
 ): string {
   return (['square', 'dash'] as const)
-    .map((mark) => `${host(mark)}{height:${2 * shapes[mark].down}px}`)
+    .map(
+      (mark) =>
+        `${host(mark)}{--h:${shapes[mark].down}px;height:calc(2*var(--h))}`,
+    )
     .join('');
 }
 
@@ -473,10 +476,16 @@ export function customTextLines(line: string): string {
  * whatever it draws. Under 24 px the dots shrink with the row, so a line's two
  * rows of dots still read as one line and not as part of a grid. Their pitch
  * is whole pixels, for the reason in `circlePitch`.
+ *
+ * A line has as many rows of marks as cover its letters, two to five, and
+ * stays one pitch (`--h` for squares and dashes) short of the line height, so
+ * two lines never read as one block. The handoff counts them the same way for
+ * the real text (`textRows` in morph.ts), so a heading keeps its rows as it
+ * lands. No round ends: they would cut the corner marks of a tall line.
  */
 export function fitLines(host: string, lines: string, line: string): string {
-  const pitch = `min(${markSize} + ${markGap},round(.37lh,1px))`;
-  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{height:calc(2*${pitch});--s:min(${markSize},.18lh);--g:${pitch}}}`;
+  const pitch = 'var(--h,var(--g))';
+  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:min(${markSize} + ${markGap},round(.37lh,1px));height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
 }
 
 /**
@@ -493,10 +502,11 @@ export function customTypingDots(host: string, dot: string): string {
 /**
  * The idle glow's profile across the field: a Gaussian, exp(-d²) for d in
  * [-3.2, 3.2] standard deviations, in mask alpha. The mask is 128% of the
- * field wide, because one deviation is 20% of the field.
+ * field wide, because one deviation is 20% of the field. The stops without a
+ * position are evenly spaced.
  */
 export const glowMask =
-  'linear-gradient(104deg,#0000 12.5%,#00000005 18.75%,#0000001b 26.56%,#0000005e 34.38%,#000000c7 42.19%,#000 50%,#000000c7 57.81%,#0000005e 65.63%,#0000001b 73.44%,#00000005 81.25%,#0000 87.5%) 0 0/128% 100% no-repeat';
+  'linear-gradient(104deg,#0000 12.5%,#00000005 18.75%,#0000001b,#0000005e,#000000c7,#000,#000000c7,#0000005e,#0000001b,#00000005 81.25%,#0000 87.5%) 0 0/128% 100% no-repeat';
 
 /** Motion curves from the spec. */
 export const curves = {
