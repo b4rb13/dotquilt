@@ -22,17 +22,3 @@ const orders = await latestOrders(Astro.props.shop).catch(() => undefined);
     <p>The orders couldn’t be loaded. Try again in a minute.</p>
   )
 }
-
-<style>
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  li {
-    line-height: 26px;
-  }
-  p {
-    margin: 0;
-  }
-</style>
