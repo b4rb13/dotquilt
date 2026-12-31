@@ -39,7 +39,7 @@ test('the keyboard reaches a table that scrolls, and skips one that fits', async
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/docs/components/text-loader/');
+  await page.goto('/docs/theming/');
   const table = page.locator('.sl-markdown-content table').first();
   await expect(table).toHaveAttribute('tabindex', '0');
   await table.focus();
