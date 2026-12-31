@@ -34,6 +34,8 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 <Code code={teamTs} lang="ts" title="team-list.ts" />
 
+With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
+
 ## Server rendering and hydration
 
 With Angular SSR, the placeholder is in the first HTML, before any JavaScript runs, and `provideClientHydration()` keeps it. The elements register in the browser after rendering. Their styles before that go in the document head once, through Angular's own component styles.

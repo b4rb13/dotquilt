@@ -39,6 +39,8 @@ The examples on this page run in Nuxt, whose `$fetch` returns the parsed answer.
 
 <Code code={teamVue} lang="vue" title="components/TeamList.vue" />
 
+With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
+
 ## Nuxt
 
 The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. Its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:

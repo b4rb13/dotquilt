@@ -102,52 +102,167 @@ When the data is already on screen and a newer copy is loading, use the `refresh
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
+If a panel asks for new data by itself every few seconds, leave it `ready` and just change the values. [Live data](/docs/components/loading-region/#live-data-and-peoples-own-changes) says why.
+
 ## With TanStack Query or SWR
 
-Both libraries tell you whether a request is running and whether you already have data. In React, these two functions turn their results into the `Result` that `Panel` takes:
+A query library tells you whether a request is running and whether you already have data, which is all the panel needs. TanStack Query has a package for each framework. SWR is for React.
 
-```tsx title="query-result.ts"
-import type { UseQueryResult } from '@tanstack/react-query';
-import type { SWRResponse } from 'swr';
-import type { Result } from './panel';
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    These two functions turn a result into the `Result` that `Panel` takes:
 
-/** A TanStack Query result as a panel's result. */
-export function fromQuery<T>(query: UseQueryResult<T>): Result<T> {
-  // Offline, a query waits instead of fetching: that is still loading.
-  const loading = query.isFetching || query.isPaused;
-  return {
-    data: query.data,
-    loading,
-    failed: query.isError && !loading,
-    retry: () => query.refetch(),
-  };
-}
+    ```tsx title="query-result.ts"
+    import type { UseQueryResult } from '@tanstack/react-query';
+    import type { SWRResponse } from 'swr';
+    import type { Result } from './panel';
 
-/** An SWR response as a panel's result. */
-export function fromSwr<T>(response: SWRResponse<T>): Result<T> {
-  const { data, error, isValidating, mutate } = response;
-  return {
-    data,
-    loading: isValidating,
-    // SWR keeps the last error until a retry succeeds.
-    failed: error !== undefined && !isValidating,
-    retry: () => mutate(),
-  };
-}
-```
+    /** A TanStack Query result as a panel's result. */
+    export function fromQuery<T>(query: UseQueryResult<T>): Result<T> {
+      // Offline, a query waits instead of fetching: that is still loading.
+      const loading = query.isFetching || query.isPaused;
+      return {
+        data: query.data,
+        loading,
+        failed: query.isError && !loading,
+        retry: () => query.refetch(),
+      };
+    }
 
-Then pass it on:
+    /** An SWR response as a panel's result. */
+    export function fromSwr<T>(response: SWRResponse<T>): Result<T> {
+      const { data, error, isValidating, mutate } = response;
+      return {
+        data,
+        loading: isValidating,
+        // SWR keeps the last error until a retry succeeds.
+        failed: error !== undefined && !isValidating,
+        retry: () => mutate(),
+      };
+    }
+    ```
 
-```tsx
-const invoices = fromQuery(
-  useQuery({ queryKey: ['invoices'], queryFn: fetchInvoices }),
-);
-```
+    Then pass it on:
+
+    ```tsx
+    const invoices = fromQuery(
+      useQuery({ queryKey: ['invoices'], queryFn: fetchInvoices }),
+    );
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    Install `VueQueryPlugin` in your app, then pass the query to `Panel`:
+
+    ```vue title="Invoices.vue"
+    <script setup lang="ts">
+    import { TableLoader } from '@dotquilt/vue';
+    import { useQuery } from '@tanstack/vue-query';
+    import { computed } from 'vue';
+    import { fetchInvoices } from './api';
+    import InvoiceRows from './InvoiceRows.vue';
+    import Panel from './Panel.vue';
+
+    const { data, isError, isFetching, isPaused, refetch } = useQuery({
+      queryKey: ['invoices'],
+      queryFn: fetchInvoices,
+    });
+    // Offline, a query waits instead of fetching: that is still loading.
+    const loading = computed(() => isFetching.value || isPaused.value);
+    </script>
+
+    <template>
+      <Panel
+        label="Invoices"
+        empty="No invoices yet."
+        :data="data"
+        :loading="loading"
+        :failed="isError && !loading"
+        @retry="refetch()"
+      >
+        <template #placeholder><TableLoader :rows="5" :row-height="40" /></template>
+        <template #default="{ data: invoices }"><InvoiceRows :invoices="invoices" /></template>
+      </Panel>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    Put a `QueryClientProvider` around your app, then pass the query to `Panel`:
+
+    ```svelte title="Invoices.svelte"
+    <script lang="ts">
+    import { TableLoader } from '@dotquilt/svelte';
+    import { createQuery } from '@tanstack/svelte-query';
+    import { fetchInvoices } from './api';
+    import InvoiceRows from './InvoiceRows.svelte';
+    import Panel from './Panel.svelte';
+
+    const invoices = createQuery(() => ({
+      queryKey: ['invoices'],
+      queryFn: fetchInvoices,
+    }));
+    // Offline, a query waits instead of fetching: that is still loading.
+    const loading = $derived(invoices.isFetching || invoices.isPaused);
+    </script>
+
+    <Panel
+      label="Invoices"
+      empty="No invoices yet."
+      data={invoices.data}
+      {loading}
+      failed={invoices.isError && !loading}
+      retry={() => invoices.refetch()}
+    >
+      {#snippet placeholder()}<TableLoader rows={5} rowHeight={40} />{/snippet}
+      {#snippet children(data)}<InvoiceRows invoices={data} />{/snippet}
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    Add `provideTanStackQuery(() => new QueryClient())` to your app's providers, then pass the query to the panel:
+
+    ```ts title="invoices.ts"
+    import { Component, computed } from '@angular/core';
+    import { TableLoader } from '@dotquilt/angular';
+    import { injectQuery } from '@tanstack/angular-query';
+    import { fetchInvoices } from './api';
+    import { InvoiceRows } from './invoice-rows';
+    import { Panel } from './panel';
+
+    @Component({
+      selector: 'app-invoices',
+      imports: [InvoiceRows, Panel, TableLoader],
+      template: `
+        <app-panel
+          label="Invoices"
+          empty="No invoices yet."
+          [data]="invoices.data()"
+          [loading]="loading()"
+          [failed]="invoices.isError() && !loading()"
+          (retry)="invoices.refetch()"
+        >
+          <dotquilt-table-loader panelPlaceholder [rows]="5" [rowHeight]="40" />
+          <app-invoice-rows [invoices]="invoices.data() ?? []" />
+        </app-panel>
+      `,
+    })
+    export class Invoices {
+      protected readonly invoices = injectQuery(() => ({
+        queryKey: ['invoices'],
+        queryFn: fetchInvoices,
+      }));
+      // Offline, a query waits instead of fetching: that is still loading.
+      protected readonly loading = computed(
+        () => this.invoices.isFetching() || this.invoices.isPaused(),
+      );
+    }
+    ```
+  </TabItem>
+</Tabs>
 
 - **Another key starts again.** When the key changes, both libraries drop the old data, so the skeleton comes back. To keep the old values on screen instead, use `placeholderData: keepPreviousData` in TanStack Query or `keepPreviousData: true` in SWR.
 - **Failures show at different times.** Both libraries retry a failed request by themselves. TanStack Query counts its retries as loading, so the skeleton stays until the last one fails. SWR reports the failure at once and tries again later.
 
-The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) runs both libraries through a first load, a refresh, an empty answer and a failure.
+The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) runs both libraries through a first load, a refresh, an empty answer and a failure.
 
 ## Don't flash on fast answers
 
