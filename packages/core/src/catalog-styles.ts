@@ -17,7 +17,7 @@ import { skeletonStyles } from './styles.js';
 export const skeletonLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ skeletonStyles.concat(
-      `:host{height:${lineHeight};border-radius:999px}:host .surface{${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}])`)}${lineTrim((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.surface')}${customStart(':host .surface')}`,
+      `:host{height:${lineHeight};border-radius:999px}:host::before{content:none}:host .surface{${dotGrid('0 0')}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', '0 0')}${markLineHeights((mark) => `:host([mark=${mark}])`)}${lineTrim((mark) => (mark ? `:host([mark=${mark}])` : ':host'), '.surface')}${customStart(':host .surface')}`,
       // Its own rule: a browser without custom states drops only this one.
       customLine(':host(:state(custom-mark))', '.surface'),
     ),
