@@ -35,6 +35,8 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 <Code code={teamSvelte} lang="svelte" title="src/lib/TeamList.svelte" />
 
+With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
+
 ## SvelteKit
 
 The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration keeps it, because the elements register only after the component mounts. Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
