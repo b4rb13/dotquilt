@@ -140,3 +140,35 @@ test('each component page links its options to the API reference', async ({
     ).toContain(href);
   }
 });
+
+// The docs go live before npm does, so an option the last release lacks must
+// say so wherever its row is.
+test('options newer than 0.4 say which version they need', async ({
+  request,
+}) => {
+  const pages = await Promise.all(
+    [
+      '/docs/api.md',
+      '/docs/components/skeleton.md',
+      '/docs/components/chart-loader.md',
+      '/docs/components/table-loader.md',
+      '/docs/components/text-loader.md',
+      '/docs/components/loading-region.md',
+    ].map(async (path) => ({
+      path,
+      rows: (await (await request.get(path)).text())
+        .split('\n')
+        // An animation may share an option's name; its row has two columns.
+        .filter((line) => line.split(' | ').length > 3)
+        .filter((line) =>
+          /^\| `(pointer-response|pointerResponse|refresh-effect|refreshEffect|fit|bars|target)`/.test(
+            line,
+          ),
+        ),
+    })),
+  );
+  for (const { path, rows } of pages) {
+    expect(rows, path).not.toEqual([]);
+    for (const row of rows) expect(row, path).toContain('0.5.0');
+  }
+});

@@ -149,10 +149,20 @@ function namesOf(event: string): Names {
   return names;
 }
 
+/** Options newer than 0.4, for readers whose installed version lacks them. */
+const since: Record<string, string> = {
+  fit: 'From 0.5.0.',
+  target: 'From 0.5.0.',
+  bars: 'From 0.5.0.',
+  refreshEffect: 'From 0.5.0.',
+  pointerResponse: 'All but `lift` are from 0.5.0.',
+};
+
 function property(element: ElementSpec, spec: PropertySpec): string[] {
   const notes = [
     ...(spec.readonly ? ['Read-only.'] : []),
     spec.description,
+    ...(since[spec.name] ? [since[spec.name] as string] : []),
     ...(notProps[element.tag]?.includes(spec.name)
       ? ['Set it on the element: the framework components have no such prop.']
       : []),
