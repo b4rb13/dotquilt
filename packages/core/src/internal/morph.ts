@@ -1283,7 +1283,9 @@ export function createMorph(
         );
     }
     const reach =
-      grew === undefined ? span : front(origin.width, content.offsetHeight);
+      grew === undefined
+        ? span
+        : front(region.offsetWidth, content.offsetHeight);
     const at =
       -edge + (reach + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
@@ -1371,6 +1373,8 @@ export function createMorph(
     duration,
     paints: true,
     draw,
+    // The text of a streamed reply is all out: nothing is left to show.
+    over: () => grew !== undefined && progress >= 1,
     attach(outgoing, incoming) {
       layers = { outgoing, incoming };
     },

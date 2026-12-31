@@ -30,6 +30,8 @@ export interface HandoffDriver {
   readonly paints?: boolean | undefined;
   /** Hands a painting driver the layers' clock animations, to style per frame. */
   attach?: ((outgoing: Animation, incoming: Animation) => void) | undefined;
+  /** True once it has nothing left to draw, which ends it before its time. */
+  over?: (() => boolean) | undefined;
   activate(callback: () => void): void;
   dispose(): void;
 }
