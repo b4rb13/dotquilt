@@ -3,10 +3,10 @@ title: TanStack Table
 description: Show skeleton rows while a TanStack Table waits for its data, with the header and columns in place, then turn each cell's skeleton into its text.
 head:
   - tag: title
-    content: 'TanStack Table loading skeleton for React | Dotquilt'
+    content: 'TanStack Table loading skeleton: React, Vue, Svelte, Angular | Dotquilt'
 ---
 
-import { Code } from '@astrojs/starlight/components';
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import Preview from '../../../../components/Preview.astro';
 import TableDemo from '../../../../components/demos/TableDemo.astro';
 // A real file, tested in tests/libraries, so the code here always works.
@@ -19,25 +19,279 @@ TanStack Table works out rows and columns and leaves all the markup to you, so i
   <TableDemo />
 </Preview>
 
-This guide uses TanStack Table 9 with React 19. Dotquilt reads the finished HTML table, so nothing in it depends on TanStack Table's own API.
+This guide uses TanStack Table 9 with React, Vue, Svelte or Angular. Dotquilt reads the finished HTML table, so nothing in it depends on TanStack Table's own API.
 
 ## Install
+
+<Tabs syncKey="framework">
+<TabItem label="React">
 
 ```sh
 npm install @dotquilt/react dotquilt @tanstack/react-table
 ```
 
+</TabItem>
+<TabItem label="Vue">
+
+```sh
+npm install @dotquilt/vue dotquilt @tanstack/vue-table
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```sh
+npm install @dotquilt/svelte dotquilt @tanstack/svelte-table
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```sh
+npm install @dotquilt/angular dotquilt @tanstack/angular-table
+```
+
+</TabItem>
+</Tabs>
+
 ## A table with skeleton rows
 
 Put your table in a [LoadingRegion](/docs/components/loading-region/) and a TableLoader in its `placeholder`. Leave `data` out while it loads:
 
+<Tabs syncKey="framework">
+<TabItem label="React">
+
 <Code code={tableTsx} lang="tsx" title="invoice-table.tsx" />
+
+**`none`** is one empty array for every render. A new `[]` each time would make TanStack Table work out its rows again on every render.
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue title="InvoiceTable.vue"
+<script setup lang="ts">
+import { LoadingRegion, TableLoader } from '@dotquilt/vue';
+import {
+  type ColumnDef,
+  FlexRender,
+  tableFeatures,
+  useTable,
+} from '@tanstack/vue-table';
+import { computed } from 'vue';
+import type { Invoice } from './invoices';
+
+const props = defineProps<{ data?: Invoice[] }>();
+
+const features = tableFeatures({});
+const columns: ColumnDef<typeof features, Invoice>[] = [
+  { accessorKey: 'customer', header: 'Customer' },
+  { accessorKey: 'amount', header: 'Amount' },
+  { accessorKey: 'status', header: 'Status' },
+  { accessorKey: 'due', header: 'Due' },
+];
+const data = computed(() => props.data ?? []);
+const table = useTable({ features, columns, data });
+
+const placeholder = [
+  { kind: 'text' },
+  { kind: 'number' },
+  { kind: 'badge' },
+  { kind: 'date' },
+] as const;
+</script>
+
+<template>
+  <LoadingRegion aria-label="Invoices" :state="props.data ? 'ready' : 'pending'">
+    <template #placeholder>
+      <TableLoader :rows="5" :row-height="40" :columns="placeholder" />
+    </template>
+    <table v-if="props.data">
+      <thead>
+        <tr v-for="group in table.getHeaderGroups()" :key="group.id">
+          <th v-for="header in group.headers" :key="header.id">
+            <FlexRender :header="header" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in table.getRowModel().rows" :key="row.id">
+          <td v-for="cell in row.getAllCells()" :key="cell.id">
+            <FlexRender :cell="cell" />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </LoadingRegion>
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte title="InvoiceTable.svelte"
+<script lang="ts">
+import { LoadingRegion, TableLoader } from '@dotquilt/svelte';
+import {
+  type ColumnDef,
+  createTable,
+  FlexRender,
+  tableFeatures,
+} from '@tanstack/svelte-table';
+import type { Invoice } from './invoices';
+
+let { data }: { data?: Invoice[] } = $props();
+
+const features = tableFeatures({});
+const columns: ColumnDef<typeof features, Invoice>[] = [
+  { accessorKey: 'customer', header: 'Customer' },
+  { accessorKey: 'amount', header: 'Amount' },
+  { accessorKey: 'status', header: 'Status' },
+  { accessorKey: 'due', header: 'Due' },
+];
+const rows = $derived(data ?? []);
+const table = createTable({
+  features,
+  columns,
+  // A getter, so the table follows the data.
+  get data() {
+    return rows;
+  },
+});
+</script>
+
+<LoadingRegion aria-label="Invoices" state={data ? 'ready' : 'pending'}>
+  {#snippet placeholder()}
+    <TableLoader
+      rows={5}
+      rowHeight={40}
+      columns={[
+        { kind: 'text' },
+        { kind: 'number' },
+        { kind: 'badge' },
+        { kind: 'date' },
+      ]}
+    />
+  {/snippet}
+  {#if data}
+    <table>
+      <thead>
+        {#each table.getHeaderGroups() as group (group.id)}
+          <tr>
+            {#each group.headers as header (header.id)}
+              <th><FlexRender {header} /></th>
+            {/each}
+          </tr>
+        {/each}
+      </thead>
+      <tbody>
+        {#each table.getRowModel().rows as row (row.id)}
+          <tr>
+            {#each row.getAllCells() as cell (cell.id)}
+              <td><FlexRender {cell} /></td>
+            {/each}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</LoadingRegion>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts title="invoice-table.ts"
+import { Component, computed, input } from '@angular/core';
+import {
+  DotquiltPlaceholder,
+  LoadingRegion,
+  TableLoader,
+} from '@dotquilt/angular';
+import {
+  type ColumnDef,
+  FlexRender,
+  injectTable,
+  tableFeatures,
+} from '@tanstack/angular-table';
+import type { Invoice } from './invoices';
+
+const features = tableFeatures({});
+const columns: ColumnDef<typeof features, Invoice>[] = [
+  { accessorKey: 'customer', header: 'Customer' },
+  { accessorKey: 'amount', header: 'Amount' },
+  { accessorKey: 'status', header: 'Status' },
+  { accessorKey: 'due', header: 'Due' },
+];
+
+@Component({
+  selector: 'app-invoice-table',
+  imports: [DotquiltPlaceholder, FlexRender, LoadingRegion, TableLoader],
+  template: `
+    <dotquilt-region
+      aria-label="Invoices"
+      [state]="data() ? 'ready' : 'pending'"
+    >
+      <dotquilt-table-loader
+        dotquiltPlaceholder
+        [rows]="5"
+        [rowHeight]="40"
+        [columns]="placeholder"
+      />
+      @if (data()) {
+        <table>
+          <thead>
+            @for (group of table.getHeaderGroups(); track group.id) {
+              <tr>
+                @for (header of group.headers; track header.id) {
+                  <th>
+                    <ng-container *flexRenderHeader="header; let text">{{ text }}</ng-container>
+                  </th>
+                }
+              </tr>
+            }
+          </thead>
+          <tbody>
+            @for (row of table.getRowModel().rows; track row.id) {
+              <tr>
+                @for (cell of row.getAllCells(); track cell.id) {
+                  <td>
+                    <ng-container *flexRenderCell="cell; let text">{{ text }}</ng-container>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </dotquilt-region>
+  `,
+})
+export class InvoiceTable {
+  readonly data = input<Invoice[]>();
+
+  private readonly rows = computed(() => this.data() ?? []);
+  protected readonly table = injectTable(() => ({
+    features,
+    columns,
+    data: this.rows(),
+  }));
+  protected readonly placeholder = [
+    { kind: 'text' },
+    { kind: 'number' },
+    { kind: 'badge' },
+    { kind: 'date' },
+  ] as const;
+}
+```
+
+</TabItem>
+</Tabs>
+
 <Code code={dataTs} lang="ts" title="invoices.ts" />
 
 - **`rows`** counts the header too: five rows here stand for a header and four invoices.
-- **`rowHeight`** is the height of your real rows, in pixels.
+- **`rowHeight`** (`row-height` in Vue templates) is the height of your real rows, in pixels.
 - **`columns`** says what each column holds, so its dots take a fitting shape: `text`, `number`, `badge` or `date`. Add a `width` to give a column a larger or smaller share.
-- **`none`** is one empty array for every render. A new `[]` each time would make TanStack Table work out its rows again on every render.
 
 You don't tell the dots where the text is. They read your table when it's ready.
 
