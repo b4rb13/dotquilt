@@ -96,9 +96,59 @@ A team member's card that loads from an API. The placeholder holds the card's sh
 <Code code={memberTs} lang="ts" title="member.ts" />
 
 - **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
-- **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With htmx, for example, target the content element.
+- **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With [htmx](#with-htmx), target the content element.
 - **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
 - **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
+
+## With htmx
+
+Point `hx-target` at the content element inside the region, so htmx fills the content and leaves the placeholder alone:
+
+```html
+<dotquilt-region state="pending" aria-label="Team">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <div id="team" hx-get="/team" hx-trigger="load"></div>
+</dotquilt-region>
+
+<button hx-get="/team" hx-target="#team">Reload</button>
+```
+
+Then set every region's state from htmx's own events, once for the whole site. This works with htmx 2 and 4, which name their events differently:
+
+```js title="dotquilt-htmx.js"
+const events = {
+  start: ['htmx:beforeRequest', 'htmx:before:request'],
+  done: ['htmx:afterSwap', 'htmx:after:swap'],
+  failed: ['htmx:responseError', 'htmx:sendError', 'htmx:timeout', 'htmx:error'],
+};
+
+/** Runs `update` with the content element htmx fills and the region around it. */
+function on(names, update) {
+  for (const name of names)
+    document.addEventListener(name, ({ detail }) => {
+      const content = (detail.ctx ?? detail).target;
+      const region = content?.closest?.('dotquilt-region');
+      if (region) update(region, content);
+    });
+}
+
+on(events.start, (region, content) => {
+  region.timing = undefined;
+  region.state = content.childElementCount ? 'refreshing' : 'pending';
+});
+on(events.done, (region) => {
+  region.state = 'ready';
+});
+on(events.failed, (region, content) => {
+  if (!content.childElementCount)
+    content.textContent = 'This did not load. Try again.';
+  region.update({ state: 'ready', timing: { duration: 0 } });
+});
+```
+
+The first load shows the placeholder. Later ones keep the old content on screen with the quiet `refreshing` cue, and an error takes the placeholder away at once. Leave out `state="pending"` when nothing loads until someone clicks.
+
+Keep htmx's default swap, `innerHTML`. With `outerHTML`, htmx removes the element this code looks for, and the region stays pending.
 
 ## Attributes and properties
 
