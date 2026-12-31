@@ -298,7 +298,10 @@ function textRuns(
   const collect = (text: Text) => {
     if (!/\S/.test(text.data) || rects.length > 600) return;
     const parent = text.parentElement;
-    if (parent?.closest('[aria-hidden=true] svg, script, style')) return;
+    if (
+      parent?.closest('[aria-hidden=true] svg, script, style, textarea, select')
+    )
+      return;
     // NaN for `normal`.
     let lead: number | undefined;
     range.selectNodeContents(text);
@@ -380,7 +383,10 @@ function contentBoxes(
       const rect = localBox(element, origin);
       if (rect.width < 14 || rect.height < 14) continue;
       // A container around most of the content is not a shape to become.
-      const text = /\S/.test(element.textContent ?? '');
+      // A field is one, as an input is: what it holds is not the page's text.
+      const text =
+        !element.matches('textarea,select') &&
+        /\S/.test(element.textContent ?? '');
       if (text && rect.width * rect.height > 0.6 * area) continue;
       const css = win.getComputedStyle(element);
       if (
@@ -753,7 +759,13 @@ export function planMorph(
     boxes: [],
   }));
   const rest = { runs: [] as Box[], boxes: [] as Atom[] };
-  for (const run of runs) (groups[holder(run)] ?? rest).runs.push(run);
+  // Words the placeholder already shows, such as a field's label, stay put.
+  const said = textRuns(roots, origin, region, clips, new Set(participants));
+  const same = (a: Box, b: Box) =>
+    Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3;
+  for (const run of runs)
+    if (!said.some((other) => same(run, other)))
+      (groups[holder(run)] ?? rest).runs.push(run);
   for (const atom of boxes) {
     const index = holder(atom.box),
       spot = spots[index];

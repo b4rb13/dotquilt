@@ -137,3 +137,54 @@ test('padding on a table loader stays inside its width', async ({ page }) => {
   });
   expect(widths).toEqual([500, 476]);
 });
+
+test('every kind of field in a form gets its marks, and its label none', async ({
+  page,
+}) => {
+  const style =
+    '<style>#stage{width:360px}.row{margin:0 0 16px}label,.label{display:block;font:14px/20px sans-serif;margin:0 0 4px}input,textarea,select{box-sizing:border-box;display:block;width:100%;height:40px;margin:0;border:1px solid #ccc;resize:none}textarea{height:96px}</style>';
+  const fields = [
+    ['Name', 40, '<input value="Ada Kline">'],
+    ['Bio', 96, '<textarea>Works on billing.</textarea>'],
+    [
+      'Zone',
+      40,
+      '<select><option>Europe/Paris</option><option>Asia/Tokyo</option></select>',
+    ],
+  ] as const;
+  const placeholder = fields.map(
+    ([label, height]) =>
+      `<div class="row"><span class="label">${label}</span><dotquilt-skeleton-block style="height:${height}px"></dotquilt-skeleton-block></div>`,
+  );
+  const real = fields.map(
+    ([label, , field]) =>
+      `<div class="row"><label>${label}</label>${field}</div>`,
+  );
+  const frames = await film(
+    page,
+    `${style}<dotquilt-region state="pending" aria-label="Settings"><div slot="placeholder">${placeholder.join('')}</div><form>${real.join('')}</form></dotquilt-region>`,
+  );
+  const boxes = (selector: string) =>
+    page
+      .locator(`form ${selector}`)
+      .evaluateAll((all) =>
+        all.map((element) => element.getBoundingClientRect().toJSON()),
+      );
+  const labels = await boxes('label');
+  const inputs = await boxes('input, form textarea, form select');
+  expect(inputs).toHaveLength(3);
+  const drawn = frames.filter(({ marks }) => marks.length);
+  expect(drawn.length).toBeGreaterThan(10);
+  const within = (box: DOMRect, inset: number) => (mark: Frame['marks'][0]) =>
+    mark.y > box.top + inset && mark.y < box.bottom - inset;
+  for (const { marks } of drawn)
+    for (const label of labels)
+      expect(marks.filter(within(label, 2))).toEqual([]);
+  // As the marks settle, each field is covered from edge to edge.
+  const settled = drawn[Math.floor(drawn.length * 0.4)]?.marks ?? [];
+  for (const box of inputs) {
+    const across = settled.filter(within(box, 0)).map((mark) => mark.x);
+    expect(Math.min(...across)).toBeLessThan(box.left + 12);
+    expect(Math.max(...across)).toBeGreaterThan(box.right - 12);
+  }
+});
