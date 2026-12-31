@@ -298,3 +298,29 @@ test('the theming page shows six looks, each with its own code', async ({
     );
   expect(overflowing).toBe(0);
 });
+
+test('names in code never break in the middle of a line of prose', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const path of [
+    '/docs/guides/motion/',
+    '/docs/guides/custom-marks/',
+    '/docs/guides/troubleshooting/',
+  ]) {
+    await page.goto(path);
+    const broken = await page
+      .locator('.sl-markdown-content :is(p, li) > code')
+      .evaluateAll((all) =>
+        all
+          .filter((code) => {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            const tops = [...range.getClientRects()].map((rect) => rect.top);
+            return Math.max(...tops) - Math.min(...tops) > 8;
+          })
+          .map((code) => code.textContent),
+      );
+    expect(broken, path).toEqual([]);
+  }
+});
