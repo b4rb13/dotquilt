@@ -9,7 +9,8 @@ import { dirname, resolve } from 'node:path';
  * - module imports and exports go;
  * - live previews go (they are demos, and the code tabs show the same);
  * - page-only `<style>` blocks and layout `<div>` wrappers go;
- * - `<Code code={file} …/>` becomes a fenced block holding that file;
+ * - `<Code code={file} …/>` becomes a fenced block holding that file, and a
+ *   whole prompt a link to it;
  * - code tabs become a bold label before each block.
  */
 export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
@@ -65,6 +66,14 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
     const tab = trimmed.match(/^<TabItem\s+label=["']([^"']+)["']/);
     if (tab) {
       out.push('', `**${tab[1]}**`, '');
+      continue;
+    }
+    // A prompt shown whole on its page is a file of its own.
+    const prompt = trimmed.match(
+      /^<Code\s+code=\{prompt\}.*\stitle="([\w-]+\.md)"/,
+    );
+    if (prompt) {
+      out.push(`It is a file of its own: [${prompt[1]}](/${prompt[1]}).`);
       continue;
     }
     const code = trimmed.match(

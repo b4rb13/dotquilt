@@ -45,3 +45,19 @@ for (const kind of kinds)
     await until(4600);
     expect(await moves(page, 1200), 'moves after four seconds').toBe(false);
   });
+
+// The placeholder is hidden until `delay` is over. Loaders that looked at
+// themselves meanwhile stood still, and a chart stayed an empty field.
+for (const kind of kinds)
+  test(`${kind}: a second load moves after its delay`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(`/?component=${kind}`);
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    await update(page, { state: 'ready', timing: { duration: 0 } });
+    await expect
+      .poll(() => page.evaluate(() => window.e2e.owner.dataset.presentation))
+      .toBe('ready');
+    await update(page, { state: 'pending', cycle: 'second', delay: 150 });
+    await page.waitForTimeout(500);
+    expect(await moves(page, 1500)).toBe(true);
+  });

@@ -890,7 +890,7 @@ export abstract class LoadingController<
       this.#finish('end', 'fallback');
       return;
     }
-    if (p >= 1) this.#finish('end', 'complete');
+    if (p >= 1 || work.driver?.over?.()) this.#finish('end', 'complete');
   }
   #finish(outcome: 'end' | 'cancel', reason: string): void {
     const work = this.#work;

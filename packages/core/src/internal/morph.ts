@@ -910,8 +910,17 @@ export function planMorph(
   const ghosts = spots.slice(count).flatMap(({ item, box }, i): Ghost[] => {
     const group = groups[count + i];
     if (!group || !near(box) || !count) return [];
-    const pictures = group.boxes.filter((atom) => !atom.text);
-    const lines = group.runs.map((box): Atom => ({ kind: 'run', box }));
+    // An avatar with initials is a picture too, where a circle stands for one.
+    const pictures = group.boxes.filter(
+      (atom) =>
+        !atom.text ||
+        (atom.kind === 'round' && models.some((part) => part.kind === 'round')),
+    );
+    const lines = group.runs
+      .filter(
+        (run) => !pictures.some(({ box }) => inside(box, ...centre(run), 0)),
+      )
+      .map((box): Atom => ({ kind: 'run', box }));
     const marks = [...pictures, ...lines].flatMap((atom) => {
       const part = model(atom.kind),
         seed = part?.seeds[0];
@@ -1283,7 +1292,9 @@ export function createMorph(
         );
     }
     const reach =
-      grew === undefined ? span : front(origin.width, content.offsetHeight);
+      grew === undefined
+        ? span
+        : front(region.offsetWidth, content.offsetHeight);
     const at =
       -edge + (reach + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
@@ -1371,6 +1382,8 @@ export function createMorph(
     duration,
     paints: true,
     draw,
+    // The text of a streamed reply is all out: nothing is left to show.
+    over: () => grew !== undefined && progress >= 1,
     attach(outgoing, incoming) {
       layers = { outgoing, incoming };
     },

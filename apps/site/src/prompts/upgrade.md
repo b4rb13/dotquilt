@@ -18,13 +18,19 @@ You are upgrading Dotquilt, a set of loading placeholders (`dotquilt`, `@dotquil
    - workarounds with a comment about Dotquilt, which a later version may have made unnecessary;
    - the framework's own version against the packages' peer dependencies.
 
+4. **How it looks today.** Run the type check, tests and build, so you know what already fails. Then run the app and take a screenshot of each kind of loader while it loads. Hold the responses back for a few seconds to see it: delay the project's mock or development API, or the requests in your browser tool. Undo any such delay afterwards.
+
 ## Step 2: Say what you will do, then wait
 
 Reply with:
 
 - the installed and the latest version of each package;
-- a table: `what | file | needed or optional | why`, with needed changes first;
-- anything new that would clearly improve a place this project already has, two or three at most, marked optional. Don't add them unless the user says yes.
+- **Needed:** a table, `what | file | why`, of what breaks or misleads without it;
+- **Can go:** code this project has only because an older version needed it, with the file. All of it is optional;
+- **New:** at most three new options that would clearly improve a place this project already has. Optional too;
+- what will look different by itself, in one or two sentences.
+
+Don't make an optional change unless the user says yes.
 
 If nothing but the version number has to change, say so in one line. **Stop here and wait for the answer.**
 
@@ -32,13 +38,14 @@ If nothing but the version number has to change, say so in one line. **Stop here
 
 1. Update `dotquilt` and the framework package together, to the same version, with the project's package manager, so the lockfile changes with them.
 2. Make the needed changes from your table. Copy external stylesheets again from the newly installed package, from the framework package's `styles/` folder if there is one. Recompute hashes.
-3. Make the optional changes the user chose, one at a time.
+3. Stop the development server and start it again: bundlers keep the old version in a cache (Vite in `node_modules/.vite`). If what the changelog describes doesn't show, delete that cache.
+4. Make the optional changes the user chose, one at a time. When you remove a test stub, run the tests, and put it back if something else needs it.
 
 Don't restyle, rename or refactor anything else.
 
 ## Step 4: Check, then report
 
 1. Run the type check, linter, tests and build. If a visual snapshot changed, look at it: update it when only the loading state differs in a way the changelog describes, and say which.
-2. Run the app and look at every kind of loader it uses: the placeholder, the handoff, an error, a refresh, dark mode and a narrow window.
+2. Run the app and look at every kind of loader it uses, next to your screenshots from step 1: the placeholder, the handoff, a second load (another page, tab or filter), an error and then Retry, a refresh, dark mode and a narrow window. Hold the responses back again to see them.
 3. The browser console shows no warning that starts with `Dotquilt`. Each one links to its fix.
 4. Report: versions before and after, files changed, snapshots updated, anything you left alone, and how to go back (the previous versions).

@@ -94,6 +94,8 @@ export function subscribe(client: Client): Subscription {
         'data-dotquilt-offscreen',
         'data-dotquilt-paused',
         'data-presentation',
+        // Its placeholder is hidden until the region's `delay` is over.
+        'data-dotquilt-waiting',
         'hidden',
         'class',
         'style',

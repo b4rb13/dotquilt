@@ -51,7 +51,7 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
 
 ### Show what changed
 
-After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. Everything else stays still:
+After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
 
 ```html
 <dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>

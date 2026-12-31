@@ -53,7 +53,7 @@ TextLoader is its own loading region: set its state, and put the value in as its
 
 ### Show that it changed
 
-When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. The same value again shows nothing.
+When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. First digits that didn't change stay: from `$48,215` to `$48,920`, the marks cover `920`. The same value again shows nothing.
 
 ```html
 <dotquilt-text-loader refresh-effect="changes" aria-label="Revenue">$48,215</dotquilt-text-loader>

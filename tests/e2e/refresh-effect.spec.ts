@@ -83,6 +83,51 @@ test('marks show where a value changed, then leave', async ({ page }) => {
   );
 });
 
+/** Lands a refresh of one figure: where its marks begin, and where its text does. */
+async function figure(page: Page, before: string, after: string, style = '') {
+  const cell = (text: string) =>
+    `<p style="font:600 28px/36px monospace"><b id="figure" style="${style}">${text}</b></p>`;
+  await start(page, cell(before));
+  await land(page, cell(after));
+  return page.evaluate(() => {
+    const host = document.querySelector('#figure') as HTMLElement;
+    const box = host.getBoundingClientRect();
+    const marks = [
+      ...(window.e2e.owner.shadowRoot?.querySelectorAll(
+        'svg[data-dotquilt-changes] circle',
+      ) ?? []),
+    ].map((mark) => mark.getBoundingClientRect().left);
+    return {
+      // In letters: the font gives each the same width.
+      from:
+        ((Math.min(...marks) - box.left) / box.width) *
+        (host.textContent?.length ?? 1),
+      hidden: getComputedStyle(host).color === 'rgba(0, 0, 0, 0)',
+      masked: getComputedStyle(host).maskImage !== 'none',
+    };
+  });
+}
+
+test('the first digits that did not change stay', async ({ page }) => {
+  const change = await figure(page, '$48,215', '$48,920');
+  expect(change.from).toBeGreaterThanOrEqual(4);
+  expect(change.from).toBeLessThan(5);
+  expect(change).toMatchObject({ hidden: false, masked: true });
+  await expect(overlay(page)).toHaveCount(0);
+  await expect(page.locator('#figure')).toHaveCSS('mask-image', 'none');
+});
+
+test('another figure gives way whole', async ({ page }) => {
+  // One more digit: the 9 now stands for thousands.
+  const longer = await figure(page, '999', '9,990');
+  expect(longer.from).toBeLessThan(1);
+  expect(longer).toMatchObject({ hidden: true, masked: false });
+  // A mask would cut the badge's own background.
+  const badge = await figure(page, '$48,215', '$48,920', 'background:#ddd');
+  expect(badge.from).toBeLessThan(1);
+  expect(badge).toMatchObject({ hidden: true, masked: false });
+});
+
 test('a new row shows, the rows it moved do not', async ({ page }) => {
   await start(page, sales('$48,215', 'Paid', 'Late'));
   const { covered } = await land(
@@ -185,7 +230,7 @@ test('a TextLoader shows that its own value changed', async ({ page }) => {
       };
     }, value);
   const changed = await change('$48,920');
-  expect(changed.marks).toBeGreaterThan(8);
+  expect(changed.marks).toBeGreaterThan(3);
   expect(changed.inside).toBe(true);
   const loader = page.locator('dotquilt-text-loader');
   await expect(loader.locator('svg[data-dotquilt-changes]')).toHaveCount(0);

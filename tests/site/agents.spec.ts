@@ -184,6 +184,19 @@ test('the setup prompt is served as Markdown, linked for agents, and copied in o
   ).toHaveAttribute('href', '/docs/ai-setup/');
 });
 
+test('the Markdown of the guides that show a prompt links to it', async ({
+  request,
+}) => {
+  for (const [page, prompt] of [
+    ['/docs/upgrading.md', '/upgrade-prompt.md'],
+    ['/docs/ai-setup.md', '/setup-prompt.md'],
+  ] as const) {
+    const text = (await (await request.get(page)).text()).trimEnd();
+    // The last heading is "The prompt": it used to be the last line.
+    expect(text.split('\n').at(-1)).toContain(`(${prompt})`);
+  }
+});
+
 test('the upgrade prompt is served as Markdown, and copied from the upgrade guide', async ({
   page,
   context,

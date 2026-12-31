@@ -6,6 +6,16 @@ head:
     content: 'Skeleton screen vs spinner: when to use each | Dotquilt'
 ---
 
+import Preview from '../../../../components/Preview.astro';
+
+<style>{`
+  .wait-chart { display: block; width: 100%; height: 180px; fill: var(--dq-accent); }
+  .long-wait { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 1rem; font-size: 0.875rem; text-align: center; opacity: 0; visibility: hidden; transition: opacity 0.15s, visibility 0.15s; animation: long-wait 0.4s 2s ease-out forwards; }
+  .long-wait span { padding: 0.4em 1em; border-radius: 99px; background: Canvas; color: CanvasText; box-shadow: 0 0 0 1px rgb(128 128 128 / 0.3); }
+  @keyframes long-wait { to { opacity: 1; visibility: visible; } }
+  dotquilt-region:not([state='pending']) .long-wait { animation: none; }
+`}</style>
+
 A skeleton loader, a spinner and a progress bar all say that something is loading. They differ in what else they tell people: a skeleton shows what is coming and where, a spinner only that the page is working, and a progress bar how long is left. Choose by what is loading and how long it takes.
 
 ## Use a skeleton when you know the shape
@@ -27,6 +37,62 @@ A spinner suits a short wait after something people did, when there's no content
 ## Use a progress bar for long waits
 
 For a wait you can measure, such as an upload, an export or a long import, a progress bar tells people how long is left. Nielsen Norman Group's guidance is to use skeleton screens and spinners for waits under about 10 seconds, and to show progress beyond that ([Skeleton Screens 101](https://www.nngroup.com/articles/skeleton-screens/), [Progress Indicators](https://www.nngroup.com/articles/progress-indicators/)).
+
+### When a short wait turns long
+
+Some loads take a second for most people and half a minute for a few. A placeholder's motion comes to rest after about four seconds, so someone who waits longer may think the page is stuck. Tell them, with a note in the placeholder that appears by itself after eight seconds. It needs CSS only:
+
+<Preview label="A report that takes long" delay={7000}>
+  <dotquilt-region state="pending" aria-label="Yearly report">
+    <div slot="placeholder" style="position: relative">
+      <dotquilt-chart-loader variant="bar" bars="12" target=".wait-bar" style="height: 180px"></dotquilt-chart-loader>
+      <p class="long-wait"><span>Still working. A full year can take a minute.</span></p>
+    </div>
+    <svg class="wait-chart" viewBox="0 0 624 180" preserveAspectRatio="none" role="img" aria-label="Revenue by month, rising from January to December"><rect class="wait-bar" x="8" y="84" width="36" height="96" rx="3" /><rect class="wait-bar" x="60" y="110" width="36" height="70" rx="3" /><rect class="wait-bar" x="112" y="70" width="36" height="110" rx="3" /><rect class="wait-bar" x="164" y="96" width="36" height="84" rx="3" /><rect class="wait-bar" x="216" y="52" width="36" height="128" rx="3" /><rect class="wait-bar" x="268" y="78" width="36" height="102" rx="3" /><rect class="wait-bar" x="320" y="40" width="36" height="140" rx="3" /><rect class="wait-bar" x="372" y="62" width="36" height="118" rx="3" /><rect class="wait-bar" x="424" y="30" width="36" height="150" rx="3" /><rect class="wait-bar" x="476" y="46" width="36" height="134" rx="3" /><rect class="wait-bar" x="528" y="20" width="36" height="160" rx="3" /><rect class="wait-bar" x="580" y="34" width="36" height="146" rx="3" /></svg>
+  </dotquilt-region>
+</Preview>
+
+In this preview the note comes after two seconds.
+
+```html
+<dotquilt-region state="pending" aria-label="Yearly report">
+  <div slot="placeholder" style="position: relative">
+    <dotquilt-chart-loader variant="bar"></dotquilt-chart-loader>
+    <p class="long-wait"><span>Still working. A full year can take a minute.</span></p>
+  </div>
+  <!-- your chart -->
+</dotquilt-region>
+```
+
+```css
+.long-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+  animation: long-wait 0.4s 8s ease-out forwards;
+}
+.long-wait span {
+  padding: 0.4em 1em;
+  border-radius: 99px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 0 0 1px rgb(128 128 128 / 0.3);
+}
+@keyframes long-wait {
+  to { opacity: 1; visibility: visible; }
+}
+/* The data is here: leave before the marks move. */
+dotquilt-region:not([state='pending']) .long-wait {
+  animation: none;
+}
+```
+
+The same markup and CSS work in every framework: the region's element is always `<dotquilt-region>`. Say what is slow and how long it can take, if you know. Screen readers skip placeholders, so tell them with your own `role="status"` element outside the region.
 
 ## Show nothing for very short waits
 

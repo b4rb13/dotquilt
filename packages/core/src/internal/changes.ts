@@ -4,7 +4,8 @@ import { curves, dotRadius, glowColor } from './marks.js';
 /**
  * `refresh-effect="changes"`: when a refresh lands, the values that changed
  * show as a short run of marks, and the new value comes in as they leave.
- * What stayed the same doesn't move. It loads when an element first asks for it.
+ * What stayed the same doesn't move, down to a figure's first digits. It loads
+ * when an element first asks for it.
  */
 
 /** Every text a region showed, in order. */
@@ -102,8 +103,41 @@ function hostsOf(region: HTMLElement, nodes: readonly Text[]): HTMLElement[] {
   });
 }
 
-/** Where `host` shows its text, in the region's own pixels. */
-function boxesOf(region: HTMLElement, host: HTMLElement) {
+/**
+ * How much of a figure stays: from $48,215 to $48,920, `$48,`. One with more
+ * or fewer characters is another figure, even if it begins the same.
+ */
+export function kept(before: string | undefined, after: string): number {
+  if (before?.length !== after.length || !/\d/.test(after)) return 0;
+  let i = 0;
+  while (i < after.length && before[i] === after[i]) i++;
+  return i;
+}
+
+/**
+ * The element a mask can uncover a figure's new digits in: it shows nothing
+ * besides them. A TextLoader's own layer stands in for it, as its marks are
+ * drawn inside the loader.
+ */
+function maskable(
+  region: HTMLElement,
+  host: HTMLElement,
+): HTMLElement | undefined {
+  if (host === region)
+    return region.shadowRoot?.querySelector<HTMLElement>('.c') ?? undefined;
+  const css = host.ownerDocument.defaultView?.getComputedStyle(host);
+  return css &&
+    !host.childElementCount &&
+    css.direction === 'ltr' &&
+    css.backgroundImage === 'none' &&
+    /^(transparent|rgba\(.+, 0\))$/.test(css.backgroundColor) &&
+    !/[1-9]/.test(css.borderWidth)
+    ? host
+    : undefined;
+}
+
+/** Where `host` shows its text from character `from` on, in the region's own pixels. */
+function boxesOf(region: HTMLElement, host: HTMLElement, from = 0) {
   const win = region.ownerDocument.defaultView;
   const origin = hostBox(region);
   let left = 0,
@@ -127,6 +161,7 @@ function boxesOf(region: HTMLElement, host: HTMLElement) {
   return [...texts(host)].flatMap((node) => {
     const range = region.ownerDocument.createRange();
     range.selectNodeContents(node);
+    if (from) range.setStart(node, node.data.search(/\S/) + from);
     return [...range.getClientRects()].flatMap((box) => {
       const x = Math.max(left, box.left),
         width = Math.min(right, box.right) - x;
@@ -155,6 +190,19 @@ export function play(region: HTMLElement, before: Shown): () => void {
   const win = doc.defaultView;
   const animations: Animation[] = [];
   const nodes = [...texts(region)];
+  /** The figure's digits that stay, and what uncovers the others. */
+  const partly = (host: HTMLElement) => {
+    const [node, more] = texts(host);
+    const stays =
+      node && !more && nodes.length === before.length
+        ? kept(before[nodes.indexOf(node)], node.data.trim())
+        : 0;
+    const mask = stays ? maskable(region, host) : undefined;
+    const boxes = mask && boxesOf(region, host, stays);
+    return boxes?.length === 1 && boxesOf(region, host).length === 1
+      ? { mask, boxes }
+      : undefined;
+  };
   const visible = hostsOf(
     region,
     news(
@@ -162,7 +210,11 @@ export function play(region: HTMLElement, before: Shown): () => void {
       nodes.map((node) => node.data.trim()),
     ).flatMap((i) => nodes[i] ?? []),
   )
-    .map((host) => ({ host, boxes: boxesOf(region, host) }))
+    .map((host) => ({
+      host,
+      boxes: boxesOf(region, host),
+      ...partly(host),
+    }))
     .filter(({ boxes }) => boxes.length);
   if (!visible.length) return () => {};
   if (visible.length > most) {
@@ -195,13 +247,42 @@ export function play(region: HTMLElement, before: Shown): () => void {
   region.shadowRoot?.append(svg);
   let last: Animation | undefined;
   let end = 0;
-  for (const [i, { host, boxes }] of visible.entries()) {
+  for (const [i, { host, boxes, mask }] of visible.entries()) {
     const start = i * timing.next;
     const rtl = win?.getComputedStyle(host).direction === 'rtl';
     const leave = start + timing.rise + timing.hold;
     const total = leave + timing.letters + timing.fade;
+    const [first] = boxes;
+    if (mask && first) {
+      const origin = hostBox(region);
+      const box = localRect(mask.getBoundingClientRect(), origin);
+      const size = (to: number) => `${(to + 1).toFixed(1)}px 100%`;
+      const x = size(origin.left + first.x - box.left);
+      const all = leave + timing.letters + timing.wave + 60;
+      const still = {
+        maskImage: 'linear-gradient(90deg,#000 calc(100% - 4px),#0000)',
+        maskRepeat: 'no-repeat',
+      };
+      animations.push(
+        mask.animate(
+          [
+            { ...still, maskSize: x },
+            {
+              ...still,
+              maskSize: x,
+              offset: (leave + timing.letters) / all,
+              easing: curves.sine,
+            },
+            { ...still, maskSize: size(box.width + 3) },
+          ],
+          { duration: all },
+        ),
+      );
+    }
     // Every element that holds letters, as each can have its own colour.
-    const holders = new Set([...texts(host)].map((node) => node.parentElement));
+    const holders = new Set(
+      mask ? [] : [...texts(host)].map((node) => node.parentElement),
+    );
     for (const holder of holders)
       if (holder)
         animations.push(
