@@ -227,6 +227,44 @@ test('the load buttons are always in reach on a desktop', async ({ page }) => {
   ).toBeInViewport({ ratio: 1 });
 });
 
+test('on a phone the code slides over the preview, so it can be read', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await open(page, '/playground/');
+  const code = page.getByRole('region', { name: 'Code' });
+  const preview = page.getByRole('region', { name: 'Live preview' });
+  // The code's top edge halfway up the pinned preview.
+  await code.evaluate((element) =>
+    scrollTo(0, element.getBoundingClientRect().top + scrollY - 200),
+  );
+  await expect
+    .poll(async () => {
+      const [over, under] = [
+        await code.boundingBox(),
+        await preview.boundingBox(),
+      ];
+      return !!over && !!under && under.y + under.height > over.y + 50;
+    })
+    .toBe(true);
+  // Nothing covers the tabs: a real click reaches them.
+  await page.getByRole('tab', { name: 'HTML' }).click({ timeout: 2000 });
+  await expect(page.getByRole('tab', { name: 'HTML' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const covered = await code.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return [20, 60, 120].filter(
+      (y) =>
+        !element.contains(
+          document.elementFromPoint(box.x + box.width / 2, box.y + y),
+        ),
+    );
+  });
+  expect(covered).toEqual([]);
+});
+
 test('the preview stays on a phone while its settings scroll', async ({
   page,
 }) => {
