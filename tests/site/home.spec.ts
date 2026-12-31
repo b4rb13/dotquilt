@@ -304,3 +304,44 @@ test.describe('on a first visit', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 });
+
+test('no dot of the landscape crosses the small text under the headline', async ({
+  page,
+}) => {
+  // At this width the hills reach the text. The blank picture is what a page
+  // without WebGL shows.
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await page.goto('/');
+  await page.waitForTimeout(2500);
+  const lead = page.locator('[data-lead]');
+  await lead.evaluate((element) => {
+    element.style.color = 'transparent';
+    for (const line of element.querySelectorAll('p'))
+      line.style.color = 'transparent';
+  });
+  const picture = (await lead.screenshot()).toString('base64');
+  const spread = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(
+      0,
+      0,
+      image.width,
+      image.height,
+    );
+    const greens = pixels.filter((_, i) => i % 4 === 1);
+    return (
+      greens.reduce((a, b) => Math.max(a, b)) -
+      greens.reduce((a, b) => Math.min(a, b))
+    );
+  }, picture);
+  // A dot there gives about 146. The patch's own soft edge gives up to 12,
+  // depending on the graphics card.
+  expect(spread).toBeLessThan(40);
+});
