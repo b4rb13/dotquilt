@@ -131,6 +131,11 @@ for (const [path, title, heading] of [
     'Dashboard loading states',
   ],
   [
+    '/docs/guides/astro/',
+    'Astro skeleton loaders for server islands | Dotquilt',
+    'Astro',
+  ],
+  [
     '/docs/guides/recharts/',
     'Recharts loading skeleton for line and bar charts | Dotquilt',
     'Recharts',

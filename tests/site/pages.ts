@@ -17,6 +17,7 @@ const guides = [
   'vue',
   'svelte',
   'angular',
+  'astro',
   'html',
   'troubleshooting',
   'server-rendering',
