@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 import { ChecksPage } from './checks-page';
 import { DocsPage } from './docs-page';
+import { LatePage } from './late-page';
 import { LookPage } from './look-page';
 import { MarksPage } from './marks-page';
 import { PanelPage } from './panel-page';
@@ -16,5 +17,6 @@ export const routes: Routes = [
   { path: 'docs', component: DocsPage },
   { path: 'marks', component: MarksPage },
   { path: 'look', component: LookPage },
+  { path: 'late', component: LatePage },
   { path: 'panel', component: PanelPage },
 ];

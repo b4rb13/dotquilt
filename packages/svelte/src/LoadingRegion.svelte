@@ -62,6 +62,17 @@ let {
   ...attributes
 }: Props = $props();
 
+// `delay` holds back a placeholder the browser adds, not one already on the
+// page from the server. The element tells them apart by being defined first.
+// Ids made in the browser are "c1", "c2", …; hydrated ones come from the server.
+const uid = $props.id();
+if (/^c\d+$/.test(uid))
+  try {
+    registerLoadingRegion();
+  } catch {
+    /* useHost reports it once the content is on the page. */
+  }
+
 const initial = untrack(() => ({
   policy: wrapperPolicy(stylePolicy),
   state,

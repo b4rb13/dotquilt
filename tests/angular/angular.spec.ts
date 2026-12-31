@@ -382,3 +382,33 @@ test("the dashboard guide's panel shows every answer a request can give", async 
   await drivePanel(page);
   expect(problems).toEqual([]);
 });
+
+test('delay holds back the first placeholder the browser adds, not one from the server', async ({
+  page,
+}) => {
+  // The first region of a page used to show its placeholder at once.
+  const region = page.getByRole('group', { name: 'Details' });
+  await page.goto('/late');
+  const open = page.getByRole('button', { name: 'Open', exact: true });
+  await expect(async () => {
+    await open.click();
+    await expect(region).toBeAttached({ timeout: 500 });
+  }).toPass();
+  await expect(region).toHaveAttribute('data-dotquilt-waiting', '');
+
+  // The root component's own elements are on the page before their classes run.
+  await page.goto('/late');
+  const root = page.getByRole('button', { name: 'Open a root' });
+  await expect(async () => {
+    await root.click();
+    await expect(region).toBeAttached({ timeout: 500 });
+  }).toPass();
+  await expect(region).toHaveAttribute('data-dotquilt-waiting', '');
+
+  await page.goto('/late?served');
+  await expect
+    .poll(() => region.evaluate((element) => !!element.shadowRoot))
+    .toBe(true);
+  await expect(region).not.toHaveAttribute('data-dotquilt-waiting');
+  await expect(region.locator('dotquilt-skeleton-text')).toBeVisible();
+});
