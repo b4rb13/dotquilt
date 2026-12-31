@@ -77,9 +77,11 @@ const check = '<span class="check" aria-hidden="true"></span>';
 
 <div class="plans not-content">
   <article class="plan featured" aria-labelledby="plan-free">
-    <dotquilt-skeleton-block class="plan-field" motion="paused" aria-hidden="true"
-    ></dotquilt-skeleton-block>
-    <p class="plan-name" id="plan-free"><Glyph /> Dotquilt</p>
+    <p class="plan-name" id="plan-free">
+      <Glyph /> Dotquilt
+      <dotquilt-skeleton-block class="plan-field" motion="paused" aria-hidden="true"
+      ></dotquilt-skeleton-block>
+    </p>
     <p class="price"><span>$0</span> forever</p>
     <p class="note">MIT licensed. Use it anywhere, change it as you like.</p>
     <ul>{free.map((item) => <li set:html={`${check}${item}`} />)}</ul>
@@ -163,8 +165,11 @@ const check = '<span class="check" aria-hidden="true"></span>';
   .plan {
     position: relative;
     display: grid;
-    align-content: start;
-    gap: 0.75rem;
+    /* Name, price, note, list and button share their rows with the plan
+       beside it. */
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0.75rem;
     padding: 1.75rem;
     border: 1px solid var(--dq-line);
     border-radius: var(--dq-radius-md);
@@ -175,6 +180,8 @@ const check = '<span class="check" aria-hidden="true"></span>';
   .plan.featured {
     box-shadow: var(--dq-shadow-lg);
   }
+  /* In the corner of the card. Not a child of it: with one placed like this
+     in a subgrid, WebKit gives the plan rows of its own. */
   .plan-field {
     position: absolute;
     top: -1rem;
@@ -211,7 +218,7 @@ const check = '<span class="check" aria-hidden="true"></span>';
     color: var(--dq-ink);
   }
   .price.soon {
-    padding-block: 0.9rem;
+    align-self: center;
     font-size: 1.25rem;
     font-weight: 500;
     color: var(--dq-ink);
@@ -243,6 +250,9 @@ const check = '<span class="check" aria-hidden="true"></span>';
     border-radius: 50%;
     background: var(--dq-ink);
     box-shadow: 0 0 0 3px var(--dq-subtle);
+  }
+  .plan ul {
+    align-content: start;
   }
   .plan .home-button {
     justify-self: start;

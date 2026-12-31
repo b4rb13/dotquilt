@@ -294,3 +294,8 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   top: 0;
   z-index: 1;
 }
+
+/* The line between steps ends at the last one. */
+.sl-steps > li:last-child::after {
+  content: none;
+}
