@@ -18,7 +18,7 @@ export interface Timing {
   readonly easing?: string;
 }
 export interface HandoffDetail {
-  readonly cycle: string | undefined;
+  readonly cycle: string | number | undefined;
   readonly handoffId: number;
   readonly animation: string;
   readonly reason?: string;

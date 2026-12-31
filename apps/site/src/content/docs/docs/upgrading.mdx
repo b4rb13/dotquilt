@@ -86,6 +86,7 @@ Nothing has to change, unless your tests fail on console warnings.
 
 - **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any warning, they may now point at a real mistake: follow its link.
 - **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade).
+- **TypeScript:** `cycle` can be a number now, so `region.cycle` and an event's `detail.cycle` have the type `string | number | undefined`. If you store one as a string, wrap it in `String()`.
 - **Vue:** the slots of `LoadingRegion` are typed, so `vue-tsc` now reports a misspelt slot name. That slot never showed.
 
 #### Looks different by itself
@@ -123,6 +124,7 @@ All optional: what you have keeps working.
 
 #### New to try
 
+- **Your own HTML in [`renderStatic`](/docs/guides/server-rendering/#native):** `attributes`, `content` and a `placeholder` made of several loaders. If you added them with `replace()`, you can delete that code.
 - **Show what changed:** `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) marks the values that are new after a refresh, in a [region](/docs/components/loading-region/#show-what-changed) or a single [figure](/docs/components/text-loader/#show-that-it-changed).
 - **Your chart's own number of bars:** [`bars={6}`](/docs/components/chart-loader/#options), and each waiting bar becomes a real one.
 - **Five more [hover effects](/docs/guides/hover-effects/),** set with `pointer-response`.

@@ -17,7 +17,7 @@ export function coordinatedHandoff(
   owner: LoadingRegion,
   sources: readonly HandoffSource[],
 ): HandoffSource {
-  const cycle = owner.cycle;
+  const cycle = owner.getAttribute('cycle');
   return {
     binding: undefined,
     host: owner,
@@ -82,7 +82,7 @@ export function coordinatedHandoff(
           if (
             !owner.isConnected ||
             owner.state !== 'ready' ||
-            owner.cycle !== cycle
+            owner.getAttribute('cycle') !== cycle
           )
             break;
           const scope: HandoffScope = {

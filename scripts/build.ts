@@ -17,6 +17,7 @@ import {
   staticCircleStyles,
   staticLineMarkStyles,
   staticLineStyles,
+  staticRegionStyles,
   staticTextMarkStyles,
   staticTextStyles,
   staticTypingMarkStyles,
@@ -72,7 +73,10 @@ await Promise.all([
       ...staticSkeletonMarkStyles,
     ].join('\n'),
   ),
-  writeFile(resolve(cwd, 'dist/region.css'), regionStyles.join('\n')),
+  writeFile(
+    resolve(cwd, 'dist/region.css'),
+    [...regionStyles, ...staticRegionStyles].join('\n'),
+  ),
 ]);
 
 for (const [name, css] of Object.entries({
