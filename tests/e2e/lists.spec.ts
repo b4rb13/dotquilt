@@ -65,6 +65,10 @@ async function handOver(page: Page, options: Options) {
         ...region.querySelectorAll<HTMLElement>('[slot=placeholder] > *'),
       ];
       const faded = new Set<number>();
+      // The biggest step each card's opacity takes, per ms of the handoff.
+      const shown = items.map(() => 1);
+      let blink = 0;
+      let before = performance.now();
       let unfolded = 0;
       let strays = 0;
       const began = performance.now();
@@ -74,10 +78,18 @@ async function handOver(page: Page, options: Options) {
       ) {
         await frame();
         tops.push(top());
+        const now = performance.now();
         items.forEach((item, i) => {
-          if (item.isConnected && Number(getComputedStyle(item).opacity) < 0.05)
-            faded.add(i);
+          if (!item.isConnected) return;
+          const opacity = Number(getComputedStyle(item).opacity);
+          if (opacity < 0.05) faded.add(i);
+          blink = Math.max(
+            blink,
+            ((shown[i] ?? 1) - opacity) / Math.max(16, now - before),
+          );
+          shown[i] = opacity;
         });
+        before = now;
         unfolded = Math.max(
           unfolded,
           region.shadowRoot?.querySelectorAll('[data-dotquilt-unfold] > *')
@@ -104,6 +116,7 @@ async function handOver(page: Page, options: Options) {
         between: new Set(tops.map(Math.round)).size,
         last: tops.at(-1) ?? 0,
         faded: [...faded],
+        blink,
         unfolded,
         strays,
         left:
@@ -146,6 +159,15 @@ test('spare placeholder cards fade where they are', async ({ page }) => {
   expect(seen.faded).toEqual(expect.arrayContaining([2, 3, 4, 5]));
   expect(seen.faded).not.toContain(0);
   expect(seen.unfolded).toBe(0);
+});
+
+test('cards that make way for a message fade, they never blink out', async ({
+  page,
+}) => {
+  const seen = await handOver(page, { from: 12, to: 0 });
+  expect(seen.faded).toHaveLength(12);
+  // The handoff takes 1600 ms here: at its fastest, a card goes in 200.
+  expect(seen.blink).toBeLessThan(1 / 200);
 });
 
 test('cards beyond the placeholders open in their own place', async ({

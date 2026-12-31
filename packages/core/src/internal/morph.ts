@@ -1363,12 +1363,27 @@ export function createMorph(
   });
   const stretch = createEffect(region, own);
   const origin = hostBox(region);
-  const leaving = plan.spare.map((element) => {
+  const leaving = plan.spare.map((element, i, { length }) => {
     const { top, height } = localBox(element, origin);
+    const bottom = Math.min(top - origin.top + height, before);
+    // The last one leaves first, as the list closes up.
+    const wait = 0.1 * (1 - (i + 1) / length) + (plan.replaced ? 0.08 : 0);
+    // Gone before a closing region's edge would cut its marks: `glide` turned
+    // around gives the moment the edge is a little way into it.
+    const reached =
+      (before - bottom + Math.min(height / 4, 12)) / (before - after);
+    const end = Math.min(
+      wait + (plan.replaced ? 0.36 : 0.24),
+      after < before
+        ? glide.start +
+            (glide.span * Math.acos(1 - 2 * clamp(reached))) / Math.PI
+        : 1,
+    );
     return {
       fade: createEffect(element, own),
-      bottom: top - origin.top + height,
-      size: Math.max(1, height),
+      end,
+      // A card the edge reaches early starts early, so it never blinks out.
+      begin: clamp(Math.min(wait, end - 0.2)),
     };
   });
   const offset = (element: HTMLElement) => {
@@ -1431,18 +1446,8 @@ export function createMorph(
       clipPath: `inset(-40px -40px ${(before + room - height - 40 * Number(height >= before)).toFixed(1)}px)`,
     });
     extras.draw(p, height + frame, wipe('#0000', '#000', 0));
-    leaving.forEach(({ fade, bottom, size }, i) => {
-      // The last one leaves first, as the list closes up.
-      const wait =
-        0.1 * (1 - (i + 1) / leaving.length) + (plan.replaced ? 0.08 : 0);
-      // Gone before a closing region's edge would cut its marks.
-      const cut = Math.min(bottom, before) - height;
-      fade({
-        opacity:
-          (1 - sine((p - wait) / (plan.replaced ? 0.36 : 0.24))) *
-          clamp(1 - cut / Math.min(size / 4, 12)),
-      });
-    });
+    for (const { fade, begin, end } of leaving)
+      fade({ opacity: 1 - sine((p - begin) / (end - begin)) });
     for (const shell of shells) {
       const q =
         opening || shell.wait
