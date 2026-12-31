@@ -295,6 +295,15 @@ export class TextLoader extends LoadingController<'text'> {
         value += text.data;
       }
     }
+    // A formatter's line breaks around the value: the browser collapses them,
+    // unless the page's CSS keeps them.
+    if (
+      /[\t\n\r]/.test(value) &&
+      /^(normal|nowrap)$/.test(
+        this.ownerDocument.defaultView?.getComputedStyle(this).whiteSpace ?? '',
+      )
+    )
+      value = value.replace(/[ \t\n\r]+/g, ' ').trim();
     return [nodes, value, precise && canDraw(value)];
   }
   [readSurface](
@@ -327,8 +336,11 @@ export class TextLoader extends LoadingController<'text'> {
           range.setStart(text, i);
           range.setEnd(text, i + 1);
           const b = range.getBoundingClientRect();
+          const character = (text.data[i] ?? '').replace(/[\t\n\r]/, ' ');
+          // Collapsed: it takes no room.
+          if (character === ' ' && !b.width) continue;
           boxes.push({
-            character: text.data[i] ?? '',
+            character,
             x: (b.x - rect.x) / scale.x,
             y: (b.y - rect.y + b.height * 0.13) / scale.y,
             width: b.width / scale.x,
