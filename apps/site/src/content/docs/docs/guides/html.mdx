@@ -30,16 +30,19 @@ registerLoadingRegion();
 registerSkeletonText();
 ```
 
-| Entry point | Registers |
-| --- | --- |
-| `dotquilt/region` | `registerLoadingRegion()`: `<dotquilt-region>` |
-| `dotquilt/skeleton` | `registerSkeletonBlock()`, `registerSkeletonLine()`, `registerSkeletonCircle()`, `registerSkeletonText()` |
-| `dotquilt/text` | `registerTextLoader()`: `<dotquilt-text-loader>` |
-| `dotquilt/chart` | `registerChartLoader()`: `<dotquilt-chart-loader>` |
-| `dotquilt/table` | `registerTableLoader()`: `<dotquilt-table-loader>` |
-| `dotquilt/typing` | `registerTypingDots()`: `<dotquilt-typing-dots>` |
-| `dotquilt/register-all` | `registerAll()`: every element at once |
-| `dotquilt/marks` | Registers no element: `defineMark()` defines a [mark of your own](/docs/guides/custom-marks/) |
+| Entry point | Function | Registers |
+| --- | --- | --- |
+| `dotquilt/region` | `registerLoadingRegion()` | `<dotquilt-region>` |
+| `dotquilt/skeleton` | `registerSkeletonBlock()` | `<dotquilt-skeleton-block>` |
+| `dotquilt/skeleton` | `registerSkeletonLine()` | `<dotquilt-skeleton-line>` |
+| `dotquilt/skeleton` | `registerSkeletonCircle()` | `<dotquilt-skeleton-circle>` |
+| `dotquilt/skeleton` | `registerSkeletonText()` | `<dotquilt-skeleton-text>` |
+| `dotquilt/text` | `registerTextLoader()` | `<dotquilt-text-loader>` |
+| `dotquilt/chart` | `registerChartLoader()` | `<dotquilt-chart-loader>` |
+| `dotquilt/table` | `registerTableLoader()` | `<dotquilt-table-loader>` |
+| `dotquilt/typing` | `registerTypingDots()` | `<dotquilt-typing-dots>` |
+| `dotquilt/register-all` | `registerAll()` | every element at once |
+| `dotquilt/marks` | `defineMark()` | no element: a [mark of your own](/docs/guides/custom-marks/) |
 
 Bundlers such as Vite and webpack resolve these imports for you.
 
