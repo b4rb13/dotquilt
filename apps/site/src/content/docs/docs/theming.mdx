@@ -28,6 +28,18 @@ Dotquilt's marks use a slate close to your text colour and a soft teal glow, so 
 | `--dotquilt-radius` | `.375rem` | a SkeletonBlock's corners |
 | `--dotquilt-refresh-gap` | `3px` | how far above a refreshing region its row of marks sits |
 
+## Your brand colour
+
+At full strength, a bright brand colour makes a waiting page loud, and red looks like an error. Mix it with grey for the glow, and it stays recognisable but calm:
+
+```css
+:root {
+  --dotquilt-accent-color: color-mix(in oklab, var(--brand) 55%, gray);
+}
+```
+
+Every loader takes any CSS colour here, including the ones that draw on a canvas.
+
 ## Light and dark
 
 The default colours follow the page's `color-scheme` (they use `light-dark()`). If your page never sets one, they stay light, even when your own styles turn dark with a `prefers-color-scheme` media query. Declare both:
