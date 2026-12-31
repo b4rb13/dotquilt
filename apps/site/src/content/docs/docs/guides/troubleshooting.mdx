@@ -28,7 +28,7 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 **The page jumps when the content arrives.** The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
 
-**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its `detail.reason` says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
 
 **An old answer replaced a newer one.** Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
 

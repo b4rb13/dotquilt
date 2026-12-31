@@ -159,11 +159,28 @@ The [API reference](/docs/api/#loadingregion) lists every attribute, property, e
 | Event | When |
 | --- | --- |
 | `dotquilt-handoff-start` | the handoff begins |
-| `dotquilt-handoff-end` | it finishes; `detail.reason` is `complete`, or why it swapped at once |
+| `dotquilt-handoff-end` | it finishes; [`detail.reason`](#why-a-handoff-ended) says how |
 | `dotquilt-handoff-cancel` | a newer state or cycle replaced it |
 | `dotquilt-error` | an option was invalid or an animation failed; `detail.code` says which |
 
 In React and Svelte, use `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`; in Vue, `@handoff-start`, `@handoff-end`, `@handoff-cancel` and `@loader-error`; in Angular, `(handoffStart)`, `(handoffEnd)`, `(handoffCancel)` and `(loaderError)`.
+
+### Why a handoff ended
+
+Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-cancel`, with a `detail.reason`:
+
+| `detail.reason` | What happened |
+| --- | --- |
+| `complete` | the animation ran to its end |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion, `motion` is `paused`, the region is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `focus` | someone tabbed or clicked into the content, so the rest was skipped |
+| `restricted` | motion was switched off, or the region left the view, partway through |
+| `targets-changed`, `geometry-changed` | the `revealTargets` changed, or `refresh()` was called, partway through |
+| `fallback` | an animation failed; `dotquilt-error` says more |
+| `superseded` | on cancel: `state` or `cycle` changed before the end |
+| `removed` | on cancel: the region left the page |
+
+Content that arrives within the `delay` sends neither event: no placeholder was shown, so nothing hands over.
 
 Mistakes also show in the browser console, with a link to their fix: see [Troubleshooting](/docs/guides/troubleshooting/). `dotquilt-error` doesn't repeat itself. A configuration problem, such as an invalid `speed`, reports again only after the option held a valid value in between. A failure while loading, such as an animation that throws, reports at most once per load: the next pending state or new `cycle` can report it again.
 
