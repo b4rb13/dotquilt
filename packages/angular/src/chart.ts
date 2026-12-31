@@ -30,6 +30,7 @@ import { chartCss } from './styles.generated';
     '[attr.variant]': 'initial().variant',
     '[attr.mark]': 'mark() ?? null',
     '[attr.target]': 'target() ?? null',
+    '[attr.bars]': 'bars() ?? null',
     '[attr.nonce]': "policyAttribute('nonce')",
     '[attr.data-dotquilt-style-href]':
       "policyAttribute('data-dotquilt-style-href')",
@@ -45,6 +46,8 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
   readonly preset = input<ChartPreset>();
   /** A CSS selector for the line, bars or points in the region's content. */
   readonly target = input<string>();
+  /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+  readonly bars = input<number>();
   /** Where the real chart is, for the handoff. */
   readonly targetProvider = input<TargetProvider>();
   protected readonly initial = first(() => ({

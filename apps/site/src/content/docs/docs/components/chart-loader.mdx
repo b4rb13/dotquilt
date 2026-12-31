@@ -80,6 +80,8 @@ The loader looks inside its region once the content is there, and measures what 
 
 Under a line, the dots stop at the area's edge, the axis or the lowest grid line, whichever the chart draws.
 
+For a bar chart, also say how many bars it has, if you know: `<ChartLoader variant="bar" bars={6} target="…" />`. Then the skeleton already has the right shape, and each of its bars becomes one of yours.
+
 Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
 
 A chart on a canvas, such as Chart.js or ECharts, has no shapes to select: give it a target provider, as above. The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
@@ -100,6 +102,7 @@ The provider receives the loader's `width` and `height` and returns one of these
 | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. It shapes the skeleton and the handoff. Before 0.5.0 every variant waited as a line, unless given the `bars` or `scatter` [animation](#animations). |
 | `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. See [Charts from a library](#charts-from-a-library). |
+| `bars` | `bars` | 1–40 | `10` | From 0.5.0: how many bars `variant="bar"` draws, or groups of points for `scatter`. Give it your chart's number and each bar becomes a real one. A narrow chart draws fewer. |
 | | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. A custom mark leaves out marks an edge would cut. |
 | `speed` | `speed` | number | `1` | How fast the ridge and glow move. |

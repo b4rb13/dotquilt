@@ -39,6 +39,8 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
     preset: Object as PropType<ChartPreset>,
     /** A CSS selector for the line, bars or points in the region's content. */
     target: String,
+    /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+    bars: Number,
     targetProvider: Function as PropType<TargetProvider>,
   },
   emits: loaderEmits,
@@ -74,6 +76,7 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
           // As an attribute: clearing the property would set an empty, invalid mark.
           '^mark': props.mark,
           '^target': props.target,
+          '^bars': props.bars,
           ref: host,
         },
         [

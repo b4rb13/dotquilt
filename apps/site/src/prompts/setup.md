@@ -79,7 +79,7 @@ Then reply with:
      | An avatar | `SkeletonCircle` at the avatar's size |
      | An image, media or a card | `SkeletonBlock` at the content's height or aspect ratio |
      | A number or a short label | `TextLoader` with a `mask` in the value's shape, such as `$00,000`: zeros for the digits |
-     | A line, bar or scatter chart | `ChartLoader` with its `variant`, at the chart's height, and where the real line, bars or points will be: from version 0.5, `target` with a CSS selector for the shapes the chart draws in SVG, such as `target=".chart path"`; before that, or for a canvas chart, a `targetProvider` that returns them |
+     | A line, bar or scatter chart | `ChartLoader` with its `variant`, at the chart's height, and where the real line, bars or points will be: from version 0.5, `target` with a CSS selector for the shapes the chart draws in SVG, such as `target=".chart path"`; before that, or for a canvas chart, a `targetProvider` that returns them. A bar chart with a known number of bars also takes `bars` (from version 0.5), such as `bars={6}` for six months |
      | A table's rows | `TableLoader` with the real table's `rows` (plus one if its header row is inside the region), `rowHeight` and `columns` (`text`, `number`, `badge` or `date`, with width shares; `number` cells end-align, so use it only for end-aligned figures) |
      | A reply being written | `TypingDots` in the reply bubble. For a streamed reply, set the region `ready` with the first words and keep adding text: don't wait for the whole answer. The region is now the bubble's parent, so a bubble placed by its parent's flex or grid needs that layout on the region too |
 

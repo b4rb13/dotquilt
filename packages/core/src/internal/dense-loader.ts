@@ -94,6 +94,10 @@ export abstract class DenseLoader<
    * so later option changes don't leak into a handoff already in flight.
    */
   protected abstract projector(provider: Provider | undefined): Projector<F>;
+  /** What else the painter needs to know, such as how many bars to draw. */
+  protected shape(): object | undefined {
+    return undefined;
+  }
   /** Input used when the handoff has not projected one yet. */
   protected surfaceInput(input: Input<F>, _width: number): Input<F> {
     return input;
@@ -284,6 +288,7 @@ export abstract class DenseLoader<
           scale: Math.max(0.1, Math.min(8, size / 2)),
           mark,
           custom: custom !== undefined,
+          ...this.shape(),
         }),
       }) as AnimationSurface<F>;
     }

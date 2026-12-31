@@ -27,9 +27,11 @@ const crest = (
   t: number,
   kind: Silhouette | undefined,
   a: number,
+  columns: number,
 ) => {
   const nx = x / w;
-  if (kind === 'bars' || kind === 'scatter') return columnCrest(x, w, h, t, a);
+  if (kind === 'bars' || kind === 'scatter')
+    return columnCrest(x, w, h, t, a, columns);
   if (kind === 'scan')
     return (
       h *
@@ -51,7 +53,7 @@ export function chartIdle<O extends object>(
       phase: 'idle',
       runner: createRunner,
       snapshot: nativeSurface,
-      draw: chartPainter((numeric, timeMs, still, w, h, t) => {
+      draw: chartPainter((numeric, timeMs, still, w, h, t, columns) => {
         let a: Silhouette | undefined = kind;
         let b = kind,
           blend = 0;
@@ -104,7 +106,8 @@ export function chartIdle<O extends object>(
               base[3],
             );
           }
-          if (variant === 'bars') return barsStyle(out, x, w, c, n, distance);
+          if (variant === 'bars')
+            return barsStyle(out, x, w, c, n, distance, columns);
           // Cycle's schema contains timing only; scatter's own geometry is the default.
           if (variant === 'scatter')
             return scatterStyle(
@@ -113,6 +116,7 @@ export function chartIdle<O extends object>(
               w,
               h,
               distance,
+              columns,
               numeric.radius,
               numeric.spread,
             );
@@ -124,8 +128,8 @@ export function chartIdle<O extends object>(
         return [
           (x) =>
             mix(
-              crest(x, w, h, t, a, amplitude),
-              crest(x, w, h, t, b, amplitude),
+              crest(x, w, h, t, a, amplitude, columns),
+              crest(x, w, h, t, b, amplitude, columns),
               blend,
             ),
           (x, base, c, n, distance) => {

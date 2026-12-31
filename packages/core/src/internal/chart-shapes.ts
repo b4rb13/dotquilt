@@ -5,8 +5,6 @@ import { clamp } from './math.js';
 // The two silhouettes a chart loader draws by its `variant` alone, shared with
 // the optional `bars()`, `scatter()` and `cycle()` (chart-idle.ts).
 
-const columns = 10;
-
 /** The top of each bar, or the middle of each group of points. */
 export function columnCrest(
   x: number,
@@ -14,6 +12,7 @@ export function columnCrest(
   h: number,
   t: number,
   amplitude: number,
+  columns: number,
 ): number {
   const column = Math.floor((x / w) * columns);
   return (
@@ -44,6 +43,7 @@ export function barsStyle(
   c: number,
   n: number,
   distance: number,
+  columns: number,
 ): ChartStyle {
   const cw = w / columns,
     column = clamp(((0.38 - Math.abs((x % cw) / cw - 0.5)) * cw) / 5),
@@ -61,6 +61,7 @@ export function scatterStyle(
   w: number,
   h: number,
   distance: number,
+  columns: number,
   radius = 13,
   spread = 0.24,
 ): ChartStyle {
@@ -74,11 +75,11 @@ export function scatterStyle(
 /** What `variant="bar"` and `variant="scatter"` draw while they wait. */
 export const columnShader =
   (kind: 'bar' | 'scatter'): ChartShader =>
-  (options, _time, _still, w, h, t) => [
-    (x) => columnCrest(x, w, h, t, (options.sway as number) * 4),
+  (options, _time, _still, w, h, t, columns) => [
+    (x) => columnCrest(x, w, h, t, (options.sway as number) * 4, columns),
     (x, base, c, n, distance) =>
       kind === 'bar'
-        ? barsStyle(base, x, w, c, n, distance)
-        : scatterStyle(base, x, w, h, distance),
+        ? barsStyle(base, x, w, c, n, distance, columns)
+        : scatterStyle(base, x, w, h, distance, columns),
     0,
   ];

@@ -43,11 +43,19 @@ export type TargetProvider = (
 ) => TargetGeometry | null;
 export type ChartPreset = import('./internal/preset.js').Preset<'chart'>;
 
+const barCount = (value: string | null): number | undefined => {
+  const count = Number(value);
+  return Number.isInteger(count) && count > 0 && count <= 40
+    ? count
+    : undefined;
+};
+
 export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   static override observedAttributes = [
     ...DenseLoader.observedAttributes,
     'variant',
     'target',
+    'bars',
   ];
   protected readonly family = 'chart';
   protected readonly styles = chartStyles;
@@ -66,6 +74,9 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   /** Its static field shows a custom mark, as it shows dots. */
   protected override markSurfaces(): Iterable<Element> {
     return this.shadowRoot?.querySelectorAll('.surface') ?? [];
+  }
+  protected override shape() {
+    return { columns: this.bars };
   }
   protected createSurface(document: Document): Node {
     return node(document, 'div', {
@@ -106,7 +117,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   }
   protected override upgrade(): void {
     super.upgrade();
-    upgradeProperties(this, ['variant', 'target']);
+    upgradeProperties(this, ['variant', 'target', 'bars']);
   }
   protected override capturePreset(value: Preset<'chart'>): Preset<'chart'> {
     return capturePresetData(value, 'chart', () => chartPreset);
@@ -145,6 +156,18 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     else this.setAttribute('target', value);
   }
 
+  /**
+   * How many bars `variant="bar"` draws, 1 to 40, or groups of points for
+   * `scatter`. Give it the chart's own number and each bar becomes one of them.
+   */
+  get bars(): number {
+    return barCount(this.getAttribute('bars')) ?? 10;
+  }
+  set bars(value: number | undefined) {
+    if (value === undefined) this.removeAttribute('bars');
+    else this.setAttribute('bars', String(value));
+  }
+
   override attributeChangedCallback(
     name: string,
     old: string | null,
@@ -156,7 +179,10 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
       !['line', 'bar', 'scatter'].includes(value)
     )
       this.invalidOption(name);
+    if (name === 'bars' && value !== null && !barCount(value))
+      this.invalidOption(name);
     super.attributeChangedCallback(name, old, value);
+    if (name === 'bars' && old !== value && this.shadowRoot) this.refresh();
   }
 
   update(
@@ -167,6 +193,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
       animations?: Animations<'chart'> | undefined;
       preset?: ChartPreset | undefined;
       target?: string | undefined;
+      bars?: number | undefined;
       targetProvider?: TargetProvider | undefined;
       motion?: Motion | undefined;
       stylePolicy?: StylePolicy | undefined;
@@ -175,7 +202,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     this.applyOptions(patch);
   }
   protected override get optionNames(): readonly string[] {
-    return [...super.optionNames, 'variant', 'target'];
+    return [...super.optionNames, 'variant', 'target', 'bars'];
   }
 }
 export function registerChartLoader(): void {
