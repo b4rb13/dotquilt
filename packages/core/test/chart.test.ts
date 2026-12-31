@@ -566,3 +566,47 @@ test('the chart handoff turns dashes that land on the line to its direction', ()
   for (const end of onLine) expect(end.angle).toBeCloseTo(Math.atan2(30, 320));
   expect(prepare('dot').some((end) => 'angle' in end)).toBe(false);
 });
+test('the marks under a line fill it down to the baseline, however high it is', () => {
+  const binding = morphWipe(),
+    definition = definitionOf(binding) as HandoffDefinition<
+      'chart',
+      typeof binding.options,
+      readonly Dot[]
+    >;
+  // One column of 20 rows, 10 px apart, whose idle line is at 145 px.
+  const source: Dot[] = Array.from({ length: 20 }, (_, row) => ({
+    x: 5,
+    y: 5 + row * 10,
+    size: 3,
+    opacity: row === 14 ? 0.5 : row > 14 ? 0.15 : 0.05,
+  }));
+  for (const line of [15, 60, 145, 180]) {
+    const ends = definition.prepare({
+      family: 'chart',
+      width: 10,
+      height: 200,
+      input: {
+        kind: 'line',
+        points: [
+          { x: 0, y: line },
+          { x: 10, y: line },
+        ],
+        baseline: 190,
+      },
+      source,
+      revealTargetIds: [],
+    } as unknown as AnimationSurface<'chart'>);
+    const filled = ends
+      .filter(({ opacity }) => opacity >= 0.05)
+      .map(({ y }) => y)
+      .sort((a, b) => a - b);
+    expect(filled[0]).toBe(line);
+    // Row after row, 10 px apart, until the next would cross the baseline.
+    expect(filled).toEqual(
+      Array.from(
+        { length: Math.ceil((190 - line) / 10) },
+        (_, row) => line + row * 10,
+      ),
+    );
+  }
+});

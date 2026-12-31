@@ -128,6 +128,23 @@ A custom animation drew a mark whose position, size or opacity isn't a finite nu
 
 Two animations in one handoff claimed the same target. Give each target to one of them.
 
+## Tests
+
+### ResizeObserver is not a constructor
+
+jsdom, which Jest and Vitest often use, has no layout and none of the browser's observers. From version 0.5 the loaders work there with no setup: they stand still, and the content swaps in at once. On version 0.4, stub what is missing in your test setup file:
+
+```ts
+class Observer {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
+```
+
+In a component test, look for your content once the region is `ready`. To test the handoff itself, use a real browser, such as Playwright.
+
 ## Setup
 
 ### registration-conflict

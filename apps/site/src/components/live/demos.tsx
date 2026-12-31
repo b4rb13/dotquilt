@@ -116,6 +116,7 @@ export function Bars({ height = 150, marks, ...load }: DemoProps) {
       placeholder={
         <ChartLoader
           variant="bar"
+          bars={values.length}
           {...marks}
           style={{ height }}
           targetProvider={(box) =>

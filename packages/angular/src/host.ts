@@ -183,8 +183,14 @@ export const singleTemplate = `<svg:svg data-dotquilt-mark="" aria-hidden="true"
  */
 export const drawingTemplate = `<span data-dotquilt-wrapper-static aria-hidden="true">@if (drawn(); as d) {@let n = 0;<span data-dotquilt-static [attr.data-mark]="d.mark.name"><svg:svg data-dotquilt-mark="" aria-hidden="true" [attr.font-size]="d.mark.pitch">${patternTemplate}</svg:svg></span>} @else {<span data-dotquilt-static></span>}</span>`;
 
-/** Remembers the first value: the first render's attributes stay put. */
+/**
+ * Remembers the first value: from then on the element owns its attributes. On
+ * the server nothing takes over, and a page can render again before it is sent,
+ * with the answer of an `httpResource()`: there the value follows the inputs.
+ * Call it in an injection context.
+ */
 export function first<T>(make: () => T): () => T {
+  if (inject(PLATFORM_ID) === 'server') return computed(make);
   let value: { readonly v: T } | undefined;
   return () => {
     value ??= { v: make() };

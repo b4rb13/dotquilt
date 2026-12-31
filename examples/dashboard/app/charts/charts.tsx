@@ -40,6 +40,7 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
       placeholder={
         <ChartLoader
           variant="bar"
+          bars={months.length}
           mark={mark}
           target=".recharts-bar-rectangle path"
           style={{ height: 240 }}

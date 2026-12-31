@@ -413,6 +413,26 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
     across(box.w, rows, box.y + box.h / 2 - ((rows - 1) * pitch) / 2);
     return points;
   }
+  if (atom.kind === 'round') {
+    // The same dots a SkeletonCircle of this size draws (`circlePitch`), so an
+    // avatar's marks stay round on the way.
+    const d = Math.min(box.w, box.h),
+      tighter = (across: number, room: number) =>
+        across * pitch > d ? pitch : (d - 2 * r) / room,
+      p = Math.max(
+        1,
+        Math.floor(Math.min(pitch, d / 5, tighter(6, 5.84), tighter(8, 7.63))),
+      ),
+      n = Math.max(1, Math.floor(d / p)),
+      [cx, cy] = centre(box);
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const x = cx + (i - (n - 1) / 2) * p,
+          y = cy + (j - (n - 1) / 2) * p;
+        if (inside(box, x, y, -Math.min(r, d / 20))) points.push({ x, y });
+      }
+    return points;
+  }
   const rows = Math.max(1, Math.floor((box.h - 2 * r) / pitch) + 1);
   const step = rows > 1 ? (box.h - 2 * r) / (rows - 1) : 0;
   const count = Math.max(1, Math.floor((box.w - 2 * r) / pitch) + 1);
@@ -502,7 +522,13 @@ interface Group {
 interface Job {
   readonly part: Part;
   readonly atom: Atom;
+  /** It had no line of its own, so it shares its nearest part. */
+  readonly shared?: boolean;
 }
+
+/** How far apart two boxes are, edge to edge, along the farther axis. */
+const gap = (a: Box, b: Box) =>
+  Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
 
 /** Gives every shape and line in one group a part of the placeholder. */
 function match({ parts, runs, boxes }: Group): Job[] {
@@ -557,7 +583,7 @@ function match({ parts, runs, boxes }: Group): Job[] {
     const nearest = (sources.length ? sources : parts).reduce((best, part) =>
       distance(part.box, atom.box) < distance(best.box, atom.box) ? part : best,
     );
-    jobs.push({ part: nearest, atom });
+    jobs.push({ part: nearest, atom, shared: true });
   }
   return jobs;
 }
@@ -743,8 +769,29 @@ export function planMorph(
   };
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
-    for (const { part, atom } of match(group)) {
+    for (const { part, atom, shared } of match(group)) {
       const points = layout(atom, part);
+      // Such as a time at the far end of a row of text. Under the row's own
+      // line it takes the marks there; with nothing near, its marks appear in
+      // place. Sent from the text, they would cross the card on their own.
+      const over =
+        shared &&
+        atom.box.x >= part.box.x - 1 &&
+        atom.box.x + atom.box.w <= part.box.x + part.box.w + part.pitch;
+      if (shared && gap(part.box, atom.box) > 64) {
+        const seed = part.seeds[0] as Seed;
+        for (const { x, y } of points)
+          travels.push({
+            from: { ...seed, x, y },
+            x,
+            y,
+            r: part.radius,
+            born: true,
+            dies: false,
+            order: clamp(along(x, y) / span),
+          });
+        continue;
+      }
       destinations.set(part, [...(destinations.get(part) ?? []), ...points]);
       for (const point of points) {
         // The source mark at the same place, relative to each shape.
@@ -752,7 +799,7 @@ export function planMorph(
           v = (point.y - atom.box.y) / Math.max(1, atom.box.h);
         const seed = nearestSeed(
           part,
-          part.box.x + u * part.box.w,
+          over ? point.x : part.box.x + u * part.box.w,
           part.box.y + v * part.box.h,
         );
         travels.push({

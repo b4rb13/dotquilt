@@ -16,4 +16,6 @@ export interface Appearance {
    * and table bars are one row of them, as line placeholders are.
    */
   readonly custom?: boolean | undefined;
+  /** How many bars or groups of points a chart loader draws. */
+  readonly columns?: number | undefined;
 }

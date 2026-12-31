@@ -17,6 +17,8 @@ export type ChartShader = (
   w: number,
   h: number,
   t: number,
+  /** How many bars or groups of points. */
+  columns: number,
 ) => readonly [
   crest: (x: number) => number,
   style: (
@@ -52,6 +54,7 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
       scale = 2.2,
       mark,
       custom = false,
+      columns = 10,
     } = (Reflect.get(surface, chartAppearance) as Appearance | undefined) ?? {};
     // A large chart spreads its marks out, so the whole field and its glow
     // (about half as many again) fit in the 4,096 marks a surface may draw.
@@ -63,7 +66,16 @@ export function chartPainter(configure?: ChartShader): IdlePaint {
     const drawn = mark === 'square' || mark === 'dash' ? shapes[mark] : null,
       halfWidth = custom ? pitch / 2 : drawn ? drawn.width / 2 : scale,
       halfHeight = custom ? rows / 2 : drawn ? drawn.height / 2 : scale;
-    const shader = configure?.(options, timeMs, still, w, h, t);
+    const shader = configure?.(
+      options,
+      timeMs,
+      still,
+      w,
+      h,
+      t,
+      // Narrower than two marks and a gap, a bar would not show.
+      Math.max(1, Math.min(columns, Math.floor(w / (3 * pitch)))),
+    );
     const line = shader?.[2] ?? 1,
       follow = mark === 'dash' ? line : 0;
     const amplitude = (options.amplitude as number | undefined) ?? 0.24,

@@ -44,6 +44,23 @@ Functions such as `targetProvider` and custom animations stay in the browser, so
 
 Router navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 
+### Data from `httpResource()`
+
+`httpResource()` and `resource()` also load on the server, and Angular waits for them. The answer is then in the first HTML, so the region there is `ready` and nobody sees a placeholder for it. Map the status like this:
+
+```ts
+readonly team = httpResource<Member[]>(() => '/api/team');
+readonly state = computed(() => {
+  const status = this.team.status();
+  if (status === 'loading') return 'pending';
+  // A retry after an error has nothing on screen to keep.
+  if (status === 'reloading') return this.team.hasValue() ? 'refreshing' : 'pending';
+  return 'ready';
+});
+```
+
+Version 0.4 left such a region `pending` in the server HTML, with its placeholder over the answer, until JavaScript ran.
+
 ## Outputs and the element
 
 Each component has the outputs `(handoffStart)`, `(handoffEnd)`, `(handoffCancel)` and `(loaderError)`, with the native `CustomEvent`: `$event.detail.reason` says how a handoff ended. A component's `element` is the native element, if you need its methods. A component that leaves with a leave animation is destroyed before its element leaves the page, so it doesn't report the `handoffCancel` that removal causes.

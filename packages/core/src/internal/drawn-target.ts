@@ -33,6 +33,7 @@ export function drawnTarget(
       length = path.getTotalLength();
     if (!matrix || !length) return null;
     const steps = Math.min(256, Math.max(64, Math.round(length / 12)));
+    const floor = plotFloor(path);
     return {
       kind: 'points',
       points: Array.from({ length: steps + 1 }, (_, i) => {
@@ -41,6 +42,7 @@ export function drawnTarget(
           .matrixTransform(matrix);
         return place(x, y);
       }),
+      ...(floor === undefined ? {} : { baseline: place(0, floor).y }),
     };
   }
   const rects = shapes.map((shape) => {
@@ -60,4 +62,46 @@ export function drawnTarget(
           y: y + height / 2,
         })),
       };
+}
+
+/**
+ * Where the plot under a line ends, so its dots stop there and not at the
+ * bottom of the box, among the axis labels. It is the lowest of what the chart
+ * draws across the line's whole width: the area under it, an axis or a grid
+ * line. Undefined when there is none.
+ */
+function plotFloor(line: SVGGeometryElement): number | undefined {
+  const own = extent(line);
+  let floor: number | undefined;
+  for (const shape of line.ownerSVGElement?.querySelectorAll<SVGGeometryElement>(
+    'path,line,polygon',
+  ) ?? []) {
+    if (shape === line || shape.closest('defs')) continue;
+    const box = extent(shape);
+    if (box.left > own.left + 2 || box.right < own.right - 2) continue;
+    // Flat is an axis or a grid line, with the ticks at its ends. Taller and
+    // filled is an area; anything else is another line.
+    const flat = box.bottom - box.top < 10;
+    if (!flat && getComputedStyle(shape).fill === 'none') continue;
+    const y = flat ? box.top : box.bottom;
+    if (y >= own.bottom - 1) floor = Math.max(floor ?? y, y);
+  }
+  return floor;
+}
+
+/**
+ * A shape's edges on screen, without its stroke. getBoundingClientRect counts
+ * the stroke and its corners in Firefox, and not in other browsers.
+ */
+function extent(shape: SVGGraphicsElement) {
+  const { x, y, width, height } = shape.getBBox(),
+    matrix = shape.getScreenCTM() ?? undefined,
+    a = new DOMPoint(x, y).matrixTransform(matrix),
+    b = new DOMPoint(x + width, y + height).matrixTransform(matrix);
+  return {
+    left: Math.min(a.x, b.x),
+    right: Math.max(a.x, b.x),
+    top: Math.min(a.y, b.y),
+    bottom: Math.max(a.y, b.y),
+  };
 }
