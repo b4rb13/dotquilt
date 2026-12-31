@@ -73,7 +73,7 @@ To style Dotquilt's elements from a component, use `:global(dotquilt-skeleton-te
 
 ## Styles and CSP
 
-By default each component adds its styles inline, inside its element. If your site has a Content Security Policy, pass a `stylePolicy` to every component: a nonce (in SvelteKit, the value of `%sveltekit.nonce%`), or an external stylesheet from `@dotquilt/svelte/styles/`. See [Content Security Policy](/docs/guides/csp/).
+By default each component adds its styles inline, inside its element. If your site has a Content Security Policy, pass a `stylePolicy` to every component: a nonce, or an external stylesheet from `@dotquilt/svelte/styles/`. SvelteKit writes its own nonce only into `app.html`, where no component can read it, so with its `csp` option use the [external stylesheets](/docs/guides/csp/#external-stylesheets).
 
 ## The native elements in Svelte
 

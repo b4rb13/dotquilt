@@ -6,6 +6,13 @@ head:
     content: 'Theming skeleton loaders: colours, size and dark mode | Dotquilt'
 ---
 
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+// Real files, type-checked with the repository, so the code here always works.
+import lookTsx from '../../../../../../examples/site/react/loaders.tsx?raw';
+import lookVue from '../../../../../../examples/nuxt/app/docs/loaders/SkeletonText.vue?raw';
+import lookSvelte from '../../../../../../examples/sveltekit/src/lib/docs/loaders/SkeletonText.svelte?raw';
+import lookAngular from '../../../../../../examples/angular/src/app/docs/app-skeleton-text.ts?raw';
+
 Dotquilt's marks use a slate close to your text colour and a soft teal glow, so they sit inside any product without imposing a brand colour. Every part of that is a CSS custom property you can set on any element: it applies to every loader inside.
 
 ```css
@@ -80,6 +87,48 @@ Every loader takes a `mark`: `dot` (the default), `square` or `dash`. The positi
 Squares and dashes have a fixed size, so the size and gap properties change dots only. On a chart, dashes follow the line: they turn with it as it rises and falls, and lie level in the shaded area below.
 
 You can also draw a mark of your own, such as your product's icon, from SVG path data: see [Custom marks](/docs/guides/custom-marks/).
+
+## One look for the whole app
+
+Colours, size and spacing are CSS, so setting them once on `:root` covers every loader. The mark, `speed` and the [hover effect](/docs/guides/hover-effects/) are options of each loader. To choose them once, wrap the loaders you use in components of your own, and import those everywhere:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={lookTsx} lang="tsx" title="loaders.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
+    <Code code={lookVue} lang="vue" title="SkeletonText.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
+    <Code code={lookSvelte} lang="svelte" title="SkeletonText.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={lookAngular} lang="ts" title="app-skeleton-text.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    ```ts
+    // Your choices, once. An attribute on one loader still wins.
+    // For loaders in your HTML: run it before you register the elements.
+    const look = { mark: 'dash', 'pointer-response': 'lift' };
+
+    for (const loader of document.querySelectorAll('dotquilt-skeleton-text, dotquilt-skeleton-block'))
+      for (const [name, value] of Object.entries(look))
+        if (!loader.hasAttribute(name)) loader.setAttribute(name, value);
+    ```
+  </TabItem>
+</Tabs>
+
+Add the other loaders the same way as you need them.
 
 ## Forced colours
 

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The SvelteKit example (examples/sveltekit): @dotquilt/svelte in a real
 // SvelteKit build, server-rendered, hydrated, and through a client-side
@@ -218,6 +219,40 @@ test('event callbacks stay outside the options effect, and options changed in pl
   await expect.poll(columnCount).toBe(3);
 });
 
+// The Theming page's shared component: the app's own mark and hover effect, set
+// once, and a loader that names its own.
+test("an app's own loaders carry its look, from the server HTML on", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/look')).text();
+  const marks = [
+    ...html.matchAll(/<dotquilt-skeleton-text\b[^>]*\smark="([^"]+)"/g),
+  ].map((m) => m[1]);
+  expect(marks).toEqual(['dash', 'square']);
+  const problems = await watchErrors(page);
+  await page.goto('/look');
+  for (const [check, mark] of [
+    ['look', 'dash'],
+    ['own', 'square'],
+  ]) {
+    const loader = page.locator(`[data-check=${check}] dotquilt-skeleton-text`);
+    await expect
+      .poll(() =>
+        loader.evaluate((element) => {
+          const { mark, pointerResponse, lines } = element as HTMLElement & {
+            mark: string;
+            pointerResponse: string;
+            lines: number;
+          };
+          return element.matches(':defined') && [mark, pointerResponse, lines];
+        }),
+      )
+      .toEqual([mark, 'lift', 2]);
+  }
+  expect(problems).toEqual([]);
+});
+
 // Custom marks (design/custom-marks.md): the page defines a `ring` mark as its
 // module loads, on the server for the first HTML and in the browser.
 test('a custom mark is drawn in the server HTML, then hydrates and draws in each loader', async ({
@@ -303,5 +338,57 @@ test('a promise streamed from the server hands over, thread after thread', async
   await expect.poll(ends).toHaveLength(2);
   await page.getByRole('link', { name: 'Missing' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+// The Content Security Policy guide's answer for SvelteKit, whose own nonce no
+// component can read: the package's stylesheets, served as this app's files.
+test.describe('under a policy that allows only stylesheets from this site', () => {
+  test('the placeholder is styled, and hands over without a violation', async ({
+    page,
+  }) => {
+    const problems = await watchErrors(page);
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (event) =>
+        console.error(`blocked ${event.violatedDirective}`),
+      ),
+    );
+    const response = await page.goto('/csp');
+    expect(response?.headers()['content-security-policy']).toContain(
+      "style-src 'self'",
+    );
+    const region = page.getByLabel('Note');
+    const text = region.locator('dotquilt-skeleton-text');
+    await expect(text).toHaveAttribute(
+      'data-dotquilt-style-href',
+      /\/_app\/.*\.css$/,
+    );
+    await expect
+      .poll(async () => (await text.boundingBox())?.height)
+      .toBe(43.5);
+    await page.getByRole('button', { name: 'Load' }).click();
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 5000,
+    });
+    await expect(page.getByText('The invoice was paid.')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+    test('the placeholder in the server HTML is styled', async ({ page }) => {
+      await page.goto('/csp');
+      const text = page.locator('dotquilt-skeleton-text');
+      await expect(text).toBeVisible();
+      expect((await text.boundingBox())?.height).toBe(43.5);
+    });
+  });
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
   expect(problems).toEqual([]);
 });

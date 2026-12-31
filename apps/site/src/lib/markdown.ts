@@ -11,7 +11,8 @@ import { dirname, resolve } from 'node:path';
  * - page-only `<style>` blocks and layout `<div>` wrappers go;
  * - `<Code code={file} …/>` becomes a fenced block holding that file, and a
  *   whole prompt a link to it;
- * - code tabs become a bold label before each block.
+ * - code tabs become a bold label before each block, and what they hold loses
+ *   the tab's indent: four spaces would make a fence plain indented text.
  */
 export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
   const source = entry.body ?? '';
@@ -33,8 +34,10 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
   const out: string[] = [];
   let fenced = false,
     preview = false,
-    style = false;
-  for (const line of source.split('\n')) {
+    style = false,
+    indent = /^/;
+  for (const written of source.split('\n')) {
+    const line = written.replace(indent, '');
     if (/^\s*(```|~~~)/.test(line) && !preview) {
       fenced = !fenced;
       out.push(line);
@@ -66,6 +69,11 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
     const tab = trimmed.match(/^<TabItem\s+label=["']([^"']+)["']/);
     if (tab) {
       out.push('', `**${tab[1]}**`, '');
+      indent = new RegExp(`^ {0,${line.search(/\S/) + 2}}`);
+      continue;
+    }
+    if (trimmed === '</TabItem>') {
+      indent = /^/;
       continue;
     }
     // A prompt shown whole on its page is a file of its own.
