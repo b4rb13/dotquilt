@@ -345,3 +345,37 @@ test("a library's name in a title stays on one line", async ({ page }) => {
   });
   expect(lines).toBe(1);
 });
+
+test('on a phone, a table shows each value under its column name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ['/docs/api/', '/docs/components/loading-region/']) {
+    await page.goto(path);
+    const tables = await page
+      .locator('.sl-markdown-content table')
+      .evaluateAll((all) =>
+        all.map((table) => ({
+          cut: table.scrollWidth - table.clientWidth,
+          // The names a table of three or more columns would lose with its head.
+          unnamed: [...table.querySelectorAll('th')]
+            .slice(1)
+            .map((head) => head.textContent?.trim())
+            .filter(
+              (name) =>
+                name && !table.querySelector(`td[data-label="${name}"]`),
+            ),
+        })),
+      );
+    expect(tables.length).toBeGreaterThan(2);
+    for (const table of tables) {
+      expect(table.cut).toBeLessThanOrEqual(2);
+      expect(table.unnamed).toEqual([]);
+    }
+  }
+  const row = page.getByRole('cell', { name: 'visible and usable' });
+  await expect(row).toBeVisible();
+  expect(
+    await row.evaluate((cell) => getComputedStyle(cell, '::before').content),
+  ).toBe('"Your content"');
+});

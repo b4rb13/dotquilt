@@ -29,6 +29,27 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
   </dotquilt-region>
 </Preview>
 
+## Usage
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={feedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="ActivityFeed.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={feedVue} lang="vue" title="ActivityFeed.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={feedSvelte} lang="svelte" title="ActivityFeed.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={feedAngular} lang="ts" title="activity-feed.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={feedHtml} lang="html" title="index.html" />
+    <Code code={feedTs.replaceAll("'../data'", "'./data'")} lang="ts" title="activity.ts" />
+  </TabItem>
+</Tabs>
+
 ## States
 
 | State | The placeholder | Your content |
@@ -114,27 +135,6 @@ Nobody can type in a field while its region is pending, so an answer never overw
 ### Drawers and menus
 
 Something people open many times a day should not make them wait for its handoff. Shorten it with `timing`, to `{ duration: 500 }` for example. With a `delay` of 150 as well, an answer that is already cached shows no placeholder at all.
-
-## Usage
-
-<Tabs syncKey="framework">
-  <TabItem label="React">
-    <Code code={feedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="ActivityFeed.tsx" />
-  </TabItem>
-  <TabItem label="Vue">
-    <Code code={feedVue} lang="vue" title="ActivityFeed.vue" />
-  </TabItem>
-  <TabItem label="Svelte">
-    <Code code={feedSvelte} lang="svelte" title="ActivityFeed.svelte" />
-  </TabItem>
-  <TabItem label="Angular">
-    <Code code={feedAngular} lang="ts" title="activity-feed.ts" />
-  </TabItem>
-  <TabItem label="HTML">
-    <Code code={feedHtml} lang="html" title="index.html" />
-    <Code code={feedTs.replaceAll("'../data'", "'./data'")} lang="ts" title="activity.ts" />
-  </TabItem>
-</Tabs>
 
 ## Slots
 
