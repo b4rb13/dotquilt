@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The SvelteKit example (examples/sveltekit): @dotquilt/svelte in a real
 // SvelteKit build, server-rendered, hydrated, and through a client-side
@@ -382,4 +383,12 @@ test.describe('under a policy that allows only stylesheets from this site', () =
       expect((await text.boundingBox())?.height).toBe(43.5);
     });
   });
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
+  expect(problems).toEqual([]);
 });

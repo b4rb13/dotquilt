@@ -3,6 +3,7 @@ import { ChecksPage } from './checks-page';
 import { DocsPage } from './docs-page';
 import { LookPage } from './look-page';
 import { MarksPage } from './marks-page';
+import { PanelPage } from './panel-page';
 import { ResourcePage } from './resource-page';
 import { RevenuePage } from './revenue-page';
 import { TeamPage } from './team-page';
@@ -15,4 +16,5 @@ export const routes: Routes = [
   { path: 'docs', component: DocsPage },
   { path: 'marks', component: MarksPage },
   { path: 'look', component: LookPage },
+  { path: 'panel', component: PanelPage },
 ];

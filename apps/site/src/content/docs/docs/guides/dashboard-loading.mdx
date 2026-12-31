@@ -6,10 +6,13 @@ head:
     content: 'Dashboard loading states: KPIs, charts, tables | Dotquilt'
 ---
 
-import { Code } from '@astrojs/starlight/components';
-// Real files, tested in tests/libraries, so the code here always works.
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+// Real files, tested in a browser, so the code here always works.
 import dashboardTsx from '../../../../../../../examples/libraries/src/dashboard.tsx?raw';
 import panelTsx from '../../../../../../../examples/libraries/src/panel.tsx?raw';
+import panelVue from '../../../../../../../examples/nuxt/app/docs/Panel.vue?raw';
+import panelSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/Panel.svelte?raw';
+import panelAngular from '../../../../../../../examples/angular/src/app/docs/panel.ts?raw';
 
 While a dashboard loads, show its layout and headings at once, and give each number, chart and table a skeleton of its own size. Let each one appear as soon as its data arrives. When the data refreshes, keep the old values on screen.
 
@@ -30,13 +33,57 @@ You can watch a whole dashboard load in the [live demo](https://demo.dotquilt.de
 
 One spinner over the whole page makes people wait for the slowest request. With a [loading region](/docs/components/loading-region/) for each panel, a fast KPI is readable while a slow table still loads.
 
-This example has one KPI, a [Recharts](/docs/guides/recharts/) line chart and a table. Each gets its own request:
+### A panel for every state
+
+Most panels go through the same states: a first load, a refresh, an empty answer and a failure. Handle them once, in a component of your own:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={panelTsx} lang="tsx" title="panel.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={panelVue} lang="vue" title="Panel.vue" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```vue
+    <Panel label="Invoices" empty="No invoices yet." :data="invoices" :loading="loading" :failed="failed" @retry="load">
+      <template #placeholder><TableLoader :rows="5" :row-height="40" /></template>
+      <template #default="{ data }"><InvoiceRows :invoices="data" /></template>
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={panelSvelte} lang="svelte" title="Panel.svelte" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```svelte
+    <Panel label="Invoices" empty="No invoices yet." data={invoices} {loading} {failed} retry={load}>
+      {#snippet placeholder()}<TableLoader rows={5} rowHeight={40} />{/snippet}
+      {#snippet children(data)}<InvoiceRows invoices={data} />{/snippet}
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={panelAngular} lang="ts" title="panel.ts" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```html
+    <app-panel label="Invoices" empty="No invoices yet." [data]="invoices()" [loading]="loading()" [failed]="failed()" (retry)="load()">
+      <dotquilt-table-loader panelPlaceholder [rows]="5" [rowHeight]="40" />
+      <app-invoice-rows [invoices]="invoices()" />
+    </app-panel>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole dashboard
+
+This one, in React, has a KPI, a [Recharts](/docs/guides/recharts/) line chart and a table. Each gets its own request:
 
 <Code code={dashboardTsx} lang="tsx" title="dashboard.tsx" />
-
-`Panel` handles the states that the chart and the table share:
-
-<Code code={panelTsx} lang="tsx" title="panel.tsx" />
 
 `svg-target.ts` is in the [Recharts guide](/docs/guides/recharts/#tell-the-dots-where-to-go), and the whole app is in [`examples/libraries`](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries).
 
@@ -51,13 +98,13 @@ A dashboard jumps when a panel changes height as its data arrives, and everythin
 
 ## Refresh without a skeleton
 
-When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. In the code above, `stateOf` chooses it whenever there is data.
+When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data.
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
 ## With TanStack Query or SWR
 
-Both libraries tell you whether a request is running and whether you already have data. These two functions turn their results into the `Result` that `Panel` takes:
+Both libraries tell you whether a request is running and whether you already have data. In React, these two functions turn their results into the `Result` that `Panel` takes:
 
 ```tsx title="query-result.ts"
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -104,11 +151,11 @@ The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) r
 
 ## Don't flash on fast answers
 
-Cached data often arrives in a few milliseconds. With `delay={150}`, a load shorter than 150 ms never shows the skeleton. With `minDisplay={500}`, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
+Cached data often arrives in a few milliseconds. With a `delay` of 150, a load shorter than 150 ms never shows the skeleton. With a `minDisplay` of 500, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
 
 ## Empty is not loading
 
-When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. For a table or a chart the example also passes `timing={{ duration: 0 }}`, so the message is there at once. Without it the rows fade and the message wipes in, which suits a list of cards.
+When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. For a table or a chart the panel also sets `timing` to `{ duration: 0 }`, so the message is there at once. Without it the rows fade and the message wipes in, which suits a list of cards.
 
 ## When a request fails
 

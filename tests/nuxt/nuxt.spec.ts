@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The Nuxt example (examples/nuxt): @dotquilt/vue in a real Nuxt build,
 // server-rendered, hydrated, and through a client-side navigation.
@@ -325,5 +326,13 @@ test('another filter shows the placeholder, not the last answer', async ({
     await expect(page.getByText('Nothing here yet.')).toHaveCount(0);
     await expect(page.getByText(text)).toBeVisible();
   }
+  expect(problems).toEqual([]);
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
   expect(problems).toEqual([]);
 });
