@@ -502,10 +502,11 @@ export function customTypingDots(host: string, dot: string): string {
 /**
  * The idle glow's profile across the field: a Gaussian, exp(-d²) for d in
  * [-3.2, 3.2] standard deviations, in mask alpha. The mask is 128% of the
- * field wide, because one deviation is 20% of the field.
+ * field wide, because one deviation is 20% of the field. The stops without a
+ * position are evenly spaced.
  */
 export const glowMask =
-  'linear-gradient(104deg,#0000 12.5%,#00000005 18.75%,#0000001b 26.56%,#0000005e 34.38%,#000000c7 42.19%,#000 50%,#000000c7 57.81%,#0000005e 65.63%,#0000001b 73.44%,#00000005 81.25%,#0000 87.5%) 0 0/128% 100% no-repeat';
+  'linear-gradient(104deg,#0000 12.5%,#00000005 18.75%,#0000001b,#0000005e,#000000c7,#000,#000000c7,#0000005e,#0000001b,#00000005 81.25%,#0000 87.5%) 0 0/128% 100% no-repeat';
 
 /** Motion curves from the spec. */
 export const curves = {
