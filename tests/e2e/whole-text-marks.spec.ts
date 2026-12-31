@@ -86,7 +86,7 @@ test('a plain grid of text marks ends on whole marks', async ({ page }) => {
           marks
             .map(
               (mark) =>
-                `<dotquilt-text-loader style="font:${size}px/${size + 5}px sans-serif" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name">Ñandú 12</dotquilt-text-loader>`,
+                `<dotquilt-text-loader style="font:${size}px/${size + 5}px sans-serif" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name">Привет 12</dotquilt-text-loader>`,
             )
             .join(''),
         )
@@ -112,7 +112,12 @@ test('so does the grid in the server HTML', async ({ page }) => {
         .map(
           (mark) =>
             `<span data-grid="${mark}" style="display:inline-grid">${renderStatic(
-              { kind: 'text-loader', state: 'pending', mark, mask: 'Ñandú 12' },
+              {
+                kind: 'text-loader',
+                state: 'pending',
+                mark,
+                mask: 'Привет 12',
+              },
             )}</span>`,
         )
         .join('')}</p>`,

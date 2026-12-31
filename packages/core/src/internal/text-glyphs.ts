@@ -15,8 +15,22 @@ const beyond = '€£¥￥₹°−–’\u00a0\u202f₪٠١٢٣٤٥٦٧٨٩٫٬�
 const drawable = /* @__PURE__ */ new RegExp(
   `^[ -~${beyond}۰-۹\u200e\u200f\u061c]*$`,
 );
+/** Characters no accent makes, and below each the one it is drawn as. */
+const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿';
+const drawn = `lLoOdDdDpPhHiBaAoO"""''<>–?`;
+/**
+ * The character whose bitmap stands for this one: an accented letter waits as
+ * the letter under its accent.
+ */
+const base = (character: string): string =>
+  character <= '~'
+    ? character
+    : (drawn[alike.indexOf(character)] ??
+      character.normalize('NFD')[0] ??
+      character);
 /** Whether every character of `text` has a bitmap, or shows nothing. */
-export const canDraw = (text: string): boolean => drawable.test(text);
+export const canDraw = (text: string): boolean =>
+  drawable.test(text.replace(/[^ -~]/g, base));
 /** Marks that only set the direction of the text around them. */
 export const isDirectionMark = (character: string): boolean =>
   /[\u200e\u200f\u061c]/.test(character);
@@ -33,6 +47,7 @@ export function glyph(
   matrix = false,
 ): void {
   if (!canDraw(character) || isDirectionMark(character)) return;
+  character = base(character);
   // Persian writes most digits as Arabic does.
   const other = beyond.indexOf(
     /[۰-۳۷-۹]/.test(character)
