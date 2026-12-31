@@ -71,6 +71,33 @@ for (const scale of [1, 0.5])
     expect(codes).toEqual([]);
   });
 
+const curve =
+  '<path class="curve" d="M40 80L240 20" fill="none" stroke="teal"/>';
+for (const [name, shapes, floor] of [
+  ['its area', '<path d="M40 80L240 20V96H40Z" fill="teal"/>', 96],
+  // D3 draws the axis as one path, with a tick at each end.
+  ['its axis', '<path d="M40 102V96H240V102" fill="none" stroke="gray"/>', 96],
+  [
+    'the lowest grid line',
+    '<path d="M40 30H240" stroke="gray"/><path d="M40 96H240" stroke="gray"/>',
+    96,
+  ],
+  // Another series, a short rule and nothing at all say nothing about a floor.
+  [
+    'the box, with no floor drawn',
+    '<path d="M40 100L240 60" fill="none" stroke="red"/><path d="M40 90H80" stroke="gray"/>',
+    120,
+  ],
+] as const)
+  test(`the dots under a line stop at ${name}`, async ({ page }) => {
+    const { input } = await inputOf(page, {
+      variant: 'line',
+      target: '.curve',
+      svg: svg(shapes + curve),
+    });
+    expect((input as { baseline: number }).baseline).toBeCloseTo(floor, 0);
+  });
+
 test('bars land on every shape the selector finds', async ({ page }) => {
   const { input } = await inputOf(page, {
     variant: 'bar',

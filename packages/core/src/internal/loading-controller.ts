@@ -440,6 +440,8 @@ export abstract class LoadingController<
     )
       this.contentChanged();
   };
+  /** Whether the visitor last used a pointer here, not the keyboard. */
+  #pointer = false;
   /** The control in the content that last had focus. */
   #focused: Node | undefined;
   #onFocus = (event: Event): void => {
@@ -451,6 +453,8 @@ export abstract class LoadingController<
         if (this.#focused?.isConnected && !activeWithin(this))
           this.#focused = undefined;
       });
+    if (event.type === 'pointerdown' || event.type === 'keydown')
+      this.#pointer = event.type === 'pointerdown';
     if (event.type === 'pointerdown')
       this.setAttribute('data-dotquilt-focus', 'pointer');
     else if (event.type === 'keydown')
@@ -549,9 +553,13 @@ export abstract class LoadingController<
         this.#temporaryTabIndex = true;
       }
       this.focus({ preventScroll: true });
-      // A before-hide transfer stays visible even when initiated by a pointer.
+      // As for any control, focus shows after the keyboard, not after a click:
+      // a frame round the whole chart would look like a fault.
       if (this.isConnected && this.ownerDocument.activeElement === this)
-        this.setAttribute('data-dotquilt-focus', '');
+        this.setAttribute(
+          'data-dotquilt-focus',
+          this.#pointer ? 'pointer' : '',
+        );
       else {
         this.removeAttribute('data-dotquilt-focus');
         this.#releaseTabIndex();

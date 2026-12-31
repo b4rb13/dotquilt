@@ -413,6 +413,26 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
     across(box.w, rows, box.y + box.h / 2 - ((rows - 1) * pitch) / 2);
     return points;
   }
+  if (atom.kind === 'round') {
+    // The same dots a SkeletonCircle of this size draws (`circlePitch`), so an
+    // avatar's marks stay round on the way.
+    const d = Math.min(box.w, box.h),
+      tighter = (across: number, room: number) =>
+        across * pitch > d ? pitch : (d - 2 * r) / room,
+      p = Math.max(
+        1,
+        Math.floor(Math.min(pitch, d / 5, tighter(6, 5.84), tighter(8, 7.63))),
+      ),
+      n = Math.max(1, Math.floor(d / p)),
+      [cx, cy] = centre(box);
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        const x = cx + (i - (n - 1) / 2) * p,
+          y = cy + (j - (n - 1) / 2) * p;
+        if (inside(box, x, y, -Math.min(r, d / 20))) points.push({ x, y });
+      }
+    return points;
+  }
   const rows = Math.max(1, Math.floor((box.h - 2 * r) / pitch) + 1);
   const step = rows > 1 ? (box.h - 2 * r) / (rows - 1) : 0;
   const count = Math.max(1, Math.floor((box.w - 2 * r) / pitch) + 1);

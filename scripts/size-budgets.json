@@ -1,7 +1,7 @@
 {
   "SkeletonBlock": {
     "native": 8600,
-    "react": 10100,
+    "react": 10300,
     "vue": 9900,
     "svelte": 10200
   },
@@ -12,9 +12,9 @@
     "svelte": 11600
   },
   "SkeletonCircle": {
-    "native": 10100,
+    "native": 10300,
     "react": 12800,
-    "vue": 13300,
+    "vue": 13500,
     "svelte": 12600
   },
   "SkeletonText": {
@@ -37,7 +37,7 @@
   },
   "ChartLoader": {
     "native": 19600,
-    "react": 21900,
+    "react": 22100,
     "vue": 21000,
     "svelte": 21400
   },
@@ -54,9 +54,9 @@
     "svelte": 15400
   },
   "Everything": {
-    "native": 41400,
+    "native": 41700,
     "react": 47400,
-    "vue": 46500,
-    "svelte": 48000
+    "vue": 46800,
+    "svelte": 48300
   }
 }

@@ -373,7 +373,9 @@ export class TextLoader extends LoadingController<'text'> {
     let valueCells: readonly GlyphCell[] = [];
     // Safari can move a running zoom on between two reads. Characters read on
     // both sides of such a step don't line up, so read them all again.
-    for (let tries = 0; supported && tries < 5; tries++) {
+    // Without a box there is nothing to draw, so nothing to read.
+    const seen = rect.width > 0 && rect.height > 0;
+    for (let tries = 0; supported && seen && tries < 5; tries++) {
       if (this.#mask?.firstChild)
         maskCells = measure([this.#mask.firstChild as Text]);
       valueCells = measure(nodes);

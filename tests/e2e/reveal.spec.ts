@@ -162,6 +162,26 @@ test('a placeholder bubble grows to the message bubble, and typing dots unroll i
     expect(lines.some((line) => within(line, mark, 6))).toBe(true);
 });
 
+for (const [size, rows] of [
+  [36, [3, 5, 5, 5, 3]],
+  [48, [3, 5, 5, 5, 3]],
+  [56, [3, 5, 7, 7, 7, 5, 3]],
+] as const)
+  test(`a ${size} px circle becomes its avatar as a circle of dots`, async ({
+    page,
+  }) => {
+    await open(page);
+    const html = `<dotquilt-region id="owner" aria-label="Profile" style="display:block;width:320px"><dotquilt-skeleton-circle slot="placeholder" style="width:${size}px"></dotquilt-skeleton-circle><div style="width:${size}px;height:${size}px;border-radius:50%;background:#c9d6df"></div></dotquilt-region>`;
+    const { marks } = await sample(page, html, 1600);
+    const seen = new Map<number, number>();
+    for (const [, y] of marks)
+      seen.set(Math.round(y), (seen.get(Math.round(y)) ?? 0) + 1);
+    // As a SkeletonCircle draws them. A diamond would be 1, 3, 5, 3, 1.
+    expect(
+      [...seen].sort(([a], [b]) => a - b).map(([, count]) => count),
+    ).toEqual(rows);
+  });
+
 test('a circle and lines become the avatar and the name beside it', async ({
   page,
 }) => {

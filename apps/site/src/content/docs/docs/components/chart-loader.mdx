@@ -78,6 +78,8 @@ The loader looks inside its region once the content is there, and measures what 
 | Recharts, shadcn/ui: points | `scatter` | `.recharts-scatter-symbol path` |
 | Your own SVG | any | a class you put on the path, bars or points |
 
+Under a line, the dots stop at the area's edge, the axis or the lowest grid line, whichever the chart draws.
+
 Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
 
 A chart on a canvas, such as Chart.js or ECharts, has no shapes to select: give it a target provider, as above. The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.

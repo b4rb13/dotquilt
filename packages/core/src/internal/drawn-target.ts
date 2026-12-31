@@ -33,6 +33,7 @@ export function drawnTarget(
       length = path.getTotalLength();
     if (!matrix || !length) return null;
     const steps = Math.min(256, Math.max(64, Math.round(length / 12)));
+    const floor = plotFloor(path);
     return {
       kind: 'points',
       points: Array.from({ length: steps + 1 }, (_, i) => {
@@ -41,6 +42,7 @@ export function drawnTarget(
           .matrixTransform(matrix);
         return place(x, y);
       }),
+      ...(floor === undefined ? {} : { baseline: place(0, floor).y }),
     };
   }
   const rects = shapes.map((shape) => {
@@ -60,4 +62,29 @@ export function drawnTarget(
           y: y + height / 2,
         })),
       };
+}
+
+/**
+ * Where the plot under a line ends, so its dots stop there and not at the
+ * bottom of the box, among the axis labels. It is the lowest of what the chart
+ * draws across the line's whole width: the area under it, an axis or a grid
+ * line. Undefined when there is none.
+ */
+function plotFloor(line: SVGGeometryElement): number | undefined {
+  const own = line.getBoundingClientRect();
+  let floor: number | undefined;
+  for (const shape of line.ownerSVGElement?.querySelectorAll(
+    'path,line,polygon',
+  ) ?? []) {
+    if (shape === line || shape.closest('defs')) continue;
+    const box = shape.getBoundingClientRect();
+    if (box.left > own.left + 2 || box.right < own.right - 2) continue;
+    // Flat is an axis or a grid line, with the ticks at its ends. Taller and
+    // filled is an area; anything else is another line.
+    const flat = box.height < 10;
+    if (!flat && getComputedStyle(shape).fill === 'none') continue;
+    const y = flat ? box.top : box.bottom;
+    if (y >= own.bottom - 1) floor = Math.max(floor ?? y, y);
+  }
+  return floor;
 }
