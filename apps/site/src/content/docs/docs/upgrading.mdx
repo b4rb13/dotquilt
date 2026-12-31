@@ -80,28 +80,52 @@ Only what may need your attention. The [changelog](/docs/changelog/) has everyth
 
 ### From 0.4 to 0.5
 
-Nothing has to change.
+Nothing has to change, unless your tests fail on console warnings.
 
-- **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any console warning, they may now point at a real mistake: follow its link.
-- **SkeletonText is easier to see** in its first four seconds. Snapshots taken in that time change.
-- **The row of marks above a refreshing region** sits 3 px closer to it, so it crosses less of what is above. For the old place, set `--dotquilt-refresh-gap: 6px`.
-- **Charts and tables follow `data-theme`.** If you called `refreshStyles` after switching themes that way, you can remove the call.
-- **Streamed chat replies show their words sooner.** If you waited for more text before setting a region `ready`, you can now set it with the first words. See [Streamed replies](/docs/components/typing-dots/#streamed-replies).
-- **Bar and scatter charts wait as bars and points.** `ChartLoader` used to show a line for every `variant`. If you passed the `bars` or `scatter` animation for that, you can remove it; for the old line, pass `ridge`. Snapshots change.
-- **A chart library's line in one attribute.** If you copied `svg-target.ts` from the Recharts guide, replace it with [`target`](/docs/components/chart-loader/#charts-from-a-library) and delete the file. It keeps working if you don't.
-- **Bar charts can wait with their own number of bars.** If yours always has six, add [`bars={6}`](/docs/components/chart-loader/#options).
-- **Loading figures change more calmly.** Each character of a `TextLoader` changes about twice a second, was 3.6 times, so most of the number can be read at any moment. For the old pace, pass [`scramble({ changesPerSecond: 3.6 })`](/docs/components/text-loader/#animations). Amounts in Hebrew, Arabic and Persian now wait as characters too. Snapshots change.
-- **Charts draw only whole marks,** so their right and bottom edges look a little different. Snapshots change.
-- **Image placeholders follow `aspect-ratio`.** A `SkeletonBlock` used to stay one line tall unless you gave it a height. If you set `height: auto` or a wrapper for that, you can remove it. A block with no height of its own now also fills a stretched grid or flex cell.
-- **Small avatars are round.** A `SkeletonCircle` under 45 px used to draw a square or a plus of dots. Snapshots change.
-- **Text placeholders match your text's height in one attribute.** If you set `gap` and `margin-block` from `1lh` on a `SkeletonText`, replace that CSS with [`fit="text"`](/docs/components/skeleton/#matching-your-texts-line-height). It keeps working if you don't.
-- **Focus stays in the region after Retry.** If you moved it yourself when a Retry button disappeared, you can remove that. The region shows its focus ring only after a key press, not after a click.
-- **Component tests run in jsdom without setup.** If you stubbed `matchMedia`, `ResizeObserver` or `IntersectionObserver` only for Dotquilt, you can remove that.
-- **Angular:** data that is already there on the server, such as from `httpResource()`, is in the server's HTML. If you worked around a placeholder there, remove that.
-- **`cycle` takes numbers.** `String(page)` can become `page`.
+#### May need a look
+
+- **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any warning, they may now point at a real mistake: follow its link.
+- **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade).
 - **Vue:** the slots of `LoadingRegion` are typed, so `vue-tsc` now reports a misspelt slot name. That slot never showed.
-- **A dot size in `rem` keeps its size in the handoff.** If you switched `--dotquilt-dot-size` to `px` for that, you can go back.
-- **New to try:** [show what changed](/docs/components/loading-region/#show-what-changed) when a refresh lands, in a region or a single [figure](/docs/components/text-loader/#show-that-it-changed), [completion in VS Code](/docs/guides/html/#editor-support) for the HTML tags, and five more [hover effects](/docs/guides/hover-effects/).
+
+#### Looks different by itself
+
+Snapshots of these loading states change.
+
+- **Bar and scatter charts wait as bars and points.** `ChartLoader` used to show a line for every `variant`. For the old line, pass `animations={{ idle: ridge() }}`.
+- **Loading figures change more calmly.** Each character of a `TextLoader` changes about twice a second, was 3.6 times, so most of the number can be read at any moment. For the old pace, pass [`scramble({ changesPerSecond: 3.6 })`](/docs/components/text-loader/#animations). Amounts in Hebrew, Arabic and Persian now wait as characters too.
+- **Text placeholders are easier to see** in their first four seconds.
+- **Small avatars are round.** A `SkeletonCircle` under 45 px used to draw a square or a plus of dots.
+- **Charts draw only whole marks,** so their right and bottom edges look a little different.
+- **Image placeholders follow `aspect-ratio`.** A `SkeletonBlock` used to stay one line tall unless you gave it a height. One with no height of its own now also fills a stretched grid or flex cell.
+- **The row of marks above a refreshing region** sits 3 px closer to it, so it crosses less of what is above. For the old place, set `--dotquilt-refresh-gap: 6px`.
+- **Streamed chat replies show their words as they arrive,** where the dots used to cover them for about a second.
+- **Placeholders with a `delay` move on every load.** From the second load on they used to stand still.
+- **After Retry, focus stays in the region,** and its focus ring shows only after a key press, not after a click.
+
+#### Code you can delete
+
+All optional: what you have keeps working.
+
+| Search for | What to do |
+| --- | --- |
+| `svg-target`, `svgTarget` | The file from the Recharts guide. Pass [`target`](/docs/components/chart-loader/#charts-from-a-library), a CSS selector, instead of `targetProvider`, and delete the file. |
+| `idle: bars(`, `idle: scatter(` | With no options in the brackets, remove it: `variant` alone now draws them. |
+| `1lh` in the CSS of a `SkeletonText` | Replace the `gap` and `margin-block` with [`fit="text"`](/docs/components/skeleton/#matching-your-texts-line-height). |
+| `String(` in `cycle` | `cycle` takes numbers: `cycle={page}`. |
+| `refreshStyles` | Remove the call if it only follows a theme set with `data-theme`. |
+| `ResizeObserver`, `IntersectionObserver`, `matchMedia` in test setup | Dotquilt no longer needs these stubs. Remove them and run the tests; put one back if another library needs it. |
+| `.focus()` near a Retry button | Remove it if it only brought focus back to the region. |
+| `--dotquilt-dot-size` in `px` | You can go back to `rem`: the dots keep their size in the handoff now. |
+| Extra text before a streamed reply is `ready` | Set the region `ready` with the first words. See [Streamed replies](/docs/components/typing-dots/#streamed-replies). |
+| Angular: a workaround for `httpResource()` on the server | Data that is already there is in the server's HTML now. |
+
+#### New to try
+
+- **Show what changed:** `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) marks the values that are new after a refresh, in a [region](/docs/components/loading-region/#show-what-changed) or a single [figure](/docs/components/text-loader/#show-that-it-changed).
+- **Your chart's own number of bars:** [`bars={6}`](/docs/components/chart-loader/#options), and each waiting bar becomes a real one.
+- **Five more [hover effects](/docs/guides/hover-effects/),** set with `pointer-response`.
+- **[Completion in VS Code](/docs/guides/html/#editor-support)** for the HTML tags.
 
 ### From 0.3 to 0.4
 
