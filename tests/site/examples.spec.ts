@@ -216,3 +216,24 @@ test('a long prompt wraps, and the keyboard can scroll it', async ({
     .poll(() => box.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(1000);
 });
+
+test('a reply and its waiting bubble share one width limit', async ({
+  page,
+}) => {
+  // The docs' text width used to win over the reply's own limit, so the bubble
+  // stopped short of it, with the dots outside.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/examples/');
+  const reply = page
+    .getByRole('group', { name: 'Assistant reply' })
+    .filter({ hasText: 'It was sent on' })
+    .locator('> p');
+  await reply.scrollIntoViewIfNeeded();
+  const [limit, share] = await reply.evaluate((element) => [
+    getComputedStyle(element).maxWidth,
+    element.getBoundingClientRect().width /
+      (element.parentElement?.getBoundingClientRect().width ?? 0),
+  ]);
+  expect(limit).toBe('88%');
+  expect(share).toBeLessThan(0.89);
+});
