@@ -83,6 +83,13 @@ While someone types, keep the last results on screen and set the state to `refre
 
 Give each request its own `cycle`, cancel the one before it, and ignore an answer that isn't for the latest text.
 
+### Live data and people's own changes
+
+Not every request needs a loading state. Two kinds are better without one, with the region left `ready` while you change its content:
+
+- **Data that updates by itself**, such as a price you ask for every few seconds. A row of marks that comes and goes that often draws the eye without telling people anything. Use `refreshing` for an update someone asked for, or one that takes a while.
+- **What someone just did**, such as a comment they posted or a task they ticked off. They know what it says, so show it at once, and take it back with a message if saving fails. A placeholder would hide their own words from them.
+
 ### Load more
 
 Put each page of results in a region of its own, one after the other. The new page's region shows its placeholder and hands over, and the rows above it don't move.

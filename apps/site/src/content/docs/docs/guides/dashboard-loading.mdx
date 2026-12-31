@@ -102,6 +102,8 @@ When the data is already on screen and a newer copy is loading, use the `refresh
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
+If a panel asks for new data by itself every few seconds, leave it `ready` and just change the values. [Live data](/docs/components/loading-region/#live-data-and-peoples-own-changes) says why.
+
 ## With TanStack Query or SWR
 
 A query library tells you whether a request is running and whether you already have data, which is all the panel needs. TanStack Query has a package for each framework. SWR is for React.
