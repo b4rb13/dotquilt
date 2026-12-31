@@ -268,3 +268,33 @@ test('the home page keeps its two code boxes apart', async ({ page }) => {
     (code?.y ?? 0) - (install?.y ?? 0) - (install?.height ?? 0),
   ).toBeGreaterThan(8);
 });
+
+// Each look's code is the code that draws it, so it must work as shown.
+test('the theming page shows six looks, each with its own code', async ({
+  page,
+}) => {
+  await page.goto('/docs/theming/');
+  const cards = page.locator('[data-look]');
+  await expect(cards).toHaveCount(6);
+  await expect(
+    cards.first().locator('dotquilt-skeleton-text[data-moving]'),
+  ).toBeVisible();
+  const looks = await cards.evaluateAll((all) =>
+    all.map((card) => {
+      const style = getComputedStyle(card);
+      return [
+        style.getPropertyValue('--dotquilt-accent-color'),
+        style.getPropertyValue('--dotquilt-color'),
+        style.getPropertyValue('--dotquilt-dot-size'),
+        card.querySelector('dotquilt-skeleton-text')?.getAttribute('mark'),
+      ].join();
+    }),
+  );
+  expect(new Set(looks).size).toBe(6);
+  const overflowing = await page
+    .locator('.looks code')
+    .evaluateAll(
+      (all) => all.filter((code) => code.scrollWidth > code.clientWidth).length,
+    );
+  expect(overflowing).toBe(0);
+});
