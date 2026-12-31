@@ -47,10 +47,20 @@ const home = Astro.url.pathname === '/';
   }
   .lead {
     margin: 0;
-    max-width: 26rem;
+    max-width: 40rem;
     font-size: 1.125rem;
     line-height: 1.55;
     text-wrap: balance;
     color: var(--dq-muted);
+  }
+  /* Side by side: the headline gives up a few pixels before the lead drops
+     below it. */
+  @media (min-width: 64rem) {
+    .page-hero {
+      flex-wrap: nowrap;
+    }
+    .lead {
+      flex: 0 0 26rem;
+    }
   }
 </style>
