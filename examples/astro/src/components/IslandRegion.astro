@@ -1,0 +1,57 @@
+---
+/**
+ * A loading region around a server island. It shows the placeholder until
+ * the island's HTML arrives, then hands over to it.
+ */
+interface Props {
+  /** What is loading, for assistive technology. */
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<island-region>
+  <dotquilt-region state="pending" aria-label={label}>
+    <div slot="placeholder"><slot name="placeholder" /></div>
+    <slot />
+  </dotquilt-region>
+</island-region>
+
+<style>
+  island-region {
+    display: block;
+  }
+</style>
+
+<script>
+  import { registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+
+  // Register each loader you use as a placeholder.
+  registerSkeletonText();
+  registerLoadingRegion();
+
+  // A custom element, so it also runs after a client-side navigation.
+  class IslandRegion extends HTMLElement {
+    #arrival = new MutationObserver(() => this.#check());
+
+    connectedCallback() {
+      this.#arrival.observe(this, { childList: true, subtree: true });
+      this.#check();
+    }
+    disconnectedCallback() {
+      this.#arrival.disconnect();
+    }
+    #check() {
+      const region = this.querySelector('dotquilt-region');
+      // Until the island arrives, only its loading script is in its place.
+      const arrived = region?.querySelector(
+        ':scope > :not([slot], script, style, link)',
+      );
+      if (!arrived) return;
+      this.#arrival.disconnect();
+      region?.setAttribute('state', 'ready');
+    }
+  }
+  customElements.define('island-region', IslandRegion);
+</script>

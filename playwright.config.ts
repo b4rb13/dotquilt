@@ -39,6 +39,7 @@ const apps = [
   { name: 'angular', port: 4363 },
   // Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders.
   { name: 'libraries', port: 4365 },
+  { name: 'astro', port: 4366 },
 ];
 
 export default defineConfig({
