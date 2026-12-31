@@ -137,7 +137,7 @@ for (const [path, title, heading] of [
   ],
   [
     '/docs/guides/tanstack-table/',
-    'TanStack Table loading skeleton for React | Dotquilt',
+    'TanStack Table loading skeleton: React, Vue, Svelte, Angular | Dotquilt',
     'TanStack Table',
   ],
   [

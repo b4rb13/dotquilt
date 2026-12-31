@@ -423,3 +423,23 @@ test('the introduction shows every component at work and links to its page', asy
   await page.mouse.click((box?.x ?? 0) + 40, (box?.y ?? 0) + 30);
   await expect(page).toHaveURL(/\/docs\/components\/loading-region\/$/);
 });
+
+test('the TanStack Table guide has a complete table for each framework', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/tanstack-table/');
+  for (const [name, adapter, hook] of [
+    ['React', '@dotquilt/react', 'useTable'],
+    ['Vue', '@dotquilt/vue', 'useTable'],
+    ['Svelte', '@dotquilt/svelte', 'createTable'],
+    ['Angular', '@dotquilt/angular', 'injectTable'],
+  ] as const) {
+    // One choice switches the install command and the code together.
+    await page.getByRole('tab', { name, exact: true }).first().click();
+    const shown = page.getByRole('tabpanel').filter({ visible: true });
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first()).toContainText(`npm install ${adapter}`);
+    await expect(shown.last()).toContainText(hook);
+    await expect(shown.last()).toContainText(adapter);
+  }
+});
