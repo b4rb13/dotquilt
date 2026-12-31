@@ -910,8 +910,17 @@ export function planMorph(
   const ghosts = spots.slice(count).flatMap(({ item, box }, i): Ghost[] => {
     const group = groups[count + i];
     if (!group || !near(box) || !count) return [];
-    const pictures = group.boxes.filter((atom) => !atom.text);
-    const lines = group.runs.map((box): Atom => ({ kind: 'run', box }));
+    // An avatar with initials is a picture too, where a circle stands for one.
+    const pictures = group.boxes.filter(
+      (atom) =>
+        !atom.text ||
+        (atom.kind === 'round' && models.some((part) => part.kind === 'round')),
+    );
+    const lines = group.runs
+      .filter(
+        (run) => !pictures.some(({ box }) => inside(box, ...centre(run), 0)),
+      )
+      .map((box): Atom => ({ kind: 'run', box }));
     const marks = [...pictures, ...lines].flatMap((atom) => {
       const part = model(atom.kind),
         seed = part?.seeds[0];
