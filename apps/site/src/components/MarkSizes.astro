@@ -1,0 +1,45 @@
+---
+/** The guide's rim at three sizes, on the same placeholder. */
+import Looks, { type Look } from './Looks.astro';
+
+const looks: readonly Look[] = [
+  {
+    name: 'Small',
+    text: 'For avatars, text and dense tables.',
+    customMark: 'rim-sm',
+    code: "defineMark('rim-sm', {\n  ...wheel,\n  size: 8, gap: 4,\n});",
+  },
+  {
+    name: 'Default',
+    text: 'For cards and images.',
+    customMark: 'rim',
+    code: "defineMark('rim', wheel);",
+  },
+  {
+    name: 'Large',
+    text: 'For one big area.',
+    customMark: 'rim-lg',
+    code: "defineMark('rim-lg', {\n  ...wheel,\n  size: 20, gap: 8,\n});",
+  },
+];
+---
+
+<p>The same shape, defined three times:</p>
+<Looks looks={looks} />
+
+<script>
+  import { defineMark } from 'dotquilt/marks';
+  import { rim, rimSmall, wheel } from '../../../../examples/site/custom-mark.ts';
+
+  const names = new Set([
+    rimSmall,
+    rim,
+    defineMark('rim-lg', { ...wheel, size: 20, gap: 8 }),
+  ]);
+  // The loaders take a mark once it is defined (CustomMarks.astro).
+  for (const loader of document.querySelectorAll<HTMLElement>(
+    '[data-custom-mark]',
+  ))
+    if (names.has(loader.dataset.customMark ?? ''))
+      loader.setAttribute('mark', loader.dataset.customMark ?? '');
+</script>

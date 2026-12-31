@@ -245,15 +245,16 @@ for (const path of ['/docs/components/table-loader/', '/docs/api/'])
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(390);
     }
-    // Each value says what it is, as the header row is hidden.
+    // The option's name heads its block. Each value after it says what it is,
+    // as the header row is hidden, and the description needs no name.
     expect(
       await cells.evaluateAll((all) =>
         all.map((cell) => getComputedStyle(cell, '::before').content),
       ),
     ).toEqual(
       path === '/docs/api/'
-        ? ['"Property"', '"Attribute"', '"Type"', '"Default"', 'none']
-        : ['"Attribute"', '"Prop"', '"Type"', '"Default"', 'none'],
+        ? ['none', '"Attribute"', '"Type"', '"Default"', 'none']
+        : ['none', '"Prop"', '"Type"', '"Default"', 'none'],
     );
   });
 
@@ -378,4 +379,25 @@ test('on a phone, a table shows each value under its column name', async ({
   expect(
     await row.evaluate((cell) => getComputedStyle(cell, '::before').content),
   ).toBe('"Your content"');
+});
+
+test('the custom marks guide keeps its three sizes on screen', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/custom-marks/');
+  const cards = page.locator('[data-look]');
+  await expect(cards).toHaveCount(3);
+  for (const [index, mark] of ['rim-sm', 'rim', 'rim-lg'].entries())
+    for (const loader of await cards
+      .nth(index)
+      .locator('[data-custom-mark]')
+      .all()) {
+      await expect(loader).toHaveAttribute('mark', mark);
+      // Drawn as its own shape, not as dots.
+      expect(
+        await loader.evaluate(
+          (element) => !!element.shadowRoot?.querySelector('svg pattern path'),
+        ),
+      ).toBe(true);
+    }
 });
