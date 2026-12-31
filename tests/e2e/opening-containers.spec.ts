@@ -195,7 +195,26 @@ for (const kind of kinds)
         }, step)
         .toBe(0);
       if (test.info().errors.length === before) return;
-      // This failed once on CI and never locally: keep what it saw.
+      // This failed twice on CI, in WebKit, and never locally: the table kept
+      // its still outline, so its painter had stopped. Keep what it saw.
+      const state = await page.evaluate(() => {
+        const { decoration, owner, events } = window.e2e;
+        const attributes = (element: Element) =>
+          Object.fromEntries(
+            [...element.attributes].map(({ name, value }) => [name, value]),
+          );
+        const { width, height } = decoration.getBoundingClientRect();
+        return {
+          decoration: attributes(decoration),
+          owner: attributes(owner),
+          box: { width, height },
+          errors: events.filter(({ type }) => type === 'dotquilt-error'),
+        };
+      });
+      await test.info().attach(`${step}: state`, {
+        body: JSON.stringify(state, null, 2),
+        contentType: 'application/json',
+      });
       for (const [name, body] of Object.entries({ expected, last }))
         await test
           .info()
