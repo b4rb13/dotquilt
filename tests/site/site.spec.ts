@@ -516,3 +516,26 @@ for (const [guide, name] of [
       // As many lines as the dots stood for, so the page doesn't move.
       expect(Math.abs((await height('p')) - placeholder)).toBeLessThan(6);
     });
+
+test('the dashboard guide compares one spinner with a placeholder per panel', async ({
+  page,
+}) => {
+  await page.goto('/docs/guides/dashboard-loading/');
+  const demo = page.locator('[data-panels-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const replay = demo.getByRole('button', { name: 'Replay' });
+  await expect(replay).toHaveAttribute('aria-disabled', 'false');
+  const height = (await demo.boundingBox())?.height;
+
+  await replay.press('Enter');
+  const whole = demo.locator('[data-whole]');
+  const total = demo.getByRole('group', { name: 'Revenue', exact: true });
+  await expect(whole.getByText('$48,210')).toBeHidden();
+  await expect(total).toHaveAttribute('state', 'ready');
+  // The first number is there while the other side still spins.
+  await expect(whole.getByText('$48,210')).toBeHidden();
+  await expect(whole.getByText('$48,210')).toBeVisible();
+  await expect(demo.locator('[data-status]')).toHaveText('Ready');
+  await expect(replay).toBeFocused();
+  expect((await demo.boundingBox())?.height).toBe(height);
+});
