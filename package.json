@@ -54,6 +54,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
+    "chart.js": "4.6.4",
     "custom-elements-manifest": "2.1.0",
     "dotquilt": "workspace:*",
     "jsdom": "31.3.0",

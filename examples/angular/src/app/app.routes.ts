@@ -1,4 +1,5 @@
 import type { Routes } from '@angular/router';
+import { CanvasPage } from './canvas-page';
 import { ChecksPage } from './checks-page';
 import { Orders } from './docs/orders';
 import { PeopleList } from './docs/people-list';
@@ -18,6 +19,7 @@ export const routes: Routes = [
   { path: '', component: TeamPage },
   { path: 'revenue', component: RevenuePage },
   { path: 'resource', component: ResourcePage },
+  { path: 'canvas', component: CanvasPage },
   { path: 'checks', component: ChecksPage },
   { path: 'docs', component: DocsPage },
   { path: 'marks', component: MarksPage },
