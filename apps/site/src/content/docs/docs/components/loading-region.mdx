@@ -33,6 +33,87 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Recent activity"
+      state={items ? 'ready' : 'pending'}
+      placeholder={<SkeletonText lines={3} />}
+    >
+      {items && <ActivityFeed items={items} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, SkeletonText } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Recent activity" :state="items ? 'ready' : 'pending'">
+        <template #placeholder>
+          <SkeletonText :lines="3" />
+        </template>
+        <ActivityFeed v-if="items" :items="items" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, SkeletonText } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Recent activity" state={items ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <SkeletonText lines={3} />
+      {/snippet}
+      {#if items}<ActivityFeed {items} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText] -->
+    <dotquilt-region aria-label="Recent activity" [state]="items() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <dotquilt-skeleton-text [lines]="3" />
+      </div>
+      @if (items(); as items) {
+        <app-activity-feed [items]="items" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Recent activity">
+      <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerSkeletonText } from 'dotquilt/skeleton';
+
+      registerLoadingRegion();
+      registerSkeletonText();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={feedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="ActivityFeed.tsx" />
   </TabItem>
   <TabItem label="Vue">

@@ -37,6 +37,110 @@ Describe the columns and set how many rows to show. The handoff reads your real 
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, TableLoader } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Invoices"
+      state={invoices ? 'ready' : 'pending'}
+      placeholder={
+        <TableLoader
+          rows={5}
+          rowHeight={40}
+          columns={[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]}
+        />
+      }
+    >
+      {invoices && <InvoiceTable invoices={invoices} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, TableLoader } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Invoices" :state="invoices ? 'ready' : 'pending'">
+        <template #placeholder>
+          <TableLoader
+            :rows="5"
+            :row-height="40"
+            :columns="[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]"
+          />
+        </template>
+        <InvoiceTable v-if="invoices" :invoices="invoices" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, TableLoader } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Invoices" state={invoices ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <TableLoader
+          rows={5}
+          rowHeight={40}
+          columns={[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]}
+        />
+      {/snippet}
+      {#if invoices}<InvoiceTable {invoices} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, TableLoader] -->
+    <dotquilt-region aria-label="Invoices" [state]="invoices() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <dotquilt-table-loader
+          [rows]="5"
+          [rowHeight]="40"
+          [columns]="[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]"
+        />
+      </div>
+      @if (invoices(); as invoices) {
+        <app-invoice-table [invoices]="invoices" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Invoices">
+      <dotquilt-table-loader slot="placeholder" rows="5" row-height="40"></dotquilt-table-loader>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerTableLoader } from 'dotquilt/table';
+
+      registerLoadingRegion();
+      registerTableLoader();
+      document.querySelector('dotquilt-table-loader').columns = [
+        { kind: 'text', width: 2 },
+        { kind: 'number' },
+        { kind: 'date' },
+      ];
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={tableTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="InvoiceTable.tsx" />
     <Code code={dataTs} lang="ts" title="data.ts" />
   </TabItem>

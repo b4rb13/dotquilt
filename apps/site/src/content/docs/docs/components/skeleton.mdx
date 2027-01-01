@@ -52,6 +52,105 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Team member"
+      state={member ? 'ready' : 'pending'}
+      placeholder={
+        <div className="member">
+          <SkeletonCircle />
+          <SkeletonText lines={2} />
+        </div>
+      }
+    >
+      {member && <MemberCard member={member} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Team member" :state="member ? 'ready' : 'pending'">
+        <template #placeholder>
+          <div class="member">
+            <SkeletonCircle />
+            <SkeletonText :lines="2" />
+          </div>
+        </template>
+        <MemberCard v-if="member" :member="member" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Team member" state={member ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <div class="member">
+          <SkeletonCircle />
+          <SkeletonText lines={2} />
+        </div>
+      {/snippet}
+      {#if member}<MemberCard {member} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonCircle, SkeletonText] -->
+    <dotquilt-region aria-label="Team member" [state]="member() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <div class="member">
+          <dotquilt-skeleton-circle />
+          <dotquilt-skeleton-text [lines]="2" />
+        </div>
+      </div>
+      @if (member(); as member) {
+        <app-member-card [member]="member" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Team member">
+      <div slot="placeholder" class="member">
+        <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </div>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerSkeletonCircle, registerSkeletonText } from 'dotquilt/skeleton';
+
+      registerLoadingRegion();
+      registerSkeletonCircle();
+      registerSkeletonText();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={memberCard.replaceAll("'../data'", "'./data'")} lang="tsx" title="MemberCard.tsx" />
   </TabItem>
   <TabItem label="Vue">

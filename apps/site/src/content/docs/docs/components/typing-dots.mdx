@@ -33,6 +33,87 @@ Use TypingDots as a region's placeholder, inside the same bubble your message wi
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, TypingDots } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Assistant reply"
+      state={reply ? 'ready' : 'pending'}
+      placeholder={<div className="bubble"><TypingDots /></div>}
+    >
+      {reply && <div className="bubble">{reply}</div>}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, TypingDots } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Assistant reply" :state="reply ? 'ready' : 'pending'">
+        <template #placeholder>
+          <div class="bubble"><TypingDots /></div>
+        </template>
+        <div v-if="reply" class="bubble">{{ reply }}</div>
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, TypingDots } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Assistant reply" state={reply ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <div class="bubble"><TypingDots /></div>
+      {/snippet}
+      {#if reply}<div class="bubble">{reply}</div>{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, TypingDots] -->
+    <dotquilt-region aria-label="Assistant reply" [state]="reply() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <div class="bubble"><dotquilt-typing-dots /></div>
+      </div>
+      @if (reply(); as reply) {
+        <div class="bubble">{{ reply }}</div>
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Assistant reply">
+      <div slot="placeholder" class="bubble"><dotquilt-typing-dots></dotquilt-typing-dots></div>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerTypingDots } from 'dotquilt/typing';
+
+      registerLoadingRegion();
+      registerTypingDots();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={replyTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="AssistantReply.tsx" />
   </TabItem>
   <TabItem label="Vue">
