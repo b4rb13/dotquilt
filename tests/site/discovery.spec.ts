@@ -141,6 +141,11 @@ for (const [path, title, heading] of [
     'Recharts',
   ],
   [
+    '/docs/guides/chartjs/',
+    'Chart.js loading skeleton for React and Vue, and ECharts | Dotquilt',
+    'Chart.js and ECharts',
+  ],
+  [
     '/docs/guides/tanstack-table/',
     'TanStack Table loading skeleton: React, Vue, Svelte, Angular | Dotquilt',
     'TanStack Table',

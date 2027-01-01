@@ -156,6 +156,7 @@ export default defineConfig({
             },
             { label: 'Testing', slug: 'docs/guides/testing' },
             { label: 'Recharts', slug: 'docs/guides/recharts' },
+            { label: 'Chart.js and ECharts', slug: 'docs/guides/chartjs' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
             { label: 'Tailwind CSS', slug: 'docs/guides/tailwind' },
             { label: 'Material UI', slug: 'docs/guides/mui' },

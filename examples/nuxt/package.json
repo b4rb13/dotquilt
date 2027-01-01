@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@dotquilt/vue": "*",
+    "chart.js": "4.6.4",
     "dotquilt": "*",
     "nuxt": "4.7.1",
-    "vue": "3.5.46"
+    "vue": "3.5.46",
+    "vue-chartjs": "5.3.7"
   },
   "devDependencies": {
     "typescript": "6.0.3",
