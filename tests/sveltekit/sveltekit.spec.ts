@@ -382,6 +382,9 @@ test('invoices page and sort through the URL, over the rows on screen', async ({
 
   await region.getByRole('link', { name: 'Amount' }).click();
   await expect(page).toHaveURL(/sort=amount/);
+  await expect(
+    region.getByRole('columnheader', { name: 'Amount' }),
+  ).toHaveAttribute('aria-sort', 'ascending');
   await expect(region.getByRole('row').nth(1)).toContainText('$860');
   expect(problems).toEqual([]);
 });

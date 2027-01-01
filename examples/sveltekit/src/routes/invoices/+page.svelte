@@ -53,9 +53,13 @@ $effect(() => {
     <table class="invoices">
       <thead>
         <tr>
-          <th><a href="?sort=id">Number</a></th>
+          <th aria-sort={data.sort === 'id' ? 'ascending' : undefined}>
+            <a href="?sort=id">Number</a>
+          </th>
           <th>Customer</th>
-          <th><a href="?sort=amount">Amount</a></th>
+          <th aria-sort={data.sort === 'amount' ? 'ascending' : undefined}>
+            <a href="?sort=amount">Amount</a>
+          </th>
         </tr>
       </thead>
       <tbody>

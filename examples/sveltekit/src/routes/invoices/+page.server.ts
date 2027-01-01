@@ -10,8 +10,8 @@ const all = Array.from({ length: 12 }, (_, i) => ({
 // Yours asks the database.
 async function invoices(page: number, sort: 'id' | 'amount') {
   await new Promise((resolve) => setTimeout(resolve, 600));
-  return all
-    .toSorted((a, b) => a[sort] - b[sort])
+  return [...all]
+    .sort((a, b) => a[sort] - b[sort])
     .slice((page - 1) * 4, page * 4);
 }
 
