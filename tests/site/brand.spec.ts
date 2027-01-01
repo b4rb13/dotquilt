@@ -115,3 +115,19 @@ test('the about page links to GitHub Sponsors', async ({ page }) => {
     page.locator('main').getByRole('link', { name: 'GitHub Sponsors' }),
   ).toHaveAttribute('href', 'https://github.com/sponsors/b4rb13');
 });
+
+test('the docs sidebar keeps the recipes together', async ({ page }) => {
+  await page.goto('/docs/guides/search/');
+  const sidebar = page.getByRole('navigation', { name: 'Main' }).last();
+  const recipes = sidebar
+    .locator('details')
+    .filter({ has: page.getByText('Recipes', { exact: true }) });
+  await expect(recipes.getByRole('link')).toHaveText([
+    'Dashboard loading states',
+    'Search and lists',
+    'Dialogs and drawers',
+    'Recharts',
+    'TanStack Table',
+    'UI SDK',
+  ]);
+});
