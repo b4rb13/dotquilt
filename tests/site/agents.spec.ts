@@ -119,13 +119,37 @@ test('Copy page copies the page as Markdown', async ({
   await expect(button).toHaveAttribute('href', '/docs/components/skeleton.md');
   // Before its script runs, the link simply opens the Markdown.
   await expect(button).toHaveAttribute('data-copy-page', 'ready');
+  const width = (await button.boundingBox())?.width;
   await button.click();
   await expect(button).toHaveText('Copied');
+  // The button keeps its size, and screen readers hear what happened.
+  expect((await button.boundingBox())?.width).toBeCloseTo(width ?? 0, 0);
+  await expect(page.locator('[data-copy-status]')).toHaveText(
+    'Page copied as Markdown.',
+  );
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.startsWith('# Skeleton\n')).toBe(true);
   // Pages outside the docs have no button.
   await page.goto('/examples/');
   await expect(page.locator('[data-copy-page]')).toHaveCount(0);
+});
+
+test('Copy page never copies an error page', async ({
+  page,
+  context,
+  baseURL,
+  browserName,
+}) => {
+  await allowClipboard(context, browserName, baseURL);
+  await page.route('**/skeleton.md', (route) =>
+    route.fulfill({ status: 500, body: 'Server error' }),
+  );
+  await page.goto('/docs/components/skeleton/');
+  const button = page.locator('[data-copy-page]');
+  await expect(button).toHaveAttribute('data-copy-page', 'ready');
+  await button.click();
+  // The link opens instead, so the failure shows.
+  await expect(page).toHaveURL(/\/skeleton\.md$/);
 });
 
 test('the setup prompt is served as Markdown, linked for agents, and copied in one click', async ({

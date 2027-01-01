@@ -29,7 +29,7 @@ pauseButton.addEventListener('click', () => {
 
 ## The four-second limit
 
-Automatic motion never runs longer than four seconds. A loader's idle stops four seconds into a load and rests, so a long load never animates indefinitely. For a loader below the fold, the four seconds start when it comes into view. The handoff still plays when the content arrives, however long the load took: it lasts about a second. A handoff you ask for that is longer than four seconds is skipped.
+Automatic motion never runs longer than four seconds. A loader's idle stops four seconds into a load and rests, so a long load never animates indefinitely. From 0.5.0, a loader below the fold starts its four seconds when it comes into view. The handoff still plays when the content arrives, however long the load took: it lasts about a second. A handoff you ask for that is longer than four seconds is skipped.
 
 ## Hover effects
 
@@ -43,7 +43,7 @@ Automatic motion never runs longer than four seconds. A loader's idle stops four
 
 ## What screen readers hear
 
-- **The marks are silent.** Every loader is hidden from assistive technology with `aria-hidden`, and so is the placeholder layer.
+- **The marks are silent.** Every loader's marks are hidden from assistive technology with `aria-hidden`, and so is the placeholder layer.
 - **Pending content is skipped.** While a region is `pending`, its content is `inert`, hidden with `aria-hidden`, and marked `aria-busy="true"`, so screen readers don't read half-loaded content.
 - **Refreshing content stays readable.** While a region is `refreshing`, its content stays visible and usable, and is marked `aria-busy="true"` until it's ready.
 - **Ready content reads as usual.** When the region is `ready`, `aria-busy` becomes `false`. Nothing is announced on its own: see below.
@@ -54,7 +54,7 @@ Loaders are decoration: they don't announce anything. Label every region, so peo
 
 ## Forced colours
 
-In Windows high-contrast mode the marks are replaced by a dotted outline in the system text colour.
+In Windows high-contrast mode the marks are replaced by a dotted outline in the system text colour; typing dots stay dots in that colour. As with reduced motion, nothing moves, and content swaps in at once.
 
 ## More contrast
 

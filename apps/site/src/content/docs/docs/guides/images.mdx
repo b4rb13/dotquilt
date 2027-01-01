@@ -66,7 +66,7 @@ The photo and its placeholder share one class, so they are the same box:
 
 ## The main photo of a page
 
-Leave out the large photo at the top of a page, such as an article's or a product's. Put it in the HTML as a plain `<img>` with `fetchpriority="high"` and without `loading="lazy"`. A region would hide it until your JavaScript runs, and that photo is often what Google measures as the page's [Largest Contentful Paint](https://web.dev/articles/lcp).
+Leave out the large photo at the top of a page, such as an article's or a product's. Put it in the HTML as a plain `<img>` with `fetchpriority="high"` and without `loading="lazy"`. A region hides it again when your JavaScript starts, until the state is `ready`, and that photo is often what Google measures as the page's [Largest Contentful Paint](https://web.dev/articles/lcp).
 
 ## One card, one handoff
 

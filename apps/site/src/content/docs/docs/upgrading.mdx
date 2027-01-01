@@ -10,7 +10,7 @@ import { Code, Steps, TabItem, Tabs } from '@astrojs/starlight/components';
 import CopyPrompt from '../../../components/site/CopyPrompt.astro';
 import prompt from '../../../prompts/upgrade.md?raw';
 
-No release so far has removed or renamed anything: code written for 0.1 still compiles and runs on the latest version, and every change is tested against the examples of each earlier one. Most upgrades are one command.
+No release so far has removed or renamed anything: code written for 0.1 still runs on the latest version, and every change is tested against the examples of each earlier one. Most upgrades are one command.
 
 <style>{`
   .prompt-actions { margin: 1.5rem 0 0.5rem; }
@@ -113,7 +113,7 @@ All optional: what you have keeps working.
 
 ### From 0.4 to 0.5
 
-Nothing has to change, unless your tests fail on console warnings.
+Most apps have nothing to change. Three things can need a look: tests that fail on console warnings, a strict Content Security Policy, and types.
 
 #### May need a look
 

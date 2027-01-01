@@ -32,7 +32,7 @@ It asks for a paragraph and shows three lines of dots until the answer is there.
 
 ## Start from a working example
 
-This downloads a small Angular SSR project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link. Angular 22's tools need Node 24.15 or later.
+This downloads a small Angular SSR project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link. Angular 22's tools need Node 24.15 or later, or 22.22.3 or later in version 22.
 
 ```sh
 npx giget@latest gh:b4rb13/dotquilt/examples/angular dotquilt-angular
@@ -45,7 +45,7 @@ npm run dev
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own signals:
 
-- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
+- **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 

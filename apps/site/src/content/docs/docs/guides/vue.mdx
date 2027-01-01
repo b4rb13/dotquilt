@@ -46,7 +46,7 @@ npm run dev
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own state:
 
-- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
+- **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
@@ -60,7 +60,7 @@ With TanStack Query you don't need to work these out for each request: the dashb
 
 ## Nuxt
 
-The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. Its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:
+The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. With `server: false`, its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:
 
 ```ts
 const state = computed(() =>

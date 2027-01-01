@@ -129,12 +129,12 @@ Keep the `Card` and its heading outside the region: they are there already, and 
 
 ## Tables
 
-`<TableLoader>` stands in for the rows of a Material UI `Table`. A small table's rows are 37 px tall with text in them, and a default one's 53 px; measure yours, as a `Chip` or an `Avatar` makes them taller:
+`<TableLoader>` stands in for the rows of a Material UI `Table`. A small table's rows are 33 px tall with text in them (37 px for the header), and a default one's 53 px; measure yours, as a `Chip` or an `Avatar` makes them taller:
 
 ```tsx
 <TableLoader
   rows={10}
-  rowHeight={37}
+  rowHeight={33}
   columns={[
     { kind: 'text', width: 2 },
     { kind: 'badge' },
