@@ -76,7 +76,7 @@ The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen 
 
 ### An old answer replaced a newer one
 
-The region shows the content you give it, so drop the late answer in your own code: cancel the request before, or check that the answer belongs to the latest one. A `cycle` that names the request gives you something to check, and starts a new load for each. See [One request after another](/docs/components/loading-region/#one-request-after-another).
+The region shows the content you give it, so drop the late answer in your own code: cancel the request before, or check that the answer belongs to the latest one. A `cycle` that names the request gives you something to check. See [One request after another](/docs/components/loading-region/#one-request-after-another).
 
 ## Options
 
@@ -120,7 +120,7 @@ ChartLoader's and TableLoader's `targetProvider` must be a function. In HTML it 
 
 ### invalid-geometry
 
-What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), or a negative size. Return `null` until the data is there.
+What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), a negative size, or more than 2,048 points or bars. Return `null` until the data is there.
 
 ### missing-target
 

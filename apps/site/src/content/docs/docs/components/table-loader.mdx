@@ -106,7 +106,7 @@ The line adds a pixel to the loader's height. The first and last columns then li
 
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100. |
+| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100, and up to 1,000 cells: 50 rows with 20 columns. |
 | `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
