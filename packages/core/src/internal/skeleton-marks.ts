@@ -1,6 +1,6 @@
 import { inside, radiusOf, relative, round } from './boxes.js';
 import { type LocalBox, localBox } from './local-box.js';
-import { dotRadius, shapes } from './marks.js';
+import { dotRadius, shapes, spareRow } from './marks.js';
 import { clamp } from './math.js';
 import { measureSurface } from './measure-surface.js';
 import { colours, type Kind, type Part, type Seed } from './morph-marks.js';
@@ -83,6 +83,18 @@ export function skeletonSurfaces(
       win.CSS?.supports?.('width', 'round(down, 1px, 1px)')
         ? Math.floor(shape.width / shape.columnStep + 1e-6) * shape.columnStep
         : Number.POSITIVE_INFINITY;
+    // And a line of any height on its last whole row (lineRows).
+    const bottom =
+      name === 'dotquilt-skeleton-line'
+        ? shape.height +
+          spareRow[
+            look.mark === 'dot' ||
+            look.mark === 'square' ||
+            look.mark === 'dash'
+              ? look.mark
+              : 'dot'
+          ]
+        : Infinity;
     const firstColumn = shape.columnOffset + shape.columnStep / 2,
       firstRow = shape.rowOffset + shape.rowStep / 2;
     for (
@@ -106,6 +118,7 @@ export function skeletonSurfaces(
         if (
           cover < 0.35 ||
           x + shape.columnStep / 2 > end + 0.01 ||
+          y + shape.rowStep / 2 > bottom + 0.01 ||
           (whole
             ? Math.hypot(
                 Math.abs(px - clip.x - clip.w / 2) + reach,

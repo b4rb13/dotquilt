@@ -8,6 +8,7 @@ import {
   dotGrid,
   fitLines,
   lineHeight,
+  lineRows,
   lineTrim,
   markColor,
   markLineHeights,
@@ -28,7 +29,7 @@ const staticDots = `${dotGrid()};opacity:${restOpacity}`;
 const staticLineDots = `${dotGrid('0 0')};opacity:${restOpacity}`;
 export const staticLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim('dotquilt-skeleton-line', '[data-dotquilt-static]')}`,
+    `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim('dotquilt-skeleton-line', '[data-dotquilt-static]')}${lineRows('dotquilt-skeleton-line', '[data-dotquilt-static]')}`,
   ]);
 // Built inside a pure call, so bundlers drop it from loaders without a circle.
 export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>

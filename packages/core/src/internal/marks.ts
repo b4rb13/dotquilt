@@ -33,6 +33,8 @@ export const typingGap = 'var(--dotquilt-dot-gap,6px)';
 
 /** A line placeholder is two rows of marks tall, as in the spec's mockup. */
 export const lineHeight = `calc(2*(${markSize} + ${markGap}))`;
+/** How much of a line's last row may be missing, in px: no mark reaches into it. */
+export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
 
 /**
  * A grid of round marks painted with CSS, used by static and skeleton surfaces.
@@ -142,6 +144,17 @@ export function shapeGrid(
 export function lineTrim(host: string, surface: string): string {
   const line = `${host} ${surface}`;
   return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{clip-path:inset(0 mod(100%,var(--g)) 0 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
+}
+
+/**
+ * A SkeletonLine of any height ends on its last whole row as well. A row may
+ * lose the empty space under its marks (`spareRow`), which also forgives a
+ * height the browser rounded down. Only the outline that forced colours draw
+ * has round ends: they would cut the corner marks.
+ */
+export function lineRows(host: string, surface: string): string {
+  const spare = `var(--e,clamp(.5px,${markGap}/2,${spareRow.dot}px))`;
+  return `@media(forced-colors:active){${host}{border-radius:999px}}@supports (width:mod(1px,1px)){@media(forced-colors:none){${host} ${surface}{clip-path:inset(0 mod(100%,var(--g)) max(0px,mod(100% + ${spare},var(--h,var(--g))) - ${spare}) 0)}}}`;
 }
 
 /**
@@ -398,7 +411,7 @@ export function markLineHeights(
   return (['square', 'dash'] as const)
     .map(
       (mark) =>
-        `${host(mark)}{--h:${shapes[mark].down}px;height:calc(2*var(--h))}`,
+        `${host(mark)}{--h:${shapes[mark].down}px;--e:${spareRow[mark]}px;height:calc(2*var(--h))}`,
     )
     .join('');
 }
