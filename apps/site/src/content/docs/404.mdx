@@ -9,8 +9,10 @@ hero:
   tagline: There is no page at this address. It may have moved, or the address has a typo. Try one of these, or search the docs.
 ---
 
+import ClosestPage from '../../components/site/ClosestPage.astro';
 import StartLinks from '../../components/site/StartLinks.astro';
 
 <nav class="not-content not-found" aria-label="Good places to start">
+  <ClosestPage />
   <StartLinks />
 </nav>
