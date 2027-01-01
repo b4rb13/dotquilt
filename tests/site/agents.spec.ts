@@ -61,7 +61,7 @@ test('llms.txt links every docs page as clean Markdown', async ({
   // setup, theming, upgrading, and stability and support; six components;
   // eighteen guides (six of them frameworks); three comparisons; the API reference and the
   // changelog; one article; about, contact and privacy.
-  expect(links.length).toBe(50);
+  expect(links.length).toBe(51);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);
@@ -102,7 +102,7 @@ test('llms-full.txt holds every docs page', async ({ request }) => {
   // Six getting-started pages, six components, eighteen guides, three
   // comparisons, the API reference and the changelog. Each ends with its
   // address (a `---` may also be the frontmatter of an Astro example).
-  expect(full.match(/^Source: https:\/\//gm)).toHaveLength(44);
+  expect(full.match(/^Source: https:\/\//gm)).toHaveLength(45);
 });
 
 test('Copy page copies the page as Markdown', async ({

@@ -20,6 +20,7 @@ const charts = [
   'Revenue by month',
   'Revenue bars',
   'Chart.js line',
+  'Chart.js bars',
   'ECharts bars',
 ];
 const region = (page: Page, name: string) =>
@@ -135,6 +136,7 @@ test('the marks land on the line and the bars each library really draws', async 
   }
 
   expect(landings['Chart.js line']?.points).toHaveLength(6);
+  expect(landings['Chart.js bars']?.bars).toHaveLength(6);
   expect(landings['ECharts bars']?.bars).toHaveLength(6);
 });
 
