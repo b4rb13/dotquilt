@@ -260,7 +260,7 @@ The line adds a pixel to the loader's height. The first and last columns then li
 | --- | --- | --- | --- | --- |
 | `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100, and up to 1,000 cells: 50 rows with 20 columns. |
 | `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
-| `columns` | `columns` | `{ kind, width? }[]` or text | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. From 0.6.0 also as text, `columns="text:2 number date"`: each kind with its width after a colon. |
+| `columns` | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. From 0.6.0 also as text, `columns="text:2 number date"`: each kind with its width after a colon. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
