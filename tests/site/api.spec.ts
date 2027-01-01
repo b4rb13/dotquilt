@@ -193,26 +193,30 @@ test('options newer than 0.4 say which version they need', async ({
   }
 });
 
-// Five columns pushed the last one, the descriptions, off the page.
-test('on a desktop, every reference table shows all its columns', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  for (const path of [
-    '/docs/api/',
-    ...components.map((name) => `/docs/components/${name}/`),
-  ]) {
-    await page.goto(path);
-    const cut = await page
-      .locator('.sl-markdown-content table:has([data-label])')
-      .evaluateAll((all) =>
-        all
-          .filter((table) => table.scrollWidth > table.clientWidth + 1)
-          .map((table) => table.querySelector('td')?.textContent),
-      );
-    expect(cut, path).toEqual([]);
-  }
-});
+// Five columns pushed the last one, the descriptions, off the page. So did
+// four in a small laptop's window, between the two sidebars.
+for (const width of [820, 1160, 1280])
+  test(`at ${width} px, every reference table shows all its columns`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of [
+      '/docs/api/',
+      '/docs/theming/',
+      '/docs/guides/html/',
+      ...components.map((name) => `/docs/components/${name}/`),
+    ]) {
+      await page.goto(path);
+      const cut = await page
+        .locator('.sl-markdown-content table:has([data-label])')
+        .evaluateAll((all) =>
+          all
+            .filter((table) => table.scrollWidth > table.clientWidth + 1)
+            .map((table) => table.querySelector('td')?.textContent),
+        );
+      expect(cut, path).toEqual([]);
+    }
+  });
 
 const withOptions = [
   'skeleton',
