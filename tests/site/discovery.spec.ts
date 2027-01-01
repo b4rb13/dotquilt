@@ -171,6 +171,11 @@ for (const [path, title, heading] of [
     'Design the wait, not just the page.',
   ],
   [
+    '/skeleton-generator/',
+    'Skeleton loader generator from HTML or Tailwind | Dotquilt',
+    'Paste your HTML. Get its skeleton.',
+  ],
+  [
     '/docs/compare/react-loading-skeleton/',
     'react-loading-skeleton alternative: how Dotquilt compares | Dotquilt',
     'Dotquilt and react-loading-skeleton',

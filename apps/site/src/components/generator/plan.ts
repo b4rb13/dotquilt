@@ -1,0 +1,379 @@
+/**
+ * Turns content that is on the page into the plan of its skeleton. The boxes
+ * keep their elements and classes; what they hold becomes a loader of the
+ * size the browser gave it.
+ */
+export type Style = Record<string, string | number>;
+export type Loader =
+  | 'SkeletonBlock'
+  | 'SkeletonCircle'
+  | 'SkeletonText'
+  | 'ChartLoader'
+  | 'TableLoader';
+export interface Column {
+  kind: 'text' | 'number' | 'badge' | 'date';
+  width: number;
+}
+export type Part =
+  | {
+      tag: string;
+      class: string;
+      style: string;
+      dir?: string;
+      children: Part[];
+    }
+  | {
+      loader: Loader;
+      class?: string;
+      style: Style;
+      props: Record<string, string | number | Column[]>;
+    };
+
+const media = 'img,picture,video,canvas,svg';
+const control = 'button,input,select,textarea,meter,progress';
+/** Tailwind classes that place or size an element, not ones that paint it. */
+const places =
+  /^-?(?:m[trblxyse]?-|(?:justify-|place-)?self-|col-|row-|order-|flex-(?:1|auto|none|initial)|grow|shrink|basis-|absolute$|relative$|inset-|top-|left-|right-|bottom-|start-|end-|z-|w-|h-|size-|min-|max-|aspect-|hidden$|block$|float-)/;
+const bare = (name: string) => name.slice(name.lastIndexOf(':') + 1);
+const has = (names: string, test: RegExp) =>
+  names.split(/\s+/).some((name) => test.test(bare(name)));
+const round = Math.round;
+
+const clear = (colour: string) =>
+  colour === 'transparent' || /[,/]\s*0\)$/.test(colour);
+function painted(css: CSSStyleDeclaration): boolean {
+  return (
+    !clear(css.backgroundColor) ||
+    css.backgroundImage !== 'none' ||
+    (parseFloat(css.borderTopWidth) > 0 &&
+      parseFloat(css.borderLeftWidth) > 0 &&
+      !clear(css.borderTopColor))
+  );
+}
+
+function shown(element: Element): boolean {
+  const css = getComputedStyle(element);
+  const box = element.getBoundingClientRect();
+  return (
+    css.display !== 'none' &&
+    css.visibility !== 'hidden' &&
+    // Text for screen readers only is a pixel in size.
+    (box.width > 1 || box.height > 1 || css.display === 'contents')
+  );
+}
+
+/** The lines its text takes, each as left and right edges. */
+function lines(node: Node): [number, number][] {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const found: { top: number; bottom: number; x: [number, number] }[] = [];
+  for (const box of range.getClientRects()) {
+    if (box.width < 1) continue;
+    const middle = (box.top + box.bottom) / 2;
+    const line = found.find((l) => middle > l.top && middle < l.bottom);
+    if (!line)
+      found.push({
+        top: box.top,
+        bottom: box.bottom,
+        x: [box.left, box.right],
+      });
+    else
+      line.x = [Math.min(line.x[0], box.left), Math.max(line.x[1], box.right)];
+  }
+  return found.map((line) => line.x);
+}
+
+const pen = () => document.createElement('canvas').getContext('2d');
+let context: CanvasRenderingContext2D | null | undefined;
+/** How wide 1ch is in this font. */
+function ch(css: CSSStyleDeclaration): number {
+  context ??= pen();
+  if (!context) return parseFloat(css.fontSize) / 2;
+  context.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  const spacing = parseFloat(css.letterSpacing) || 0;
+  return context.measureText('0').width + spacing;
+}
+
+/** Where the element sits, for a loader that takes its place. */
+function place(element: Element): { class: string; style: Style } {
+  const css = getComputedStyle(element);
+  const box = element.getBoundingClientRect();
+  const parent = element.parentElement;
+  const names = (element.getAttribute('class') ?? '')
+    .split(/\s+/)
+    .filter((name) => name && places.test(bare(name)));
+  const kept = names.join(' ');
+  const style: Style = {};
+  const around = parent && getComputedStyle(parent);
+  const room =
+    parent && around
+      ? parent.clientWidth -
+        parseFloat(around.paddingLeft) -
+        parseFloat(around.paddingRight)
+      : 0;
+  const row =
+    around?.display.endsWith('flex') &&
+    !around.flexDirection.startsWith('column');
+  const fills = !row && Math.abs(room - box.width) < 2;
+  if (!has(kept, /^(?:w|size|basis)-|^flex-1|^grow/)) {
+    if (row && parseFloat(css.flexGrow) > 0) style.flexGrow = 1;
+    else if (!fills) style.width = round(box.width);
+  }
+  if (!has(kept, /^(?:h|size|aspect)-/)) style.height = round(box.height);
+  const spaced = has(parent?.getAttribute('class') ?? '', /^space-/);
+  if (!spaced && !has(kept, /^-?m[trblxyse]?-/))
+    for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+      const margin = round(parseFloat(css[`margin${side}`]));
+      if (margin) style[`margin${side}`] = margin;
+    }
+  return { class: kept, style };
+}
+
+const corner = (element: Element) => {
+  const { width, height } = element.getBoundingClientRect();
+  const radius = getComputedStyle(element).borderTopLeftRadius;
+  const px = radius.endsWith('%')
+    ? (parseFloat(radius) / 100) * width
+    : parseFloat(radius) || 0;
+  return Math.min(px, width / 2, height / 2);
+};
+
+function block(element: Element): Part {
+  const { width, height } = element.getBoundingClientRect();
+  const at = place(element);
+  const radius = corner(element);
+  const size = Math.max(width, height);
+  const circle = Math.abs(width - height) < 2 && radius > size * 0.45;
+  if (circle) {
+    // A circle is as tall as it is wide.
+    if (has(at.class, /^(?:w|size)-/)) delete at.style.height;
+    else at.style = { ...at.style, width: round(width) };
+    if ('width' in at.style) delete at.style.height;
+    if (has(at.class, /^h-/) && !('width' in at.style))
+      at.style.width = round(width);
+  } else if (Math.abs(radius - 6) > 3 && Math.min(width, height) > 18)
+    at.style['--dotquilt-radius'] = `${round(radius)}px`;
+  return {
+    loader: circle ? 'SkeletonCircle' : 'SkeletonBlock',
+    ...at,
+    props: {},
+  };
+}
+
+function chart(element: Element): Part {
+  const bars = element.querySelectorAll('rect').length > 2;
+  return {
+    loader: 'ChartLoader',
+    ...place(element),
+    props: bars ? { variant: 'bar' } : {},
+  };
+}
+
+function table(element: HTMLTableElement): Part {
+  const rows = [...element.rows].filter(shown);
+  const body = rows.find((row) => row.querySelector('td')) ?? rows[0];
+  const cells = [...(body?.cells ?? [])].filter(shown);
+  const total = element.getBoundingClientRect().width || 1;
+  const columns = cells.slice(0, 20).map((cell): Column => {
+    const text = (cell.textContent ?? '').trim();
+    const badge = [...cell.querySelectorAll('*')].some((inner) =>
+      painted(getComputedStyle(inner)),
+    );
+    return {
+      kind:
+        badge && !cell.querySelector(media)
+          ? 'badge'
+          : /^[\d\s.,$€£¥%+()−-]+$/.test(text) && /\d/.test(text)
+            ? 'number'
+            : /\d/.test(text) &&
+                /\b\d{4}-\d\d|\d+\/\d+|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(
+                  text,
+                )
+              ? 'date'
+              : 'text',
+      width: round((cell.getBoundingClientRect().width / total) * 100),
+    };
+  });
+  const height = element.getBoundingClientRect().height / (rows.length || 1);
+  const at = place(element);
+  delete at.style.height;
+  return {
+    loader: 'TableLoader',
+    ...at,
+    props: {
+      rows: Math.min(rows.length, 50),
+      rowHeight: Math.max(16, round(height)),
+      columns,
+    },
+  };
+}
+
+function text(
+  node: Node,
+  css: CSSStyleDeclaration,
+  room: number,
+  inline: boolean,
+): Part {
+  const found = lines(node);
+  const style: Style = {};
+  const [first] = found;
+  if (found.length > 1) {
+    const wide = Math.max(...found.map(([from, to]) => to - from));
+    // Text that wraps fills its box. In a box as wide as its text, say so.
+    if (inline) style.width = `${round(wide / ch(css))}ch`;
+  } else if (first)
+    style.width = `${Math.max(1, round((first[1] - first[0]) / ch(css)))}ch`;
+  if (inline) Object.assign(style, { display: 'inline-grid' });
+  else if (room && found.length === 1) {
+    if (css.textAlign === 'center') style.marginInline = 'auto';
+    if (css.textAlign === 'right' || css.textAlign === 'end')
+      style.marginInlineStart = 'auto';
+  }
+  return {
+    loader: 'SkeletonText',
+    style,
+    props: { fit: 'text', lines: Math.min(found.length || 1, 50) },
+  };
+}
+
+/** Whether some text inside takes more than one line. */
+const wraps = (element: Element) =>
+  [element, ...element.querySelectorAll('*')].some((inner) =>
+    [...inner.childNodes].some(
+      (node) => node.nodeType === Node.TEXT_NODE && lines(node).length > 1,
+    ),
+  );
+
+const words = (node: Node) => (node.textContent ?? '').trim() !== '';
+const tags: Record<string, string> = {
+  a: 'span',
+  button: 'span',
+  label: 'span',
+  summary: 'div',
+  details: 'div',
+  form: 'div',
+  fieldset: 'div',
+};
+
+function visit(element: Element): Part | undefined {
+  if (!shown(element)) return;
+  const css = getComputedStyle(element);
+  const box = element.getBoundingClientRect();
+  const name = element.localName;
+  if (name === 'br') return;
+  if (element instanceof HTMLTableElement) return table(element);
+  if (name === 'canvas' || name === 'svg')
+    return box.width > 120 && box.height > 48 ? chart(element) : block(element);
+  if (element.matches(`${media},${control}`)) return block(element);
+
+  const text_ = words(element);
+  const inner = element.querySelector(`${media},${control},table`);
+  const filled = painted(css);
+  if (!text_ && !inner) {
+    // A rule or an empty box keeps its place; a bar or a swatch is drawn.
+    const drawn =
+      filled ||
+      [...element.querySelectorAll('*')].some((child) =>
+        painted(getComputedStyle(child)),
+      );
+    if (drawn && box.height > 3 && box.width > 3 && name !== 'hr')
+      return block(element);
+  }
+  const flat =
+    text_ &&
+    !inner &&
+    [...element.querySelectorAll('*')].every((child) => {
+      const style = getComputedStyle(child);
+      return style.display === 'inline' && !painted(style);
+    });
+  const parent = element.parentElement;
+  const hug = css.display.startsWith('inline') || parent == null;
+  // A badge, a tag, the letters of an avatar: one line on a shape of its own.
+  if (flat && filled && lines(element).length === 1) {
+    const round_ = corner(element) > box.height * 0.3;
+    const narrow = box.width < (parent?.clientWidth ?? 0) * 0.9;
+    if (narrow && (hug || round_) && box.height < 130) return block(element);
+  }
+
+  const made: Extract<Part, { tag: string }> = {
+    tag: tags[name] && hug ? 'span' : (tags[name] ?? name),
+    class: element.getAttribute('class') ?? '',
+    style: element.getAttribute('style') ?? '',
+    dir: element.getAttribute('dir') ?? undefined,
+    children: [],
+  };
+  // Text that wraps keeps a row's item wide; a skeleton has nothing to do it.
+  const beside = parent && getComputedStyle(parent);
+  if (
+    beside?.display.endsWith('flex') &&
+    !beside.flexDirection.startsWith('column') &&
+    css.flexGrow === '0' &&
+    css.width !== '0px' &&
+    !has(made.class, /^(?:w|size|basis|max-w)-/) &&
+    !element.style.width &&
+    wraps(element)
+  )
+    made.style = `${made.style.replace(/;\s*$/, '')}${made.style ? '; ' : ''}flex: 1`;
+  if (flat) {
+    made.children.push(
+      text(element, css, element.clientWidth, css.display === 'inline'),
+    );
+    return made;
+  }
+  const flexible = /flex|grid/.test(css.display);
+  for (const child of element.childNodes) {
+    if (child instanceof Element) {
+      const part = visit(child);
+      if (!part) continue;
+      // Between words, an icon or a badge stays in the line.
+      const beside = getComputedStyle(child).display.startsWith('inline');
+      if ('loader' in part && beside && !flexible)
+        Object.assign(part.style, {
+          display:
+            part.loader === 'SkeletonText' ? 'inline-grid' : 'inline-block',
+          verticalAlign: 'middle',
+        });
+      made.children.push(part);
+    } else if (child.nodeType === Node.TEXT_NODE && words(child))
+      made.children.push(text(child, css, 0, !flexible));
+  }
+  return made;
+}
+
+export function plan(content: Iterable<Element>): Part[] {
+  return [...content].flatMap((element) => visit(element) ?? []);
+}
+
+/** Puts the elements a plan stands for on the page. */
+export function mount(parts: readonly Part[], into: Element): void {
+  for (const part of parts) {
+    if ('tag' in part) {
+      const made = document.createElement(part.tag);
+      if (part.class) made.className = part.class;
+      if (part.style) made.style.cssText = part.style;
+      if (part.dir) made.dir = part.dir;
+      mount(part.children, made);
+      into.append(made);
+      continue;
+    }
+    const made = document.createElement(element(part.loader));
+    if (part.class) made.className = part.class;
+    for (const [key, value] of Object.entries(part.style))
+      made.style.setProperty(dashed(key), unit(key, value));
+    for (const [key, value] of Object.entries(part.props))
+      if (typeof value === 'object') Object.assign(made, { [key]: value });
+      else made.setAttribute(dashed(key), String(value));
+    into.append(made);
+  }
+}
+
+export const element = (loader: Loader) =>
+  `dotquilt-${dashed(loader).slice(1)}`;
+export const dashed = (name: string) =>
+  name.startsWith('--')
+    ? name
+    : name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+export const unit = (key: string, value: string | number) =>
+  typeof value === 'number' && key !== 'flexGrow'
+    ? `${value}px`
+    : String(value);

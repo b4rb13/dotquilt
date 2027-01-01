@@ -61,7 +61,7 @@ test('llms.txt links every docs page as clean Markdown', async ({
   // setup, theming, upgrading, and stability and support; six components;
   // eighteen guides (six of them frameworks); three comparisons; the API reference and the
   // changelog; one article; about, contact and privacy.
-  expect(links.length).toBe(50);
+  expect(links.length).toBe(51);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);

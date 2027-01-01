@@ -8,6 +8,7 @@
 @source "../components/live";
 @source "../components/home/*.{tsx,astro}";
 @source "../components/playground/*.{tsx,astro}";
+@source "../components/generator/*.tsx";
 @source "../components/examples/*.{tsx,astro}";
 
 @custom-variant dark (&:is([data-theme="dark"] *));

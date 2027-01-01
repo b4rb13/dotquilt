@@ -18,7 +18,7 @@ function section(id: string): string | undefined {
   if (id.startsWith('docs/compare/')) return 'Compare';
   if (id === 'articles' || id.startsWith('articles/')) return 'Articles';
   if (id === 'docs' || id.startsWith('docs/')) return 'Docs';
-  if (id === 'examples' || id === 'playground' || id === 'pricing')
+  if (['examples', 'playground', 'skeleton-generator', 'pricing'].includes(id))
     return undefined;
   return 'Dotquilt';
 }

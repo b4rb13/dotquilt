@@ -92,6 +92,7 @@ export const GET: APIRoute = async ({ site }) => {
       '',
       `- [Examples](${url('/examples/')}): every loader in the place it lives, with its code`,
       `- [Playground](${url('/playground/')}): try every option and copy the code`,
+      `- [Skeleton generator](${url('/skeleton-generator/')}): paste HTML or JSX and copy a skeleton that fits it`,
       `- [shadcn registry](${url('/r/registry.json')}): blocks for shadcn/ui, such as \`npx shadcn@latest add @dotquilt/stat-card\`, and a loading region that UI SDK's agent bridge can read`,
       `- [About](${url('/about.md')}): what Dotquilt is and how it is made and released`,
       `- [Contact](${url('/contact.md')}): bugs, questions and security reports`,
