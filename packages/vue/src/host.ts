@@ -78,8 +78,22 @@ export const loaderEmits = {
  */
 export const markProp = String as PropType<MarkName>;
 
+/**
+ * Attributes a loader passes on to its element. Only their types are here:
+ * with `strictTemplates`, Vue refuses an attribute that isn't declared.
+ */
+const passedOn = {} as {
+  id: PropType<string>;
+  role: PropType<string>;
+  'aria-label': PropType<string>;
+  'aria-labelledby': PropType<string>;
+  'aria-describedby': PropType<string>;
+  'aria-hidden': PropType<boolean | 'true' | 'false'>;
+};
+
 /** Props every component takes. */
 export const hostProps = {
+  ...passedOn,
   stylePolicy: Object as PropType<StylePolicy>,
   motion: String as PropType<'system' | 'paused'>,
 };

@@ -31,6 +31,36 @@ h(TableLoader, { columns: [{ kind: 'number', width: 0.3 }], rows: 4 });
 h(TypingDots, { count: 3, mark: 'square' });
 h(TextLoader, { state: 'ready', mask: '$00,000' }, () => '$12,400');
 
+// What a template may set when `strictTemplates` is on: `h` above takes any
+// attribute, and a template only the declared ones.
+type Attributes<C extends abstract new (...args: never[]) => unknown> =
+  InstanceType<C> extends { $props: infer P } ? P : never;
+const passedOn = {
+  id: 'revenue',
+  role: 'group',
+  'aria-label': 'Revenue',
+  'aria-labelledby': 'heading',
+  'aria-describedby': 'note',
+  'aria-hidden': 'true',
+} as const;
+export const region: Attributes<typeof LoadingRegion> = {
+  state: 'ready',
+  ...passedOn,
+  'aria-label': 'Revenue',
+};
+export const text: Attributes<typeof TextLoader> = {
+  id: 'total',
+  'aria-label': 'Revenue',
+};
+export const table: Attributes<typeof TableLoader> = {
+  'aria-label': 'Invoices',
+};
+export const line: Attributes<typeof SkeletonText> = { 'aria-hidden': true };
+export const typo: Attributes<typeof TextLoader> = {
+  // @ts-expect-error: not an attribute
+  'aria-lable': 'Revenue',
+};
+
 // @ts-expect-error: not a loading state
 h(LoadingRegion, { state: 'loading' });
 // @ts-expect-error: not a column kind
