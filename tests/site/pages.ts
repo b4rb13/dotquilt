@@ -30,6 +30,7 @@ const guides = [
   'dashboard-loading',
   'search',
   'long-lists',
+  'images',
   'dialogs-and-drawers',
   'other-frameworks',
   'recharts',

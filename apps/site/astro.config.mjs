@@ -137,6 +137,7 @@ export default defineConfig({
             },
             { label: 'Search and lists', slug: 'docs/guides/search' },
             { label: 'Long lists', slug: 'docs/guides/long-lists' },
+            { label: 'Images', slug: 'docs/guides/images' },
             {
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',
