@@ -128,6 +128,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
     'Dialogs and drawers',
     'Recharts',
     'TanStack Table',
+    'Material UI',
     'UI SDK',
   ]);
 });
