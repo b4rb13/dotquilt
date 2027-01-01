@@ -408,6 +408,35 @@ test('the 404 page says what happened, and asks not to be indexed', async ({
   ).toHaveCount(6);
 });
 
+test('the 404 page suggests the page a mistyped address was after', async ({
+  page,
+}) => {
+  for (const [address, href] of [
+    ['/docs/componets/tabel-loader/', '/docs/components/table-loader/'],
+    ['/docs/guides/nextjs-app-router/', '/docs/guides/react/'],
+    ['/docs/ChartLoaders', '/docs/components/chart-loader/'],
+    ['/docs/guides/tailwnd.html', '/docs/guides/tailwind/'],
+    ['/docs/table-loader/options/', '/docs/components/table-loader/'],
+    ['/playgroud', '/playground/'],
+    ['/docs/nuxt3/', '/docs/guides/vue/'],
+    // Closer to Recharts by letters, but a page names it.
+    ['/docs/guides/e-charts/', '/docs/guides/chartjs/'],
+  ] as const) {
+    await page.goto(address);
+    const line = page.getByRole('main').getByText('Did you mean');
+    await expect(line, address).toBeVisible();
+    await expect(line.getByRole('link'), address).toHaveAttribute('href', href);
+  }
+  // Nothing close: no guess.
+  for (const address of ['/wp-login.php', '/docs/guides/billing/']) {
+    await page.goto(address);
+    await expect(
+      page.getByRole('main').getByText('Did you mean'),
+      address,
+    ).toBeHidden();
+  }
+});
+
 test('intro lines never leave one word alone on the last line', async ({
   page,
 }) => {
@@ -609,6 +638,9 @@ test('guessed addresses lead to a page, and to the right part of it', async ({
     ['/docs/guides/nextjs/', '/docs/guides/react/#nextjs-app-router'],
     ['/docs/vue/', '/docs/guides/vue/'],
     ['/docs/examples', '/examples/'],
+    ['/docs/recharts', '/docs/guides/recharts/'],
+    ['/docs/table/', '/docs/components/table-loader/'],
+    ['/docs/solid', '/docs/guides/other-frameworks/#solid'],
   ] as const)
     expect(leadsTo(path), path).toBe(destination);
 
