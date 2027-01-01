@@ -8,7 +8,7 @@ interface Props
   promise: T | PromiseLike<T>;
   /** Your content, with the answer. */
   children?: Snippet<[T]> | undefined;
-  /** Shown instead when the promise fails, with the error. */
+  /** Shown instead, at once, when the promise fails, with the error. */
   failed?: Snippet<[unknown]> | undefined;
   /** Keep the old answer on screen, as a refresh, while a new promise waits. */
   keep?: boolean | undefined;
@@ -18,6 +18,7 @@ let {
   children,
   failed,
   keep = false,
+  timing,
   element = $bindable(),
   ...region
 }: Props = $props();
@@ -82,6 +83,7 @@ $effect.pre(() => {
   {...region}
   bind:element
   {cycle}
+  timing={answer && 'error' in answer ? { ...timing, duration: 0 } : timing}
   state={waiting ? (answer ? 'refreshing' : 'pending') : 'ready'}
 >
   {#if answer && 'error' in answer}{@render failed?.(

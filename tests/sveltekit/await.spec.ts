@@ -66,6 +66,33 @@ test('a streamed promise hands over, page after page, and so does a failure', as
   expect(errors).toEqual([]);
 });
 
+test('a failure shows its message at once, without the handoff', async ({
+  page,
+}) => {
+  await page.goto('/await/1');
+  const notes = page.getByRole('group', { name: 'Notes' });
+  await expect(notes).toHaveAttribute('data-presentation', 'ready');
+  await page.evaluate(() => {
+    window.awaitSeen = [];
+    const region = document.querySelector('[aria-label="Notes"]');
+    region?.addEventListener('dotquilt-handoff-end', (event) =>
+      window.awaitSeen.push(JSON.stringify((event as CustomEvent).detail)),
+    );
+  });
+  await page.getByRole('link', { name: 'Missing' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(notes).toHaveAttribute('data-presentation', 'ready');
+  expect((await seen(page)).join()).toContain('immediate');
+  // The next page that works hands over again.
+  await forget(page);
+  await page.getByRole('link', { name: 'Second' }).click();
+  await expect(notes).toContainText('Report 2: revenue');
+  await expect(notes).toHaveAttribute('data-presentation', 'ready');
+  const after = (await seen(page)).join();
+  expect(after).not.toBe('');
+  expect(after).not.toContain('immediate');
+});
+
 test('an answer that is already there shows without a placeholder', async ({
   page,
 }) => {

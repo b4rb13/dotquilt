@@ -87,7 +87,8 @@ Data that `load` awaits is already in the first HTML, so its region renders `rea
 
 - **A new promise**, such as the next page's, brings the placeholder back, and an answer to the old one is dropped. With `keep`, the old answer stays on screen as a refresh until the new one is there.
 - **Already there:** a promise that has resolved, or a plain value, shows without a placeholder.
-- **Without a `failed` snippet**, a failure stays an unhandled rejection, as with `{#await}`.
+- **A failure** shows the `failed` snippet at once, without the handoff. Without that snippet the region is left empty, and the failure stays an unhandled rejection, as with `{#await}`.
+- **Words that repeat the question**, such as "Nothing matches …", belong in the answer, or they change before it does. Return both from `load`: `items: find(q).then((items) => ({ q, items }))`.
 
 On the server, catch an early failure, or it stops the process: `notes.catch(() => {})` before you return the promise from `load`. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/sveltekit/src/routes/await) has both files, and they are tested.
 

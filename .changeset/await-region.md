@@ -6,7 +6,7 @@
 '@dotquilt/angular': patch
 ---
 
-New in `@dotquilt/svelte`: `AwaitRegion`, a loading region for a promise, such as one a `load` function returns without awaiting it. It hands over to the answer, where an `{#await}` block swaps the placeholder out.
+New in `@dotquilt/svelte`: `AwaitRegion`, a loading region for a promise, such as one a `load` function returns without awaiting it. It hands over to the answer, where an `{#await}` block swaps the placeholder out. A failure shows your message at once.
 
 ```svelte
 <AwaitRegion promise={data.notes}>
