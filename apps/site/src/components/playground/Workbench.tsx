@@ -23,11 +23,11 @@ import {
   Invoices,
   Line,
   Note,
-  Place,
   Total,
 } from '@/components/live/demos';
 import { calm, useLoads, useSeen } from '@/components/live/loads';
 import { customMarks } from '@/components/live/marks';
+import { Place } from '@/components/live/scenes';
 import { Tile } from '@/components/live/tile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
