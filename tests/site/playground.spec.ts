@@ -342,7 +342,7 @@ test('each component page opens the playground on that component', async ({
     ['chart-loader', 'ChartLoader'],
     ['table-loader', 'TableLoader'],
     ['typing-dots', 'TypingDots'],
-  ]) {
+  ] as const) {
     await page.goto(`/docs/components/${path}/`);
     await page
       .locator('.sl-markdown-content')
