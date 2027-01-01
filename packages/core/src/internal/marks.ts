@@ -608,6 +608,8 @@ export const morphTiming = {
   wipeStart: 0.46,
   /** Width of the soft front, in px. */
   edge: 36,
+  /** The wipe on its own, in ms, while the morph hasn't loaded. */
+  plain: 700,
   /** Opacity of a mark that has arrived. */
   arrive: 0.62,
 } as const;

@@ -96,6 +96,7 @@ Every text colour meets WCAG AA (4.5:1) on `bg`, `surface` and `subtle` in both 
 - **Height glides.** The region moves from the placeholder's height to the content's over about half the handoff (sine), so what follows it never jumps. When it shrinks, it waits for the spare cards to fade first. Charts, dissolves, fades and custom handoffs glide the same way; one shorter than about 650 ms spends most of its time on it.
 - **Tables pair row by row,** header first. Spare rows fade where they are, extra rows appear in their own place, and a message that replaces the table waits for its marks to fade.
 - Total 1.1 s, as before. It must never jump, at the start or at the end.
+- **On a slow connection** data can arrive before the code that lets marks travel. The content then wipes in along an upright front over 700 ms, and marks leave where it passes. Marks never lie over real content.
 - `dissolve()` (marks dim, shrink and drift up; content rises 5 px as a 2 px blur clears) stays available as an alternative.
 
 **Chart:** the field glides onto the real line over about 570 ms, then the line draws in over about 570 ms. This is the reference the other handoffs follow. Under the line the field always reaches the baseline: rows from above the line go out, and come back below the last one.

@@ -22,7 +22,7 @@ import {
   type HandoffSource,
   runHandoff,
 } from './handoff.js';
-import { curves, handoff } from './marks.js';
+import { curves, handoff, morphTiming } from './marks.js';
 import { clamp } from './math.js';
 import { setOwn } from './own-attributes.js';
 import type { Preset } from './preset.js';
@@ -746,7 +746,12 @@ export abstract class LoadingController<
       cycle: this.cycle,
       handoffId: ++this.#serial,
       animation:
-        binding?.id ?? (driver?.paints ? 'dotquilt/morph' : source.animation),
+        binding?.id ??
+        (driver?.paints
+          ? 'dotquilt/morph'
+          : driver?.wipes
+            ? 'dotquilt/wipe'
+            : source.animation),
     };
     this.#work = {
       revision,
@@ -778,27 +783,34 @@ export abstract class LoadingController<
     try {
       const { outgoing, incoming, extra } = driver?.paints
         ? this.#heldHandoff(placeholder, content, duration)
-        : !binding &&
-            (source.animation === 'dotquilt/dissolve' ||
-              source.animation === 'dotquilt/fade')
-          ? this.#specHandoff(placeholder, content, duration, source.animation)
-          : {
-              // Custom and dense sources keep one shared clock: they draw in
-              // step with the content's progress. They draw their own marks,
-              // and the chart's leave where its line wipes in, so the layer
-              // holds at full strength and only lets go at the very end
-              // (fading it all the way, marks landed at half strength). The
-              // hold is in time, so the easing only shapes the last step.
-              outgoing: placeholder.animate(
-                { opacity: [1, 1, 0], offset: [0, 0.9, 1], easing },
-                { duration, fill: 'both' },
-              ),
-              incoming: content.animate(
-                { opacity: [0, 1] },
-                { duration, easing, fill: 'both' },
-              ),
-              extra: [],
-            };
+        : driver?.wipes
+          ? this.#wipeHandoff(placeholder, content, duration)
+          : !binding &&
+              (source.animation === 'dotquilt/dissolve' ||
+                source.animation === 'dotquilt/fade')
+            ? this.#specHandoff(
+                placeholder,
+                content,
+                duration,
+                source.animation,
+              )
+            : {
+                // Custom and dense sources keep one shared clock: they draw in
+                // step with the content's progress. They draw their own marks,
+                // and the chart's leave where its line wipes in, so the layer
+                // holds at full strength and only lets go at the very end
+                // (fading it all the way, marks landed at half strength). The
+                // hold is in time, so the easing only shapes the last step.
+                outgoing: placeholder.animate(
+                  { opacity: [1, 1, 0], offset: [0, 0.9, 1], easing },
+                  { duration, fill: 'both' },
+                ),
+                incoming: content.animate(
+                  { opacity: [0, 1] },
+                  { duration, easing, fill: 'both' },
+                ),
+                extra: [],
+              };
       this.#work.animations.push(outgoing, incoming, ...extra);
       if (!driver?.paints)
         this.#work.animations.push(...this.makeRoom(placeholder, duration));
@@ -856,6 +868,38 @@ export abstract class LoadingController<
     return {
       outgoing: placeholder.animate({ opacity: [1, 1] }, timing),
       incoming: content.animate({ opacity: [1, 1] }, timing),
+      extra: [],
+    };
+  }
+  /**
+   * The end of the morph on its own, for data that arrives before morph.ts
+   * has: one soft front crosses both layers, and marks leave where it passes.
+   */
+  #wipeHandoff(
+    placeholder: HTMLElement,
+    content: HTMLElement,
+    duration: number,
+  ) {
+    const rtl = getComputedStyle(content).direction === 'rtl';
+    const { edge } = morphTiming;
+    // Twice the layer and the front's own width, so the front starts just
+    // outside one side and ends just outside the other.
+    const wipe = (from: string, to: string) => ({
+      opacity: [1, 1],
+      maskImage: Array(2).fill(
+        `linear-gradient(${rtl ? 270 : 90}deg,${from} calc(50% - ${edge}px),${to} 50%)`,
+      ),
+      maskSize: Array(2).fill(`calc(200% + ${2 * edge}px) 100%`),
+      maskPosition: rtl ? ['0 0', '100% 0'] : ['100% 0', '0 0'],
+    });
+    const timing = {
+      duration,
+      easing: this.timing.easing ?? curves.sine,
+      fill: 'both' as const,
+    };
+    return {
+      outgoing: placeholder.animate(wipe('#0000', '#000'), timing),
+      incoming: content.animate(wipe('#000', '#0000'), timing),
       extra: [],
     };
   }
