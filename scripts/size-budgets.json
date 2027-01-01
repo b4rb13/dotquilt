@@ -55,7 +55,7 @@
   },
   "Everything": {
     "native": 44000,
-    "react": 49900,
+    "react": 50700,
     "vue": 49100,
     "svelte": 50700
   }

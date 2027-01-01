@@ -14,3 +14,12 @@ export const reactRegionStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     `@layer base{${region}{display:flow-root;position:relative}}${region}[hidden]{display:none}${region}>[data-dotquilt-react-slot]{position:absolute;inset:0;pointer-events:none}${region}[state=pending]>[slot=placeholder]{position:relative}${region}:not([state=pending])>[slot=placeholder],${region}:not([state=refreshing])>[slot=refresh-indicator]{display:none}${region}[state=pending][data-dotquilt-react-empty]::before{content:"";position:absolute;inset:0;min-height:1em;border:1px dotted currentColor}`,
   ]);
+
+/**
+ * Streamed content that arrives before the scripts takes the placeholder's
+ * place at once, as with a plain Suspense fallback.
+ */
+export const suspenseRegionStyles: readonly string[] =
+  /* @__PURE__ */ Object.freeze([
+    `${region}:has(>[data-dotquilt-shown])>[slot=placeholder]{display:none}`,
+  ]);

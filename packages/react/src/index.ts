@@ -13,6 +13,7 @@ export {
   SkeletonLine,
   SkeletonText,
 } from './skeleton-shapes.js';
+export { SuspenseRegion, type SuspenseRegionProps } from './suspense-region.js';
 export { TableLoader, type TableLoaderProps } from './table.js';
 export { TextLoader, type TextLoaderProps } from './text.js';
 export type {

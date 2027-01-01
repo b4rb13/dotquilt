@@ -42,6 +42,10 @@
       "types": "./dist/region.d.ts",
       "import": "./dist/region.js"
     },
+    "./suspense-region": {
+      "types": "./dist/suspense-region.d.ts",
+      "import": "./dist/suspense-region.js"
+    },
     "./server": {
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js"

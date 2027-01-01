@@ -40,6 +40,7 @@ Your app owns the request; the region only needs to know whether the data is `pe
 | Component | Use it for |
 | --- | --- |
 | `LoadingRegion` | Wraps content: a placeholder while pending, a refresh cue while refreshing, a handoff when ready |
+| `SuspenseRegion` | The same for content that suspends: `use()`, a router's `<Await>`, a streamed Server Component |
 | `SkeletonBlock`, `SkeletonLine`, `SkeletonCircle`, `SkeletonText` | Images, lines, avatars and paragraphs |
 | `TextLoader` | Numbers and short labels that take shape in marks, then hand over |
 | `ChartLoader` | Line, bar and scatter charts; give it a `target` selector so marks glide onto your data |
