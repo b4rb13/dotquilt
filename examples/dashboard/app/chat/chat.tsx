@@ -140,7 +140,18 @@ export function Chat() {
         </div>
       </header>
 
-      <ol aria-label="Conversation" className="grid flex-1 content-start gap-4">
+      {messages.length === 0 ? (
+        <div className="grid flex-1 content-center justify-items-center gap-1 text-center">
+          <p className="text-lg font-medium">What would you like to know?</p>
+          <p className="text-sm text-muted-foreground">
+            Pick a question below, or ask your own.
+          </p>
+        </div>
+      ) : null}
+      <ol
+        aria-label="Conversation"
+        className="grid content-start gap-4 not-empty:flex-1"
+      >
         {messages.map((message) =>
           message.role === 'user' ? (
             <li
