@@ -8,7 +8,9 @@ export function skeletonSheet(
     ...base,
     ...variants.flatMap(([tag, styles]) =>
       styles
-        .slice(base.length)
+        // What a shape shares with the base is in there once already. Lines
+        // start from a sheet of their own.
+        .filter((css) => !base.includes(css))
         // `:host` becomes `:host(tag)`; `:host([mark=dash])` becomes
         // `:host(tag[mark=dash])`, one compound selector.
         .map((css) =>

@@ -362,6 +362,10 @@ function textRuns(
   }));
 }
 
+/** Big enough to become: a picture or badge, or a thin bar such as progress. */
+const sizable = (width: number, height: number) =>
+  width >= 12 && (height >= 12 || (height >= 4 && width >= 8 * height));
+
 /** Images, avatars, badges: boxes in the content a block or circle can become. */
 function contentBoxes(
   nodes: readonly Node[],
@@ -381,7 +385,7 @@ function contentBoxes(
       if (++seen > 1200) return atoms;
       if (element.parentElement?.closest('svg')) continue;
       const rect = localBox(element, origin);
-      if (rect.width < 12 || rect.height < 12) continue;
+      if (!sizable(rect.width, rect.height)) continue;
       // A container around most of the content is not a shape to become.
       // A field is one, as an input is: what it holds is not the page's text.
       const text =
@@ -400,7 +404,7 @@ function contentBoxes(
       if (!shown) continue;
       const width = shown.right - shown.left,
         height = shown.bottom - shown.top;
-      if (width < 12 || height < 12) continue;
+      if (!sizable(width, height)) continue;
       const r = radiusOf(css, width, height);
       const box: Box = {
         x: shown.left - origin.left,
@@ -756,6 +760,9 @@ function shellOf(element: Element | undefined): HTMLElement | undefined {
   return undefined;
 }
 
+const isChart = (participant: Element) =>
+  participant.localName === 'dotquilt-chart-loader';
+
 /**
  * Reads the placeholder and the content and decides where every mark goes.
  * With `light`, blocks keep their own marks inside their card instead of
@@ -815,9 +822,16 @@ export function planMorph(
   const far = new Set<Node>(real.filter((item) => !near(place(item))));
 
   const area = Math.max(1, width * origin.height);
-  const runs = textRuns(nodes, origin, region, clips, far).filter(near);
+  // A chart's dots stay in place until the real chart wipes in over them, so
+  // nothing in that place, such as a bar or an axis label, asks for marks.
+  const charts = participants
+    .filter(isChart)
+    .map((participant) => place(participant));
+  const open = (box: Box) =>
+    near(box) && !charts.some((chart) => inside(chart, ...centre(box), 0));
+  const runs = textRuns(nodes, origin, region, clips, far).filter(open);
   const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
-    (atom) => near(atom.box),
+    (atom) => open(atom.box),
   );
 
   // Fewer lines than the table had rows: a message took its place.
@@ -828,7 +842,11 @@ export function planMorph(
   const drawn = participants.filter(
     (participant) =>
       !spare.some((item) => item.contains(participant)) &&
-      !(light && participant.localName === 'dotquilt-skeleton-block'),
+      !(
+        light &&
+        (isChart(participant) ||
+          participant.localName === 'dotquilt-skeleton-block')
+      ),
   );
   const partsBy = new Map(
     drawn.map((participant) => [participant, partsOf(participant, origin)]),
@@ -866,7 +884,7 @@ export function planMorph(
     if (!own || block) (groups[index] ?? rest).boxes.push(atom);
   }
   const plans: Group[] = [];
-  const loose = new Set(drawn);
+  const loose = new Set(drawn.filter((participant) => !isChart(participant)));
   for (let i = 0; i < count; i++) {
     const item = list?.from[i],
       row = drawnRows[i],
@@ -1007,6 +1025,20 @@ export function planMorph(
     }
   }
 
+  for (const chart of drawn.filter(isChart))
+    for (const { seeds } of partsBy.get(chart) ?? [])
+      for (const from of seeds)
+        travels.push({
+          from,
+          x: from.x,
+          y: from.y,
+          r: from.r,
+          born: false,
+          dies: false,
+          holds: true,
+          order: 0,
+        });
+
   // Rows the real table doesn't have fade where they are.
   for (const seed of (emptied ? loaderRows : drawnRows)
     .slice(count)
@@ -1052,7 +1084,11 @@ export function planMorph(
     )
       shells.push({ item, element, target, from, to });
   };
-  if (list)
+  const inPlace = (from: Element, to: Element) =>
+    Math.abs(place(from).x - place(to).x) +
+      Math.abs(place(from).y - place(to).y) <
+    2;
+  if (list) {
     for (let i = 0; i < count; i++) {
       const from = list.from[i],
         to = list.to[i];
@@ -1064,13 +1100,20 @@ export function planMorph(
         to &&
         shellOf(from) === from &&
         shellOf(to) === to &&
-        Math.abs(place(from).x - place(to).x) +
-          Math.abs(place(from).y - place(to).y) <
-          2
+        inPlace(from, to)
       )
         grow(from, shellOf(from), shellOf(to));
     }
-  else if (
+    // And so does the card around a whole list, which stays where it is.
+    const around = (item: Element | undefined) => {
+      let outer: HTMLElement | null | undefined = item?.parentElement;
+      while (outer && shellOf(outer) !== outer) outer = outer.parentElement;
+      return outer && region.contains(outer) ? outer : undefined;
+    };
+    const from = around(list.from[0]),
+      to = around(list.to[0]);
+    if (from && to && inPlace(from, to)) grow(from, from, to);
+  } else if (
     elements.length === 1 &&
     !nodes.some((node) => node instanceof Text && /\S/.test(node.data))
   )
@@ -1078,7 +1121,9 @@ export function planMorph(
 
   // Real items without a placeholder: the marks the first item would have
   // sent there, already in place.
-  const models = [...partsBy.values()].flat();
+  const models = drawn
+    .filter((participant) => !isChart(participant))
+    .flatMap((participant) => partsBy.get(participant) ?? []);
   const model = (kind: Atom['kind']) =>
     models.find((part) => part.kind === (kind === 'run' ? 'row' : kind)) ??
     models[0];

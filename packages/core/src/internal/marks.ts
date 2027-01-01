@@ -40,7 +40,7 @@ export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
  * A grid of round marks painted with CSS, used by static and skeleton surfaces.
  * By default only whole marks are drawn (`space`): blocks and circles of any
  * size spread the leftover evenly instead of clipping half a row at an edge.
- * Lines, exactly two rows tall, pass `0 0` and repeat from the left so their
+ * Lines, exactly two rows tall, pass `line` and repeat from the left so their
  * columns line up. The 1 px soft edge keeps small marks round at 1× density.
  *
  * In a small block the tile (`--t`) shrinks when one more mark then fits: three
@@ -48,11 +48,11 @@ export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
  * single dot. It never gets too small for its mark, so a thin bar keeps its
  * one row. measureSurface works it out again in numbers.
  */
-export function dotGrid(position?: string): string {
-  const place = position
-    ? `${position}/var(--g) var(--g)`
+export function dotGrid(start?: 'field' | 'line'): string {
+  const place = start
+    ? '0 0/var(--g) var(--g)'
     : 'center/var(--t) var(--t) space';
-  const tile = position ? '' : '--t:min(var(--g),max(33.3%,var(--s)*1.58));';
+  const tile = start ? '' : '--t:min(var(--g),max(33.3%,var(--s)*1.58));';
   return `--s:${markSize};--g:calc(var(--s) + ${markGap});${tile}background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
 }
 
@@ -92,8 +92,8 @@ interface Shape {
 function maskGrid(
   mark: keyof typeof shapes,
   shape: Shape,
-  place: { position: string; repeat: string },
-  color: string,
+  place?: string,
+  repeat = 'space',
 ): string {
   const { width, height, across, down } = shape;
   const x = (across - width) / 2,
@@ -115,7 +115,8 @@ function maskGrid(
   // Every layer shares one tile. The fill carries it too, so code that reads
   // the grid from the background (the dissolve, the chart and table fields)
   // finds the same marks.
-  return `background:${color} ${place.position}/${size} ${place.repeat};mask:${layers.join(',')};mask-size:${size};mask-position:${place.position};mask-repeat:${place.repeat};mask-composite:${composite}`;
+  // From the top left, which needs no `place`, `mask` has set the rest.
+  return `background:${markColor} ${place ?? '0 0'}/${size}${place ? ` ${repeat}` : ''};mask:${layers.join(',')};mask-size:${size};${place ? `mask-position:${place};mask-repeat:${repeat};` : ''}mask-composite:${composite}`;
 }
 
 /**
@@ -130,12 +131,10 @@ export function shapeGrid(
   mark: keyof typeof shapes,
   start?: 'field' | 'line',
 ): string {
-  const place = start
-    ? { position: '0 0', repeat: 'repeat' }
-    : { position: 'center', repeat: 'space' };
-  if (start !== 'line') return maskGrid(mark, shapes[mark], place, markColor);
+  if (start !== 'line')
+    return maskGrid(mark, shapes[mark], start ? undefined : 'center');
   const across = Math.ceil(shapes[mark].across);
-  return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across }, place, markColor)}`;
+  return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across })}`;
 }
 
 /**
@@ -284,7 +283,7 @@ export function wholeCircleMarks(
     `${both('dash')}{line-height:${dash.across}px;--d:${dash.down / dash.across};--i:${(dash.width / 2 - dash.radius) / dash.across};--e:${dash.radius / dash.across};--k:1}`,
     ...marks.map(
       (mark) =>
-        `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], { position: circlePlace, repeat: 'repeat' }, markColor)}}`,
+        `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], circlePlace, 'repeat')}}`,
     ),
     `${custom}{mask:none}`,
     // A custom mark's tiles are their own svg, one pitch to the em. How much
@@ -324,8 +323,7 @@ export function textMarkShapes(
 ): string {
   return (['square', 'dash'] as const)
     .map(
-      (mark) =>
-        `${host(mark)} ${surface}{${maskGrid(mark, textShapes[mark], { position: '0 0', repeat: 'repeat' }, markColor)}}`,
+      (mark) => `${host(mark)} ${surface}{${maskGrid(mark, textShapes[mark])}}`,
     )
     .join('');
 }

@@ -26,7 +26,7 @@ import {
 // its utilities in a layer after `base`, and any rule outside a layer would beat
 // them: `w-3/5` would do nothing until the element was defined.
 const staticDots = `${dotGrid()};opacity:${restOpacity}`;
-const staticLineDots = `${dotGrid('0 0')};opacity:${restOpacity}`;
+const staticLineDots = `${dotGrid('line')};opacity:${restOpacity}`;
 export const staticLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
     `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim('dotquilt-skeleton-line', '[data-dotquilt-static]')}${lineRows('dotquilt-skeleton-line', '[data-dotquilt-static]')}`,

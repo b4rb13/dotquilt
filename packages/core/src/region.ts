@@ -152,11 +152,12 @@ export class LoadingRegion extends LoadingController<'region'> {
         chartHandoff in participant,
     );
     const chart = rich[0];
-    // A table hands over like every other placeholder (morph.ts) unless a
-    // chart is in the placeholder or anyone picks an animation.
+    // A table hands over like every other placeholder (morph.ts), and so does
+    // what surrounds a chart. Not a chart on its own, nor when anyone picks an
+    // animation or says where the chart's line will be.
     const morph =
-      !rich.some(
-        (participant) => participant.localName === 'dotquilt-chart-loader',
+      participants.some(
+        (participant) => participant.localName !== 'dotquilt-chart-loader',
       ) &&
       !this.animations.handoff &&
       !this.preset?.animations?.handoff &&
