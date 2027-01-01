@@ -1106,8 +1106,20 @@ export function planMorph(
   });
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
-    for (const { part, atom, shared } of match(group)) {
-      const points = layout(atom, part);
+    const jobs = match(group);
+    const drawnShapes = group.boxes.filter((box) =>
+      jobs.some(({ atom }) => atom === box),
+    );
+    for (const { part, atom, shared } of jobs) {
+      // What a later shape covers stays empty, such as the corner of a cover
+      // photo behind an avatar: two grids in one place read as noise.
+      const above =
+        atom.kind === 'run'
+          ? []
+          : drawnShapes.slice(drawnShapes.indexOf(atom) + 1);
+      const points = layout(atom, part).filter(
+        ({ x, y }) => !above.some(({ box }) => inside(box, x, y, part.radius)),
+      );
       // Such as a time at the far end of a row of text. Under the row's own
       // line it takes the marks there; with nothing near, its marks appear in
       // place. Sent from the text, they would cross the card on their own.

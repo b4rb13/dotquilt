@@ -29,7 +29,7 @@ async function marks(page: Page, placeholder: string, content: string) {
         ended = true;
       });
       region.update({ state: 'ready', timing: { duration: 1600 } });
-      const last = new Map<Element, { x: number; y: number }>();
+      const last = new Map<Element, { x: number; y: number; rests: boolean }>();
       let right = 0;
       const began = performance.now();
       while (!ended && performance.now() - began < 8000) {
@@ -39,10 +39,18 @@ async function marks(page: Page, placeholder: string, content: string) {
         ) ?? []) {
           const x = Number(mark.getAttribute('cx'));
           right = Math.max(right, x);
-          last.set(mark, { x, y: Number(mark.getAttribute('cy')) });
+          const y = Number(mark.getAttribute('cy')),
+            before = last.get(mark);
+          // A mark nobody needs folds into another one: it has faded by the
+          // time it gets there, so it never rests in sight.
+          const rests =
+            before?.x === x &&
+            before.y === y &&
+            (before.rests || Number(mark.getAttribute('opacity')) > 0.2);
+          last.set(mark, { x, y, rests });
         }
       }
-      return { right, marks: [...last.values()] };
+      return { right, marks: [...last.values()].filter(({ rests }) => rests) };
     },
     [placeholder, content],
   );
@@ -87,4 +95,27 @@ test('an avatar stays round when a box around the photo rounds it', async ({
   expect(found.marks.length).toBeGreaterThan(20);
   for (const { x, y } of found.marks)
     expect(Math.hypot(x - 32, y - 32)).toBeLessThan(33);
+});
+
+test('a picture leaves its corner empty under the avatar on top', async ({
+  page,
+}) => {
+  const cover = 'display: block; width: 240px; height: 80px';
+  const avatar =
+    'display: block; position: relative; width: 56px; height: 56px; margin: -28px 0 0 16px';
+  const found = await marks(
+    page,
+    `<dotquilt-skeleton-block style="${cover}"></dotquilt-skeleton-block><dotquilt-skeleton-circle style="${avatar}"></dotquilt-skeleton-circle>`,
+    `<i class="picture" style="${cover}"></i><i class="picture" style="${avatar}; border-radius: 50%"></i>`,
+  );
+  // One grid, not two through each other: every mark keeps its distance.
+  const closest = Math.min(
+    ...found.marks.flatMap((a, i) =>
+      found.marks.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    ),
+  );
+  expect(closest).toBeGreaterThan(5);
+  // Both are still there.
+  expect(found.marks.filter(({ y }) => y > 84).length).toBeGreaterThan(6);
+  expect(found.marks.filter(({ x }) => x > 100).length).toBeGreaterThan(50);
 });
