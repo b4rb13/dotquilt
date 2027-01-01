@@ -304,6 +304,37 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   font-weight: 500;
 }
 
+/* The copy button sits in the bar with the file name or the dots, where it
+   covers no code. A block without a bar has it over the code, so there
+   nothing shows through. It is quiet until someone reaches for it. */
+.expressive-code .frame:is(.has-title, .is-terminal) .copy {
+  inset-block-start: 0.1875rem;
+}
+.expressive-code .frame .copy button {
+  border-radius: 9px;
+  background: var(--dq-code-bg);
+}
+.expressive-code .frame .copy button:not(:hover, :focus-visible) {
+  --ec-frm-inlBtnFg: var(--dq-code-punct);
+}
+.expressive-code .frame:is(.has-title, .is-terminal) .copy button {
+  background: none;
+}
+.expressive-code .frame:is(.has-title, .is-terminal) .copy button::before {
+  content: none;
+}
+.expressive-code .frame:hover .copy button:not(:hover) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .expressive-code .frame .copy button {
+    opacity: 1;
+  }
+  .expressive-code .frame:is(.has-title, .is-terminal) .copy {
+    inset-block-start: 0;
+  }
+}
+
 /* A long prompt scrolls in its own box, named and reachable by keyboard. (The
    code block inside only watches for lines that are too wide.) */
 .prompt-code {

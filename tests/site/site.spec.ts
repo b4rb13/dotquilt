@@ -797,3 +797,30 @@ test('the server island demo swaps one side and hands over the other', async ({
     .poll(() => page.evaluate(() => Reflect.get(window, 'handoffs')))
     .toEqual(['immediate', 'complete']);
 });
+
+for (const width of [390, 1280])
+  test(`the copy button covers no code in a block with a bar, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of [
+      '/docs/components/table-loader/',
+      '/docs/guides/html/',
+    ]) {
+      await page.goto(path);
+      const frames = page.locator(
+        '.expressive-code .frame:is(.has-title, .is-terminal):visible',
+      );
+      expect(await frames.count(), path).toBeGreaterThan(0);
+      for (const frame of await frames.all()) {
+        const [button, line] = [
+          await frame.locator('.copy button').boundingBox(),
+          await frame.locator('.ec-line').first().boundingBox(),
+        ];
+        expect(
+          (button?.y ?? 0) + (button?.height ?? 0),
+          path,
+        ).toBeLessThanOrEqual((line?.y ?? 0) + 2);
+      }
+    }
+  });
