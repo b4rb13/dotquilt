@@ -227,6 +227,19 @@ npm install dotquilt@latest @dotquilt/react@latest
 
 A script from a CDN beside a bundled copy does the same: load Dotquilt one way.
 
+### Vue says `aria-label` does not exist
+
+Up to 0.5.0, a Vue project with `strictTemplates` on refuses `aria-label` and `id` on the components, though they work in the page. Turn off the check for undeclared attributes, and keep the other strict checks:
+
+```json title="tsconfig.json"
+{
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "checkUnknownProps": false
+  }
+}
+```
+
 ### registration-failed
 
 The browser refused to define the element, or an option threw while it was applied. The event's target is the element it happened on.
