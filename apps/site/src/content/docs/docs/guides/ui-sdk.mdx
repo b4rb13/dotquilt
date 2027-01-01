@@ -7,11 +7,16 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import AgentDemo from '../../../../components/demos/AgentDemo.astro';
 import regionTsx from '../../../../../../../examples/dashboard/registry/dotquilt/loading-region.tsx?raw';
 
 [UI SDK](https://ui-sdk.dev) is a set of UI behaviours from Vercel Labs, and one of the bases a shadcn/ui project can start from. Its [agent bridge](https://ui-sdk.dev/docs/agents/connect-an-agent/guide) lets an AI agent read the components on a page and act on them. Dotquilt's `loading-region` block tells that bridge when content is loading, so an agent can wait for it.
 
 **UI SDK is in beta**, and the part that describes a component to agents is marked experimental. The block is tested with UI SDK 0.1.0-beta.25, and a later version may need changes to it. You only need it if your app already uses UI SDK and gives an agent its bridge.
+
+<AgentDemo />
+
+This is the real bridge, running in your browser without a model: it waits for the orders, then presses Export.
 
 ## Why an agent needs to be told
 

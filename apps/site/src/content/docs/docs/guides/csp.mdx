@@ -174,7 +174,7 @@ Serve Dotquilt's stylesheets as files, and point each component at the one for i
   </TabItem>
 </Tabs>
 
-The files ship in the package as `dotquilt/styles/<file>.css`. Copy them into your public folder from the same installed version as your JavaScript. With a framework package, copy them from that package instead, from `@dotquilt/react/styles/`, `@dotquilt/vue/styles/`, `@dotquilt/svelte/styles/` or `@dotquilt/angular/styles/`: each file also holds the rules for the placeholder markup the package renders on the server.
+The files ship in the package as `dotquilt/styles/<file>.css`, an address for your bundler; on disk they are `node_modules/dotquilt/dist/<file>.css`. Copy them into your public folder from the same installed version as your JavaScript. With a framework package, copy them from that package instead, from `@dotquilt/react/styles/`, `@dotquilt/vue/styles/`, `@dotquilt/svelte/styles/` or `@dotquilt/angular/styles/`: each file also holds the rules for the placeholder markup the package renders on the server.
 
 With Vite (SvelteKit, Nuxt, or a React or Vue app built with it), there is nothing to copy. Import each file's address, and an upgrade brings the new styles with it:
 
@@ -199,6 +199,8 @@ Import from your own framework's package, and pass `stylePolicy={styles.region}`
 | `chart.css` | ChartLoader |
 | `table.css` | TableLoader |
 | `typing.css` | TypingDots |
+
+Without a bundler, or in HTML from a server, also link the files the page uses in its `<head>`, such as `<link rel="stylesheet" href="/styles/region.css">`. Otherwise the browser asks for them only when the script runs, and until `region.css` arrives a region shows its placeholder above its content.
 
 Set the policy before a component connects. Changing it afterwards reports an error rather than restyling the component.
 

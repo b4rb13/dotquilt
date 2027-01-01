@@ -181,7 +181,11 @@ function on(name, update) {
   });
 }
 
-on('turbo:before-fetch-request', (region, frame) => {
+on('turbo:before-fetch-request', (region, frame, event) => {
+  // Turbo also fetches a link's page ahead of time, when someone points at it.
+  const { headers } = event.detail.fetchOptions;
+  if (headers['X-Sec-Purpose'] === 'prefetch') return;
+  frame.querySelector(':scope > [role=alert]')?.remove();
   region.timing = undefined;
   region.state = frame.childElementCount ? 'refreshing' : 'pending';
 });
@@ -192,8 +196,12 @@ on('turbo:frame-load', (region) => {
 for (const failed of ['turbo:fetch-request-error', 'turbo:frame-missing'])
   on(failed, (region, frame, event) => {
     event.preventDefault();
-    if (!frame.childElementCount)
-      frame.textContent = 'This did not load. Try again.';
+    const message = document.createElement('p');
+    message.role = 'alert';
+    message.innerHTML =
+      'This did not load. <a data-turbo-prefetch="false">Try again</a>';
+    message.querySelector('a').href = frame.src;
+    frame.prepend(message);
     region.update({ state: 'ready', timing: { duration: 0 } });
   });
 
@@ -210,9 +218,13 @@ document.addEventListener('turbo:before-morph-attribute', (event) => {
 });
 ```
 
+A `TextLoader` needs its value from your own code, so a frame can't fill it. For a number in a frame, use a skeleton line as the region's placeholder.
+
 The last part is for pages that refresh by [morphing](https://turbo.hotwired.dev/handbook/page_refreshes), where Turbo makes the page match the server's HTML. There the region is still pending, although its frame is already full. A region without a frame does follow that HTML, so a background job can hand one over: render it `pending` until the job is done, then `ready` with its content, and broadcast a refresh.
 
 LiveView, Livewire and htmx's morph change a page in the same way, and the same pattern works with them: render the region `pending`, then `ready` with its content. Morphing also removes attributes the server didn't send, and from 0.6.0 the elements put back the ones they need; before that, tell the library to keep every attribute that `dotquilt-` elements add.
+
+Under a strict Content Security Policy, the browser reports one blocked style on every page. It is Turbo's own progress bar, not Dotquilt: give Turbo your nonce with `<meta name="csp-nonce" content="…">`. For Dotquilt's styles, see [Content Security Policy](/docs/guides/csp/).
 
 Going back to a page that Turbo has cached needs nothing more: a region comes back full, or its frame loads again.
 
@@ -239,6 +251,10 @@ dotquilt-region:not(:defined) > * {
 dotquilt-region:not(:defined) > [slot] {
   visibility: hidden;
 }
+/* Content that is already here needs no room for a placeholder. */
+dotquilt-region:not(:defined)[state='ready'] > [slot] {
+  display: none;
+}
 
 /* Pending content waits for the script, but never more than three seconds. */
 @media (scripting: enabled) {
@@ -261,7 +277,7 @@ dotquilt-region:not(:defined) > [slot] {
 }
 ```
 
-It expects one element for the placeholder and one for the content, as in the example above. If the script fails to load, the content shows after three seconds; without JavaScript it shows at once.
+It expects one element for the placeholder and one for the content, as in the example above. Leave it out where `renderStatic` writes the region: that markup brings its own styles, and this would hide its placeholder until the script runs. If the script fails to load, the content shows after three seconds; without JavaScript it shows at once.
 
 A loader has no height of its own until it registers. If the content starts empty too, give the region a `min-height`, about as tall as the placeholder, or what follows jumps down when the script starts.
 
