@@ -1,0 +1,11 @@
+<button type="button" data-order="1042" data-customer="Nordwind">Nordwind</button>
+<button type="button" data-order="1043" data-customer="Globex">Globex</button>
+
+<dialog class="drawer" id="order" closedby="any" aria-labelledby="order-title">
+  <form method="dialog"><button type="submit">Close</button></form>
+  <h1 id="order-title">Order</h1>
+  <dotquilt-region delay="150" aria-label="Order details">
+    <dotquilt-skeleton-text slot="placeholder" lines="4"></dotquilt-skeleton-text>
+    <div data-details></div>
+  </dotquilt-region>
+</dialog>
