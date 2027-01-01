@@ -3,6 +3,7 @@ import { ChecksPage } from './checks-page';
 import { Orders } from './docs/orders';
 import { PeopleList } from './docs/people-list';
 import { PeopleSearch } from './docs/people-search';
+import { Places } from './docs/places';
 import { DocsPage } from './docs-page';
 import { LookPage } from './look-page';
 import { MarksPage } from './marks-page';
@@ -27,5 +28,7 @@ export const routes: Routes = [
   { path: 'orders', component: Orders },
   // The search guide's Angular example; tests/angular answers its requests.
   { path: 'people', component: PeopleSearch },
+  // The images guide's Angular example; tests/angular answers its requests.
+  { path: 'places', component: Places },
   { path: 'summary', component: Summary },
 ];
