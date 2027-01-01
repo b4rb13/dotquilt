@@ -30,7 +30,7 @@ Use it for one short value that waits for data: a KPI or metric on a dashboard, 
 
 ## Usage
 
-TextLoader is its own loading region: set its state, and put the value in as its text. From 0.6.0 it may sit inside `<strong>`, `<span>`, `<code>`, a link and similar; before that, such a value only fades in, and its characters don't take shape. A `<br>` keeps its lines, as in an address, also from 0.6.0. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+TextLoader is its own loading region: set its state, and put the value in as its text. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -160,6 +160,92 @@ A TextLoader needs a name that is already known. If a card's label, value and ch
 ```
 
 The three then arrive together, as one card.
+
+### Names, titles and addresses
+
+From 0.6.0 words load as words. A small letter changes only into small letters of about its own shape, so a name waits with the outline of a name.
+
+<Preview label="A delivery address loading">
+  <dotquilt-text-loader state="pending" aria-label="Delivery address" mask={'Name Surname\nStreet and number\nPostcode, city'}><a style="color: var(--dq-accent)" href="#names-titles-and-addresses">Lilit Sargsyan</a><br />Abovyan Street 12<br />0001 Yerevan</dotquilt-text-loader>
+</Preview>
+
+The value may sit inside `<strong>`, `<span>`, `<code>`, a link and similar, and a `<br>` starts a new line. In the mask, a line break does the same. Before 0.6.0, such a value only fades in.
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <TextLoader
+      aria-label="Delivery address"
+      mask={'Name Surname\nStreet and number\nPostcode, city'}
+      state={order ? 'ready' : 'pending'}
+    >
+      {order && (
+        <>
+          <a href={order.customerUrl}>{order.name}</a>
+          <br />
+          {order.street}
+          <br />
+          {order.city}
+        </>
+      )}
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <TextLoader
+      aria-label="Delivery address"
+      :mask="'Name Surname\nStreet and number\nPostcode, city'"
+      :state="order ? 'ready' : 'pending'"
+    >
+      <template v-if="order">
+        <a :href="order.customerUrl">{{ order.name }}</a><br>
+        {{ order.street }}<br>
+        {{ order.city }}
+      </template>
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <TextLoader
+      aria-label="Delivery address"
+      mask={'Name Surname\nStreet and number\nPostcode, city'}
+      state={order ? 'ready' : 'pending'}
+    >
+      {#if order}
+        <a href={order.customerUrl}>{order.name}</a><br />
+        {order.street}<br />
+        {order.city}
+      {/if}
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <dotquilt-text-loader
+      aria-label="Delivery address"
+      [mask]="'Name Surname\nStreet and number\nPostcode, city'"
+      [state]="order() ? 'ready' : 'pending'"
+    >
+      @if (order(); as order) {
+        <a [href]="order.customerUrl">{{ order.name }}</a><br />
+        {{ order.street }}<br />
+        {{ order.city }}
+      }
+    </dotquilt-text-loader>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-text-loader
+      state="pending"
+      aria-label="Delivery address"
+      mask="Name Surname&#10;Street and number&#10;Postcode, city"
+    ></dotquilt-text-loader>
+    ```
+  </TabItem>
+</Tabs>
 
 ### Long text that is cut
 
