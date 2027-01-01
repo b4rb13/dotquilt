@@ -50,12 +50,22 @@ const base = (character: string): string =>
     : (drawn[alike.indexOf(character)] ??
       character.normalize('NFD')[0] ??
       character);
-/** Whether every character of `text` has a bitmap, or shows nothing. */
-export const canDraw = (text: string): boolean =>
-  [...text].every((character) => {
-    const plain = base(character);
-    return drawable.test(plain) || !!alphabetOf(plain);
-  });
+const known = (character: string): boolean => {
+  const plain = base(character);
+  return drawable.test(plain) || !!alphabetOf(plain);
+};
+/**
+ * Chinese, Japanese and Korean need far finer marks than these. Beside digits,
+ * as in `¥123万` or `5分前`, each such character waits as a small block.
+ */
+const block = /[\u3005\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/;
+/** Whether every character of `text` can be drawn, or shows nothing. */
+export const canDraw = (text: string): boolean => {
+  const digits = /\d/.test(text);
+  return [...text].every(
+    (character) => known(character) || (digits && block.test(character)),
+  );
+};
 /** Marks that only set the direction of the text around them. */
 export const isDirectionMark = (character: string): boolean =>
   /[\u200e\u200f\u061c]/.test(character);
@@ -128,7 +138,8 @@ export function glyph(
   scale = 1,
   matrix = false,
 ): void {
-  if (!canDraw(character) || isDirectionMark(character)) return;
+  const whole = block.test(character);
+  if (!(whole || known(character)) || isDirectionMark(character)) return;
   character = base(character);
   // Persian writes most digits as Arabic does.
   const other = beyond.indexOf(
@@ -145,22 +156,26 @@ export function glyph(
   // characters around it (its marks sit in the middle columns).
   const tall = b.height / 7;
   const pitch = Math.min(tall, Math.max(b.width / 5, 0.75 * tall));
-  const left = b.x + (b.width - 5 * pitch) / 2,
+  // These characters are wider: a block leaves about a mark between two.
+  const columns = whole ? Math.max(1, Math.floor(b.width / pitch - 0.5)) : 5;
+  const left = b.x + (b.width - columns * pitch) / 2,
     top = b.y + (b.height - 7 * pitch) / 2;
   for (let y = 0; y < 7; y++)
-    for (let x = 0; x < 5; x++) {
-      const on = !!(
-        (letter
-          ? (letter[y] ?? 0)
-          : Number.parseInt(rows[index * 7 + y] ?? '0', 32)) &
-        (16 >> x)
-      );
+    for (let x = 0; x < columns; x++) {
+      const on =
+        whole ||
+        !!(
+          (letter
+            ? (letter[y] ?? 0)
+            : Number.parseInt(rows[index * 7 + y] ?? '0', 32)) &
+          (16 >> x)
+        );
       if (on || matrix)
         emit({
           x: left + (x + 0.5) * pitch,
           y: top + (y + 0.5) * pitch + lift,
           size: clamp(pitch * glyphMark, 0.45, 3) * scale,
-          opacity: (on ? 0.8 : 0.06) * alpha,
+          opacity: (whole ? 0.4 : on ? 0.8 : 0.06) * alpha,
           tone: 'base',
         });
     }

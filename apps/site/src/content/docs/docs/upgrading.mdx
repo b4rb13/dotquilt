@@ -95,7 +95,7 @@ Your code can stay as it is. With a strict Content Security Policy or external s
 Snapshots of these loading states change.
 
 - **Names in more alphabets wait as characters:** accented Latin, Greek, Cyrillic, Armenian, Georgian and Hebrew. They used to wait as a plain grid of marks.
-- **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. One such sign used to turn the whole figure into a plain grid.
+- **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. So do figures with a Chinese, Japanese or Korean unit, such as `¥123万`: each of those characters is a small block. One such character used to turn the whole figure into a plain grid.
 - **A `TextLoader` at rest is easier to see,** and figures side by side no longer show the same digits.
 - **A `TextLoader`'s value inside `<strong>` or `<span>`** takes shape character by character. It used to fade in.
 - **Small blocks look like their shape.** With the default dots, a 16 px `SkeletonBlock` is four dots, was one.

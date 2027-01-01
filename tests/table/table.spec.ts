@@ -519,6 +519,21 @@ test('invalid target ownership, target limits and unsupported text preserve curr
     ).toBeGreaterThan(0);
   }
 });
+test('a cell with a figure and a Japanese unit takes shape like the others', async ({
+  page,
+}) => {
+  await page.goto('/table');
+  await expectPaint(page.locator('#table'));
+  await page.evaluate(() => {
+    (document.querySelector('td') as HTMLElement).textContent = '12 個';
+    window.tableTest.ready(1600);
+  });
+  await expect(page.locator('#table-region')).toHaveAttribute(
+    'data-presentation',
+    'handoff',
+  );
+  expect(await page.evaluate(() => window.tableTest.errors)).toEqual([]);
+});
 test('geometry/font invalidation and supersession from the start event cancel obsolete work', async ({
   page,
 }) => {

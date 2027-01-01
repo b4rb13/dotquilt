@@ -101,7 +101,8 @@ export function tableProjection(
           if (
             typeof character !== 'string' ||
             character.length !== 1 ||
-            !canDraw(character)
+            // Some characters are drawn only beside a digit.
+            !canDraw(`0${character}`)
           )
             throw new TypeError();
           return Object.freeze({ character, bounds: rect(g.bounds) });

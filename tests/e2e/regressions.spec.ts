@@ -349,7 +349,7 @@ for (const mark of ['dot', 'square'] as const)
     // to a plain field of marks, which used to be drawn in a transparent colour.
     await open(
       page,
-      `component=text-loader&text=${encodeURIComponent('東京 12,00 €')}&mark=${mark}`,
+      `component=text-loader&text=${encodeURIComponent('東京タワー €')}&mark=${mark}`,
     );
     const result = await page.evaluate(`(() => {
       const markAlpha = ${markAlpha.toString()};
