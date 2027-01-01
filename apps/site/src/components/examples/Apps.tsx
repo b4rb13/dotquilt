@@ -11,16 +11,9 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { STAYS } from '@/components/live/data';
-import {
-  Activity,
-  Chat,
-  Invoices,
-  Line,
-  Place,
-  Total,
-} from '@/components/live/demos';
+import { Activity, Chat, Invoices, Line, Total } from '@/components/live/demos';
 import { type Loads, useLoads, useSeen } from '@/components/live/loads';
+import { Place, STAYS } from '@/components/live/scenes';
 import { Tile } from '@/components/live/tile';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -112,7 +105,7 @@ const Inbox = ({ loads }: { loads: Loads }) => (
   </div>
 );
 
-const FILTERS = ['Lake', 'Sea', 'City'];
+const FILTERS = Object.keys(STAYS);
 const Stays = ({ loads }: { loads: Loads }) => {
   const [filter, setFilter] = useState('Lake');
   return (
@@ -137,13 +130,13 @@ const Stays = ({ loads }: { loads: Loads }) => {
         </fieldset>
       </div>
       <div className="grid gap-x-4 gap-y-7 @xl:grid-cols-2 @4xl:grid-cols-3">
-        {STAYS.map(({ name, price, hue }, i) => (
+        {/* A card keeps its place when its content changes, as a slot does. */}
+        {STAYS[filter].map(([name, price], i) => (
           <Place
-            key={name}
+            key={['a', 'b', 'c', 'd', 'e', 'f'][i]}
             {...loads.at(i % 4)}
             name={name}
             price={price}
-            hue={hue + FILTERS.indexOf(filter) * 40}
             height={170}
           />
         ))}
