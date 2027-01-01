@@ -187,3 +187,12 @@
     --tw-ring-color: var(--border);
   }
 }
+
+/* High contrast drops the fill of a pressed button. */
+@media (forced-colors: active) {
+  .ui [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

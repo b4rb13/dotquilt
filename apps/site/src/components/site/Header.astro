@@ -432,6 +432,11 @@ const links = [
     }
   }
   @media (forced-colors: active) {
+    .site-nav a[aria-current='page'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
     .menu-button {
       border: 1px solid ButtonText;
     }
