@@ -210,10 +210,9 @@ test('copied chart code says where the real chart is', async ({ page }) => {
   await open(page, '/playground/?component=chart&variant=bar');
   const playground = page.locator('[data-playground]');
   const code = playground.locator('[data-code-out]');
-  await expect(code).toContainText('targetProvider={target}');
-  await expect(code).toContainText('bars: barRects(data, width, height)');
+  await expect(code).toContainText('target=".chart rect"');
   await playground.getByRole('tab', { name: 'HTML' }).click();
-  await expect(code).toContainText('.targetProvider = ({ width, height }) =>');
+  await expect(code).toContainText('target=".chart rect"');
 });
 
 test('the load buttons are always in reach on a desktop', async ({ page }) => {

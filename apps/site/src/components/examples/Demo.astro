@@ -196,11 +196,11 @@ const comments = [
         slot="placeholder"
         variant={recipe.variant ?? 'line'}
         mark={mark}
-        data-chart={recipe.variant ?? 'line'}
+        target={`.chart ${{ line: 'path', bar: 'rect', scatter: 'circle' }[recipe.variant ?? 'line']}`}
       />
       <svg
         class="chart"
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={recipe.variant === 'scatter' ? undefined : `0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
         aria-label="Revenue by month, rising from $32k to $72k"
@@ -210,7 +210,14 @@ const comments = [
             <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="2" />
           ))}
         {recipe.variant === 'scatter' &&
-          scatter.map((point) => <circle cx={point.x} cy={point.y} r="3.5" />)}
+          scatter.map((point) => (
+            // In percent, without a viewBox: a stretched drawing makes ovals.
+            <circle
+              cx={`${((point.x / width) * 100).toFixed(1)}%`}
+              cy={`${((point.y / height) * 100).toFixed(1)}%`}
+              r="3.5"
+            />
+          ))}
         {(recipe.variant ?? 'line') === 'line' && (
           <path
             d={linePath(revenue, width, height)}

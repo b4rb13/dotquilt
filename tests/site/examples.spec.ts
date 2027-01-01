@@ -132,14 +132,12 @@ test('a recipe opens its code beside it, generated from the same settings', asyn
   const react = page.locator('#bar-chart-code');
   await expect(react).toContainText('variant="bar"');
   await expect(react).toContainText('mark="square"');
-  await expect(react).toContainText(
-    "import { bars } from 'dotquilt/animations/chart'",
-  );
+  await expect(react).toContainText('target=".chart rect"');
   await expect(
     card.getByRole('link', { name: 'Open in playground' }),
   ).toHaveAttribute(
     'href',
-    '/playground/?component=chart&mark=square&variant=bar&idle=bars',
+    '/playground/?component=chart&mark=square&variant=bar',
   );
 });
 
@@ -149,10 +147,10 @@ test('filters show one family and are kept in the link', async ({ page }) => {
   await expect(
     gallery.getByRole('button', { name: 'ChartLoader' }),
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(gallery.locator('[data-recipe]:visible')).toHaveCount(6);
+  await expect(gallery.locator('[data-recipe]:visible')).toHaveCount(7);
   await expect(gallery.locator('#dashboard')).toBeHidden();
   await gallery.getByRole('button', { name: 'All' }).click();
-  await expect(gallery.locator('[data-recipe]:visible')).toHaveCount(21);
+  await expect(gallery.locator('[data-recipe]:visible')).toHaveCount(24);
   await expect(page).toHaveURL(/\/examples\/$/);
 });
 
@@ -165,6 +163,25 @@ test('the hover example lights its marks around the pointer', async ({
   const circle = card.locator('dotquilt-skeleton-circle');
   await expect(circle).toHaveAttribute('pointer-response', 'lift');
   await expect(card.locator('.uses')).toContainText('lift on hover');
+});
+
+test('a hover example waits long enough to play with', async ({ page }) => {
+  await page.goto('/examples/');
+  const card = page.locator('#hover-part');
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole('button', { name: 'Load again' }).click();
+  await page.waitForTimeout(4000);
+  const chart = card.locator('dotquilt-chart-loader');
+  await expect(chart).toBeVisible();
+  await expect(chart).toHaveAttribute('pointer-response', 'part');
+});
+
+test('the points of the scatter plot are round', async ({ page }) => {
+  await page.goto('/examples/');
+  const card = page.locator('#scatter-chart');
+  await card.scrollIntoViewIfNeeded();
+  const box = await card.locator('svg circle').first().boundingBox();
+  expect(box?.width).toBeCloseTo(box?.height ?? 0, 0);
 });
 
 test('the typing bubble is as wide as its dots, not as its card', async ({
