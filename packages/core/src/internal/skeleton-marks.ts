@@ -202,6 +202,7 @@ export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
           : 'row';
     parts.push({
       kind,
+      block: name === 'dotquilt-skeleton-block',
       // Safari paints a block a little inside its own box, on whole marks.
       box:
         name === 'dotquilt-skeleton-block' && kind !== 'round'

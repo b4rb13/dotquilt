@@ -284,6 +284,25 @@ function clipCache(
 }
 
 /**
+ * Still hidden in the frame its region shows it, as it animates every change:
+ * shadcn/ui's buttons have `transition: all`.
+ */
+function appearing(element: Element): boolean {
+  for (
+    let up: Element | null = element;
+    up && up.localName !== 'dotquilt-region';
+    up = up.parentElement
+  )
+    if (
+      up
+        .getAnimations?.()
+        .some((it) => (it as CSSTransition).transitionProperty === 'visibility')
+    )
+      return true;
+  return false;
+}
+
+/**
  * Folded away, as the answer of a closed `<details>` is: it has a box all the
  * same. An element with `display: contents` has none, but what it holds does.
  * Or a control that shows on hover: other things you can't see yet, such as a
@@ -294,7 +313,8 @@ function folded(node: Node): boolean {
     return (
       node.checkVisibility?.({
         opacityProperty: node.matches('button,[role=button]'),
-        visibilityProperty: node.matches('button,[role=button],a'),
+        visibilityProperty:
+          node.matches('button,[role=button],a') && !appearing(node),
       }) === false && getComputedStyle(node).display !== 'contents'
     );
   const parent = node.parentElement;
@@ -857,8 +877,9 @@ function beside(run: Box, shape: Box): Box[] {
 function match({ parts, runs, boxes }: Group): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
-  // A block too thin to tell from a line is one too, such as a checkbox or a
-  // slider, when a box without text is there in its place.
+  // A block too thin to tell from a line is one too, such as a tag, a checkbox
+  // or a slider, when a box is there in its place. So is a line, when the box
+  // has no text and no words are nearer.
   const ratioOf = (part: Part, atom: Atom) =>
     (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
   const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
@@ -871,17 +892,18 @@ function match({ parts, runs, boxes }: Group): Job[] {
       parts.map((part) => part.box),
       'y',
     );
+  const off = ({ box }: Part, to: Box) =>
+    Math.min(offset(box, to), offset({ ...box, y: box.y + down }, to));
   const shapes = parts.filter(
     (part) =>
       part.kind !== 'row' ||
       boxes.some(
         (atom) =>
-          !atom.text &&
-          Math.min(
-            offset(part.box, atom.box),
-            offset({ ...part.box, y: part.box.y + down }, atom.box),
-          ) < 16 &&
-          Math.abs(Math.log(ratioOf(part, atom))) < 1,
+          off(part, atom.box) < 16 &&
+          Math.abs(Math.log(ratioOf(part, atom))) < 1 &&
+          (part.block ||
+            (!atom.text &&
+              !runs.some((run) => off(part, run) < off(part, atom.box)))),
       ),
   );
   const shapePairs = pair(shapes, boxes, (part, atom) => {

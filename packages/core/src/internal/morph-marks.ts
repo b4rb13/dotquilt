@@ -40,6 +40,8 @@ export interface Seed {
 export type Kind = 'row' | 'box' | 'round';
 export interface Part {
   readonly kind: Kind;
+  /** A thin block: a row of marks that may stand for a tag or a bar. */
+  readonly block?: boolean;
   readonly box: Box;
   readonly seeds: readonly Seed[];
   /** Pitch and radius of the marks it lays out at its destination. */

@@ -22,6 +22,8 @@ async function follow(page: Page, placeholder: string, content: string) {
       };
       for (let i = 0; i < 6; i++) await frame();
       region.insertAdjacentHTML('beforeend', content ?? '');
+      // There, and hidden, before it shows: its transitions run then.
+      for (let i = 0; i < 2; i++) await frame();
       let ended = false;
       region.addEventListener('dotquilt-handoff-end', () => {
         ended = true;
@@ -67,7 +69,9 @@ async function follow(page: Page, placeholder: string, content: string) {
       ).length;
       // Marks that end in the first 18 px, where a row's icon is.
       const icons = paths.filter(({ x }) => x < 18).length;
-      return { ended, marks: paths.length, far, crossed, icons, spare };
+      // Marks that end below the first line.
+      const low = paths.filter(({ to }) => to > 30).length;
+      return { ended, marks: paths.length, far, crossed, icons, low, spare };
     },
     [placeholder, content],
   );
@@ -200,4 +204,51 @@ test('spare lines fade where they are', async ({ page }) => {
   expect(spare.marks).toBeGreaterThan(100);
   // Folded into the last line of text, they used to fan out.
   expect(spare.moved).toBe(0);
+});
+
+test("a progress bar's words keep their own marks, also when little is filled", async ({
+  page,
+}) => {
+  const card = (inside: string) =>
+    `<div style="display:grid;gap:12px;padding:16px;background:#f4f4f5;border-radius:12px">${inside}</div>`;
+  const words = (width: number) =>
+    `<dotquilt-skeleton-text fit="text" lines="1" style="width:${width}px"></dotquilt-skeleton-text>`;
+  const waiting = card(
+    `${words(100)}<dotquilt-skeleton-block style="width:268px;height:8px"></dotquilt-skeleton-block>${words(96)}`,
+  );
+  const goal = (name: string, percent: number) =>
+    card(
+      `<p>${name}</p><div style="height:8px;background:#e4e4e7"><div style="width:${percent}%;height:8px;background:#111"></div></div><p>${percent}% achieved</p>`,
+    );
+  const last = (inside: string) =>
+    `<div style="margin-top:12px">${inside}</div>`;
+  const { ended, marks, far } = await follow(
+    page,
+    `<div>${waiting}${waiting}${last(words(220))}</div>`,
+    `<div>${goal('Retirement', 65)}${goal('Real estate', 32)}${last('You have not met your targets.')}</div>`,
+  );
+  expect(ended).toBe(true);
+  expect(marks).toBeGreaterThan(50);
+  // The words' marks became the filled part, and the next line's the words.
+  expect(far).toBeLessThan(8);
+});
+
+test('tags and buttons that animate every change keep their own marks', async ({
+  page,
+}) => {
+  const block = (width: number, height: number) =>
+    `<dotquilt-skeleton-block style="width:${width}px;height:${height}px"></dotquilt-skeleton-block>`;
+  const box = (tag: string, width: number, height: number, text: string) =>
+    `<${tag} style="display:inline-flex;box-sizing:border-box;width:${width}px;height:${height}px;align-items:center;justify-content:center;border:0;border-radius:99px;background:#eee;font:12px sans-serif;transition:all .15s">${text}</${tag}>`;
+  const row = (...items: string[]) =>
+    `<div style="display:flex;gap:8px;margin-bottom:16px">${items.join('')}</div>`;
+  const { ended, far, low } = await follow(
+    page,
+    row(block(50, 20), block(78, 20)) + row(block(96, 32), block(110, 32)),
+    `<div>${row(box('span', 50, 20, 'Badge'), box('span', 78, 20, 'Secondary'))}${row(box('button', 96, 32, 'Alert dialog'), box('button', 110, 32, 'Button group'))}</div>`,
+  );
+  expect(ended).toBe(true);
+  // The buttons got no marks, and the tags took theirs.
+  expect(low).toBeGreaterThan(40);
+  expect(far).toBeLessThan(8);
 });
