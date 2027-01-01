@@ -9,20 +9,29 @@ export interface Message {
 // `messages` is a promise `load` returned without waiting for it.
 let { id, messages }: { id: string; messages: Promise<Message[]> } = $props();
 
-let list = $state.raw<Message[]>();
+let answer = $state.raw<{ id: string; list: Message[] }>();
+let waiting = $state(true);
 let failed = $state(false);
 
+// Another thread's messages don't count. A newer copy of these loads over them.
+const list = $derived(answer?.id === id ? answer.list : undefined);
+
 $effect(() => {
+  const asked = id;
   // The answer for a thread the visitor has left is dropped.
   let current = true;
-  list = undefined;
+  waiting = true;
   failed = false;
   messages.then(
-    (answer) => {
-      if (current) list = answer;
+    (list) => {
+      if (!current) return;
+      answer = { id: asked, list };
+      waiting = false;
     },
     () => {
-      if (current) failed = true;
+      if (!current) return;
+      failed = true;
+      waiting = false;
     },
   );
   return () => {
@@ -33,7 +42,7 @@ $effect(() => {
 
 <LoadingRegion
   aria-label="Thread"
-  state={list || failed ? 'ready' : 'pending'}
+  state={!waiting ? 'ready' : list ? 'refreshing' : 'pending'}
   cycle={id}
 >
   {#snippet placeholder()}

@@ -69,6 +69,18 @@ test('a streamed promise hands over, page after page, and so does a failure', as
   expect(errors).toEqual([]);
 });
 
+test('a newer copy of the same report loads over it', async ({ page }) => {
+  await watch(page, 'Notes');
+  await page.goto('/await/1');
+  const notes = page.getByRole('group', { name: 'Notes' });
+  await expect(notes).toHaveAttribute('data-presentation', 'ready');
+  await forget(page);
+  await page.getByRole('button', { name: 'Check for new' }).click();
+  await expect(notes).toHaveAttribute('state', 'refreshing');
+  await expect(notes).toHaveAttribute('state', 'ready');
+  expect(await seen(page)).toEqual(['content']);
+});
+
 test('a failure shows its message at once, without the handoff', async ({
   page,
 }) => {
@@ -77,8 +89,8 @@ test('a failure shows its message at once, without the handoff', async ({
   await expect(notes).toHaveAttribute('data-presentation', 'ready');
   await page.evaluate(() => {
     window.awaitSeen = [];
-    const region = document.querySelector('[aria-label="Notes"]');
-    region?.addEventListener('dotquilt-handoff-end', (event) =>
+    // Another report brings a region of its own.
+    document.addEventListener('dotquilt-handoff-end', (event) =>
       window.awaitSeen.push(JSON.stringify((event as CustomEvent).detail)),
     );
   });

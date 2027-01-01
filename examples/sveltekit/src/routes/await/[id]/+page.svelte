@@ -1,5 +1,6 @@
 <script lang="ts">
 import { AwaitRegion, SkeletonText } from '@dotquilt/svelte';
+import { invalidateAll } from '$app/navigation';
 
 let { data } = $props();
 
@@ -25,19 +26,23 @@ let keep = $state(false);
   once, and a slow query holds back only its own place. Until then, dots keep
   that place, and they take the shape of the words when those arrive.
 </p>
-<AwaitRegion promise={data.notes} aria-label="Notes">
-  {#snippet placeholder()}
-    <SkeletonText lines={2} />
-  {/snippet}
-  {#snippet children(notes)}
-    {#each notes as note (note)}
-      <p>{note}</p>
-    {/each}
-  {/snippet}
-  {#snippet failed()}
-    <p role="alert">We couldn't load this report. Try again later.</p>
-  {/snippet}
-</AwaitRegion>
+<!-- Another report starts over. A newer copy of this one loads over it. -->
+{#key data.id}
+  <AwaitRegion promise={data.notes} keep aria-label="Notes">
+    {#snippet placeholder()}
+      <SkeletonText lines={2} />
+    {/snippet}
+    {#snippet children(notes)}
+      {#each notes as note (note)}
+        <p>{note}</p>
+      {/each}
+    {/snippet}
+    {#snippet failed()}
+      <p role="alert">We couldn't load this report. Try again later.</p>
+    {/snippet}
+  </AwaitRegion>
+{/key}
+<button type="button" onclick={() => invalidateAll()}>Check for new</button>
 <p>
   <a href="/await/1">First</a>
   <a href="/await/2">Second</a>

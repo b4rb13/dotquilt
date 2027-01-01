@@ -201,7 +201,7 @@ With pagination, a search or a new order, keep the rows on screen while the next
 
 <Code code={pagedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="PagedInvoices.tsx" />
 
-It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you.
+It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you. To keep the page and the order in the URL, see [Next.js](/docs/guides/react/#paging-and-sorting-through-the-url), [Nuxt](/docs/guides/vue/#nuxt) or [SvelteKit](/docs/guides/svelte/#paging-and-sorting).
 
 When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the headings on screen then too, [show them in the placeholder](#keep-the-headings-on-screen).
 

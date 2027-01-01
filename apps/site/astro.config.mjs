@@ -11,6 +11,13 @@ export default defineConfig({
   site: 'https://dotquilt.dev',
   vite: {
     plugins: [tailwindcss()],
+    // The docs show the SvelteKit example's code as text. Compiling it would
+    // need a tsconfig that exists only once SvelteKit has run. The second
+    // list is for React's plugin; `.js` is the default of the first.
+    oxc: {
+      exclude: [/\.js$/, /\/examples\/sveltekit\//],
+      jsxRefreshExclude: [/\/examples\/sveltekit\//],
+    },
     // The UI SDK guide's demo runs the registry's own block, which must share
     // this site's copies of these packages.
     resolve: {

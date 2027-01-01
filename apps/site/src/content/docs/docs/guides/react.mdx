@@ -8,6 +8,8 @@ head:
 
 import { Code } from '@astrojs/starlight/components';
 import SummaryPreview from '../../../../components/SummaryPreview.astro';
+import invoicesPageTsx from '../../../../../../../examples/next/app/invoices/page.tsx?raw';
+import invoicesTsx from '../../../../../../../examples/next/app/invoices/invoices.tsx?raw';
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
 import pageTsx from '../../../../../../../examples/site/react/next-page.tsx?raw';
 import summaryTsx from '../../../../../../../examples/next/app/summary/summary.tsx?raw';
@@ -104,6 +106,16 @@ The same goes for a route's `loading.tsx`, which Next.js shows until the page st
 Either way, give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. A [second example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) does all three.
 
 A placeholder on its own is decoration, hidden from assistive technology. If the wait matters, say so in your own words nearby.
+
+### Paging and sorting through the URL
+
+When a Server Component reads the page and the order from `searchParams`, each link asks the server for new rows. Start that navigation in a transition: React keeps the old rows on screen, and `isPending` is the region's `refreshing`:
+
+<Code code={invoicesTsx} lang="tsx" title="app/invoices/invoices.tsx" />
+
+Only the first visit has no rows to keep, so there Suspense shows the placeholder:
+
+<Code code={invoicesPageTsx} lang="tsx" title="app/invoices/page.tsx" />
 
 ## View transitions
 
