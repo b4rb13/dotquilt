@@ -98,9 +98,42 @@ for (const { name, load, ids, first, second, shows, error } of examples)
 
     await next(ids[1]);
     await expect(message).toBeVisible();
+    // A sentence of its own is announced too; a figure's stand-in is not.
+    if (error.includes(' '))
+      await expect(page.getByRole('alert')).toHaveText(error);
     if (shows[0]) await expect(page.getByText(shows[0])).toBeHidden();
 
     await next(ids[2]);
     if (shows[1]) await expect(page.getByText(shows[1])).toBeVisible();
     await expect(message).toBeHidden();
   });
+
+test('the activity-feed example waits again after a first load that failed', async ({
+  page,
+}) => {
+  await open(page, 'activity-feed', [undefined, ['Ada joined'], undefined]);
+  const feed = page.locator('#activity');
+  const states = await feed.evaluateHandle((region) => {
+    const seen: (string | null)[] = [];
+    new MutationObserver(() => seen.push(region.getAttribute('state'))).observe(
+      region,
+      { attributeFilter: ['state'] },
+    );
+    return seen;
+  });
+  const alert = page.getByRole('alert');
+  await expect(alert).toHaveText("We couldn't load activity. Try again later.");
+
+  // The message isn't a feed to keep: the next load waits with dots.
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.getByText('Ada joined')).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  expect(await states.jsonValue()).toContain('pending');
+  expect(await states.jsonValue()).not.toContain('refreshing');
+
+  // A refresh that fails keeps what was there.
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(feed).toHaveAttribute('data-presentation', 'ready');
+  await expect(page.getByText('Ada joined')).toBeVisible();
+  await expect(alert).toHaveCount(0);
+});
