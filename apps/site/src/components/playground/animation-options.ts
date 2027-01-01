@@ -92,7 +92,7 @@ export const animationOptions: Record<string, readonly AnimationOption[]> = {
     n('sway', 'Sway', 0.045, 0, 0.1, 0.005),
   ],
   cycle: [
-    n('holdMs', 'Hold', 3200, 800, 3200, 100, 'ms'),
+    n('holdMs', 'Hold', 1000, 800, 3200, 100, 'ms'),
     n('blendMs', 'Blend', 460, 200, 600, 10, 'ms'),
   ],
   morphWipe: [

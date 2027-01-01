@@ -46,7 +46,7 @@ export const scatter = /* @__PURE__ */ chartIdle<ScatterOptions>('scatter', {
   sway: [0.045, 0, 0.1],
 });
 export const cycle = /* @__PURE__ */ chartIdle<CycleOptions>('cycle', {
-  holdMs: [3200, 800, 3200],
+  holdMs: [1000, 800, 3200],
   blendMs: [460, 200, 600],
 });
 export const morphWipe = morphFactory;

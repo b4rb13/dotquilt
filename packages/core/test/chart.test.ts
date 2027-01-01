@@ -21,6 +21,7 @@ import { defaultRidge } from '../src/internal/chart-definitions.js';
 import { ridgeHeight } from '../src/internal/chart-math.js';
 import { chartProjection } from '../src/internal/chart-projection.js';
 import type { HandoffPaint, IdlePaint } from '../src/internal/paint.js';
+import { motionLimit } from '../src/internal/time.js';
 import { renderStatic } from '../src/server.js';
 import idleCases from './fixtures/chart-idle-cases.json';
 
@@ -182,7 +183,7 @@ test('six silhouettes, option endpoints and static output are finite and distinc
     expect(() => Reflect.apply(factory, null, [{ surprise: 1 }])).toThrow();
     expect(() => Reflect.apply(factory, null, [{ amplitude: NaN }])).toThrow();
   }
-  expect(hashes.size).toBe(5); // cycle is intentionally in its initial Ridge hold at 1700ms.
+  expect(hashes.size).toBe(6); // cycle is on its second shape at 1700ms.
   expect(ridge({ amplitude: -1 }).options.amplitude).toBe(0);
   expect(scan({ trail: 999 }).options.trail).toBe(240);
   expect(morphWipe({ edge: 0 }).options.edge).toBe(4);
@@ -444,6 +445,11 @@ test('numeric chart factories snapshot getters once and reject invalid plain-dat
     Object.defineProperty({}, 'extra', { value: 1 }),
   ])
     expect(() => Reflect.apply(ridge, undefined, [bad])).toThrow(TypeError);
+});
+
+test('Cycle shows all three shapes before idle motion rests', () => {
+  const { holdMs, blendMs } = cycle().options;
+  expect(2 * (holdMs + blendMs) + holdMs).toBeLessThanOrEqual(motionLimit);
 });
 
 test('Cycle keeps every hold/blend/wrap phase finite, including Scatter and paused frames', () => {
