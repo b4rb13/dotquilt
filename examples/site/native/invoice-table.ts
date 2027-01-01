@@ -37,11 +37,14 @@ export async function showInvoices(): Promise<void> {
     // The handoff reads the real table: each cell's marks become its text.
     region.update({ state: 'ready' });
   } catch {
-    const message = document.createElement('td');
-    message.colSpan = 4;
+    const message = document.createElement('p');
+    message.role = 'alert';
     message.textContent = "We couldn't load invoices. Try again later.";
+    const cell = document.createElement('td');
+    cell.colSpan = 4;
+    cell.append(message);
     body.replaceChildren(document.createElement('tr'));
-    body.rows[0]?.append(message);
+    body.rows[0]?.append(cell);
     region.update({ state: 'ready', timing: { duration: 0 } });
   }
 }
