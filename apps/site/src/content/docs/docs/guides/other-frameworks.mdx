@@ -1,0 +1,245 @@
+---
+title: Preact, Solid, Lit and others
+description: Use Dotquilt's skeleton loaders in Preact, SolidJS, Lit, Alpine.js and React 18. They are native Web Components, so no adapter is needed.
+head:
+  - tag: title
+    content: 'Skeleton loaders for Preact, Solid, Lit, Alpine | Dotquilt'
+---
+
+Dotquilt's loaders are Web Components, so they work in any framework that renders HTML. React 19, Vue 3, Svelte 5 and Angular 22 have packages of their own, with server rendering and typed props. Everywhere else, use the elements directly, as on this page.
+
+Each example below loads a summary, shows a placeholder while it waits, and starts again when the id changes. `loadSummary` stands for your own request.
+
+## Install and register
+
+```bash
+npm install dotquilt
+```
+
+Register the elements you use once, before they render:
+
+```ts title="dotquilt.ts"
+import { registerLoadingRegion } from 'dotquilt/region';
+import { registerSkeletonText } from 'dotquilt/skeleton';
+
+registerLoadingRegion();
+registerSkeletonText();
+```
+
+Then import that file where your app starts. `registerAll()` from `dotquilt/register-all` registers every element at once.
+
+## Preact
+
+```tsx title="Summary.tsx"
+import { useEffect, useState } from 'preact/hooks';
+
+function Summary({ id }: { id: string }) {
+  const [summary, setSummary] = useState<string>();
+
+  useEffect(() => {
+    let current = true;
+    setSummary(undefined);
+    loadSummary(id).then((text) => {
+      // A late answer to an earlier id is dropped.
+      if (current) setSummary(text);
+    });
+    return () => {
+      current = false;
+    };
+  }, [id]);
+
+  return (
+    <dotquilt-region
+      state={summary ? 'ready' : 'pending'}
+      cycle={id}
+      aria-label="Summary"
+    >
+      <dotquilt-skeleton-text slot="placeholder" lines={2} />
+      {summary && <p>{summary}</p>}
+    </dotquilt-region>
+  );
+}
+```
+
+TypeScript learns the elements from a declaration file. Add the ones you use:
+
+```ts title="dotquilt-jsx.d.ts"
+import type { HTMLAttributes } from 'preact';
+
+declare module 'preact' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'dotquilt-region': HTMLAttributes<HTMLElement> & {
+        state?: 'pending' | 'refreshing' | 'ready';
+        cycle?: string | number;
+        delay?: number;
+      };
+      'dotquilt-skeleton-text': HTMLAttributes<HTMLElement> & {
+        lines?: number;
+      };
+    }
+  }
+}
+```
+
+## Solid
+
+Solid keeps its elements and changes only what differs, so the region stays and its state changes:
+
+```tsx title="Summary.tsx"
+import { createResource, Show } from 'solid-js';
+
+function Summary(props: { id: string }) {
+  const [summary] = createResource(() => props.id, loadSummary);
+
+  return (
+    <dotquilt-region
+      state={summary.loading ? 'pending' : 'ready'}
+      cycle={props.id}
+      aria-label="Summary"
+    >
+      <dotquilt-skeleton-text slot="placeholder" lines={2} />
+      <Show when={!summary.loading}>
+        <p>{summary()}</p>
+      </Show>
+    </dotquilt-region>
+  );
+}
+```
+
+`createResource` already drops a late answer. For TypeScript:
+
+```ts title="dotquilt-jsx.d.ts"
+import 'solid-js';
+
+declare module 'solid-js' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'dotquilt-region': HTMLAttributes<HTMLElement> & {
+        state?: 'pending' | 'refreshing' | 'ready';
+        cycle?: string | number;
+        delay?: number;
+      };
+      'dotquilt-skeleton-text': HTMLAttributes<HTMLElement> & {
+        lines?: number;
+      };
+    }
+  }
+}
+```
+
+## Lit
+
+Use the elements in your template. They keep their own styles, inside your component's shadow root too:
+
+```ts title="my-summary.ts"
+import { html, LitElement, nothing } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+
+@customElement('my-summary')
+class MySummary extends LitElement {
+  @property() accessor summaryId = '';
+  @state() private accessor summary: string | undefined;
+
+  override willUpdate(changed: Map<PropertyKey, unknown>) {
+    if (changed.has('summaryId')) void this.load(this.summaryId);
+  }
+
+  private async load(id: string) {
+    this.summary = undefined;
+    const text = await loadSummary(id);
+    // A late answer to an earlier id is dropped.
+    if (id === this.summaryId) this.summary = text;
+  }
+
+  override render() {
+    return html`
+      <dotquilt-region
+        state=${this.summary ? 'ready' : 'pending'}
+        cycle=${this.summaryId}
+        aria-label="Summary"
+      >
+        <dotquilt-skeleton-text slot="placeholder" lines="2"></dotquilt-skeleton-text>
+        ${this.summary ? html`<p>${this.summary}</p>` : nothing}
+      </dotquilt-region>
+    `;
+  }
+}
+```
+
+## Alpine.js
+
+```html title="index.html"
+<div x-data="summary('first')">
+  <button type="button" @click="show('second')">Next</button>
+  <dotquilt-region
+    :state="text ? 'ready' : 'pending'"
+    :cycle="id"
+    aria-label="Summary"
+  >
+    <dotquilt-skeleton-text slot="placeholder" lines="2"></dotquilt-skeleton-text>
+    <p x-text="text"></p>
+  </dotquilt-region>
+</div>
+```
+
+```js title="main.js"
+Alpine.data('summary', (first) => ({
+  id: first,
+  text: '',
+  init() {
+    this.show(first);
+  },
+  async show(id) {
+    this.id = id;
+    this.text = '';
+    const text = await loadSummary(id);
+    // A late answer to an earlier id is dropped.
+    if (id === this.id) this.text = text;
+  },
+}));
+```
+
+## React 18
+
+`@dotquilt/react` needs React 19. In React 18 the elements themselves work, in the same component as for [Preact](#preact), with the hooks imported from `react`. For TypeScript:
+
+```ts title="dotquilt-jsx.d.ts"
+import type { HTMLAttributes } from 'react';
+
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      'dotquilt-region': HTMLAttributes<HTMLElement> & {
+        state?: 'pending' | 'refreshing' | 'ready';
+        cycle?: string | number;
+        delay?: number;
+      };
+      'dotquilt-skeleton-text': HTMLAttributes<HTMLElement> & {
+        lines?: number;
+      };
+    }
+  }
+}
+```
+
+React 18 writes every prop as an attribute, so strings and numbers work and objects don't. Set `timing`, or a table's `columns`, through a ref: `ref.current.timing = { duration: 500 }`. React 18 has no props for the elements' events either: listen with `addEventListener`.
+
+## Options that are objects
+
+`state`, `cycle`, `delay` and `lines` are attributes. A region's `timing` and a table's `columns` are objects:
+
+| Framework | How to pass one |
+| --- | --- |
+| Preact, Solid | `timing={{ duration: 500 }}` |
+| Lit | `.timing=${{ duration: 500 }}` |
+| Alpine.js | `x-init="$el.timing = { duration: 500 }"` |
+| React 18 | `ref.current.timing = { duration: 500 }` |
+
+The [API reference](/docs/api/) lists every element's attributes and properties.
+
+## Errors, refreshes and more
+
+The rest works as in any framework. Keep the same region on the page and change its `state`; see [LoadingRegion](/docs/components/loading-region/) for refreshes, [errors and trying again](/docs/components/loading-region/#errors-and-trying-again), and lists. On a server, [Plain HTML](/docs/guides/html/#server-rendered-pages) has the styles that hold the region's place until the script runs.
+
+The five examples were tested on 1 January 2027 with Preact 11, Solid 1.9, Lit 3.3, Alpine.js 3.17 and React 18.3.

@@ -19,7 +19,7 @@ Checked on 30 November 2026. Sizes are minified and gzipped, measured the same w
 | Downloads a week | [137,131](https://api.npmjs.org/downloads/point/last-week/boneyard-js) | [352](https://api.npmjs.org/downloads/point/last-week/dotquilt) (new in November 2026) |
 | GitHub stars | [7,620](https://github.com/0xGF/boneyard) | [3](https://github.com/b4rb13/dotquilt) |
 | Latest release | [1.10.0, 31 August 2026](https://registry.npmjs.org/boneyard-js) | 0.4, December 2026 |
-| Frameworks | React 18+, Preact, Vue 3, Svelte 5, Angular 14+, React Native, and a Vite plugin | React 19, Vue 3.5, Svelte 5, Angular 22 and plain HTML |
+| Frameworks | React 18+, Preact, Vue 3, Svelte 5, Angular 14+, React Native, and a Vite plugin | React 19, Vue 3.5, Svelte 5, Angular 22, and Web Components for plain HTML and [other frameworks](/docs/guides/other-frameworks/) |
 | Where skeletons come from | captured from your running app by `npx boneyard-js build` or the Vite plugin, saved as `.bones.json` files | the placeholder you place; the handoff reads your live layout |
 | When your layout changes | capture again (incremental, or on every change with the Vite plugin) | nothing to do |
 | Install | `playwright` is a dependency ([about 19 MB unpacked](https://registry.npmjs.org/playwright-core)), and capturing needs Chromium | no runtime dependencies |
@@ -35,7 +35,7 @@ Checked on 30 November 2026. Sizes are minified and gzipped, measured the same w
 
 - **No placeholders to draw.** Skeletons come from your real pages at several screen widths. On an app with many unique layouts, that saves real work.
 - **Close to your exact layout.** Any arrangement of cards, panels and dashboards, not only text, charts and tables.
-- **More frameworks and versions.** Preact and React Native, and React 18 and Angular 14 or later. Dotquilt has no Preact or React Native package, and needs React 19 or Angular 22.
+- **More frameworks and versions.** Preact and React Native, and React 18 and Angular 14 or later. Dotquilt has no package for them: its adapters need React 19 or Angular 22. In Preact and React 18 you write [the Web Components themselves](/docs/guides/other-frameworks/), and React Native isn't supported.
 - **Adoption.** About 137,000 downloads a week and 7,600 stars in eight months.
 - **A smaller component.** About 3.5 KB for the React component, plus the captured data.
 - **Suspense.** A `BoneSuspense` wrapper for React Suspense, and a Vite plugin that captures again as you edit.
