@@ -30,6 +30,17 @@ It asks for a paragraph and shows three lines of dots until the answer is there.
 
 <SummaryPreview />
 
+## Start from a working example
+
+This downloads a small Angular SSR project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link. Angular 22's tools need Node 24.15 or later.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/angular dotquilt-angular
+cd dotquilt-angular
+npm install
+npm run dev
+```
+
 ## State comes from your data
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own signals:

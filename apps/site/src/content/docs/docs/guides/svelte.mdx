@@ -31,6 +31,17 @@ It asks for a paragraph and shows three lines of dots until the answer is there.
 
 <SummaryPreview />
 
+## Start from a working example
+
+This downloads a small SvelteKit project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/sveltekit dotquilt-sveltekit
+cd dotquilt-sveltekit
+npm install
+npm run dev
+```
+
 ## State comes from your data
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own state:

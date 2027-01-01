@@ -8,7 +8,16 @@ A small SvelteKit project using `@dotquilt/svelte`:
 
 ## Run it
 
-From the repository root:
+To try it on its own, with the packages from npm:
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/sveltekit dotquilt-sveltekit
+cd dotquilt-sveltekit
+npm install
+npm run dev
+```
+
+To work on it with this repository's packages, from the repository root:
 
 ```sh
 bun install
