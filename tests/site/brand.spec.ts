@@ -125,6 +125,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
   await expect(recipes.getByRole('link')).toHaveText([
     'Dashboard loading states',
     'Search and lists',
+    'Long lists',
     'Dialogs and drawers',
     'Recharts',
     'TanStack Table',
