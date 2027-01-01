@@ -253,6 +253,6 @@ These are limits and fallbacks that work as designed, so the console stays quiet
 | `code` | What happened |
 | --- | --- |
 | `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
-| `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws. The rest use a simpler drawing. |
+| `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws: 4,096 for a loader and 16,384 for the page's loaders on screen. The rest use a simpler drawing, and nothing breaks. For the full effect, set `--dotquilt-dot-gap` higher on a very large loader, or split it. |
 | `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
 | `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |

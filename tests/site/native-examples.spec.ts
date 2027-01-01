@@ -40,6 +40,21 @@ const examples = [
     error: "We couldn't load revenue. Try again later.",
   },
   {
+    name: 'chartjs-line',
+    load: 'showRevenue',
+    ids: [2026, 2025, 2024],
+    first: [
+      { month: 'Jan', revenue: 18 },
+      { month: 'Feb', revenue: 26 },
+    ],
+    second: [
+      { month: 'Jan', revenue: 31 },
+      { month: 'Feb', revenue: 22 },
+    ],
+    shows: ['', ''],
+    error: "We couldn't load revenue. Try again later.",
+  },
+  {
     name: 'revenue-total',
     load: 'showTotal',
     ids: ['2026-11', '2026-10', '2026-09'],
@@ -136,4 +151,44 @@ test('the activity-feed example waits again after a first load that failed', asy
   await expect(feed).toHaveAttribute('data-presentation', 'ready');
   await expect(page.getByText('Ada joined')).toBeVisible();
   await expect(alert).toHaveCount(0);
+});
+
+test('the chartjs-line example sends its marks to the line, and to the new one on a later load', async ({
+  page,
+}) => {
+  const row = (month: string, revenue: number) => ({ month, revenue });
+  await open(page, 'chartjs-line', [
+    [row('Jan', 18), row('Feb', 26), row('Mar', 22)],
+    undefined,
+    [row('Jan', 4), row('Feb', 9)],
+  ]);
+  const region = page.locator('#revenue');
+  const points = () =>
+    region.evaluate((element) => {
+      const target = element
+        .querySelector('dotquilt-chart-loader')
+        ?.targetProvider?.({ width: 1, height: 1 });
+      return target && 'points' in target
+        ? target.points.map(({ x, y }) => x > 0 && y > 0)
+        : null;
+    });
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  expect(await points()).toEqual([true, true, true]);
+  const load = (year: number) =>
+    page.evaluate(
+      (year) => Reflect.get(window, 'example').showRevenue(year),
+      year,
+    );
+  await load(2025);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('img')).toBeHidden();
+  await load(2024);
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  await expect(page.getByRole('img')).toBeVisible();
+  // The chart is as big as before the error, when its box was away.
+  expect(await points()).toEqual([true, true]);
+  const height = await page
+    .locator('canvas')
+    .evaluate((canvas) => canvas.getBoundingClientRect().height);
+  expect(height).toBe(240);
 });

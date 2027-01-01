@@ -17,6 +17,7 @@
         "@types/react": "19.3.0",
         "@types/react-dom": "19.3.0",
         "axe-core": "4.14.1",
+        "chart.js": "4.6.4",
         "custom-elements-manifest": "2.1.0",
         "dotquilt": "workspace:*",
         "jsdom": "31.3.0",
@@ -72,6 +73,7 @@
         "@angular/router": "22.3.0",
         "@angular/ssr": "22.3.0",
         "@dotquilt/angular": "*",
+        "chart.js": "4.6.4",
         "dotquilt": "*",
         "express": "5.3.0",
         "rxjs": "7.8.2",
@@ -176,6 +178,7 @@
       "name": "dotquilt-example-sveltekit",
       "dependencies": {
         "@dotquilt/svelte": "*",
+        "chart.js": "4.6.4",
         "dotquilt": "*",
       },
       "devDependencies": {
