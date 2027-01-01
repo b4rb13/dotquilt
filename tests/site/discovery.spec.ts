@@ -638,6 +638,9 @@ test('guessed addresses lead to a page, and to the right part of it', async ({
     ['/docs/guides/nextjs/', '/docs/guides/react/#nextjs-app-router'],
     ['/docs/vue/', '/docs/guides/vue/'],
     ['/docs/examples', '/examples/'],
+    ['/docs/recharts', '/docs/guides/recharts/'],
+    ['/docs/table/', '/docs/components/table-loader/'],
+    ['/docs/solid', '/docs/guides/other-frameworks/#solid'],
   ] as const)
     expect(leadsTo(path), path).toBe(destination);
 
