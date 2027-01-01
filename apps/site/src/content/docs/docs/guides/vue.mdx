@@ -58,6 +58,13 @@ Its Reload button starts the list over, so it goes back to `pending`. A refresh 
 
 With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
+## Suspense, KeepAlive and the router
+
+- **`<Suspense>`** removes its fallback before the content appears, so a region in `#fallback` can't hand over to it: the content simply replaces it. Use a skeleton such as `<SkeletonText />` there. For a handoff, let the component own its request and its region, as above, instead of using `await` in its setup.
+- **`<KeepAlive>`** keeps the region as it was: coming back to a page that has loaded doesn't play the handoff again.
+- **Vue Router:** a page that leaves while it's loading takes its region with it. Nothing needs cleaning up.
+- **In an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
+
 ## Nuxt
 
 The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. With `server: false`, its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:

@@ -6,7 +6,7 @@ import { DotquiltPlaceholder, LoadingRegion } from '@dotquilt/angular';
   selector: 'app-panel',
   imports: [DotquiltPlaceholder, LoadingRegion],
   template: `
-    <h2>{{ label() }}</h2>
+    <h2 #heading tabindex="-1">{{ label() }}</h2>
     <!-- An error or an empty answer isn't a reveal: swap at once. -->
     <dotquilt-region
       [attr.aria-label]="label()"
@@ -25,7 +25,8 @@ import { DotquiltPlaceholder, LoadingRegion } from '@dotquilt/angular';
     @if (failed()) {
       <p role="alert">
         Couldn’t load this.
-        <button type="button" (click)="retry.emit()">Try again</button>
+        <!-- The button is about to go: keep a keyboard user's place. -->
+        <button type="button" (click)="heading.focus(); retry.emit()">Try again</button>
       </p>
     }
   `,
