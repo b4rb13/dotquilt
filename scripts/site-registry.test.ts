@@ -62,6 +62,15 @@ test('each item carries its file, the packages at the released version, and the 
   }
 });
 
+test("the skeleton lands in components/ui, in place of shadcn's own", () => {
+  const source = registryItems.find((item) => item.name === 'skeleton');
+  if (!source) throw new Error('No skeleton item');
+  const item = registryItem(source, read);
+  expect(item.type).toBe('registry:ui');
+  expect(item.files[0]?.type).toBe('registry:ui');
+  expect(item.files[0]?.content).toContain('export { Skeleton }');
+});
+
 test("a block imports only what the user's project will have after installing it", () => {
   for (const source of registryItems) {
     if (!source.file) continue;
@@ -75,6 +84,8 @@ test("a block imports only what the user's project will have after installing it
         expect(source.registryDependencies ?? [], source.file).toContain(
           from.slice('@/components/ui/'.length),
         );
+      else if (from === '@/lib/utils')
+        expect(source.registryDependencies, source.file).toContain('utils');
       else if (/^(react|@dotquilt\/react|dotquilt(\/[a-z]+)?)$/.test(from))
         continue;
       else {

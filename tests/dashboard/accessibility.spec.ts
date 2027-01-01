@@ -3,7 +3,7 @@ import { expectNoViolations } from '../axe';
 
 // The example dashboard, while loading and once loaded, in light and dark.
 for (const colorScheme of ['light', 'dark'] as const)
-  for (const path of ['/', '/chat', '/agent', '/charts', '/lab'])
+  for (const path of ['/', '/chat', '/agent', '/charts', '/lab', '/skeletons'])
     test(`${path} has no WCAG AA violation (${colorScheme})`, async ({
       page,
     }) => {
