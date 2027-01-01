@@ -341,6 +341,54 @@ test('a promise streamed from the server hands over, thread after thread', async
   expect(problems).toEqual([]);
 });
 
+test('a thread keeps its messages while a newer copy loads', async ({
+  page,
+}) => {
+  await page.goto('/thread/1');
+  const thread = page.getByRole('group', { name: 'Thread' });
+  const first = page.getByText('Thread 1: the budget');
+  await expect(thread).toHaveAttribute('data-presentation', 'ready');
+  await page.getByRole('button', { name: 'Check for new' }).click();
+  await expect(thread).toHaveAttribute('state', 'refreshing');
+  await expect(first).toBeVisible();
+  await expect(thread).toHaveAttribute('state', 'ready');
+  await expect(first).toBeVisible();
+});
+
+test('invoices page and sort through the URL, over the rows on screen', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/invoices')).text();
+  expect(html).toMatch(/<dotquilt-region[^>]*state="pending"/);
+  const problems = await watchErrors(page);
+  await page.goto('/invoices', { waitUntil: 'commit' });
+  const region = page.getByRole('group', { name: 'Invoices' });
+  await expect(region).toHaveAttribute('data-presentation', 'pending');
+  const waiting = (await region.boundingBox())?.height ?? 0;
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  await expect(region.getByRole('row')).toHaveCount(5);
+  const height = (await region.boundingBox())?.height ?? 0;
+  expect(Math.abs(height - waiting)).toBeLessThan(2);
+
+  const next = page.getByRole('link', { name: 'Page 2' });
+  await next.press('Enter');
+  await expect(region).toHaveAttribute('state', 'refreshing');
+  await expect(region.getByText('1001')).toBeVisible();
+  await expect(region.getByText('1005')).toBeVisible();
+  await expect(region.getByText('1001')).toHaveCount(0);
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('aria-current', 'page');
+
+  await region.getByRole('link', { name: 'Amount' }).click();
+  await expect(page).toHaveURL(/sort=amount/);
+  await expect(
+    region.getByRole('columnheader', { name: 'Amount' }),
+  ).toHaveAttribute('aria-sort', 'ascending');
+  await expect(region.getByRole('row').nth(1)).toContainText('$860');
+  expect(problems).toEqual([]);
+});
+
 // The Content Security Policy guide's answer for SvelteKit, whose own nonce no
 // component can read: the package's stylesheets, served as this app's files.
 test.describe('under a policy that allows only stylesheets from this site', () => {
