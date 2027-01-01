@@ -268,7 +268,9 @@ export function Note({ marks, ...load }: DemoProps) {
     <LoadingRegion
       aria-label="Meeting notes"
       {...region(load)}
-      placeholder={<SkeletonText lines={4} {...marks} />}
+      placeholder={
+        <SkeletonText className="text-sm/6" fit="text" lines={3} {...marks} />
+      }
     >
       <p className="text-sm/6 text-muted-foreground">
         We agreed to send the spring catalogue on Friday. Ana checks the photos,
