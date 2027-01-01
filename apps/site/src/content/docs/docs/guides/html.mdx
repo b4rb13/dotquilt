@@ -1,6 +1,6 @@
 ---
 title: Plain HTML and Web Components
-description: Skeleton loaders as native Web Components, for plain HTML, server templates and any framework. Register the elements, set the state from your data, and they hand over.
+description: Skeleton loaders as native Web Components, for plain HTML, htmx, Turbo and Rails, server templates and any framework. Set the state from your data, and they hand over.
 head:
   - tag: title
     content: HTML and Web Component skeleton loaders | Dotquilt
@@ -157,6 +157,63 @@ on(events.failed, (region, content) => {
 The first load shows the placeholder. Later ones keep the old content on screen with the quiet `refreshing` cue, and an error takes the placeholder away at once. Leave out `state="pending"` when nothing loads until someone clicks.
 
 Keep htmx's default swap, `innerHTML`. With `outerHTML`, htmx removes the element this code looks for, and the region stays pending.
+
+## With Turbo and Rails
+
+With Hotwire's Turbo, in Rails or anywhere else, put the `<turbo-frame>` inside the region, as its content. Turbo then fills the frame and leaves the placeholder alone:
+
+```html
+<dotquilt-region state="pending" aria-label="Team">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <turbo-frame id="team" src="/team"></turbo-frame>
+</dotquilt-region>
+```
+
+It works with `loading="lazy"` too: the placeholder waits until someone scrolls to it. Set every region's state from Turbo's events, once for the whole site:
+
+```js title="dotquilt-turbo.js"
+// A region around a <turbo-frame> follows the frame's requests.
+function on(name, update) {
+  document.addEventListener(name, (event) => {
+    const frame = event.target.closest?.('turbo-frame');
+    const region = frame?.closest('dotquilt-region');
+    if (region) update(region, frame, event);
+  });
+}
+
+on('turbo:before-fetch-request', (region, frame) => {
+  region.timing = undefined;
+  region.state = frame.childElementCount ? 'refreshing' : 'pending';
+});
+on('turbo:frame-load', (region) => {
+  region.state = 'ready';
+});
+// No connection, or an answer without the frame, such as an error page.
+for (const failed of ['turbo:fetch-request-error', 'turbo:frame-missing'])
+  on(failed, (region, frame, event) => {
+    event.preventDefault();
+    if (!frame.childElementCount)
+      frame.textContent = 'This did not load. Try again.';
+    region.update({ state: 'ready', timing: { duration: 0 } });
+  });
+
+// A morphing refresh keeps what the loaders added to themselves, and the
+// state of a region whose frame has its own requests.
+document.addEventListener('turbo:before-morph-attribute', (event) => {
+  const { target, detail } = event;
+  if (!target.localName.startsWith('dotquilt-')) return;
+  const framed = target.querySelector('turbo-frame');
+  if (
+    detail.mutationType === 'remove' ||
+    (framed && detail.attributeName === 'state')
+  )
+    event.preventDefault();
+});
+```
+
+The last part is for pages that refresh by [morphing](https://turbo.hotwired.dev/handbook/page_refreshes), where Turbo makes the page match the server's HTML. There the region is still pending, although its frame is already full. A region without a frame does follow that HTML, so a background job can hand one over: render it `pending` until the job is done, then `ready` with its content, and broadcast a refresh.
+
+Going back to a page that Turbo has cached needs nothing more: a region comes back full, or its frame loads again.
 
 ## Attributes and properties
 
