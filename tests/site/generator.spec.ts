@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 
@@ -179,4 +180,61 @@ test('the samples follow the preview into the dark', async ({ page }) => {
   await expect
     .poll(() => card.evaluate((e) => getComputedStyle(e).backgroundColor))
     .not.toBe(light);
+});
+
+// Every framework's own compiler reads what the page writes for it.
+test('the Vue, Svelte and Angular code compiles', async ({ page }) => {
+  await open(page);
+  const from = (name: string) =>
+    createRequire(resolve(import.meta.dirname, '../../packages', name, 'x.js'));
+  const svelte = from('svelte')('svelte/compiler');
+  const vue = from('vue')('vue/compiler-sfc');
+  const angular = await import(from('angular').resolve('@angular/compiler'));
+  const inputs = [
+    undefined,
+    // Braces and backticks mean something in templates.
+    `<div class="[--a:{x}] before:content-['\`\${y}\`']" style="--b: '{c}'"><hr><div class="bar"></div>
+<table><tr><td>A name</td><td>$4.00</td></tr><tr><td>Another</td><td>$5.00</td></tr></table></div>`,
+  ];
+  for (const input of inputs) {
+    if (input) await paste(page, input, 'TableLoader');
+    const text = async (name: string, expected: string) => {
+      await page.getByRole('tab', { name, exact: true }).click();
+      await expect(code(page)).toContainText(expected);
+      return (await code(page).textContent()) ?? '';
+    };
+    const sfc = vue.parse(await text('Vue', '#placeholder'));
+    expect(sfc.errors).toEqual([]);
+    expect(
+      vue.compileTemplate({
+        source: sfc.descriptor.template.content,
+        filename: 'Card.vue',
+        id: 'card',
+      }).errors,
+    ).toEqual([]);
+    const made = svelte.compile(await text('Svelte', '#snippet'), {
+      filename: 'Card.svelte',
+    });
+    expect(made.warnings).toEqual([]);
+    const component = await text('Angular', '@Component');
+    // The template string's value, read the way JavaScript reads it.
+    const [, literal] = /template: (`[\s\S]*`),\n\}\)/.exec(component) ?? [];
+    const template = new Function(`return ${literal}`)() as string;
+    expect(angular.parseTemplate(template, 'card.html').errors ?? []).toEqual(
+      [],
+    );
+    // A brace would start an expression.
+    if (input) expect(template).toContain('$&#123;y&#125;`');
+    await page.getByRole('tab', { name: 'React', exact: true }).click();
+  }
+});
+
+test('the framework you chose in the docs is chosen here', async ({ page }) => {
+  await page.goto('/docs/installation/');
+  await page.getByRole('tab', { name: 'Svelte', exact: true }).first().click();
+  await open(page);
+  await expect(
+    page.getByRole('tab', { name: 'Svelte', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(code(page)).toContainText("from '@dotquilt/svelte'");
 });

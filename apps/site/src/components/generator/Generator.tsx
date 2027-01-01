@@ -12,12 +12,30 @@ import { CopyButton } from '@/components/live/copy-button';
 import { calm } from '@/components/live/loads';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { htmlCode, loaders, reactCode } from './code';
+import {
+  angularCode,
+  htmlCode,
+  loaders,
+  reactCode,
+  svelteCode,
+  vueCode,
+} from './code';
 import { mount, type Part, plan } from './plan';
 import { read } from './read';
 import { samples } from './samples';
 
 const first = samples[0].html;
+const writers = {
+  React: reactCode,
+  Vue: vueCode,
+  Svelte: svelteCode,
+  Angular: angularCode,
+  HTML: htmlCode,
+};
+type Framework = keyof typeof writers;
+const frameworks = Object.keys(writers) as Framework[];
+/** Where the docs' own tabs remember the framework you chose. */
+const chosen = 'starlight-synced-tabs__framework';
 /** How long the example request takes. */
 const wait = 2400;
 const limit = 60_000;
@@ -87,7 +105,7 @@ export function Generator() {
   const [dark, setDark] = useState(false);
   const [result, setResult] = useState<Result>();
   const [state, setState] = useState<'pending' | 'ready'>('pending');
-  const [tab, setTab] = useState<'react' | 'html'>('react');
+  const [tab, setTab] = useState<Framework>('React');
   const stage = useRef<HTMLDivElement>(null);
   const region = useRef<LoadingRegion>(undefined);
   const turn = useRef(0);
@@ -108,6 +126,23 @@ export function Generator() {
       calm() ? 0 : wait,
     );
   }, []);
+
+  useEffect(() => {
+    try {
+      const known = localStorage.getItem(chosen) as Framework;
+      if (frameworks.includes(known)) setTab(known);
+    } catch {
+      // Storage is off: start with the first one.
+    }
+  }, []);
+  const choose = (next: Framework) => {
+    setTab(next);
+    try {
+      localStorage.setItem(chosen, next);
+    } catch {
+      // It is still chosen on this page.
+    }
+  };
 
   useEffect(() => {
     registerAll();
@@ -133,9 +168,7 @@ export function Generator() {
   }, [source, dark, load]);
 
   const parts = result?.parts ?? [];
-  const code = parts.length
-    ? { react: reactCode(parts), html: htmlCode(parts) }
-    : undefined;
+  const code = parts.length ? writers[tab](parts) : undefined;
   const empty = result && !parts.length;
 
   return (
@@ -229,35 +262,26 @@ export function Generator() {
       )}
 
       <Card className="gap-0 py-0" role="region" aria-label="Code">
-        <Tabs value={tab} onValueChange={(next) => setTab(next as typeof tab)}>
+        <Tabs value={tab} onValueChange={(next) => choose(next as Framework)}>
           <div className="flex flex-wrap items-center justify-between gap-x-3 border-b px-2">
-            <TabsList aria-label="Code" className="tabs flex">
-              {(
-                [
-                  ['react', 'React'],
-                  ['html', 'HTML'],
-                ] as const
-              ).map(([key, name]) => (
+            <TabsList aria-label="Code" className="tabs flex flex-wrap">
+              {frameworks.map((name) => (
                 <TabsTab
-                  key={key}
-                  value={key}
-                  className="h-11 border-b-2 border-transparent px-3 text-[0.8125rem] text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
+                  key={name}
+                  value={name}
+                  className="h-11 border-b-2 border-transparent px-3 text-[0.8125rem] max-sm:px-2 text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
                 >
                   {name}
                 </TabsTab>
               ))}
             </TabsList>
-            <CopyButton
-              text={() => code?.[tab] ?? ''}
-              disabled={!code}
-              data-copy-code
-            >
+            <CopyButton text={() => code ?? ''} disabled={!code} data-copy-code>
               Copy code
             </CopyButton>
           </div>
           <TabsPanel value={tab}>
             <Source
-              code={code?.[tab] ?? '// Your skeleton’s code shows here.'}
+              code={code ?? '// Your skeleton’s code shows here.'}
               className="max-h-[70svh] min-h-96"
             />
           </TabsPanel>

@@ -1,5 +1,13 @@
-/** Writes a skeleton's plan as the code to copy: React, or plain HTML. */
-import { type Column, dashed, element, type Part, unit } from './plan';
+/** Writes a skeleton's plan as the code to copy, for each framework. */
+import {
+  type Column,
+  dashed,
+  element,
+  type Loader,
+  type Part,
+  type Style,
+  unit,
+} from './plan';
 
 const pad = (depth: number) => '  '.repeat(depth);
 const camel = (name: string) =>
@@ -53,7 +61,84 @@ const shape = (part: Part): string =>
     name === 'width' && /ch$/.test(String(value)) ? 'ch' : value,
   );
 
-function jsx(parts: readonly Part[], depth: number): string {
+/** How one kind of template writes what the plan holds. */
+interface Syntax {
+  class: string;
+  /** Props on an item that stands for several. */
+  listed: (count: number) => string[];
+  /** Around such an item, when a prop isn't how it repeats. */
+  around?: (count: number) => [start: string, end: string];
+  /** A box's own CSS. */
+  css: (css: string, depth: number) => string;
+  style: (style: Style, depth: number) => string;
+  tag: (loader: Loader) => string;
+  /** A prop that isn't text; nothing when it can't be one. */
+  bind: (name: string, code: string) => string | undefined;
+  text: (value: string) => string;
+  /** A loader's own end. */
+  close: (tag: string) => string;
+}
+const css = (style: Style) =>
+  Object.entries(style)
+    .map(([name, value]) => `${dashed(name)}: ${unit(name, value)}`)
+    .join('; ');
+/** Svelte and Angular read a brace in an attribute as code. */
+const braces = (value: string) =>
+  attribute(value).replaceAll('{', '&#123;').replaceAll('}', '&#125;');
+
+const html: Syntax = {
+  class: 'class',
+  listed: () => [],
+  css: (value) => `style="${attribute(value)}"`,
+  style: (style) => `style="${attribute(css(style))}"`,
+  tag: element,
+  bind: (name, code) =>
+    /^\d/.test(code) ? `${dashed(name)}="${code}"` : undefined,
+  text: attribute,
+  close: (tag) => `></${tag}>`,
+};
+const react: Syntax = {
+  class: 'className',
+  listed: () => ['key={i}'],
+  around: (count) => [`{Array.from({ length: ${count} }, (_, i) => (`, '))}'],
+  css: (value, depth) => {
+    const style = declarations(value);
+    return style.length ? `style={${object(style, depth)}}` : '';
+  },
+  style: (style, depth) => `style={${object(Object.entries(style), depth)}}`,
+  tag: (loader) => loader,
+  bind: (name, code) => `${name}={${code}}`,
+  text: attribute,
+  close: () => '/>',
+};
+const vue: Syntax = {
+  ...html,
+  listed: (count) => [`v-for="i in ${count}"`, ':key="i"'],
+  tag: react.tag,
+  bind: (name, code) => `:${name}="${code}"`,
+  close: react.close,
+};
+const svelte: Syntax = {
+  ...html,
+  around: (count) => [`{#each { length: ${count} }}`, '{/each}'],
+  css: (value) => `style="${braces(value)}"`,
+  style: (style) => `style="${braces(css(style))}"`,
+  tag: react.tag,
+  bind: react.bind,
+  text: braces,
+  close: react.close,
+};
+const angular: Syntax = {
+  ...svelte,
+  around: (count) => [
+    `@for (i of [${Array.from({ length: count }, (_, i) => i + 1).join(', ')}]; track i) {`,
+    '}',
+  ],
+  tag: element,
+  bind: (name, code) => `[${name}]="${code}"`,
+};
+
+function markup(parts: readonly Part[], depth: number, to: Syntax): string {
   let out = '';
   for (let i = 0; i < parts.length; ) {
     const part = parts[i] as Part;
@@ -63,38 +148,51 @@ function jsx(parts: readonly Part[], depth: number): string {
       shape(parts[i + run] as Part) === shape(part)
     )
       run++;
-    if (run > 2 && 'tag' in part) {
-      out += `${pad(depth)}{Array.from({ length: ${run} }, (_, i) => (\n${one(part, depth + 1, true)}${pad(depth)}))}\n`;
-      i += run;
-    } else {
-      out += one(part, depth);
+    // Plain HTML has no way to say "three of these".
+    if (run < 3 || to === html || !('tag' in part)) {
+      out += one(part, depth, to);
       i++;
+      continue;
     }
+    const [start, end] = to.around?.(run) ?? [];
+    out += start
+      ? `${pad(depth)}${start}\n${one(part, depth + 1, to, run)}${pad(depth)}${end}\n`
+      : one(part, depth, to, run);
+    i += run;
   }
   return out;
 }
 
-function one(part: Part, depth: number, listed = false): string {
-  const props = listed ? ['key={i}'] : [];
-  if (part.class) props.push(`className="${attribute(part.class)}"`);
+function one(part: Part, depth: number, to: Syntax, count = 0): string {
+  const props = count ? to.listed(count) : [];
+  if (part.class) props.push(`${to.class}="${to.text(part.class)}"`);
   if ('tag' in part) {
-    const style = declarations(part.style);
-    if (style.length) props.push(`style={${object(style, depth + 1)}}`);
-    if (part.dir) props.push(`dir="${attribute(part.dir)}"`);
-    if (!part.children.length) return `${open(part.tag, props, depth, '/>')}\n`;
-    return `${open(part.tag, props, depth, '>')}\n${jsx(part.children, depth + 1)}${pad(depth)}</${part.tag}>\n`;
+    const style = part.style && to.css(part.style, depth + 1);
+    if (style) props.push(style);
+    if (part.dir) props.push(`dir="${to.text(part.dir)}"`);
+    const { tag } = part;
+    if (tag === 'hr') return `${open(tag, props, depth, '/>')}\n`;
+    const inner = markup(part.children, depth + 1, to);
+    if (!inner)
+      return `${open(tag, props, depth, to === react ? '/>' : `></${tag}>`)}\n`;
+    return `${open(tag, props, depth, '>')}\n${inner}${pad(depth)}</${tag}>\n`;
   }
-  for (const [name, value] of Object.entries(part.props))
-    props.push(
-      typeof value === 'object'
-        ? `${name}={${columns(value, pad(depth + 1))}}`
-        : typeof value === 'number'
-          ? `${name}={${value}}`
-          : `${name}="${value}"`,
-    );
-  const style = Object.entries(part.style);
-  if (style.length) props.push(`style={${object(style, depth + 1)}}`);
-  return `${open(part.loader, props, depth, '/>')}\n`;
+  for (const [name, value] of Object.entries(part.props)) {
+    const prop =
+      typeof value === 'string'
+        ? `${name}="${to.text(value)}"`
+        : to.bind(
+            name,
+            typeof value === 'number'
+              ? String(value)
+              : columns(value, pad(depth + 1)),
+          );
+    if (prop) props.push(prop);
+  }
+  if (Object.keys(part.style).length)
+    props.push(to.style(part.style, depth + 1));
+  const tag = to.tag(part.loader);
+  return `${open(tag, props, depth, to.close(tag))}\n`;
 }
 
 export function loaders(parts: readonly Part[], into = new Set<string>()) {
@@ -104,19 +202,23 @@ export function loaders(parts: readonly Part[], into = new Set<string>()) {
   return into;
 }
 
+/** The names to import, on one line when they fit. */
+function names(parts: readonly Part[], ...more: string[]): string {
+  const all = ['LoadingRegion', ...more, ...loaders(parts)].sort();
+  return all.length > 3
+    ? `{\n${all.map((name) => `  ${name},\n`).join('')}}`
+    : `{ ${all.join(', ')} }`;
+}
+
 export function reactCode(parts: readonly Part[]): string {
-  const names = ['LoadingRegion', ...loaders(parts)].sort();
-  const list =
-    names.length > 3
-      ? `{\n${names.map((name) => `  ${name},\n`).join('')}}`
-      : `{ ${names.join(', ')} }`;
+  const list = names(parts);
   const several = parts.length > 1;
   return `import ${list} from '@dotquilt/react';
 import type { ReactNode } from 'react';
 
 function CardSkeleton() {
   return (
-${several ? `    <>\n${jsx(parts, 3)}    </>\n` : jsx(parts, 2)}  );
+${several ? `    <>\n${markup(parts, 3, react)}    </>\n` : markup(parts, 2, react)}  );
 }
 
 // Put your own content inside: <Card loading={!data}>…</Card>
@@ -140,29 +242,73 @@ export function Card({
 `;
 }
 
-function html(parts: readonly Part[], depth: number): string {
-  return parts
-    .map((part) => {
-      const props = part.class ? [`class="${attribute(part.class)}"`] : [];
-      if ('tag' in part) {
-        if (part.style) props.push(`style="${attribute(part.style)}"`);
-        if (part.dir) props.push(`dir="${attribute(part.dir)}"`);
-        const inner = html(part.children, depth + 1);
-        const start = open(part.tag, props, depth, '>');
-        return inner || part.tag === 'hr'
-          ? `${start}\n${inner}${part.tag === 'hr' ? '' : `${pad(depth)}</${part.tag}>\n`}`
-          : `${start}</${part.tag}>\n`;
-      }
-      for (const [name, value] of Object.entries(part.props))
-        if (typeof value !== 'object') props.push(`${dashed(name)}="${value}"`);
-      const style = Object.entries(part.style)
-        .map(([name, value]) => `${dashed(name)}: ${unit(name, value)}`)
-        .join('; ');
-      if (style) props.push(`style="${attribute(style)}"`);
-      const name = element(part.loader);
-      return `${open(name, props, depth, '>')}</${name}>\n`;
-    })
-    .join('');
+export function vueCode(parts: readonly Part[]): string {
+  return `<script setup lang="ts">
+import ${names(parts)} from '@dotquilt/vue';
+
+// Put your own content inside: <Card :loading="!data">…</Card>
+defineProps<{ loading: boolean }>();
+</script>
+
+<template>
+  <LoadingRegion aria-label="Card" :state="loading ? 'pending' : 'ready'">
+    <template #placeholder>
+${markup(parts, 3, vue)}    </template>
+    <slot />
+  </LoadingRegion>
+</template>
+`;
+}
+
+export function svelteCode(parts: readonly Part[]): string {
+  return `<script lang="ts">
+import ${names(parts)} from '@dotquilt/svelte';
+import type { Snippet } from 'svelte';
+
+// Put your own content inside: <Card loading={!data}>…</Card>
+let { loading, children }: { loading: boolean; children?: Snippet } = $props();
+</script>
+
+<LoadingRegion aria-label="Card" state={loading ? 'pending' : 'ready'}>
+  {#snippet placeholder()}
+${markup(parts, 2, svelte)}  {/snippet}
+  {@render children?.()}
+</LoadingRegion>
+`;
+}
+
+export function angularCode(parts: readonly Part[]): string {
+  const list = names(parts, 'DotquiltPlaceholder');
+  // The template stands in a template string.
+  const inner = markup(parts, 4, angular).replace(/[\\`]|\$(?=\{)/g, '\\$&');
+  return `import { Component, input } from '@angular/core';
+import ${list} from '@dotquilt/angular';
+
+// Put your own content inside: <app-card [loading]="!data()">…</app-card>
+@Component({
+  selector: 'app-card',
+  imports: [
+${list
+  .replace(/[{}\s]/g, '')
+  .split(',')
+  .filter(Boolean)
+  .map((name) => `    ${name},\n`)
+  .join('')}  ],
+  template: \`
+    <dotquilt-region
+      aria-label="Card"
+      [state]="loading() ? 'pending' : 'ready'"
+    >
+      <div dotquiltPlaceholder>
+${inner}      </div>
+      <ng-content />
+    </dotquilt-region>
+  \`,
+})
+export class Card {
+  readonly loading = input.required<boolean>();
+}
+`;
 }
 
 const entry: Record<string, string> = {
@@ -183,13 +329,18 @@ const tables = (parts: readonly Part[]): Column[][] =>
 
 export function htmlCode(parts: readonly Part[]): string {
   const used = [...loaders(parts)].sort();
-  const imports = [
-    ...used.map(
-      (name) =>
-        `  import { register${name} } from 'dotquilt/${entry[name]}';\n`,
-    ),
-    "  import { registerLoadingRegion } from 'dotquilt/region';\n",
-  ].join('');
+  const from = (path: string) =>
+    used
+      .filter((name) => entry[name] === path)
+      .map((name) => `register${name}`);
+  const imports = ['chart', 'skeleton', 'table']
+    .filter((path) => from(path).length)
+    .map(
+      (path) =>
+        `  import { ${from(path).join(', ')} } from 'dotquilt/${path}';\n`,
+    )
+    .concat("  import { registerLoadingRegion } from 'dotquilt/region';\n")
+    .join('');
   const calls = [...used, 'LoadingRegion']
     .map((name) => `  register${name}();\n`)
     .join('');
@@ -201,7 +352,7 @@ export function htmlCode(parts: readonly Part[]): string {
     .join('');
   return `<dotquilt-region id="card" state="pending" aria-label="Card">
   <div slot="placeholder">
-${html(parts, 2)}  </div>
+${markup(parts, 2, html)}  </div>
   <!-- Your own content goes here. -->
 </dotquilt-region>
 
