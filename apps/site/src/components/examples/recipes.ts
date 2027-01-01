@@ -401,6 +401,13 @@ export function textMask(recipe: Recipe): string {
       : '$00,000';
 }
 
+/** Text as an attribute's value, for HTML and JSX alike. */
+const attribute = (text: string) =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+
 function animationImport(recipe: Recipe): string {
   const names = [recipe.idle, recipe.handoff].filter(Boolean);
   const entry = animationEntry[recipe.family];
@@ -687,7 +694,7 @@ function timing(recipe: Recipe, before: string): string {
 /** The React code for a recipe: a component that waits for its data. */
 export function reactCode(recipe: Recipe): string {
   if (recipe.family === 'text') {
-    const mask = textMask(recipe);
+    const mask = attribute(textMask(recipe));
     const name =
       recipe.demo === 'kpi'
         ? 'Total'
@@ -745,7 +752,7 @@ const scriptSetup = (recipe: Recipe) =>
 /** The HTML for a recipe, with the script that sets it up. */
 export function htmlCode(recipe: Recipe): string {
   if (recipe.family === 'text') {
-    const mask = textMask(recipe);
+    const mask = attribute(textMask(recipe));
     return `<dotquilt-text-loader state="pending" mask="${mask}"${htmlProps(recipe)} aria-label="${recipe.title}"></dotquilt-text-loader>
 
 <script type="module">
