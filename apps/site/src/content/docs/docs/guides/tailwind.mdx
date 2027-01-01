@@ -1,0 +1,117 @@
+---
+title: Tailwind CSS
+description: Tailwind skeleton loaders with Dotquilt. Size placeholders with the classes you use now, take the colours from your theme, and replace animate-pulse.
+head:
+  - tag: title
+    content: Tailwind CSS skeleton loaders | Dotquilt
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Preview from '../../../../components/Preview.astro';
+// A real file, type-checked with the repository, so the code here always works.
+import profile from '../../../../../../../examples/site/react/tailwind-profile.tsx?raw';
+
+Dotquilt needs no Tailwind plugin and no configuration. Its elements take classes like any other, so you size a placeholder with the same utilities as the content it stands for.
+
+This page uses React. In Vue, Svelte, Angular and plain HTML the classes are the same, in `class`.
+
+## Replace `animate-pulse`
+
+A Tailwind skeleton is usually a grey box with `animate-pulse`. Keep its size and drop the rest: the colour, the corners and the motion come with the loader.
+
+```diff lang="tsx"
+- <div className="size-12 animate-pulse rounded-full bg-gray-200" />
++ <SkeletonCircle className="size-12" />
+
+- <div className="h-4 w-3/4 animate-pulse rounded bg-gray-200" />
++ <SkeletonLine className="w-3/4" />
+
+- <div className="h-40 animate-pulse rounded-xl bg-gray-200" />
++ <SkeletonBlock className="h-40 rounded-xl" />
+```
+
+A stack of grey lines becomes one `<SkeletonText lines={3} />`.
+
+Give a line the text size of what it replaces (`text-sm`, `text-2xl`) rather than a height: its marks follow the text. You don't need `motion-reduce:` either, as [reduced motion](/docs/guides/motion/) is followed for you.
+
+With shadcn/ui, one command replaces the whole `Skeleton` component: see [React and Next.js](/docs/guides/react/#shadcnui).
+
+### Sizes before JavaScript, in version 0.4.0
+
+With Tailwind 4 and server rendering, placeholders from 0.4.0 start at their default size and jump to yours when JavaScript arrives: Tailwind keeps its classes in a cascade layer, and the styles in the server's HTML win over them. 0.5.0 fixes it. Until then, mark the size and corner classes as important:
+
+```tsx
+<SkeletonCircle className="size-12!" />
+<SkeletonBlock className="h-40! rounded-xl!" />
+<SkeletonBlock className="aspect-video h-auto!" />
+```
+
+## Hand over to the content
+
+Put the placeholder and the content in one region, with the same layout classes. When the data arrives, the marks travel to the real text and picture:
+
+<Code code={profile} lang="tsx" title="profile.tsx" />
+
+<Preview label="A profile loading">
+  <dotquilt-region state="pending" aria-label="Profile" class="tw-card">
+    <div slot="placeholder" class="tw-row">
+      <dotquilt-skeleton-circle class="tw-photo"></dotquilt-skeleton-circle>
+      <div class="tw-words">
+        <dotquilt-skeleton-line style="width: 40%"></dotquilt-skeleton-line>
+        <dotquilt-skeleton-text lines="2" class="tw-bio"></dotquilt-skeleton-text>
+      </div>
+    </div>
+    <div class="tw-row">
+      <span class="tw-photo tw-initials">GH</span>
+      <div class="tw-words">
+        <strong>Grace Hopper</strong>
+        <span class="tw-bio">Wrote one of the first compilers, and helped shape COBOL.</span>
+      </div>
+    </div>
+  </dotquilt-region>
+</Preview>
+
+<style>
+  {`
+  .tw-card { display: block; max-width: 24rem; padding: 1rem; border: 1px solid var(--dq-line); border-radius: 0.75rem; }
+  .tw-row { display: flex; gap: 1rem; }
+  .tw-photo { flex: none; width: 3rem; height: 3rem; border-radius: 50%; }
+  .tw-initials { display: grid; place-items: center; background: var(--dq-accent-soft); color: var(--dq-accent); font-weight: 600; }
+  .tw-words { display: grid; flex: 1; gap: 0.5rem; }
+  .tw-bio { font-size: 0.875rem; line-height: 1.43; }
+  `}
+</style>
+
+## Colours from your theme
+
+Set the two colours once, next to your `@import`. `light-dark()` picks one for each [scheme](/docs/theming/#light-and-dark):
+
+```css title="app.css"
+@import "tailwindcss";
+
+:root {
+  --dotquilt-color: light-dark(var(--color-zinc-500), var(--color-zinc-400));
+  --dotquilt-accent-color: light-dark(
+    var(--color-indigo-400),
+    var(--color-indigo-300)
+  );
+}
+```
+
+For one place only, set the property in a class. It applies to every loader inside:
+
+```tsx
+<section className="[--dotquilt-color:var(--color-amber-600)]">…</section>
+```
+
+[Theming](/docs/theming/) lists every property, such as the dots' size and the space between them.
+
+## Dark mode
+
+The colours follow the page's `color-scheme`. If a `dark` class switches your theme, let it switch the scheme too, or the loaders stay light:
+
+```html
+<html class="scheme-light dark:scheme-dark">
+```
+
+In Tailwind 3, write `[color-scheme:light] dark:[color-scheme:dark]`.

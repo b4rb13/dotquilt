@@ -81,6 +81,8 @@ export default defineConfig({
       expressiveCode: {
         themes: codeThemes,
         styleOverrides: {
+          // Added and removed lines: a tint, not a block of colour.
+          textMarkers: { backgroundOpacity: '28%' },
           codeBackground: 'var(--dq-code-bg)',
           codeFontFamily: 'var(--dq-font-mono)',
           uiFontFamily: 'var(--dq-font)',
@@ -150,6 +152,7 @@ export default defineConfig({
             { label: 'Testing', slug: 'docs/guides/testing' },
             { label: 'Recharts', slug: 'docs/guides/recharts' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
+            { label: 'Tailwind CSS', slug: 'docs/guides/tailwind' },
             { label: 'Material UI', slug: 'docs/guides/mui' },
             { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
           ],
