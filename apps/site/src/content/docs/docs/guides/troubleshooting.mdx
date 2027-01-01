@@ -38,7 +38,7 @@ If everything comes at the end, turn compression off for that page, or make the 
 
 ### The first placeholder ignores `delay`
 
-In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the first region's placeholder at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
+In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the placeholder of the first region, and of the first `TextLoader`, at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` and `registerTextLoader()` from `dotquilt/text` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
 
 ### The placeholder never leaves
 

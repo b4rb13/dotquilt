@@ -7,7 +7,7 @@ import {
   type TextPreset,
 } from 'dotquilt/text';
 import { forwardRef, useState } from 'react';
-import { useHost } from './host.js';
+import { useHost, useRegisterFirst } from './host.js';
 import { reactTextMarkStyles, reactTextStyles } from './server.js';
 import {
   initialPolicy,
@@ -70,6 +70,7 @@ export const TextLoader = /* @__PURE__ */ forwardRef<
         ? (mask ?? String(children ?? ''))
         : '',
   }));
+  useRegisterFirst(registerTextLoader);
   const nonce = useStyleNonce(initial.policy, 'text');
   const upgraded = useUpgradeAttributes([
     'data-custom',

@@ -19,13 +19,18 @@ import {
 } from 'dotquilt/wrapper';
 import {
   defineComponent,
-  getCurrentInstance,
   h,
   type PropType,
   type SlotsType,
   type VNode,
 } from 'vue';
-import { hostProps, loaderEmits, sheet, useHost } from './host.js';
+import {
+  hostProps,
+  loaderEmits,
+  registerFirst,
+  sheet,
+  useHost,
+} from './host.js';
 
 /**
  * Wraps content that loads: shows the `placeholder` slot while pending,
@@ -62,15 +67,7 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
     'refresh-indicator'?: Record<string, never>;
   }>,
   setup(props, { attrs, emit, expose, slots }) {
-    // `delay` holds back a placeholder the browser adds, not one already on the
-    // page from the server. The element tells them apart by being defined
-    // first. While Vue hydrates, the vnode has its server element already.
-    if (!getCurrentInstance()?.vnode.el)
-      try {
-        registerLoadingRegion();
-      } catch {
-        /* On a server; and useHost reports a failure once the page has content. */
-      }
+    registerFirst(registerLoadingRegion);
     const policy = wrapperPolicy(props.stylePolicy);
     const initialState = props.state;
     const host = useHost<NativeLoadingRegion>(

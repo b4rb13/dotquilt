@@ -17,6 +17,7 @@ import {
   type HostProps,
   type MarkProps,
   markSheet,
+  registerFirst,
   sheet,
   useHost,
 } from './host.svelte.js';
@@ -67,6 +68,9 @@ let {
   element = $bindable(),
   ...attributes
 }: Props = $props();
+
+const uid = $props.id();
+registerFirst(registerTextLoader, uid);
 
 // Host and content attributes are the first render's only: from then on
 // the element owns them.

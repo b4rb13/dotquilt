@@ -25,6 +25,7 @@ import {
   loaderEmits,
   markProp,
   markSheet,
+  registerFirst,
   sheet,
   useHost,
 } from './host.js';
@@ -72,6 +73,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
   },
   emits: loaderEmits,
   setup(props, { attrs, emit, expose, slots }) {
+    registerFirst(registerTextLoader);
     const policy = wrapperPolicy(props.stylePolicy);
     const state = props.state;
     const pending = state === 'pending';

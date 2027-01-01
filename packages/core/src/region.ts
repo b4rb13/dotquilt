@@ -122,6 +122,7 @@ export class LoadingRegion extends LoadingController<'region'> {
       element = ([...element.children] as HTMLElement[]).find(
         (child) =>
           !child.slot &&
+          child.ariaHidden !== 'true' &&
           child.offsetHeight > 2 &&
           (child.textContent?.trim() || !child.matches('[role=alert]')),
       );

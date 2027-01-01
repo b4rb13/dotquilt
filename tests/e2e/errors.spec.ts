@@ -37,6 +37,7 @@ for (const [name, content] of Object.entries({
   'on its own': alert,
   'with a button after it': `${alert}<button>Try again</button>`,
   'in a card': `<div class="card"><div>${alert}</div><button>Try again</button></div>`,
+  'after an icon': `<div><span aria-hidden="true">⚠</span> ${alert}</div>`,
   'after something hidden': `<template></template><h2 hidden>Orders</h2>${alert}`,
 }))
   test(`an error ${name} shows at once`, async ({ page }) => {

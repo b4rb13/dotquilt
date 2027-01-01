@@ -77,6 +77,7 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   });
   constructor() {
     super();
+    this.registerFirst(registerTextLoader);
     this.connect(registerTextLoader, () => ({
       state: this.state(),
       cycle: this.cycle(),

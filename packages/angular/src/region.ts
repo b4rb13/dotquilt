@@ -3,9 +3,7 @@ import {
   Component,
   contentChild,
   Directive,
-  inject,
   input,
-  PLATFORM_ID,
   ViewEncapsulation,
 } from '@angular/core';
 import type {
@@ -87,23 +85,7 @@ export class LoadingRegion extends Loader<NativeLoadingRegion> {
   protected readonly initial = first(() => ({ state: this.state() }));
   constructor() {
     super();
-    // `delay` holds back a placeholder the browser adds, not one already on
-    // the page from the server, which has its children by now. The element
-    // tells them apart by whether it is on the page as it is defined, and
-    // Angular puts the root component's own elements there before this runs.
-    const element: HTMLElement = this.element;
-    if (inject(PLATFORM_ID) !== 'server' && !element.hasChildNodes()) {
-      const { parentNode, nextSibling } = element;
-      const move = !customElements.get('dotquilt-region') && parentNode;
-      if (move) element.remove();
-      try {
-        registerLoadingRegion();
-      } catch {
-        /* connect() reports it once the content is on the page. */
-      }
-      customElements.upgrade(element);
-      if (move) move.insertBefore(element, nextSibling);
-    }
+    this.registerFirst(registerLoadingRegion);
     this.connect(registerLoadingRegion, () => ({
       state: this.state(),
       cycle: this.cycle(),

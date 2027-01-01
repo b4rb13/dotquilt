@@ -17,6 +17,21 @@ import {
 import { onMount, untrack } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 
+/**
+ * `delay` holds back a placeholder the browser adds, not one already on the
+ * page from the server. The element tells them apart by being defined first.
+ * Ids made in the browser are "c1", "c2", …; hydrated ones come from the
+ * server.
+ */
+export function registerFirst(register: () => void, uid: string): void {
+  if (/^c\d+$/.test(uid))
+    try {
+      register();
+    } catch {
+      /* useHost reports it once the content is on the page. */
+    }
+}
+
 /** Callbacks for the native events, as in `@dotquilt/react`. */
 export interface LoaderEvents {
   onHandoffStart?: ((event: CustomEvent<HandoffDetail>) => void) | undefined;

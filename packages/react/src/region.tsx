@@ -11,14 +11,8 @@ import {
   type RegionPreset,
   registerLoadingRegion,
 } from 'dotquilt/region';
-import {
-  Children,
-  forwardRef,
-  type ReactNode,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { useHost } from './host.js';
+import { Children, forwardRef, type ReactNode, useState } from 'react';
+import { useHost, useRegisterFirst } from './host.js';
 import { reactRegionStyles } from './region-styles.js';
 import {
   initialPolicy,
@@ -27,11 +21,6 @@ import {
   useStyleNonce,
 } from './static.js';
 import type { HostProps } from './types.js';
-
-/** For a store that only says whether this render came from the server. */
-const never = () => () => {};
-const yes = () => true;
-const no = () => false;
 
 export interface LoadingRegionProps
   extends Omit<HostProps<NativeLoadingRegion>, 'mark'> {
@@ -83,15 +72,7 @@ export const LoadingRegion = /* @__PURE__ */ forwardRef<
     policy: initialPolicy(stylePolicy),
     state,
   }));
-  // `delay` holds back a placeholder the browser adds, not one already on the
-  // page from the server. The element tells them apart by being defined first.
-  const served = useSyncExternalStore(never, no, yes);
-  if (!served)
-    try {
-      registerLoadingRegion();
-    } catch {
-      /* useHost reports it once the content is on the page. */
-    }
+  useRegisterFirst(registerLoadingRegion);
   const nonce = useStyleNonce(initial.policy, 'region');
   const host = useHost(
     ref,

@@ -13,21 +13,23 @@ import {
   DotquiltPlaceholder,
   LoadingRegion,
   SkeletonText,
+  TextLoader,
 } from '@dotquilt/angular';
 
 const region = `
+  <dotquilt-text-loader state="pending" [delay]="60000" aria-label="Total" mask="$00,000" />
   <dotquilt-region state="pending" [delay]="60000" aria-label="Details">
     <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="2" /></div>
   </dotquilt-region>
 `;
-const imports = [DotquiltPlaceholder, LoadingRegion, SkeletonText];
+const imports = [DotquiltPlaceholder, LoadingRegion, SkeletonText, TextLoader];
 
-/** The region in a component whose host is on the page before it renders, as a root component's is. */
+/** The loaders in a component whose host is on the page before it renders, as a root component's is. */
 @Component({ selector: 'app-late-root', imports, template: region })
 class LateRoot {}
 
 /**
- * A page whose first loader arrives on a click. `?served` puts it in the
+ * A page whose first loaders arrive on a click. `?served` puts them in the
  * server's HTML; tests/angular.
  */
 @Component({

@@ -14,6 +14,7 @@ import {
   wrapperStyleSlot,
 } from 'dotquilt/wrapper';
 import {
+  getCurrentInstance,
   h,
   onMounted,
   onUnmounted,
@@ -24,6 +25,20 @@ import {
   type VNode,
   watch,
 } from 'vue';
+
+/**
+ * `delay` holds back a placeholder the browser adds, not one already on the
+ * page from the server. The element tells them apart by being defined first.
+ * While Vue hydrates, the vnode has its server element already.
+ */
+export function registerFirst(register: () => void): void {
+  if (!getCurrentInstance()?.vnode.el)
+    try {
+      register();
+    } catch {
+      /* On a server; and useHost reports a failure once the page has content. */
+    }
+}
 
 /**
  * Sets these as attributes: clearing the property would set an empty, invalid

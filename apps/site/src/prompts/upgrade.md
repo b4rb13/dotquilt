@@ -37,7 +37,7 @@ If nothing but the version number has to change, say so in one line. **Stop here
 ## Step 3: Upgrade
 
 1. Update `dotquilt` and the framework package together, to the same version, with the project's package manager, so the lockfile changes with them.
-2. Make the needed changes from your table. Copy external stylesheets again from the newly installed package, from the framework package's `styles/` folder if there is one. Recompute hashes.
+2. Make the needed changes from your table. Copy external stylesheets again from the newly installed package, from the framework package if the project uses one: on disk they are `node_modules/@dotquilt/<framework>/dist/*.css` (`node_modules/dotquilt/dist/*.css` in plain HTML). Recompute hashes.
 3. Stop the development server and start it again: bundlers keep the old version in a cache (Vite in `node_modules/.vite`). If what the changelog describes doesn't show, delete that cache.
 4. Make the optional changes the user chose, one at a time. When you remove a test stub, run the tests, and put it back if something else needs it.
 

@@ -88,6 +88,26 @@ export abstract class Loader<E extends HTMLElement = HTMLElement> {
   }
 
   /**
+   * `delay` holds back a placeholder the browser adds, not one already on the
+   * page from the server, which has its children by now. The element tells
+   * them apart by whether it is on the page as it is defined, and Angular puts
+   * the root component's own elements there before this runs.
+   */
+  protected registerFirst(register: () => void): void {
+    const element: HTMLElement = this.element;
+    if (inject(PLATFORM_ID) === 'server' || element.hasChildNodes()) return;
+    const { parentNode, nextSibling } = element;
+    const move = !customElements.get(element.localName) && parentNode;
+    if (move) element.remove();
+    try {
+      register();
+    } catch {
+      /* connect() reports it once the content is on the page. */
+    }
+    customElements.upgrade(element);
+    if (move) move.insertBefore(element, nextSibling);
+  }
+  /**
    * Registers the element in the browser after rendering, then delivers
    * every option through `update()` whenever an input changes. Angular owns
    * the children; the element owns its presentation.
