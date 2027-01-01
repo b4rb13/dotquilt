@@ -29,10 +29,17 @@ let {
 const phase = $derived(
   !loading ? 'ready' : data === undefined ? 'pending' : 'refreshing',
 );
+
+let heading: HTMLElement | undefined;
+function tryAgain() {
+  // The button is about to go: keep a keyboard user's place.
+  heading?.focus();
+  retry();
+}
 </script>
 
 <section>
-  <h2>{label}</h2>
+  <h2 bind:this={heading} tabindex="-1">{label}</h2>
   <!-- An error or an empty answer isn't a reveal: swap at once. -->
   <LoadingRegion
     aria-label={label}
@@ -51,7 +58,7 @@ const phase = $derived(
   {#if failed}
     <p role="alert">
       Couldn’t load this.
-      <button type="button" onclick={retry}>Try again</button>
+      <button type="button" onclick={tryAgain}>Try again</button>
     </p>
   {/if}
 </section>
