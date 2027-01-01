@@ -15,7 +15,7 @@ import { Generator } from '../../components/generator/Generator';
 
 <div class="ui not-content"><Generator client:load /></div>
 
-## Get the HTML of something you have
+## Where to get the HTML
 
 In your browser's developer tools, right-click the element and choose **Copy**, then **Copy outerHTML**. That has real text in it, so lines get their real length. JSX works too: an expression such as `{member.name}` counts as a few words, and loops and conditions are best left out.
 
@@ -31,6 +31,7 @@ Boxes keep their element and classes, so your layout and spacing stay yours. Wha
 | Text | [`SkeletonText`](/docs/components/skeleton/) with as many lines, each as tall as yours |
 | Pictures, buttons, fields, badges | `SkeletonBlock` of the same size and corners |
 | Round pictures and initials | `SkeletonCircle` |
+| A badge or button on top of a picture | Nothing: it waits as part of the picture |
 | A `<table>` | [`TableLoader`](/docs/components/table-loader/) with its rows and column widths |
 | A large `<svg>` or a `<canvas>` | [`ChartLoader`](/docs/components/chart-loader/) |
 

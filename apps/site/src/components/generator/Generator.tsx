@@ -276,7 +276,7 @@ export function Generator() {
               ))}
             </TabsList>
             <CopyButton text={() => code ?? ''} disabled={!code} data-copy-code>
-              Copy code
+              Copy
             </CopyButton>
           </div>
           <TabsPanel value={tab}>

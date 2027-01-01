@@ -28,9 +28,9 @@ test('each sample gets a skeleton as tall as itself, and hands over', async ({
 }) => {
   await open(page);
   const expected = {
-    'Product card': 'className="aspect-video w-full"',
-    'Team list': 'Array.from({ length: 3 }',
-    Invoices: "{ kind: 'badge'",
+    Card: 'className="aspect-video w-full"',
+    List: 'Array.from({ length: 3 }',
+    Table: "{ kind: 'badge'",
     'Plain CSS': '<article className="post">',
   };
   for (const [name, part] of Object.entries(expected)) {
@@ -124,7 +124,7 @@ test('bare words get a line, and nothing says so', async ({ page }) => {
 // The code to copy, used as it is: the HTML on a page, the React type-checked.
 test('the code it gives works', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Invoices' }).click();
+  await page.getByRole('button', { name: 'Table', exact: true }).click();
   await expect(code(page)).toContainText("{ kind: 'badge'");
   const react = (await code(page).textContent()) ?? '';
   await page.getByRole('tab', { name: 'HTML' }).click();

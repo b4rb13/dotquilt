@@ -1,7 +1,7 @@
 /** What the generator's page offers to try. */
 export const samples = [
   {
-    name: 'Product card',
+    name: 'Card',
     html: `<article class="max-w-sm overflow-hidden rounded-2xl border bg-card">
   <img src="lamp.jpg" alt="" class="aspect-video w-full object-cover">
   <div class="p-5">
@@ -18,7 +18,7 @@ export const samples = [
 </article>`,
   },
   {
-    name: 'Team list',
+    name: 'List',
     html: `<ul class="max-w-md divide-y rounded-xl border bg-card">
   <li class="flex items-center gap-4 p-4">
     <span class="grid size-10 place-items-center rounded-full bg-sky-100 text-sm font-medium text-sky-800">AL</span>
@@ -47,7 +47,7 @@ export const samples = [
 </ul>`,
   },
   {
-    name: 'Invoices',
+    name: 'Table',
     html: `<section class="rounded-xl border bg-card p-5">
   <h2 class="text-base font-semibold">Invoices</h2>
   <p class="mb-4 text-sm text-muted-foreground">Sent in December</p>
