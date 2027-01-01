@@ -63,7 +63,35 @@ Keep functions such as `targetProvider` and custom animations inside client comp
 
 ### Suspense
 
-Suspense and a loading region do different jobs. Suspense waits for server-side work before sending HTML; a region shows a placeholder while the browser loads data. If you stream a server component through Suspense, you can use a Dotquilt placeholder as its fallback without a region:
+With `use()`, [a router's `<Await>`](/docs/guides/react-router/) or a Server Component that streams, the content suspends instead of setting a state. Wrap it in a `SuspenseRegion` (from 0.6.0). It has the Suspense boundary inside, and hands over when the content arrives:
+
+```tsx
+import { SkeletonText, SuspenseRegion } from '@dotquilt/react';
+
+<SuspenseRegion aria-label="Summary" placeholder={<SkeletonText lines={3} />}>
+  <RevenueSummary />
+</SuspenseRegion>
+```
+
+It takes the props of a `LoadingRegion`, without `state`:
+
+- **Streamed from the server:** the placeholder is in the first HTML. Content that arrives before your scripts shows at once, as with plain Suspense; content that arrives later gets the handoff.
+- **Already there:** with data in a cache, there is no placeholder and no animation.
+- **A new request:** when the content suspends again, the placeholder comes back. Start the request in a transition to keep the old content, and pass `isPending` as `refreshing` to show that new content is on its way:
+
+```tsx
+const [isPending, startTransition] = useTransition();
+
+<SuspenseRegion refreshing={isPending} placeholder={<SkeletonText lines={3} />}>
+  <Notes notes={notes} />
+</SuspenseRegion>
+```
+
+Put an error boundary inside the region, around the content, so an error message takes the placeholder's place in the same way. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
+
+#### A placeholder as the fallback
+
+A placeholder also works as a plain fallback, without a region. React then swaps it for the content without a handoff:
 
 ```tsx
 <Suspense fallback={<SkeletonText lines={3} />}>
@@ -73,7 +101,7 @@ Suspense and a loading region do different jobs. Suspense waits for server-side 
 
 The same goes for a route's `loading.tsx`, which Next.js shows until the page starts to arrive.
 
-Give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) has a tested page that does all three.
+Either way, give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. A [second example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) does all three.
 
 A placeholder on its own is decoration, hidden from assistive technology. If the wait matters, say so in your own words nearby.
 

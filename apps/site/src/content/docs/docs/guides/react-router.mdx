@@ -1,0 +1,116 @@
+---
+title: React Router and TanStack Router
+description: Show a skeleton while a route loader's data arrives in React Router 8 or TanStack Router, then let it take the shape of the content. Streaming, navigation and errors.
+head:
+  - tag: title
+    content: 'Skeletons for React Router & TanStack Router | Dotquilt'
+---
+
+In both routers a route's `loader` fetches the data, so your component has no loading state of its own. Wait for what the page can't do without, and return the rest as a promise. The page then opens at once, with a placeholder where the slow part goes.
+
+`SuspenseRegion` shows that placeholder and hands over to the content when the promise resolves. It is new in 0.6.0:
+
+```bash
+npm install @dotquilt/react
+```
+
+## React Router
+
+The loader returns `activity` without `await`, and `<Await>` waits for it in the component:
+
+```tsx title="app/routes/team.tsx"
+import { SkeletonText, SuspenseRegion } from '@dotquilt/react';
+import { Await } from 'react-router';
+import type { Route } from './+types/team';
+
+export async function loader({ params }: Route.LoaderArgs) {
+  return {
+    team: await getTeam(params.teamId),
+    activity: getActivity(params.teamId),
+  };
+}
+
+export default function Team({ loaderData, params }: Route.ComponentProps) {
+  return (
+    <main>
+      <h1>{loaderData.team.name}</h1>
+      <SuspenseRegion
+        key={params.teamId}
+        aria-label="Activity"
+        placeholder={<SkeletonText lines={2} />}
+      >
+        <Await
+          resolve={loaderData.activity}
+          errorElement={<p>Could not load the activity.</p>}
+        >
+          {(activity) => <p>{activity}</p>}
+        </Await>
+      </SuspenseRegion>
+    </main>
+  );
+}
+```
+
+With server rendering, the placeholder is in the first HTML and the content streams in after it. React Router sends bots the finished page instead, so search engines read the content, not the dots.
+
+## TanStack Router
+
+`<Await>` takes a `promise` here, and a failed one goes to the nearest `CatchBoundary`:
+
+```tsx title="src/routes/teams.$teamId.tsx"
+import { SkeletonText, SuspenseRegion } from '@dotquilt/react';
+import { Await, CatchBoundary, createFileRoute } from '@tanstack/react-router';
+
+export const Route = createFileRoute('/teams/$teamId')({
+  loader: async ({ params }) => ({
+    team: await getTeam(params.teamId),
+    activity: getActivity(params.teamId),
+  }),
+  staleTime: 60_000,
+  component: Team,
+});
+
+function Team() {
+  const { team, activity } = Route.useLoaderData();
+  const { teamId } = Route.useParams();
+  return (
+    <main>
+      <h1>{team.name}</h1>
+      <SuspenseRegion
+        key={teamId}
+        aria-label="Activity"
+        placeholder={<SkeletonText lines={2} />}
+      >
+        <CatchBoundary
+          getResetKey={() => teamId}
+          errorComponent={() => <p>Could not load the activity.</p>}
+        >
+          <Await promise={activity}>{(text) => <p>{text}</p>}</Await>
+        </CatchBoundary>
+      </SuspenseRegion>
+    </main>
+  );
+}
+```
+
+Set a `staleTime`. Without one, the router runs the loader again each time someone comes back to the page, and its new promise puts the placeholder over content they could already read.
+
+## Moving between pages of one route
+
+The `key` matters when a link goes from one team to another. Both routers keep the same component on the page, and React would hold the whole old page until the new activity is there. With a `key`, the new team opens at once with its own placeholder.
+
+Leave the `key` out where the old content should stay, such as on page 2 of the same list. In React Router, show that something is on its way with `refreshing`:
+
+```tsx
+const navigation = useNavigation();
+
+<SuspenseRegion refreshing={navigation.state === 'loading'} …>
+```
+
+## When the whole page waits
+
+If a loader awaits everything, the router shows its own fallback until the page is ready: `HydrateFallback` in React Router, and `pendingComponent` in TanStack Router, which appears after one second by default (`pendingMs`). Dotquilt's placeholders work there too, on their own. The router replaces them without a handoff, so for the parts people wait for, prefer a promise and a region.
+
+Data you load in the browser with TanStack Query or SWR needs no `<Await>`: [map its state to a region](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr) instead. For `useSuspenseQuery`, use a `SuspenseRegion` as above.
+
+The examples were tested on 1 January 2027 with React Router 8.5 (framework mode, server-rendered) and TanStack Router 1.172.

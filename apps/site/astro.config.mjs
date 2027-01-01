@@ -117,6 +117,10 @@ export default defineConfig({
           label: 'Frameworks',
           items: [
             { label: 'React and Next.js', slug: 'docs/guides/react' },
+            {
+              label: 'React and TanStack Router',
+              slug: 'docs/guides/react-router',
+            },
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
