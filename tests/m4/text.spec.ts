@@ -64,6 +64,8 @@ test('reentrant fallback diagnostics release idle work and keep the generic outg
     });
     const bold = document.createElement('b');
     bold.textContent = ' preserved';
+    // A box of its own isn't plain text.
+    bold.style.display = 'inline-block';
     host.append(bold);
   });
   await expect(page.locator('#text')).toHaveAttribute(

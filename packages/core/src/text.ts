@@ -263,6 +263,22 @@ export class TextLoader extends LoadingController<'text'> {
     this.#source = [];
     this.#surface = undefined;
   }
+  /**
+   * A text, or those an element such as `<strong>` holds. What is hidden, or a
+   * box of its own, doesn't read as part of the line.
+   */
+  #words(node: ChildNode): ChildNode[] {
+    return node instanceof Element &&
+      node.childNodes.length < 257 &&
+      (node.hasAttribute('data-dotquilt-text-content') ||
+        (/^(span|strong|b|em|small|su[bp]|data|time)$/.test(node.localName) &&
+          /^(inline|contents)$/.test(
+            this.ownerDocument.defaultView?.getComputedStyle(node).display ??
+              '',
+          )))
+      ? [...node.childNodes].flatMap((child) => this.#words(child))
+      : [node];
+  }
   #plain(): [nodes: Text[], value: string, precise: boolean] {
     const nodes: Text[] = [];
     if (this.childNodes.length > 258) return [nodes, '', false];
@@ -276,13 +292,7 @@ export class TextLoader extends LoadingController<'text'> {
           child.hasAttribute('data-dotquilt-style'))
       )
         continue;
-      if (child.childNodes.length > 256) return [nodes, '', false];
-      const contents =
-        child instanceof Element &&
-        child.hasAttribute('data-dotquilt-text-content')
-          ? child.childNodes
-          : [child];
-      for (const content of contents) {
+      for (const content of this.#words(child)) {
         if (content.nodeType !== 3) {
           if (content.nodeType !== 8) precise = false;
           continue;

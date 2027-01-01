@@ -30,10 +30,10 @@
     "svelte": 9600
   },
   "TextLoader": {
-    "native": 19750,
-    "react": 22300,
-    "vue": 21250,
-    "svelte": 21450
+    "native": 19850,
+    "react": 22400,
+    "vue": 21350,
+    "svelte": 21550
   },
   "ChartLoader": {
     "native": 20450,
@@ -54,9 +54,9 @@
     "svelte": 16200
   },
   "Everything": {
-    "native": 44900,
-    "react": 51150,
+    "native": 45000,
+    "react": 51250,
     "vue": 50200,
-    "svelte": 52200
+    "svelte": 52300
   }
 }
