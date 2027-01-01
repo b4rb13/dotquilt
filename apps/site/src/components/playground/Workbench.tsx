@@ -130,7 +130,7 @@ function CopyButton({
   return (
     <Button
       variant="ghost"
-      className="grid h-8 px-3 text-[13px] text-muted-foreground max-md:h-11"
+      className="grid h-8 px-3 text-[0.8125rem] text-muted-foreground max-md:h-11"
       onClick={async () => {
         clearTimeout(timer.current);
         const done = await navigator.clipboard.writeText(text()).then(
@@ -291,7 +291,7 @@ export function Workbench() {
       data-playground
       data-ready={linked || undefined}
     >
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid *:min-w-0 max-lg:grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* On a phone the preview comes above the settings, but later in the
             HTML: until the wall below has started to arrive, the settings
             would show in its place and then jump down. */}
@@ -400,7 +400,7 @@ export function Workbench() {
                     {range('gap', 'Spacing', px)}
                   </>
                 ) : (
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[0.8125rem] text-muted-foreground">
                     Only dots change their size and spacing here.
                   </p>
                 )}
@@ -413,7 +413,7 @@ export function Workbench() {
               </div>
               <button
                 type="button"
-                className="justify-self-start text-[13px] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
+                className="justify-self-start text-[0.8125rem] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
                 onClick={() => setSettings(defaults)}
               >
                 Reset to defaults
@@ -448,16 +448,16 @@ export function Workbench() {
         </section>
 
         <div className="grid min-w-0 gap-4 max-lg:contents">
-          {/* The outline hides the controls that pass above it on a phone. */}
+          {/* The outline and shadow hide the controls that pass behind it on a phone. */}
           <Card
-            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)] max-lg:tall:outline-8 max-lg:tall:outline-offset-1 max-lg:tall:outline-background"
+            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)] max-lg:tall:outline-8 max-lg:tall:outline-offset-1 max-lg:tall:outline-background max-lg:tall:shadow-[0_0_0_1px_var(--background)]"
             role="region"
             aria-label="Live preview"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b py-2 ps-5 pe-2">
               <span
                 role="status"
-                className="text-[13px] text-muted-foreground"
+                className="text-[0.8125rem] text-muted-foreground"
                 data-status
               >
                 {load.ready ? 'Loaded' : 'Loading'}
@@ -465,14 +465,14 @@ export function Workbench() {
               <div className="flex gap-2">
                 <Button
                   variant="outline"
-                  className="h-8 px-3 text-[13px] max-md:h-11"
+                  className="h-8 px-3 text-[0.8125rem] max-md:h-11"
                   onClick={start}
                   data-start
                 >
                   Start loading
                 </Button>
                 <Button
-                  className="h-8 px-3 text-[13px] max-md:h-11"
+                  className="h-8 px-3 text-[0.8125rem] max-md:h-11"
                   onClick={() => {
                     setHeld(false);
                     reveal();
@@ -518,7 +518,7 @@ export function Workbench() {
                     <TabsTab
                       key={key}
                       value={key}
-                      className="h-11 border-b-2 border-transparent px-3 text-[13px] text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
+                      className="h-11 border-b-2 border-transparent px-3 text-[0.8125rem] text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
                     >
                       {name}
                     </TabsTab>

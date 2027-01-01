@@ -67,14 +67,14 @@ export function Handoff() {
 
   return (
     <section
-      className="grid items-center gap-x-16 gap-y-12 border-t px-4 py-24 md:px-8 md:py-36 lg:grid-cols-2"
+      className="grid *:min-w-0 items-center gap-x-16 gap-y-12 border-t px-4 py-24 md:px-8 md:py-36 lg:grid-cols-2"
       aria-labelledby="handoff-title"
       data-handoff
     >
       <div>
         <h2
           id="handoff-title"
-          className="display max-w-[13ch] text-[clamp(36px,5.4vw,76px)]"
+          className="display max-w-[13ch] text-[clamp(min(2.25rem,11.5vw),5.4vw,4.75rem)]"
         >
           The dots become your content.
         </h2>
@@ -101,7 +101,7 @@ export function Handoff() {
               >
                 {name}
               </span>
-              <span className="text-[15px]/6 text-muted-foreground">
+              <span className="text-[0.9375rem]/6 text-muted-foreground">
                 {text}
               </span>
             </li>
@@ -161,13 +161,13 @@ export function Handoff() {
               <ToggleGroupItem
                 key={name}
                 value={name}
-                className="h-10 px-3.5 text-sm max-md:h-11"
+                className="h-10 text-sm group-data-[spacing=0]/toggle-group:px-[8px] max-md:h-11"
               >
                 {name}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
               className="h-10 px-4 text-sm max-md:h-11"

@@ -156,7 +156,7 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
                   <td className="w-[44%] truncate">{customer}</td>
                   <td className="w-[28%]">{amount}</td>
                   <td className="w-[28%]">
-                    <Badge variant="secondary" className="text-[13px]">
+                    <Badge variant="secondary" className="text-[0.8125rem]">
                       {status}
                     </Badge>
                   </td>

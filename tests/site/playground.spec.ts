@@ -271,7 +271,13 @@ test('the preview stays on a phone while its settings scroll', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/playground/');
   await page.getByRole('slider').last().scrollIntoViewIfNeeded();
-  await expect(
-    page.getByRole('region', { name: 'Live preview' }),
-  ).toBeInViewport({ ratio: 1 });
+  const preview = page.getByRole('region', { name: 'Live preview' });
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  // Its border is see-through: the page's own colour lies under it, so the
+  // settings that pass behind don't show along the card's edge.
+  const [shadow, background] = await preview.evaluate((card) => [
+    getComputedStyle(card).boxShadow,
+    getComputedStyle(document.body).backgroundColor,
+  ]);
+  expect(shadow).toContain(`${background} 0px 0px 0px 1px`);
 });
