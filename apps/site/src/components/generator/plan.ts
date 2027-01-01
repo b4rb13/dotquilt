@@ -288,11 +288,17 @@ function visit(element: Element): Part | undefined {
     });
   const parent = element.parentElement;
   const hug = css.display.startsWith('inline') || parent == null;
-  // A badge, a tag, the letters of an avatar: one line on a shape of its own.
-  if (flat && filled && lines(element).length === 1) {
+  // A badge, a tag, the letters of an avatar: a few words on a shape of their
+  // own, on one line, or on two in a pill that had no room.
+  if (flat && filled) {
     const round_ = corner(element) > box.height * 0.3;
     const narrow = box.width < (parent?.clientWidth ?? 0) * 0.9;
-    if (narrow && (hug || round_) && box.height < 130) return block(element);
+    const count = lines(element).length;
+    const short =
+      count === 1 ||
+      (count === 2 && round_ && (element.textContent ?? '').trim().length < 30);
+    if (short && narrow && (hug || round_) && box.height < 130)
+      return block(element);
   }
 
   const made: Extract<Part, { tag: string }> = {

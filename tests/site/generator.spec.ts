@@ -238,3 +238,11 @@ test('the framework you chose in the docs is chosen here', async ({ page }) => {
   ).toHaveAttribute('aria-selected', 'true');
   await expect(code(page)).toContainText("from '@dotquilt/svelte'");
 });
+
+test('a badge stays a badge where it has to wrap', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await open(page);
+  // The product card's heading and its "In stock", squeezed on a small phone.
+  const row = page.locator('[data-stage] dotquilt-region h3 + *').first();
+  await expect(row).toHaveJSProperty('localName', 'dotquilt-skeleton-block');
+});
