@@ -510,6 +510,56 @@ function pair<A, B>(
   return pairs;
 }
 
+/** Boxes under one another from top to bottom, or undefined if any overlap. */
+function stacked<T>(items: readonly T[], boxOf: (item: T) => Box) {
+  const sorted = [...items].sort((a, b) => boxOf(a).y - boxOf(b).y);
+  return sorted.every((item, i) => {
+    const above = sorted[i - 1],
+      box = boxOf(item);
+    return !above || centre(box)[1] > boxOf(above).y + boxOf(above).h;
+  })
+    ? sorted
+    : undefined;
+}
+
+/**
+ * Pairs two columns without ever crossing: every item of the shorter one gets
+ * its cheapest partner that keeps the order.
+ */
+function pairInOrder<A, B>(
+  from: readonly A[],
+  to: readonly B[],
+  cost: (a: A, b: B) => number,
+): Map<A, B> {
+  if (from.length > to.length)
+    return new Map(
+      [...pairInOrder(to, from, (b, a) => cost(a, b))].map(([b, a]) => [a, b]),
+    );
+  // The cheapest way to place the items so far among the first ones of `to`.
+  interface Way {
+    readonly cost: number;
+    readonly pairs: readonly (readonly [A, B])[];
+  }
+  let ways: (Way | undefined)[] = [undefined, ...to].map(() => ({
+    cost: 0,
+    pairs: [],
+  }));
+  for (const a of from) {
+    let best: Way | undefined;
+    ways = ways.map((_, j) => {
+      const before = ways[j - 1],
+        b = to[j - 1];
+      if (before && b) {
+        const next = before.cost + cost(a, b);
+        if (!best || next < best.cost)
+          best = { cost: next, pairs: [...before.pairs, [a, b]] };
+      }
+      return best;
+    });
+  }
+  return new Map(ways.at(-1)?.pairs);
+}
+
 /** A card or bubble that grows into the content's own. */
 interface Shell {
   /** The placeholder item it is the card of: its marks move with it. */
@@ -623,13 +673,18 @@ function match({ parts, runs, boxes }: Group): Job[] {
     marks = rows.map((part) => part.box);
   const dx = edge(lines, 'x') - edge(marks, 'x'),
     dy = edge(lines, 'y') - edge(marks, 'y');
-  const rowPairs = pair(rows, free, (part, atom) => {
+  const cost = (part: Part, atom: Atom) => {
     const [, py] = centre(part.box),
       [, ay0] = centre(atom.box);
     return (
       Math.abs(py + dy - ay0) + 0.4 * Math.abs(part.box.x + dx - atom.box.x)
     );
-  });
+  };
+  // Lines in one column, such as a heading and a paragraph, never cross.
+  const column = stacked(rows, (part) => part.box),
+    text = stacked(free, (atom) => atom.box);
+  const rowPairs =
+    column && text ? pairInOrder(column, text, cost) : pair(rows, free, cost);
 
   // Every destination gets a source part: its pair, or the nearest part.
   const jobs: Job[] = [];

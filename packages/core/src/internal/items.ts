@@ -222,6 +222,20 @@ export function listItems(
   const card = repeated[0] ?? cardOf(placeholder[0]);
   if (!card) return undefined;
   const to = contentItems(content, card, boxOf);
+  // A heading and a paragraph, each in an element of its own, look like items
+  // too. They are a list only when the content is: nothing but items, each
+  // about as tall as its placeholder when there is just one.
+  const only = to[0];
+  if (
+    only &&
+    repeated.length &&
+    !cardOf(card) &&
+    /^(dotquilt-skeleton-(line|text) )+$/.test(holds.get(card) ?? '') &&
+    (to.length > 1
+      ? (only.parentElement?.children.length ?? 0) > to.length
+      : boxOf(only).height > 2 * boxOf(card).height)
+  )
+    return undefined;
   if (repeated.length)
     return { from: repeated, to, paired: Math.min(repeated.length, to.length) };
   return to.length > 1 && to.every(cardOf)
