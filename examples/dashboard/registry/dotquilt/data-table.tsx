@@ -18,7 +18,7 @@ export interface DataTableColumn<Row> {
    * aligned to the right, as its marks are, so its digits line up.
    */
   kind?: TableColumn['kind'];
-  /** The column's share of the placeholder's width. */
+  /** The column's share of the table's width. */
   width?: number;
 }
 
@@ -37,8 +37,8 @@ export interface DataTableProps<Row> {
 }
 
 /**
- * A table whose rows are drawn in marks while they load, column by column in
- * the shape of what each holds, then hand over to the real rows.
+ * A table that shows its headings at once. Its rows are drawn in marks while
+ * they load, in the shape of what each column holds, then hand over.
  * https://dotquilt.dev/docs/components/table-loader/
  */
 export function DataTable<Row extends Record<string, ReactNode>>({
@@ -52,33 +52,47 @@ export function DataTable<Row extends Record<string, ReactNode>>({
   const shape: TableColumn[] = columns.map(({ kind = 'text', width }) =>
     width === undefined ? { kind } : { kind, width },
   );
+  const total = columns.reduce((sum, { width = 1 }) => sum + width, 0);
   const align = ({ kind }: DataTableColumn<Row>) =>
     kind === 'number' ? 'text-right tabular-nums' : undefined;
+  // The same headings while the rows load, at the same widths.
+  const header = (
+    <TableHeader>
+      <TableRow>
+        {columns.map((column) => (
+          <TableHead
+            key={column.key}
+            className={align(column)}
+            style={{ width: `${(100 * (column.width ?? 1)) / total}%` }}
+          >
+            {column.header}
+          </TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
   return (
     <LoadingRegion
       aria-label={label}
       state={rows ? 'ready' : 'pending'}
       cycle={cycle}
       placeholder={
-        // One more row for the header, at the average height of all of them.
-        <TableLoader
-          rows={placeholderRows + 1}
-          rowHeight={(40 + 37 * placeholderRows) / (placeholderRows + 1)}
-          columns={shape}
-        />
+        <>
+          <Table>{header}</Table>
+          {/* The cells' padding less 4px: marks start 4px in. Rows are 37px,
+              and the last one has no line below it. */}
+          <TableLoader
+            className="box-border px-1"
+            rows={placeholderRows}
+            rowHeight={37 - 1 / placeholderRows}
+            columns={shape}
+          />
+        </>
       }
     >
       {rows ? (
         <Table>
-          <TableHeader>
-            <TableRow>
-              {columns.map((column) => (
-                <TableHead key={column.key} className={align(column)}>
-                  {column.header}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
+          {header}
           <TableBody>
             {rows.map((row) => (
               <TableRow key={String(row[rowKey])}>
