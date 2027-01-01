@@ -21,7 +21,11 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 
 <Preview label="A feed loading and refreshing" mode="refresh" values={['Northwind paid $4,200', 'Acme Labs opened an invoice']}>
   <dotquilt-region state="pending" refresh-effect="changes" aria-label="Recent activity">
-    <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+    <ul slot="placeholder" class="feed">
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 46%"></dotquilt-skeleton-text></li>
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 50%"></dotquilt-skeleton-text></li>
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 38%"></dotquilt-skeleton-text></li>
+    </ul>
     <ul class="feed">
       <li data-value>Northwind paid $4,200</li>
       <li>Globex invoice is overdue</li>
