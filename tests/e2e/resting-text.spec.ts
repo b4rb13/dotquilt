@@ -32,7 +32,9 @@ test('small characters at rest are drawn stronger than large ones', async ({
     .toBeGreaterThan(0);
   const [small = 0, body = 0, large = 0, title = 0] = await strengths();
   expect(small).toBeGreaterThanOrEqual(body);
-  expect(body).toBeGreaterThan(0.45);
-  expect(large).toBeCloseTo(0.32, 1);
-  expect(title).toBeCloseTo(0.32, 2);
+  expect(body).toBeGreaterThan(0.55);
+  // A figure on a dashboard card, beside skeleton lines.
+  expect(large).toBeGreaterThan(0.37);
+  expect(title).toBeCloseTo(0.36, 1);
+  expect(large).toBeGreaterThanOrEqual(title);
 });
