@@ -13,6 +13,16 @@ function watchErrors(page: Page) {
   return errors;
 }
 
+test('an empty conversation says what to do', async ({ page }) => {
+  await page.goto('/chat');
+  const hint = page.getByText('What would you like to know?');
+  await expect(hint).toBeVisible();
+  await page
+    .getByRole('button', { name: 'How did revenue do this month?' })
+    .click();
+  await expect(hint).toBeHidden();
+});
+
 test('a reply shows typing dots, then streams in', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('/chat');
