@@ -273,7 +273,7 @@ The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/librar
 
 Cached data often arrives in a few milliseconds. With a `delay` of 150, a load shorter than 150 ms never shows the skeleton. With a `minDisplay` of 500, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
 
-In an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
+Before 0.6.0, in an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
 
 ## Empty is not loading
 

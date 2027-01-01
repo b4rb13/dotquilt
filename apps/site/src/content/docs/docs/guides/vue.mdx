@@ -63,7 +63,7 @@ With TanStack Query you don't need to work these out for each request: the dashb
 - **`<Suspense>`** removes its fallback before the content appears, so a region in `#fallback` can't hand over to it: the content simply replaces it. Use a skeleton such as `<SkeletonText />` there. For a handoff, let the component own its request and its region, as above, instead of using `await` in its setup.
 - **`<KeepAlive>`** keeps the region as it was: coming back to a page that has loaded doesn't play the handoff again.
 - **Vue Router:** a page that leaves while it's loading takes its region with it. Nothing needs cleaning up.
-- **In an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
+- **Before 0.6.0, in an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
 
 ## Nuxt
 
