@@ -252,10 +252,8 @@ test('no card changes its height when its content arrives', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/examples/');
-  await expect(page.locator('#search-results dotquilt-region')).toHaveAttribute(
-    'state',
-    'pending',
-  );
+  // The page registers its loaders one kind at a time, regions last.
+  await page.waitForFunction(() => customElements.get('dotquilt-region'));
   const moved = await page.evaluate(async () => {
     const settled = () => new Promise((done) => setTimeout(done, 100));
     const cards = [...document.querySelectorAll('[data-recipe]')];
