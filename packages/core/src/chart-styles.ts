@@ -1,5 +1,4 @@
 import {
-  customStart,
   customTiles,
   dotGrid,
   markGap,
@@ -14,7 +13,7 @@ import { unstyledHold } from './internal/unstyled.js';
  */
 const staticOpacity = 0.15;
 export const chartStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
-  `:host{display:block;position:relative;width:100%;height:12rem;overflow:hidden}:host([hidden]){display:none}:host .surface{position:absolute;inset:0;gap:${markGap};${dotGrid('field')};opacity:${staticOpacity}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', 'field')}${wholeField(() => ':host .surface')}${wholeField((mark) => (mark ? `:host([mark=${mark}]) .surface` : ':host .surface'), ['square', 'dash'])}${customTiles(':host .surface')}${customStart(':host .surface')}:host > svg{position:relative;display:block;width:100%;height:100%;pointer-events:none}:host([data-custom]) .surface{visibility:hidden}:host :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:none}@media(forced-colors:active){:host .surface{visibility:inherit;border:1px dotted CanvasText}:host > svg{display:none}}:host canvas[data-dotquilt-bitmap]{display:block;width:100%;height:100%;pointer-events:none}`,
+  `:host{display:block;position:relative;width:100%;height:12rem;overflow:hidden}:host([hidden]){display:none}:host .surface{position:absolute;inset:0;gap:${markGap};${dotGrid('field')};opacity:${staticOpacity}}${markShapes((mark) => `:host([mark=${mark}])`, '.surface', 'field')}${wholeField(() => ':host .surface')}${wholeField((mark) => (mark ? `:host([mark=${mark}]) .surface` : ':host .surface'), ['square', 'dash'])}${customTiles(':host .surface', 'field')}:host > svg{position:relative;display:block;width:100%;height:100%;pointer-events:none}:host([data-custom]) .surface{visibility:hidden}:host :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:none}@media(forced-colors:active){:host .surface{visibility:inherit;border:1px dotted CanvasText}:host > svg{display:none}}:host canvas[data-dotquilt-bitmap]{display:block;width:100%;height:100%;pointer-events:none}`,
   unstyledHold,
 ]);
 // Static rules also apply while the element's external stylesheet loads
@@ -41,6 +40,5 @@ export const staticChartMarkStyles: readonly string[] =
           mark ? staticField.replace(' [', `[mark=${mark}] [`) : staticField,
         ['square', 'dash'],
       ) +
-      customTiles(staticField) +
-      customStart(staticField),
+      customTiles(staticField, 'field'),
   ]);

@@ -74,11 +74,11 @@ export function measureSurface(
     .map(parseFloat);
   const size = dotSize(css);
   // A block's tile depends on its size (`--t` in dotGrid). Computed styles leave
-  // it as `min(9px, max(33.3%, …))`, where the first length is the pitch.
+  // it as `min(9px, 100%, max(33.3333%, …))`, where the first length is the pitch.
   if (Number.isNaN(across)) {
     const pitch = parseFloat(css.backgroundSize.slice(4));
     [across, down] = [box.width, box.height].map((side) =>
-      Math.min(pitch, Math.max(side * 0.333, size * 1.58)),
+      Math.min(pitch, side, Math.max(side / 3, size * 1.58)),
     ) as [number, number];
   }
   const repeat = css.backgroundRepeat.split(/\s+/);

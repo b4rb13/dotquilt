@@ -37,6 +37,13 @@ export const lineHeight = `calc(2*(${markSize} + ${markGap}))`;
 export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
 
 /**
+ * Where a surface lays its marks: a chart's field and a line from the top
+ * left, a block and a circle (the default) from the middle.
+ */
+type Start = 'field' | 'line' | 'block';
+const centred = (start?: Start) => !start || start === 'block';
+
+/**
  * A grid of round marks painted with CSS, used by static and skeleton surfaces.
  * By default only whole marks are drawn (`space`): blocks and circles of any
  * size spread the leftover evenly instead of clipping half a row at an edge.
@@ -48,11 +55,13 @@ export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
  * single dot. It never gets too small for its mark, so a thin bar keeps its
  * one row. measureSurface works it out again in numbers.
  */
-export function dotGrid(start?: 'field' | 'line'): string {
-  const place = start
-    ? '0 0/var(--g) var(--g)'
-    : 'center/var(--t) var(--t) space';
-  const tile = start ? '' : '--t:min(var(--g),max(33.3%,var(--s)*1.58));';
+export function dotGrid(start?: Start): string {
+  const place = centred(start)
+    ? 'center/var(--t) var(--t) space'
+    : '0 0/var(--g) var(--g)';
+  const tile = !centred(start)
+    ? ''
+    : '--t:min(var(--g),100%,max(100%/3,var(--s)*1.58));';
   return `--s:${markSize};--g:calc(var(--s) + ${markGap});${tile}background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
 }
 
@@ -123,18 +132,20 @@ function maskGrid(
  * Squares or dashes for a skeleton or chart surface: whole marks only, spread
  * evenly, unless they start at the left, in a chart's field or in a line.
  *
- * A line needs its pitch in `--g` (lineTrim). WebKit draws tiles a whole
- * number of screen pixels wide, so there a pitch of 8.5 px drifts along the
- * line and the trim would cut its last square: in lines it is 9 px.
+ * A line needs its pitch in `--g` (lineTrim) and a block in `--t`
+ * (wholeBlock). WebKit draws tiles a whole number of screen pixels wide, so
+ * there a pitch of 8.5 px drifts along the surface and the trim would cut its
+ * last square: in lines and blocks it is 9 px.
  */
-export function shapeGrid(
-  mark: keyof typeof shapes,
-  start?: 'field' | 'line',
-): string {
-  if (start !== 'line')
+export function shapeGrid(mark: keyof typeof shapes, start?: Start): string {
+  if (start !== 'line' && start !== 'block')
     return maskGrid(mark, shapes[mark], start ? undefined : 'center');
   const across = Math.ceil(shapes[mark].across);
-  return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across })}`;
+  if (start === 'line')
+    return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across })}`;
+  const down = Math.ceil(shapes[mark].down);
+  const size = `--t:${across}px;${down === across ? '' : `--y:${down}px;`}`;
+  return size + maskGrid(mark, { ...shapes[mark], across, down }, 'center');
 }
 
 /**
@@ -401,7 +412,7 @@ export function markBox(
 export function markShapes(
   host: (mark: keyof typeof shapes) => string,
   surface: string,
-  start?: 'field' | 'line',
+  start?: Start,
 ): string {
   return (['square', 'dash'] as const)
     .map((mark) => `${host(mark)} ${surface}{${shapeGrid(mark, start)}}`)
@@ -431,13 +442,15 @@ export function markLineHeights(
  * svg fills the surface. A surface drawing one is marked `data-mark`; its
  * own dots go.
  *
- * The tiles are centred (blocks, circles); `customStart` lays them from the
- * top left instead. In forced colours the svg goes, as the dots do.
+ * The tiles start where `start` lays a surface's marks. In forced colours the svg goes, as the dots do.
  */
-export function customTiles(surface: string): string {
+export function customTiles(surface: string, start?: Start): string {
   const svg = `${surface}>svg[data-dotquilt-mark]`;
   const whole = 'max(1em,round(down,100%,1em))';
-  return `${surface}[data-mark]{background:none;mask:none}${svg}{position:absolute;left:50%;top:50%;translate:-50% -50%;overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
+  const place = centred(start)
+    ? 'left:50%;top:50%;translate:-50% -50%'
+    : 'left:0;top:0';
+  return `${surface}[data-mark]{${start === 'block' ? '--t:1px;--y:1px;' : ''}background:none;mask:none}${svg}{position:absolute;${place};overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
 }
 
 /**
@@ -463,9 +476,17 @@ export function wholeField(
   return `@media(forced-colors:none){${rules}}`;
 }
 
-/** Custom-mark tiles laid from the surface's top left, as lines and fields lay their marks. */
-export function customStart(surface: string): string {
-  return `${surface}>svg[data-dotquilt-mark]{left:0;top:0;translate:none}`;
+/**
+ * WebKit rounds the space it spreads between tiles to whole screen pixels, so
+ * a block of most sizes ended on a column or row of cut marks. There the
+ * surface is trimmed to whole tiles instead, in the middle of its host: with
+ * nothing left to spread, nothing is rounded. Only WebKit knows
+ * `hanging-punctuation`, and it has no forced colours.
+ */
+export function wholeBlock(surface: string): string {
+  // Half of what whole tiles leave over, on both sides of the box.
+  const spare = (tile: string) => `calc(mod(100%,${tile})/2)`;
+  return `@supports (hanging-punctuation:last){${surface}{inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}}}`;
 }
 
 /**

@@ -1,7 +1,6 @@
 import {
   circleEdge,
   customLine,
-  customStart,
   customTextLines,
   customTiles,
   customTypingDots,
@@ -62,8 +61,7 @@ export const staticLineMarkStyles: readonly string[] =
       'line',
     ) +
       `@layer base{${markLineHeights((mark) => `dotquilt-skeleton-line[mark=${mark}]`)}}` +
-      customTiles(staticLine) +
-      customStart(staticLine),
+      customTiles(staticLine, 'line'),
     // Its own rule: a browser without :has() drops only this one.
     customLine(
       'dotquilt-skeleton-line:has([data-dotquilt-static]>svg[data-dotquilt-mark])',
