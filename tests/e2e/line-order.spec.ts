@@ -71,7 +71,18 @@ async function follow(page: Page, placeholder: string, content: string) {
       const icons = paths.filter(({ x }) => x < 18).length;
       // Marks that end below the first line.
       const low = paths.filter(({ to }) => to > 30).length;
-      return { ended, marks: paths.length, far, crossed, icons, low, spare };
+      // Marks that fade without a place to go, wherever they are.
+      const faded = seen.size - paths.length;
+      return {
+        ended,
+        marks: paths.length,
+        far,
+        crossed,
+        icons,
+        low,
+        spare,
+        faded,
+      };
     },
     [placeholder, content],
   );
@@ -251,4 +262,50 @@ test('tags and buttons that animate every change keep their own marks', async ({
   // The buttons got no marks, and the tags took theirs.
   expect(low).toBeGreaterThan(40);
   expect(far).toBeLessThan(8);
+});
+
+// A figure and the small note beside it, and a label beside a value.
+for (const [name, width, first, second] of [
+  [
+    'a large figure and a small note',
+    90,
+    'font-size:24px',
+    'font-size:12px;margin-left:4px',
+  ],
+  [
+    'two texts with a gap',
+    48,
+    'font-size:13px',
+    'font-size:13px;margin-left:8px',
+  ],
+] as const)
+  test(`${name} on one line each keep their own marks`, async ({ page }) => {
+    const words = (width: number, style: string) =>
+      `<dotquilt-skeleton-text fit="text" lines="1" style="width:${width}px;${style}"></dotquilt-skeleton-text>`;
+    const { ended, marks, spare, faded } = await follow(
+      page,
+      `<div style="display:flex;align-items:baseline">${words(width, first)}${words(80, second)}</div>`,
+      `<p style="white-space:nowrap"><span style="${first}">$404.32</span><span style="${second}">from $240.94</span></p>`,
+    );
+    expect(ended).toBe(true);
+    expect(marks).toBeGreaterThan(20);
+    expect(spare.marks).toBe(0);
+    // The note's marks used to fade, and the figure's to spread over it.
+    expect(faded).toBeLessThan(10);
+  });
+
+test('a tag on a very large picture takes no marks from the text under it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 1100 });
+  const size = 'width:700px;height:700px';
+  const { ended, marks, far } = await follow(
+    page,
+    `<div style="${size};margin-bottom:12px">${block(size)}</div><div style="width:200px">${line(2)}</div>`,
+    `<div><div style="position:relative;${size};margin-bottom:12px"><i style="display:block;${size};background:#68a"></i><p style="position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:99px;background:#e11;font-size:12px">Save 38%</p></div><p style="width:200px">Pulse wireless headphones for travel</p></div>`,
+  );
+  expect(ended).toBe(true);
+  expect(marks).toBeGreaterThan(30);
+  // They crossed the whole picture to get to the tag.
+  expect(far).toBeLessThan(40);
 });

@@ -9,6 +9,8 @@ export interface Box {
   readonly r: number;
   /** A line of text's line height in px, unless it is `normal`. */
   readonly lead?: number;
+  /** The texts a line is made of, when they differ in size or stand apart. */
+  readonly pieces?: readonly Box[];
 }
 export const relative = (rect: LocalBox, origin: LocalBox, r = 0): Box => ({
   x: rect.left - origin.left,

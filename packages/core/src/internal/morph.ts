@@ -435,10 +435,19 @@ function textRuns(
     b: number;
     lead: number;
     alone: boolean;
+    pieces: Box[];
   }[] = [];
   for (const rect of rects) {
     const height = rect.bottom - rect.top;
     const alone = besideLines(rect, rects);
+    const piece: Box = {
+      x: rect.left - origin.left,
+      y: rect.top - origin.top,
+      w: rect.right - rect.left,
+      h: height,
+      r: 0,
+      lead: rect.lead,
+    };
     const run = runs.find(
       (run) =>
         !alone &&
@@ -450,6 +459,25 @@ function textRuns(
         run.l - rect.right <= 0.6 * height,
     );
     if (run) {
+      const last = run.pieces.at(-1);
+      // A large figure and a small note, or a gap wider than a space.
+      if (
+        last &&
+        (Math.max(last.h, height) > 1.6 * Math.min(last.h, height) ||
+          piece.x - last.x - last.w > 0.4 * height)
+      )
+        run.pieces.push(piece);
+      else if (last) {
+        const x = Math.min(last.x, piece.x),
+          y = Math.min(last.y, piece.y);
+        run.pieces[run.pieces.length - 1] = {
+          ...last,
+          x,
+          y,
+          w: Math.max(last.x + last.w, piece.x + piece.w) - x,
+          h: Math.max(last.y + last.h, piece.y + piece.h) - y,
+        };
+      }
       run.l = Math.min(run.l, rect.left);
       run.r = Math.max(run.r, rect.right);
       run.t = Math.min(run.t, rect.top);
@@ -463,6 +491,7 @@ function textRuns(
         b: rect.bottom,
         lead: alone ? height : rect.lead,
         alone,
+        pieces: [piece],
       });
   }
   return runs.slice(0, 240).map((run) => ({
@@ -472,6 +501,7 @@ function textRuns(
     h: run.b - run.t,
     r: 0,
     lead: run.lead,
+    pieces: run.pieces,
   }));
 }
 
@@ -874,7 +904,7 @@ function beside(run: Box, shape: Box): Box[] {
 }
 
 /** Gives every shape and line in one group a part of the placeholder. */
-function match({ parts, runs, boxes }: Group): Job[] {
+function match({ parts, runs: whole, boxes }: Group): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
   // A block too thin to tell from a line is one too, such as a tag, a checkbox
@@ -887,11 +917,32 @@ function match({ parts, runs, boxes }: Group): Job[] {
   // Each real row a little taller than its placeholder moves the next one
   // further down, so "in its place" is measured from the top of the item too.
   const down =
-    edge([...runs, ...boxes.map((atom) => atom.box)], 'y') -
+    edge([...whole, ...boxes.map((atom) => atom.box)], 'y') -
     edge(
       parts.map((part) => part.box),
       'y',
     );
+  // A figure and its note are one line, unless two lines wait side by side.
+  const runs = whole.flatMap((run) => {
+    const { pieces = [] } = run;
+    if (pieces.length < 2) return [run];
+    let end = Number.NEGATIVE_INFINITY;
+    const level = parts
+      .filter(({ kind, box }) => {
+        const by = centre(box)[1] - centre(run)[1];
+        return (
+          kind === 'row' &&
+          Math.min(Math.abs(by), Math.abs(by + down)) < run.h / 2
+        );
+      })
+      .sort((a, b) => a.box.x - b.box.x)
+      .filter(({ box }) => {
+        if (box.x < end) return false;
+        end = box.x + box.w;
+        return true;
+      });
+    return level.length < pieces.length ? [run] : pieces;
+  });
   const off = ({ box }: Part, to: Box) =>
     Math.min(offset(box, to), offset({ ...box, y: box.y + down }, to));
   const shapes = parts.filter(
@@ -1198,6 +1249,21 @@ export function planMorph(
   const partsBy = new Map(
     drawn.map((participant) => [participant, partsIn(participant)]),
   );
+  // Words on such a picture, a tag for one, get no marks unless a line of the
+  // placeholder is on it too: the nearest would cross the whole picture.
+  const onPicture = (box: Box) => {
+    for (const [block, { box: picture }] of moved) {
+      const from = place(block);
+      if (
+        inside(picture, ...centre(box), 0) &&
+        ![...partsBy.values()]
+          .flat()
+          .some((part) => inside(from, ...centre(part.box), 0))
+      )
+        return true;
+    }
+    return false;
+  };
   const spots = real.map((item) => ({ item, box: place(item) }));
   // The smallest one it is in: a board's column holds its cards.
   const holder = (box: Box) =>
@@ -1212,9 +1278,10 @@ export function planMorph(
   }));
   const rest = { runs: [] as Box[], boxes: [] as Atom[] };
   for (const run of runs)
-    if (!shownBefore(run)) (groups[holder(run)] ?? rest).runs.push(run);
+    if (!shownBefore(run) && !onPicture(run))
+      (groups[holder(run)] ?? rest).runs.push(run);
   for (const atom of boxes) {
-    if (reached.has(atom)) continue;
+    if (reached.has(atom) || onPicture(atom.box)) continue;
     const index = holder(atom.box),
       spot = spots[index];
     // The item's own card is its shell, not a shape inside it.
