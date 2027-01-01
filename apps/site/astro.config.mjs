@@ -136,6 +136,7 @@ export default defineConfig({
               slug: 'docs/guides/dashboard-loading',
             },
             { label: 'Search and lists', slug: 'docs/guides/search' },
+            { label: 'Long lists', slug: 'docs/guides/long-lists' },
             {
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',

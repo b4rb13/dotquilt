@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { ChecksPage } from './checks-page';
+import { PeopleList } from './docs/people-list';
 import { PeopleSearch } from './docs/people-search';
 import { DocsPage } from './docs-page';
 import { LatePage } from './late-page';
@@ -21,6 +22,8 @@ export const routes: Routes = [
   { path: 'look', component: LookPage },
   { path: 'late', component: LatePage },
   { path: 'panel', component: PanelPage },
+  // The long lists guide's Angular example; tests/angular answers its requests.
+  { path: 'directory', component: PeopleList },
   // The search guide's Angular example; tests/angular answers its requests.
   { path: 'people', component: PeopleSearch },
   { path: 'summary', component: Summary },

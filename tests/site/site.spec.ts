@@ -897,3 +897,45 @@ test('the search guide keeps results while searching, and recovers from an error
   expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
   expect(errors).toEqual([]);
 });
+
+test('the long lists guide loads the next page at the end, and a failed page keeps the rest', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/long-lists/');
+  const demo = page.locator('[data-list-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const box = demo.getByRole('group', { name: 'Everyone' });
+  const region = (number: number) =>
+    box.getByRole('group', { name: `People, page ${number}` });
+  const names = box.locator('[data-rows] .person');
+  const button = box.getByRole('button');
+  const end = () => box.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect(names).toHaveCount(5);
+  await expect(region(1)).toHaveAttribute('data-presentation', 'ready');
+  const height = (await demo.boundingBox())?.height;
+
+  await end();
+  await expect(region(2)).toHaveAttribute('state', 'pending');
+  await expect(names.first()).toBeAttached();
+  await expect(names).toHaveCount(10);
+  await expect(demo.getByText('10 people')).toBeVisible();
+
+  const fail = demo.getByRole('checkbox', { name: 'Requests fail' });
+  await fail.check();
+  await end();
+  await expect(region(3).getByRole('alert')).toBeVisible();
+  await expect(names).toHaveCount(10);
+  await fail.uncheck();
+  await button.press('Enter');
+  await expect(region(3)).toHaveAttribute('state', 'pending');
+  await expect(button).toBeFocused();
+  await expect(names).toHaveCount(15);
+
+  await end();
+  await expect(names).toHaveCount(20);
+  await expect(button).toBeHidden();
+  // The list grows in its box, not on the page.
+  expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+  expect(errors).toEqual([]);
+});

@@ -36,6 +36,16 @@ export function testPeopleSearch() {
       expect(last?.text).toBe(text);
       return last as (typeof requests)[number];
     };
+    // Firefox sometimes reports one `fill()` twice, and each report is a search.
+    await page.addInitScript(() => {
+      let last: string | undefined;
+      const once = (event: Event) => {
+        const { value } = event.target as HTMLInputElement;
+        if (value === last) event.stopImmediatePropagation();
+        last = value;
+      };
+      window.addEventListener('input', once, true);
+    });
     await page.goto('/people');
     const region = page.getByRole('group', { name: 'People' });
     const box = page.getByRole('searchbox', { name: 'Search people' });

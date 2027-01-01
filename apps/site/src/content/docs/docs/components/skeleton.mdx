@@ -126,7 +126,7 @@ In a virtual list or an infinite scroll, put a skeleton straight into each row t
 
 - **Fix the row's height** in CSS, so a row is as tall with its data as without it and the scroll position stays put.
 - **In a virtual list,** wait a moment after each scroll before loading, about 100 ms, so rows that only fly past aren't requested.
-- **In an infinite scroll,** end the list with two or three skeleton rows, and load the next page when they come into view.
+- **In an infinite scroll,** end the list with two or three skeleton rows, and load the next page when they come into view. Or give each page a region of its own, as in [Long lists](/docs/guides/long-lists/).
 
 The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) has both, tested: 10,000 rows with TanStack Virtual, and a list that loads page by page.
 
