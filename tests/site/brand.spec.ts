@@ -151,6 +151,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
     'Testing',
     'Recharts',
     'TanStack Table',
+    'Tailwind CSS',
     'Material UI',
     'UI SDK',
   ]);

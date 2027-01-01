@@ -36,6 +36,7 @@ const guides = [
   'other-frameworks',
   'recharts',
   'tanstack-table',
+  'tailwind',
   'mui',
   'ui-sdk',
 ];

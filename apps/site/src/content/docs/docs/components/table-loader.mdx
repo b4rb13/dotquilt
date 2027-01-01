@@ -65,7 +65,7 @@ With a `targetProvider`, the table uses the `rows` handoff instead: each cell's 
 
 ### Paging, sorting and searching
 
-Once there are rows on screen, keep them there while the next ones load: set the state to `refreshing` instead of `pending`. The header and the old rows stay readable, a row of marks above the table shows that something is loading, and nothing jumps. Only the first load shows the placeholder:
+With pagination, a search or a new order, keep the rows on screen while the next ones load: set the state to `refreshing` instead of `pending`. The header and the old rows stay readable, a row of marks above the table shows that something is loading, and nothing jumps. Only the first load shows the placeholder:
 
 <Code code={pagedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="PagedInvoices.tsx" />
 
