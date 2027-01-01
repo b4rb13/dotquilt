@@ -126,6 +126,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
     'Dashboard loading states',
     'Search and lists',
     'Long lists',
+    'Images',
     'Dialogs and drawers',
     'Recharts',
     'TanStack Table',

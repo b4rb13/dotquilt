@@ -939,3 +939,56 @@ test('the long lists guide loads the next page at the end, and a failed page kee
   expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
   expect(errors).toEqual([]);
 });
+
+test('the images guide keeps each placeholder until its photo is there', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  // The page writes down which region hands over when.
+  await page.addInitScript(() => {
+    const order: string[] = [];
+    Object.assign(window, { order });
+    new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        const region = target as HTMLElement;
+        if (!region.matches('[data-photos-demo] [state=ready]')) continue;
+        const kind = 'photo' in region.dataset ? 'photo' : 'name';
+        order.push(`${kind} ${region.getAttribute('aria-label')}`);
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['state'],
+    });
+  });
+  const order = () =>
+    page.evaluate(() => (window as unknown as { order: string[] }).order);
+  await page.goto('/docs/guides/images/');
+  const demo = page.locator('[data-photos-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const photos = demo.locator('[data-photo]');
+  // The names come first, then the photos, each when it is there.
+  await expect(demo).toHaveAttribute('data-state', 'ready', { timeout: 15000 });
+  expect(await order()).toEqual([
+    'name Dunes',
+    'name Harbour',
+    'name Ridge',
+    'photo Dunes',
+    'photo Ridge',
+    'photo Harbour',
+  ]);
+  const height = (await demo.boundingBox())?.height;
+  for (const photo of await photos.locator('img').all())
+    expect(
+      await photo.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    ).toBe(600);
+
+  // Without waiting, the box is empty until the file is there.
+  await demo.getByRole('checkbox', { name: 'Wait for each photo' }).uncheck();
+  await expect
+    .poll(async () => (await order()).slice(9, 12), { timeout: 9000 })
+    .toEqual(['photo Dunes', 'photo Harbour', 'photo Ridge']);
+  await expect(demo).toHaveAttribute('data-state', 'ready', { timeout: 15000 });
+  expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+  expect(errors).toEqual([]);
+});

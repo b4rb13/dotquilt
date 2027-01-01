@@ -57,6 +57,15 @@
           }
         }
       }
+    },
+    {
+      "includes": ["examples/next/app/places/*.tsx"],
+      "linter": {
+        "rules": {
+          "performance": { "noImgElement": "off" },
+          "suspicious": { "noArrayIndexKey": "off" }
+        }
+      }
     }
   ]
 }
