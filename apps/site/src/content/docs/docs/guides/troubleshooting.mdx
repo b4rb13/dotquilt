@@ -60,6 +60,16 @@ In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin lett
 
 The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
 
+### Dots run over what is beside a row that scrolls
+
+In a carousel, the cards past the edge are there but hidden. Up to version 0.5.0 their placeholders still draw dots during the handoff, over whatever is next to the row. Clip the region, and they stay out of sight:
+
+```css
+dotquilt-region {
+  overflow: clip;
+}
+```
+
 ### The content appears without the animation
 
 The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
@@ -189,7 +199,7 @@ class Observer {
 Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
 ```
 
-In a component test, look for your content once the region is `ready`. To test the handoff itself, use a real browser, such as Playwright.
+[Testing loading states](/docs/guides/testing/) has complete tests for jsdom and for a real browser.
 
 ## Setup
 

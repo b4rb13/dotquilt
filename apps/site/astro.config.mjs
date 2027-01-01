@@ -142,6 +142,7 @@ export default defineConfig({
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',
             },
+            { label: 'Testing', slug: 'docs/guides/testing' },
             { label: 'Recharts', slug: 'docs/guides/recharts' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
             { label: 'Material UI', slug: 'docs/guides/mui' },

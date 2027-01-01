@@ -77,6 +77,8 @@ export function testListCounts() {
       const seen = await watched;
       expect(seen.end).toBe('complete');
       await expect(region.locator('.member')).toHaveCount(count);
+      // A placeholder of the content's size leaves the page where it is.
+      if (count === 3) expect(seen.moved).toBeLessThan(2);
       // Part of the way in one frame is a glide; all of it is a jump. A slow
       // frame in the middle, where a glide is fastest, covers about a third.
       expect(seen.largest).toBeLessThan(Math.max(6, seen.moved * 0.5));
