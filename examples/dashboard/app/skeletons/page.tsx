@@ -28,7 +28,7 @@ export default function SkeletonsPage() {
         </div>
       </section>
       <section aria-label="Card" className="grid max-w-xs gap-3">
-        <Skeleton className="aspect-video w-full" />
+        <Skeleton className="aspect-video w-full rounded-xl" />
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-4 w-1/2" />
       </section>

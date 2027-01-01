@@ -15,8 +15,13 @@ function Skeleton({
   return (
     <SkeletonBlock
       data-slot="skeleton"
-      // With h-auto, a class such as aspect-video sets the height.
-      className={cn('h-auto rounded-md', className)}
+      // With h-auto, a class such as aspect-video sets the height. Round
+      // corners would cut the corner marks, so only rounded-full clips them.
+      className={cn(
+        'h-auto rounded-md',
+        !className?.includes('rounded-full') && 'overflow-visible',
+        className,
+      )}
       {...props}
     />
   );

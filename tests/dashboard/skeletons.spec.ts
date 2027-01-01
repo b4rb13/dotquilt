@@ -16,6 +16,9 @@ test("the skeleton block takes the same room as shadcn's div", async ({
   await page.evaluate(() =>
     customElements.whenDefined('dotquilt-skeleton-block'),
   );
+  // A card's round corners don't cut its corner marks; an avatar is round.
+  await expect(blocks.nth(3)).toHaveCSS('overflow', 'visible');
+  await expect(blocks.nth(0)).toHaveCSS('overflow', 'hidden');
   const sizes = () =>
     page.locator('[data-slot=skeleton]').evaluateAll((all) =>
       all.map((one) => {
