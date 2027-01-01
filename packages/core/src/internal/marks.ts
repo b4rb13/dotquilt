@@ -489,12 +489,14 @@ export function wholeField(
  * a block of most sizes ended on a column or row of cut marks. There the
  * surface is trimmed to whole tiles instead, in the middle of its host: with
  * nothing left to spread, nothing is rounded. Only WebKit knows
- * `hanging-punctuation`, and it has no forced colours.
+ * `hanging-punctuation`, and it has no forced colours. Without a `surface` the
+ * rule is for nesting inside the surface's own.
  */
-export function wholeBlock(surface: string): string {
+export function wholeBlock(surface = ''): string {
   // Half of what whole tiles leave over, on both sides of the box.
   const spare = (tile: string) => `calc(mod(100%,${tile})/2)`;
-  return `@supports (hanging-punctuation:last){${surface}{${wholePitch};inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}}}`;
+  const rule = `${wholePitch};inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}`;
+  return `@supports (hanging-punctuation:last){${surface ? `${surface}{${rule}}` : rule}}`;
 }
 
 /**

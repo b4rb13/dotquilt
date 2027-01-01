@@ -28,10 +28,11 @@ export const skeletonStyles: readonly string[] = /* @__PURE__ */ Object.freeze(
 export { regionCss, regionStyles } from './region-styles.js';
 
 // Static markup never runs idle, pointer or custom-drawing effects. The host's
-// own rule is in the `base` layer: see static-catalog-styles.ts.
+// own rule is in the `base` layer: see static-catalog-styles.ts. Nested rules keep
+// it under the 1 KB a block's inline styles may take.
 export const staticSkeletonStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-block{display:block;width:100%;position:relative;border-radius:var(--dotquilt-radius,.375rem);overflow:hidden}}dotquilt-skeleton-block::before{${strut}}dotquilt-skeleton-block [data-dotquilt-static]{position:absolute;inset:0;${dotGrid('block')};opacity:${restOpacity}}@media(forced-colors:active){dotquilt-skeleton-block [data-dotquilt-static]{border:1px dotted CanvasText}}${wholeBlock('dotquilt-skeleton-block [data-dotquilt-static]')}`,
+    `@layer base{dotquilt-skeleton-block{display:block;width:100%;position:relative;border-radius:var(--dotquilt-radius,.375rem);overflow:hidden}}dotquilt-skeleton-block::before{${strut}}dotquilt-skeleton-block [data-dotquilt-static]{position:absolute;inset:0;${dotGrid('block')};opacity:${restOpacity};@media(forced-colors:active){border:1px dotted CanvasText}${wholeBlock()}}`,
   ]);
 
 // A mark's rules ship only with markup that uses it (renderStatic), so pages

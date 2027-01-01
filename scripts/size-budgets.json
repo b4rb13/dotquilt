@@ -6,7 +6,7 @@
     "svelte": 10600
   },
   "SkeletonLine": {
-    "native": 9600,
+    "native": 9650,
     "react": 12150,
     "vue": 12750,
     "svelte": 11900
@@ -57,6 +57,6 @@
     "native": 44200,
     "react": 50700,
     "vue": 49300,
-    "svelte": 51500
+    "svelte": 51550
   }
 }
