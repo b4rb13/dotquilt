@@ -247,6 +247,56 @@ test("the dots behind an example don't show through its frame", async ({
   await expect(frame).toHaveCSS('background-clip', 'padding-box');
 });
 
+test('no card changes its height when its content arrives', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/examples/');
+  // The page registers its loaders one kind at a time, regions last.
+  await page.waitForFunction(() => customElements.get('dotquilt-region'));
+  const moved = await page.evaluate(async () => {
+    const settled = () => new Promise((done) => setTimeout(done, 100));
+    const cards = [...document.querySelectorAll('[data-recipe]')];
+    const moved: string[] = [];
+    for (const card of cards) {
+      const owner = card.querySelector<
+        HTMLElement & { update(options: object): void }
+      >('[data-owner]');
+      if (!owner) continue;
+      const height = () => owner.getBoundingClientRect().height;
+      owner.update({ state: 'pending', cycle: 'height' });
+      await settled();
+      const waiting = height();
+      if (owner.dataset.value) owner.textContent = owner.dataset.value;
+      owner.update({ state: 'ready' });
+      await settled();
+      if (Math.abs(height() - waiting) > 0.5)
+        moved.push(`${card.id}: ${waiting} to ${height()}`);
+    }
+    return { cards: cards.length, moved };
+  });
+  expect(moved.cards).toBeGreaterThan(15);
+  expect(moved.moved).toEqual([]);
+});
+
+test('the area chart is filled, and its points are where the marks land', async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const area = page.locator('#chart-terrain svg path').first();
+  await expect(area).toHaveAttribute('d', /Z$/);
+  const same = await page.evaluate(() => {
+    const line = document
+      .querySelector('#chart-terrain svg path[stroke]')
+      ?.getAttribute('d');
+    const values = document.querySelector<HTMLElement>(
+      '#chart-terrain [data-values]',
+    )?.dataset.values;
+    return [line?.match(/[ML]/g)?.length, JSON.parse(values ?? '[]').length];
+  });
+  expect(same[0]).toBe(same[1]);
+});
+
 test('each filter of the places finds its own, with their own pictures', async ({
   page,
 }) => {

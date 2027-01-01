@@ -14,6 +14,17 @@ const { recipe } = Astro.props;
 const mark = recipe.mark;
 const width = 320;
 const height = 150;
+const {
+  label: chartLabel,
+  values,
+  area,
+} = recipe.chart ?? { label: 'Revenue by month', values: revenue, area: false };
+const line = linePath(values, width, height);
+const member = recipe.member ?? {
+  initials: 'IC',
+  name: 'Inês Costa',
+  role: 'Design lead, Lisbon',
+};
 const top = Math.max(...revenue) * 1.15;
 const bars = revenue.map((value, i) => {
   const slot = width / revenue.length;
@@ -81,10 +92,10 @@ const comments = [
         </div>
       </div>
       <div class="profile">
-        <span class="avatar">IC</span>
+        <span class="avatar">{member.initials}</span>
         <div class="lines">
-          <strong>Inês Costa</strong>
-          <span class="muted">Design lead, Lisbon</span>
+          <strong>{member.name}</strong>
+          <span class="muted">{member.role}</span>
         </div>
       </div>
     </dotquilt-region>
@@ -141,15 +152,15 @@ const comments = [
 {
   recipe.demo === 'kpi' && (
     <div class="figure">
-      <span class="caption">Revenue this month</span>
+      <span class="caption">{recipe.value?.caption ?? 'Revenue this month'}</span>
       <dotquilt-text-loader
         state="pending"
-        mask="$00,000"
+        mask={recipe.value?.mask ?? '$00,000'}
         mark={mark}
-        aria-label="Revenue this month"
+        aria-label={recipe.value?.caption ?? 'Revenue this month'}
         data-owner
-        data-value="$48,210"
-        set:text="$48,210"
+        data-value={recipe.value?.text ?? '$48,210'}
+        set:text={recipe.value?.text ?? '$48,210'}
       />
     </div>
   )
@@ -175,15 +186,15 @@ const comments = [
 {
   recipe.demo === 'status' && (
     <div class="figure status">
-      <span class="caption">Delivery</span>
+      <span class="caption">{recipe.value?.caption ?? 'Delivery'}</span>
       <dotquilt-text-loader
         state="pending"
-        mask="Shipped, Nov 0"
+        mask={recipe.value?.mask ?? 'Shipped, Nov 0'}
         mark={mark}
-        aria-label="Delivery status"
+        aria-label={recipe.value?.caption ?? 'Delivery status'}
         data-owner
-        data-value="Shipped, Nov 2"
-        set:text="Shipped, Nov 2"
+        data-value={recipe.value?.text ?? 'Shipped, Nov 2'}
+        set:text={recipe.value?.text ?? 'Shipped, Nov 2'}
       />
     </div>
   )
@@ -191,29 +202,47 @@ const comments = [
 
 {
   recipe.demo === 'chart' && (
-    <dotquilt-region state="pending" aria-label="Revenue by month" data-owner>
+    <dotquilt-region state="pending" aria-label={chartLabel} data-owner>
       <dotquilt-chart-loader
         slot="placeholder"
         variant={recipe.variant ?? 'line'}
         mark={mark}
         data-chart={recipe.variant ?? 'line'}
+        data-values={recipe.chart && JSON.stringify(values)}
       />
       <svg
         class="chart"
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Revenue by month, rising from $32k to $72k"
+        aria-label={
+          recipe.chart ? chartLabel : 'Revenue by month, rising from $32k to $72k'
+        }
       >
         {recipe.variant === 'bar' &&
           bars.map((bar) => (
             <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="2" />
           ))}
-        {recipe.variant === 'scatter' &&
-          scatter.map((point) => <circle cx={point.x} cy={point.y} r="3.5" />)}
+        {/* Lines of no length with round ends: circles would be stretched. */}
+        {recipe.variant === 'scatter' && (
+          <path
+            d={scatter.map(({ x, y }) => `M${x} ${y}h0`).join('')}
+            stroke="currentColor"
+            stroke-width="8"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        )}
+        {area && (
+          <path
+            d={`${line}L${width} ${height}L0 ${height}Z`}
+            fill="currentColor"
+            opacity=".22"
+          />
+        )}
         {(recipe.variant ?? 'line') === 'line' && (
           <path
-            d={linePath(revenue, width, height)}
+            d={line}
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -326,7 +355,7 @@ const comments = [
     <div class="search">
       <span class="field-input">invoices overdue</span>
       <dotquilt-region state="pending" aria-label="Search results" data-owner>
-        <dotquilt-skeleton-text slot="placeholder" lines="4" mark={mark} />
+        <dotquilt-skeleton-text slot="placeholder" lines="3" mark={mark} />
         <ul class="results">
           <li><strong>INV-2043</strong> <span class="muted">Globex, due Oct 28</span></li>
           <li><strong>INV-2038</strong> <span class="muted">Acme Labs, due Oct 30</span></li>
@@ -470,8 +499,7 @@ const comments = [
   .chart {
     color: var(--dq-accent);
   }
-  .chart rect,
-  .chart circle {
+  .chart rect {
     fill: var(--dq-accent);
   }
   .mini-table {
