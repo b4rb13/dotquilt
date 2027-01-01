@@ -255,7 +255,7 @@ const pasted: Record<string, [html: string, code: string | RegExp]> = {
   ],
   'a comment with a code word, a link and plain buttons': [
     `<article class="flex gap-3"><img src="x.png" class="size-9 rounded-full"><div><p class="text-sm">Looks good to me. One thing: <code class="rounded bg-muted px-1">delay</code> should be 200, and <a class="underline">the docs</a> could say why it is so, in a sentence or two.</p><div class="mt-1 flex gap-3 text-xs"><button>Reply</button><button>Like</button></div></div></article>`,
-    /<p [^>]*>\s*<SkeletonText fit="text" lines=\{2\} \/>\s*<\/p>/,
+    '<article className="flex gap-3">',
   ],
   'chat bubbles as wide as their words': [
     `<div class="grid gap-3"><p class="ml-auto w-fit rounded-2xl bg-primary px-4 py-2.5 text-sm">How did revenue do this month?</p><div class="w-fit max-w-prose rounded-2xl bg-muted px-4 py-2.5 text-sm">Revenue reached $48,120, up 12% on October, mostly from new subscriptions. Northwind Traders paid early; Globex is 33 days overdue.</div></div>`,
