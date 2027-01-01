@@ -49,3 +49,11 @@ test('the examples keep the stylesheets the guides show', () => {
         readFileSync(resolve(examples, 'site', name), 'utf8'),
       );
 });
+
+test('every example asks for the packages in a way npm can install', () => {
+  for (const app of apps)
+    expect(
+      readFileSync(resolve(examples, app, 'package.json'), 'utf8'),
+      app,
+    ).not.toContain('workspace:');
+});

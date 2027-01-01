@@ -9,7 +9,16 @@ A small Next.js App Router project using `@dotquilt/react`:
 
 ## Run it
 
-From the repository root:
+To try it on its own, with the packages from npm:
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/next dotquilt-next
+cd dotquilt-next
+npm install
+npm run dev
+```
+
+To work on it with this repository's packages, from the repository root:
 
 ```sh
 bun install

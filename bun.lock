@@ -70,8 +70,8 @@
         "@angular/platform-server": "22.3.0",
         "@angular/router": "22.3.0",
         "@angular/ssr": "22.3.0",
-        "@dotquilt/angular": "workspace:*",
-        "dotquilt": "workspace:*",
+        "@dotquilt/angular": "*",
+        "dotquilt": "*",
         "express": "5.3.0",
         "rxjs": "7.8.2",
         "tslib": "2.9.1",
@@ -90,17 +90,17 @@
       "dependencies": {
         "@astrojs/node": "11.1.15",
         "astro": "7.4.12",
-        "dotquilt": "workspace:*",
+        "dotquilt": "*",
       },
     },
     "examples/dashboard": {
       "name": "dotquilt-example-dashboard",
       "dependencies": {
-        "@dotquilt/react": "workspace:*",
+        "@dotquilt/react": "*",
         "@ui-sdk/core": "0.1.0-beta.25",
         "@ui-sdk/react": "0.1.0-beta.25",
         "cn": "0.5.2",
-        "dotquilt": "workspace:*",
+        "dotquilt": "*",
         "geist": "1.9.2",
         "next": "16.4.6",
         "react": "19.3.1",
@@ -119,12 +119,12 @@
     "examples/libraries": {
       "name": "dotquilt-example-libraries",
       "dependencies": {
-        "@dotquilt/react": "workspace:*",
+        "@dotquilt/react": "*",
         "@tanstack/react-query": "5.109.0",
         "@tanstack/react-table": "9.3.8",
         "@tanstack/react-virtual": "3.15.5",
         "chart.js": "4.6.4",
-        "dotquilt": "workspace:*",
+        "dotquilt": "*",
         "echarts": "6.1.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -142,8 +142,8 @@
     "examples/next": {
       "name": "dotquilt-example-next",
       "dependencies": {
-        "@dotquilt/react": "workspace:*",
-        "dotquilt": "workspace:*",
+        "@dotquilt/react": "*",
+        "dotquilt": "*",
         "next": "16.4.6",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -158,8 +158,8 @@
     "examples/nuxt": {
       "name": "dotquilt-example-nuxt",
       "dependencies": {
-        "@dotquilt/vue": "workspace:*",
-        "dotquilt": "workspace:*",
+        "@dotquilt/vue": "*",
+        "dotquilt": "*",
         "nuxt": "4.7.1",
         "vue": "3.5.46",
       },
@@ -171,8 +171,8 @@
     "examples/sveltekit": {
       "name": "dotquilt-example-sveltekit",
       "dependencies": {
-        "@dotquilt/svelte": "workspace:*",
-        "dotquilt": "workspace:*",
+        "@dotquilt/svelte": "*",
+        "dotquilt": "*",
       },
       "devDependencies": {
         "@sveltejs/adapter-node": "6.0.5",

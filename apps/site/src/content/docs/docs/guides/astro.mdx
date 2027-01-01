@@ -65,6 +65,17 @@ import Skeleton from '../components/Skeleton.astro';
 
 It also works after a client-side navigation with Astro's `<ClientRouter />`, because each new `<island-region>` on the page looks after its own island.
 
+## Start from a working example
+
+This downloads a small Astro project with the components on this page: a server island that hands over, also after a client-side navigation.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/astro dotquilt-astro
+cd dotquilt-astro
+npm install
+npm run dev
+```
+
 ## When the island fails or has nothing to show
 
 If an island throws, Astro never sends it, and its placeholder stays on the page. So catch the error inside the island and render a message:
