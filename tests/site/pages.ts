@@ -35,6 +35,7 @@ const guides = [
   'testing',
   'other-frameworks',
   'recharts',
+  'chartjs',
   'tanstack-table',
   'tailwind',
   'mui',

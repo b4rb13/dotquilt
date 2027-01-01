@@ -1,0 +1,167 @@
+---
+/** Two real Chart.js charts behind their skeletons. */
+import DemoFrame from '../DemoFrame.astro';
+
+const charts = [
+  { kind: 'line', label: 'Revenue by month' },
+  { kind: 'bar', label: 'Orders by month' },
+];
+---
+
+<DemoFrame aria-label="Two Chart.js charts loading" data-canvas-demo>
+  <div class="charts">
+    {
+      charts.map(({ kind, label }) => (
+        <div>
+          <p class="label">{label}</p>
+          <dotquilt-region state="pending" aria-label={label} data-kind={kind}>
+            <dotquilt-chart-loader slot="placeholder" variant={kind} />
+            <div class="box">
+              <canvas role="img" aria-label={label} />
+            </div>
+          </dotquilt-region>
+        </div>
+      ))
+    }
+  </div>
+</DemoFrame>
+
+<script>
+  import type { Chart } from 'chart.js';
+  import { bars } from 'dotquilt/animations/chart';
+  import { type ChartLoader, registerChartLoader } from 'dotquilt/chart';
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    barTarget,
+    lineTarget,
+  } from '../../../../../examples/libraries/src/chartjs-target';
+  import { months } from '../../../../../examples/libraries/src/months';
+  import { replayable } from '../../lib/replay';
+
+  registerChartLoader();
+  registerLoadingRegion();
+
+  /** The site's own colours and type, for the theme that is on. */
+  function look(host: Element) {
+    const css = getComputedStyle(host);
+    const read = (name: string) => css.getPropertyValue(name).trim();
+    return {
+      ink: read('--dq-accent'),
+      text: read('--dq-muted'),
+      line: read('--dq-line'),
+      font: css.fontFamily,
+    };
+  }
+
+  async function draw(region: HTMLElement) {
+    const {
+      BarController,
+      BarElement,
+      CategoryScale,
+      Chart,
+      LinearScale,
+      LineController,
+      LineElement,
+      PointElement,
+    } = await import('chart.js');
+    Chart.register(
+      BarController,
+      BarElement,
+      CategoryScale,
+      LinearScale,
+      LineController,
+      LineElement,
+      PointElement,
+    );
+    const canvas = region.querySelector('canvas');
+    if (!canvas) return;
+    const line = region.dataset.kind === 'line';
+    const paint = (chart: Chart) => {
+      const { ink, text, line: rule, font } = look(region);
+      const [set] = chart.data.datasets;
+      if (set) Object.assign(set, { borderColor: ink, backgroundColor: ink });
+      for (const scale of Object.values(chart.options.scales ?? {}))
+        if (scale) {
+          scale.ticks = { ...scale.ticks, color: text, font: { family: font } };
+          scale.grid = { ...scale.grid, color: rule };
+        }
+      chart.update();
+    };
+    const chart = new Chart(canvas, {
+      type: line ? 'line' : 'bar',
+      data: {
+        labels: months.map(({ month }) => month),
+        datasets: [
+          {
+            data: months.map(({ revenue }) => revenue * (line ? 1 : 3)),
+            borderWidth: line ? 2 : 0,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        animation: false,
+        maintainAspectRatio: false,
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, ticks: { maxTicksLimit: 5 } },
+        },
+      },
+    });
+    paint(chart);
+    new MutationObserver(() => paint(chart)).observe(document.documentElement, {
+      attributeFilter: ['data-theme'],
+    });
+    return chart;
+  }
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-canvas-demo]',
+  )) {
+    const regions = [...demo.querySelectorAll<LoadingRegion>('dotquilt-region')];
+    const drawn = new Map<LoadingRegion, Chart>();
+    for (const region of regions) {
+      const loader = region.querySelector<ChartLoader>('dotquilt-chart-loader');
+      if (!loader) continue;
+      if (region.dataset.kind === 'bar') loader.animations = { idle: bars() };
+      loader.targetProvider = () =>
+        region.dataset.kind === 'bar'
+          ? barTarget(drawn.get(region) as Chart<'bar'> | undefined)
+          : lineTarget(drawn.get(region) as Chart<'line'> | undefined);
+    }
+    let loads = 0;
+    replayable(demo, async () => {
+      const cycle = `load-${++loads}`;
+      for (const region of regions) region.update({ state: 'pending', cycle });
+      await new Promise((resolve) => setTimeout(resolve, 1600));
+      for (const region of regions) {
+        const chart = drawn.get(region) ?? (await draw(region));
+        if (chart) drawn.set(region, chart);
+        region.update({ state: 'ready' });
+      }
+    });
+  }
+</script>
+
+<style>
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1.5rem;
+  }
+  .label {
+    margin: 0 0 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--dq-muted);
+  }
+  .box {
+    position: relative;
+  }
+  .box,
+  dotquilt-chart-loader {
+    display: block;
+    width: 100%;
+    height: 200px;
+  }
+</style>

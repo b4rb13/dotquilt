@@ -150,6 +150,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
     'Dialogs and drawers',
     'Testing',
     'Recharts',
+    'Chart.js and ECharts',
     'TanStack Table',
     'Tailwind CSS',
     'Material UI',
