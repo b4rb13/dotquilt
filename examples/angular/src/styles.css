@@ -1,5 +1,5 @@
 /* The images guide. */
-@import "../../site/photos.css";
+@import "./photos.css";
 
 body {
   margin: 0;
@@ -23,6 +23,8 @@ main {
 .member-skeleton {
   display: grid;
   grid-template-columns: 2.5rem 1fr;
+  /* The same rows while loading, so the list keeps its height. */
+  grid-template-rows: repeat(2, minmax(1.5rem, auto));
   gap: 0.25rem 0.75rem;
   align-items: center;
   margin-bottom: 1rem;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The images guide's Vue example; tests/nuxt answers its requests.
 import Places from '~/docs/Places.vue';
-import '../../../site/photos.css';
+import '../assets/photos.css';
 </script>
 
 <template>

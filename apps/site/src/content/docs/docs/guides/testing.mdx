@@ -1,0 +1,74 @@
+---
+title: Testing loading states
+description: Test a skeleton loader with Playwright or Vitest. Hold the answer back, check that the page doesn't jump, take screenshots that don't flicker.
+head:
+  - tag: title
+    content: 'Testing skeleton loaders in Playwright and Vitest | Dotquilt'
+---
+
+import { Code } from '@astrojs/starlight/components';
+import browserTest from '../../../../../../../tests/next/loading.spec.ts?raw';
+
+A loading state is easy to miss in a test: the mocked answer comes at once, and the placeholder is gone before anyone looks. Hold the answer back, and it stays for as long as the test needs.
+
+Every region tells a test where it is in its `state` attribute: `pending`, `refreshing` or `ready`. Find the region by its `aria-label`, as a `group`.
+
+## In a real browser
+
+Only a real browser has a layout, so this is the place to check that the page doesn't jump when the content arrives. These Playwright tests run against our [Next.js example](https://github.com/b4rb13/dotquilt/tree/main/examples/next), and the same ones work with any framework:
+
+<Code code={browserTest} lang="ts" title="loading.spec.ts" />
+
+Change the address, the name of the region and the answer to your own. When the first test reports a difference in height, the placeholder needs the [content's size](/docs/guides/troubleshooting/#the-page-jumps-when-the-content-arrives).
+
+### Screenshots
+
+Ask for reduced motion, as the tests above do. The marks then stand still, and every picture of the loading state is the same:
+
+```ts
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.route('**/api/team', () => {});
+await page.goto('/');
+await expect(page.getByRole('group', { name: 'Team members' })).toHaveScreenshot();
+```
+
+For a picture of the finished page, wait until the placeholder is hidden.
+
+### With the animation
+
+Without reduced motion the handoff plays. A region ends it with a [`dotquilt-handoff-end`](/docs/components/loading-region/#why-a-handoff-ended) event, and the placeholder is hidden from then on. Wait for your content with `expect(…).toBeVisible()` rather than for a number of milliseconds.
+
+## In jsdom
+
+Vitest and Jest often run component tests in jsdom, which has no layout and no animation: the content swaps in at once. So test what your component does, not how it looks. This one is for React with Testing Library:
+
+```tsx title="team.test.tsx"
+import { render, screen } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { Team } from './team';
+
+test('the team replaces its placeholder', async () => {
+  // Hold the answer back, to look at the loading state first.
+  let answer = (_: Response) => {};
+  vi.stubGlobal('fetch', () => new Promise((resolve) => (answer = resolve)));
+
+  render(<Team />);
+  const team = screen.getByRole('group', { name: 'Team members' });
+  expect(team.getAttribute('state')).toBe('pending');
+
+  answer(Response.json(['Ana Silva', 'Bo Chen']));
+  expect(await screen.findByText('Ana Silva')).toBeTruthy();
+  expect(team.getAttribute('state')).toBe('ready');
+});
+```
+
+Version 0.4 needs a [small setup file](/docs/guides/troubleshooting/#resizeobserver-is-not-a-constructor) for the observers that jsdom lacks. From version 0.5 it works without.
+
+## What is worth a test
+
+- **The placeholder shows** while the answer is on its way, and the content replaces it.
+- **The height stays the same** with as many rows as the placeholder has.
+- **An error** replaces the placeholder with a message. So does an empty result.
+- **A reload** keeps what is on screen, or starts over, as you meant it to.
+
+The marks and the handoff itself are [tested in our repository](https://github.com/b4rb13/dotquilt/tree/main/tests) in Chromium, Firefox and WebKit, so your app doesn't need to.

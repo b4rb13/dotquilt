@@ -32,6 +32,7 @@ const guides = [
   'long-lists',
   'images',
   'dialogs-and-drawers',
+  'testing',
   'other-frameworks',
   'recharts',
   'tanstack-table',
