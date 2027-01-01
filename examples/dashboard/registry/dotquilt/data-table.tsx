@@ -13,7 +13,10 @@ import {
 export interface DataTableColumn<Row> {
   key: keyof Row & string;
   header: string;
-  /** What the column holds, for the placeholder's marks. */
+  /**
+   * What the column holds, for the placeholder's marks. A `number` column is
+   * aligned to the right, as its marks are, so its digits line up.
+   */
   kind?: TableColumn['kind'];
   /** The column's share of the placeholder's width. */
   width?: number;
@@ -49,6 +52,8 @@ export function DataTable<Row extends Record<string, ReactNode>>({
   const shape: TableColumn[] = columns.map(({ kind = 'text', width }) =>
     width === undefined ? { kind } : { kind, width },
   );
+  const align = ({ kind }: DataTableColumn<Row>) =>
+    kind === 'number' ? 'text-right tabular-nums' : undefined;
   return (
     <LoadingRegion
       aria-label={label}
@@ -68,7 +73,9 @@ export function DataTable<Row extends Record<string, ReactNode>>({
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
-                <TableHead key={column.key}>{column.header}</TableHead>
+                <TableHead key={column.key} className={align(column)}>
+                  {column.header}
+                </TableHead>
               ))}
             </TableRow>
           </TableHeader>
@@ -76,7 +83,9 @@ export function DataTable<Row extends Record<string, ReactNode>>({
             {rows.map((row) => (
               <TableRow key={String(row[rowKey])}>
                 {columns.map((column) => (
-                  <TableCell key={column.key}>{row[column.key]}</TableCell>
+                  <TableCell key={column.key} className={align(column)}>
+                    {row[column.key]}
+                  </TableCell>
                 ))}
               </TableRow>
             ))}
