@@ -28,6 +28,7 @@ const guides = [
   'motion',
   'skeleton-or-spinner',
   'dashboard-loading',
+  'search',
   'dialogs-and-drawers',
   'other-frameworks',
   'recharts',

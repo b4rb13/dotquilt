@@ -39,11 +39,11 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `:timing="{ duration: 0 }"`, so it replaces the placeholder at once.
 
-Its Reload button starts the list over, so it goes back to `pending`. A refresh that keeps the list on screen would pass `refreshing` instead.
-
 The examples on this page run in Nuxt, whose `$fetch` returns the parsed answer. In a plain Vue app write `fetch(url).then((response) => response.json())` instead.
 
 <Code code={teamVue} lang="vue" title="components/TeamList.vue" />
+
+Its Reload button starts the list over, so it goes back to `pending`. A refresh that keeps the list on screen would pass `refreshing` instead, as the [searchable list](/docs/guides/search/) does; that page also has the empty state and a way to try again.
 
 With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
