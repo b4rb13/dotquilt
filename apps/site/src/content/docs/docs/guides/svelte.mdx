@@ -11,6 +11,8 @@ import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import teamSvelte from '../../../../../../../examples/sveltekit/src/lib/TeamList.svelte?raw';
 import threadSvelte from '../../../../../../../examples/sveltekit/src/lib/Thread.svelte?raw';
 import totalSvelte from '../../../../../../../examples/sveltekit/src/lib/RevenueTotal.svelte?raw';
+import invoicesSvelte from '../../../../../../../examples/sveltekit/src/routes/invoices/+page.svelte?raw';
+import invoicesServer from '../../../../../../../examples/sveltekit/src/routes/invoices/+page.server.ts?raw';
 import summarySvelte from '../../../../../../../examples/sveltekit/src/lib/Summary.svelte?raw';
 
 To show a skeleton loader in Svelte, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` snippet such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
@@ -52,6 +54,33 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 <Code code={teamSvelte} lang="svelte" title="src/lib/TeamList.svelte" />
 
+Give the placeholder's rows the layout of the real ones, so the list keeps its height:
+
+```css title="src/lib/styles.css"
+.member,
+.member-skeleton {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  grid-template-rows: repeat(2, minmax(1.5rem, auto));
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.member-skeleton > :first-child,
+.avatar {
+  grid-row: span 2;
+}
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: light-dark(#c9d6df, #33414c);
+}
+.member :is(h3, p) {
+  margin: 0;
+}
+```
+
 With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
 ## SvelteKit
@@ -64,25 +93,39 @@ Data that `load` awaits is already in the first HTML, so its region renders `rea
 
 <Code code={threadSvelte} lang="svelte" title="src/lib/Thread.svelte" />
 
-Pass it the promise from the page: `<Thread id={data.id} messages={data.messages} />`. To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
+Pass it the promise from the page: `<Thread id={data.id} messages={data.messages} />`. Every form action and every `invalidateAll()` gives it a new promise: the messages stay, and are `refreshing`, until the newer ones are there. Only another `id` shows the placeholder again.
+
+To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
+
+### Paging and sorting
+
+Keep the page and the order in the URL, and return the rows without awaiting them:
+
+<Code code={invoicesServer} lang="ts" title="src/routes/invoices/+page.server.ts" />
+
+The first visit shows the placeholder. After that the old rows and the header stay while the next ones load:
+
+<Code code={invoicesSvelte} lang="svelte" title="src/routes/invoices/+page.svelte" />
+
+`data-sveltekit-reset="false"` is SvelteKit 3's. In SvelteKit 2, write `data-sveltekit-noscroll data-sveltekit-keepfocus` instead.
 
 ### Numbers
 
-A `TextLoader`'s value is a snippet, whose text the server can't read ahead of time. Give it a `mask` with the shape of the answer, so the placeholder in the server HTML has that shape:
+A `TextLoader`'s value is a snippet, whose text the server can't read ahead of time. Give it a `mask` with the shape of the answer, so the placeholder in the server HTML is as wide as the answer. The marks take the shape of its characters once the page's script runs:
 
 <Code code={totalSvelte} lang="svelte" title="src/lib/RevenueTotal.svelte" />
 
 ## Charts
 
-Put a `<ChartLoader>` in the placeholder, at the chart's height. From 0.5.0, `target` names the shapes your chart draws in SVG, and the marks glide onto them:
+Put a `<ChartLoader>` in the placeholder, at the chart's height. A `targetProvider` says where your line will be, and the marks glide onto it: the Svelte example in [ChartLoader](/docs/components/chart-loader/) has the code. A chart on a canvas needs one too, and the [Chart.js guide](/docs/guides/chartjs/#a-line-chart) has the Svelte code.
+
+From 0.5.0, a chart drawn in SVG needs no code for this: `target` names the shapes it draws. In 0.4.0 `target` is a type error.
 
 ```svelte
 {#snippet placeholder()}
   <ChartLoader variant="line" target=".chart path" style="height: 160px" />
 {/snippet}
 ```
-
-Before that, a `targetProvider` says where the line will be: see the Svelte example in [ChartLoader](/docs/components/chart-loader/). A chart on a canvas needs one too, and the [Chart.js guide](/docs/guides/chartjs/#a-line-chart) has the Svelte code.
 
 ## shadcn-svelte
 
@@ -127,6 +170,10 @@ For a handoff instead of a plain swap, put the content in a [LoadingRegion](/doc
 Events are callback props: `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`, each with the native `CustomEvent`. `event.detail.reason` says how a handoff ended. `bind:element` gives you the native element, if you need its methods.
 
 To style Dotquilt's elements from a component, use `:global(dotquilt-skeleton-text)` in its `<style>`: Svelte's scoped CSS doesn't reach elements another component renders. And while pending, render no content in the region (`{#if}` on the data), so the placeholder holds its own size.
+
+## Colours and dark mode
+
+The loaders follow the page's `color-scheme`. To use your own colours, set `--dotquilt-color` and `--dotquilt-accent-color`, as [Theming](/docs/theming/) shows.
 
 ## Styles and CSP
 
