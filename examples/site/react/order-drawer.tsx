@@ -18,21 +18,30 @@ const loaded = new Map<string, Details>();
 function OrderDrawer({ order, onClose }: { order: Order; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [details, setDetails] = useState(() => loaded.get(order.id));
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => dialog.current?.showModal(), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again.
   useEffect(() => {
     if (loaded.has(order.id)) return;
+    setFailed(false);
     const request = new AbortController();
     fetch(`/api/orders/${order.id}`, { signal: request.signal })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+        return response.json();
+      })
       .then((answer: Details) => {
         loaded.set(order.id, answer);
         setDetails(answer);
       })
-      .catch(() => {}); // Show your own error here.
+      .catch(() => {
+        if (!request.signal.aborted) setFailed(true);
+      });
     // Closing the drawer cancels its request.
     return () => request.abort();
-  }, [order.id]);
+  }, [order.id, attempt]);
 
   return (
     <dialog
@@ -49,11 +58,20 @@ function OrderDrawer({ order, onClose }: { order: Order; onClose(): void }) {
       <p>{order.total}</p>
       <LoadingRegion
         aria-label="Order details"
-        state={details ? 'ready' : 'pending'}
+        state={details || failed ? 'ready' : 'pending'}
         delay={150}
-        timing={{ duration: 500 }}
+        // An error is there at once, without the handoff.
+        timing={{ duration: failed ? 0 : 500 }}
         placeholder={<SkeletonText lines={4} />}
       >
+        {failed && (
+          <p role="alert">
+            We couldn’t load this order.{' '}
+            <button type="button" onClick={() => setAttempt(attempt + 1)}>
+              Try again
+            </button>
+          </p>
+        )}
         {details && (
           <>
             <p>{details.address}</p>

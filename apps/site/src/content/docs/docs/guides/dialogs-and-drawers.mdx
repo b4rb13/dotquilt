@@ -45,6 +45,7 @@ In Vue, Svelte and Angular the parts are the same: the dialog, what the list kno
 - **Give each item a load of its own.** When one panel shows many items, change `cycle` with the item's id. Each item then starts with its placeholder, and never with the details of the one before.
 - **Cancel or ignore the old request.** People click through lists quickly. An answer for the order they just left must not land in the one they are reading.
 - **Keep what you loaded.** The second time, set the region `ready` from the start. TanStack Query and SWR do this for you: use `pending` only while they have no data.
+- **Put an error in the same place.** The name and the total stay, the message takes the place of the details, and Try again loads only them.
 - **Shorten the handoff.** People open a panel many times a day. Half a second, with `timing` at `{ duration: 500 }`, is enough to see the content arrive.
 
 ## Keep the panel's size

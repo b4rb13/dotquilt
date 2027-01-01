@@ -129,23 +129,8 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Guides',
+          label: 'Recipes',
           items: [
-            { label: 'Troubleshooting', slug: 'docs/guides/troubleshooting' },
-            { label: 'Server rendering', slug: 'docs/guides/server-rendering' },
-            { label: 'Content Security Policy', slug: 'docs/guides/csp' },
-            {
-              label: 'Custom animations',
-              slug: 'docs/guides/custom-animations',
-            },
-            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
-            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
-            { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
-            {
-              // Short enough for one line when selected.
-              label: 'Skeleton or spinner?',
-              slug: 'docs/guides/skeleton-or-spinner',
-            },
             {
               label: 'Dashboard loading states',
               slug: 'docs/guides/dashboard-loading',
@@ -158,6 +143,31 @@ export default defineConfig({
             { label: 'Recharts', slug: 'docs/guides/recharts' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
             { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
+          ],
+        },
+        {
+          label: 'Customizing',
+          items: [
+            {
+              label: 'Custom animations',
+              slug: 'docs/guides/custom-animations',
+            },
+            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
+            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
+          ],
+        },
+        {
+          label: 'Guides',
+          items: [
+            { label: 'Troubleshooting', slug: 'docs/guides/troubleshooting' },
+            { label: 'Server rendering', slug: 'docs/guides/server-rendering' },
+            { label: 'Content Security Policy', slug: 'docs/guides/csp' },
+            { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
+            {
+              // Short enough for one line when selected.
+              label: 'Skeleton or spinner?',
+              slug: 'docs/guides/skeleton-or-spinner',
+            },
           ],
         },
         {
