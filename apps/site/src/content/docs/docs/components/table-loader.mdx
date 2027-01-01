@@ -16,6 +16,7 @@ import tableSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/In
 import tableAngular from '../../../../../../../examples/angular/src/app/docs/invoice-table.ts?raw';
 import tableHtml from '../../../../../../../examples/site/native/invoice-table.html?raw';
 import tableTs from '../../../../../../../examples/site/native/invoice-table.ts?raw';
+import pagedTsx from '../../../../../../../examples/site/react/paged-invoices.tsx?raw';
 import dataTs from '../../../../../../../examples/site/data.ts?raw';
 
 TableLoader is Dotquilt's table skeleton loader: it holds the place of a table. Each cell shows a short bar of marks shaped like what the column holds, with a glow drifting across. When the data arrives, each cell's marks gather into the text in its place, then the rows wipe in as the marks leave.
@@ -60,6 +61,16 @@ Describe the columns and set how many rows to show. The handoff reads your real 
 
 With a `targetProvider`, the table uses the `rows` handoff instead: each cell's marks form its characters, glyph by glyph, and the rows you pass as the region's **reveal targets** settle in one after another.
 
+### Paging, sorting and searching
+
+Once there are rows on screen, keep them there while the next ones load: set the state to `refreshing` instead of `pending`. The header and the old rows stay readable, a row of marks above the table shows that something is loading, and nothing jumps. Only the first load shows the placeholder:
+
+<Code code={pagedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="PagedInvoices.tsx" />
+
+It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you.
+
+When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the header on screen then too, [give it a table of its own](#line-up-with-a-header-above).
+
 ### When the real table is longer or shorter
 
 You rarely know how many rows will arrive. The handoff pairs the placeholder's rows with the real ones from the top, so a different number is fine:
@@ -69,6 +80,8 @@ You rarely know how many rows will arrive. The handoff pairs the placeholder's r
 - **No rows:** the marks fade, then your empty state wipes in.
 
 It counts every visible `<tr>` or `role="row"`, header included. So count the header row in `rows`, as the example above does: five for a header and four invoices. The heights then match from the start. Leave the header out of the count when it sits outside the region, or is visually hidden in it.
+
+`rowHeight` is one whole row, with the line under it. In most tables a cell of 40 px with a 1 px border makes a row of 41 px, so `rowHeight={41}`; with 40, a table of six rows grows by 6 px when it arrives. To be sure, measure a `<tr>` in your browser's developer tools.
 
 ### Line up with a header above
 
@@ -92,7 +105,7 @@ The line adds a pixel to the loader's height. The first and last columns then li
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100. |
-| `row-height` | `rowHeight` | number | `32` | Row height in pixels. |
+| `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |

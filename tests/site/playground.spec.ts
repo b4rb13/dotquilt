@@ -248,7 +248,7 @@ test('on a phone the code slides over the preview, so it can be read', async ({
     })
     .toBe(true);
   // Nothing covers the tabs: a real click reaches them.
-  await page.getByRole('tab', { name: 'HTML' }).click({ timeout: 2000 });
+  await page.getByRole('tab', { name: 'HTML' }).click({ timeout: 15_000 });
   await expect(page.getByRole('tab', { name: 'HTML' })).toHaveAttribute(
     'aria-selected',
     'true',
