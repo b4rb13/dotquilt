@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The drawer guide's Vue example; tests/nuxt answers its requests.
 import Orders from '~/docs/Orders.vue';
-import '../../../site/drawer.css';
+import '../assets/drawer.css';
 
 const orders = [
   { id: '1042', customer: 'Nordwind', total: '$1,280.00' },

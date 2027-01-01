@@ -1,7 +1,7 @@
 <script lang="ts">
 // The drawer guide's Svelte example; tests/sveltekit answers its requests.
 import Orders from '#lib/docs/Orders.svelte';
-import '../../../../site/drawer.css';
+import '#lib/drawer.css';
 </script>
 
 <Orders
