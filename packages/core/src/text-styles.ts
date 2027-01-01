@@ -6,7 +6,7 @@ import { regionCss } from './region-css.js';
 // taller. The mask is as wide as its text, wherever `text-align` puts that.
 export const textStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
   regionCss +
-    ':host{display:inline-grid;vertical-align:baseline;min-height:1em}:host [part]{align-self:baseline}:host .mask{display:inline-block;max-width:100%;min-height:1em;white-space:pre;opacity:.3;color:transparent;background:radial-gradient(circle,' +
+    ':host{display:inline-grid;vertical-align:baseline;min-height:1em}:host :is(.f,.c){min-width:auto}:host [part]{align-self:baseline}:host .mask{display:inline-block;max-width:100%;min-height:1em;white-space:pre;opacity:.3;color:transparent;background:radial-gradient(circle,' +
     markColor +
     ' 1px,#0000 0) 0 0/6px 6px;' +
     wholeTextMarks +

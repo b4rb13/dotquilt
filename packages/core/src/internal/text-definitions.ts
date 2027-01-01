@@ -14,6 +14,8 @@ import { createTextHandoff, createTextRunner } from './text-playback.js';
 export interface TextDraw {
   readonly surface: AnimationSurface<'text'>;
   readonly timeMs: number;
+  /** How far ahead of `timeMs` this loader scrambles; see `GLOW`. */
+  readonly ahead?: number;
   dot(value: Dot): void;
 }
 export interface TextReveal<P = unknown> extends TextDraw {
@@ -92,6 +94,11 @@ function still(context: TextDraw): undefined {
         clamp(16 / cell.bounds.height, 0.45, 0.75),
       );
 }
+/**
+ * One pass of the glow, in ms. Loaders side by side start whole passes apart:
+ * the glow crosses them together, but equal masks don't show equal characters.
+ */
+export const GLOW = 2800;
 export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   family: 'text' as const,
   phase: 'idle' as const,
@@ -108,9 +115,9 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   frame(context: TextDraw, options: ScrambleOptions): undefined {
     const { surface } = context;
     if (!surface.input.precise) return;
-    const time = context.timeMs,
+    const time = context.timeMs + (context.ahead ?? 0),
       period = 1000 / options.changesPerSecond,
-      glowAt = -0.5 + 2 * sineInOut((time / 2800) % 1),
+      glowAt = -0.5 + 2 * sineInOut((time / GLOW) % 1),
       width = Math.max(1, surface.width),
       leading = surface.input.mask.findIndex((cell) =>
         /[0-9٠-٩۰-۹]/.test(cell.character),

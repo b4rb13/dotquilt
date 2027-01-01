@@ -31,7 +31,9 @@ function scramble(sequentialWords: boolean) {
             boundary = false;
           }
         }
-      const time = (context.timeMs * options.changesPerSecond) / 1000;
+      const time =
+        ((context.timeMs + (context.ahead ?? 0)) * options.changesPerSecond) /
+        1000;
       let word = -1;
       boundary = true;
       cells.forEach((cell, i) => {

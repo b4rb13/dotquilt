@@ -317,8 +317,13 @@ export class TextLoader extends LoadingController<'text'> {
     this.#value = value;
     const mask = this.mask ?? value;
     const displayMask = mask.length <= 256 ? mask : '';
-    if (this.#mask && this.#mask.textContent !== displayMask)
+    if (this.#mask && this.#mask.textContent !== displayMask) {
       this.#mask.textContent = displayMask;
+      // A number holds its width, like the text it becomes. Anything that
+      // could wrap, such as words or Japanese, may still shrink.
+      (this.#mask.parentElement as HTMLElement).style.minWidth =
+        /^[\p{N}\p{P}\p{S}a-z\u00a0\u202f]+$/iu.test(displayMask) ? 'auto' : '';
+    }
     let rect = this.getBoundingClientRect();
     let scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {

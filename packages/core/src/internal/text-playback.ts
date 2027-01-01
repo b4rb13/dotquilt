@@ -8,10 +8,11 @@ import type { HandoffFactory } from './handoff.js';
 import { createPainter, type Painter } from './painter.js';
 import type { Runner } from './runner.js';
 import { readSurface } from './surface.js';
-import type {
-  TextDraw,
-  TextReveal,
-  TextRevealFrame,
+import {
+  GLOW,
+  type TextDraw,
+  type TextReveal,
+  type TextRevealFrame,
 } from './text-definitions.js';
 
 // Type-erased private recipe views. Public factories validate the family/phase
@@ -25,6 +26,7 @@ interface HandoffRecipe {
   prepare(surface: TextDraw['surface'], options: object): unknown;
   frame(context: TextReveal, options: object): undefined;
 }
+let loaders = 0;
 // First-party recipes use the same bounded painter and document scheduler as
 // author callbacks. Their fixed capabilities need no custom-target collection.
 export function createTextRunner(
@@ -37,6 +39,7 @@ export function createTextRunner(
     phase = 0,
     previousSpeed = 1,
     failed = false;
+  const ahead = GLOW * loaders++;
   const dispose = () => {
     release?.();
     release = undefined;
@@ -74,6 +77,7 @@ export function createTextRunner(
           const context: TextDraw = {
             surface: (host as TextLoader)[readSurface]('text'),
             timeMs: phase,
+            ahead,
             dot,
           };
           (still ? definition.still : definition.frame)(
