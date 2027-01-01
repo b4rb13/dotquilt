@@ -63,6 +63,8 @@ The components are client components (`'use client'`), and they render on the se
 
 Keep functions such as `targetProvider` and custom animations inside client components: they can't be passed from a Server Component.
 
+[React Compiler](https://react.dev/learn/react-compiler) works with Dotquilt without any settings: our Next.js example is built and tested with `reactCompiler: true`.
+
 ### Suspense
 
 Suspense and a loading region do different jobs. Suspense waits for server-side work before sending HTML; a region shows a placeholder while the browser loads data. If you stream a server component through Suspense, you can use a Dotquilt placeholder as its fallback without a region:
