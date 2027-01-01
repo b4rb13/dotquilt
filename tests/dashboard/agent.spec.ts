@@ -84,6 +84,23 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
+test('the placeholder is as tall as what it stands for', async ({ page }) => {
+  const heights = () =>
+    page
+      .getByRole('group', { name: 'Invoices', exact: true })
+      .evaluate((region) => [
+        region.getBoundingClientRect().height,
+        region
+          .querySelector('[slot="placeholder"] > *')
+          ?.getBoundingClientRect().height,
+      ]);
+  const [pending, placeholder] = await heights();
+  expect(placeholder).toBeCloseTo(pending ?? 0, 0);
+  await show(page, 'ready');
+  await expect(filter(page)).toBeVisible();
+  expect((await heights())[0]).toBeCloseTo(pending ?? 0, 0);
+});
+
 test("an agent can't see or act on content that is still loading", async ({
   page,
 }) => {
