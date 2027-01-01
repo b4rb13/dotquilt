@@ -134,6 +134,8 @@ const events = {
 function on(names, update) {
   for (const name of names)
     document.addEventListener(name, ({ detail }) => {
+      // htmx 2's preload extension asks early, before anyone clicks.
+      if (detail.requestConfig?.headers['HX-Preloaded']) return;
       const content = (detail.ctx ?? detail).target;
       const region = content?.closest?.('dotquilt-region');
       if (region) update(region, content);
@@ -141,6 +143,7 @@ function on(names, update) {
 }
 
 on(events.start, (region, content) => {
+  content.querySelector(':scope > [role=alert]')?.remove();
   region.timing = undefined;
   region.state = content.childElementCount ? 'refreshing' : 'pending';
 });
@@ -148,13 +151,16 @@ on(events.done, (region) => {
   region.state = 'ready';
 });
 on(events.failed, (region, content) => {
-  if (!content.childElementCount)
-    content.textContent = 'This did not load. Try again.';
+  // Above what is already there, and announced by screen readers.
+  const message = document.createElement('p');
+  message.role = 'alert';
+  message.textContent = 'This did not load. Try again.';
+  content.prepend(message);
   region.update({ state: 'ready', timing: { duration: 0 } });
 });
 ```
 
-The first load shows the placeholder. Later ones keep the old content on screen with the quiet `refreshing` cue, and an error takes the placeholder away at once. Leave out `state="pending"` when nothing loads until someone clicks.
+The first load shows the placeholder. Later ones keep the old content on screen with the quiet `refreshing` cue, and an error shows its message at once, above any old content. Leave out `state="pending"` when nothing loads until someone clicks.
 
 Keep htmx's default swap, `innerHTML`. With `outerHTML`, htmx removes the element this code looks for, and the region stays pending.
 

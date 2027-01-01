@@ -133,7 +133,7 @@ export default defineConfig({
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
             { label: 'Astro', slug: 'docs/guides/astro' },
-            { label: 'Plain HTML', slug: 'docs/guides/html' },
+            { label: 'HTML, htmx, Turbo', slug: 'docs/guides/html' },
             {
               label: 'Preact, Solid, Lit, others',
               slug: 'docs/guides/other-frameworks',

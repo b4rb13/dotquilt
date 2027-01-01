@@ -42,15 +42,17 @@ for (const [version, { start, done, failed, nested }] of Object.entries(
       );
     });
     await page.addScriptTag({ content: code ?? '' });
-    const send = (name: string, html?: string) =>
+    const send = (name: string, html?: string, headers = {}) =>
       page.evaluate(
-        ([name, html, nested]) => {
+        ([name, html, nested, headers]) => {
           const target = document.getElementById('team') as HTMLElement;
           if (html) target.innerHTML = html;
           target.dispatchEvent(
             new CustomEvent(name, {
               bubbles: true,
-              detail: nested ? { ctx: { target } } : { target },
+              detail: nested
+                ? { ctx: { target } }
+                : { target, requestConfig: { headers } },
             }),
           );
           const region = document.querySelector('dotquilt-region');
@@ -59,12 +61,24 @@ for (const [version, { start, done, failed, nested }] of Object.entries(
             Reflect.get(region as object, 'timing')?.duration,
           ];
         },
-        [name, html, nested] as const,
+        [name, html, nested, headers] as const,
       );
     expect(await send(start)).toEqual(['pending', undefined]);
     expect(await send(failed)).toEqual(['ready', 0]);
-    await expect(page.locator('#team')).toHaveText(/did not load/);
+    await expect(page.getByRole('alert')).toHaveText(/did not load/);
     expect(await send(start)).toEqual(['pending', undefined]);
     expect(await send(done, '<p>Ada</p>')).toEqual(['ready', undefined]);
+    // htmx 2's preload extension asks early: nothing is loading yet.
+    if (!nested)
+      expect(await send(start, undefined, { 'HX-Preloaded': 'true' })).toEqual([
+        'ready',
+        undefined,
+      ]);
     expect(await send(start)).toEqual(['refreshing', undefined]);
+    // A failed refresh says so, and keeps what was there.
+    expect(await send(failed)).toEqual(['ready', 0]);
+    await expect(page.getByRole('alert')).toHaveText(/did not load/);
+    await expect(page.locator('#team')).toContainText('Ada');
+    expect(await send(start)).toEqual(['refreshing', undefined]);
+    await expect(page.getByRole('alert')).toHaveCount(0);
   });
