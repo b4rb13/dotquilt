@@ -285,7 +285,7 @@ Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-
 | `detail.reason` | What happened |
 | --- | --- |
 | `complete` | the animation ran to its end |
-| `immediate` | the content swapped in without animating: the visitor prefers reduced motion, `motion` is `paused`, the region is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion, `motion` is `paused`, the region is out of view, the content starts with a `role="alert"` (from 0.6.0), focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
 | `focus` | someone tabbed or clicked into the content, so the rest was skipped |
 | `restricted` | motion was switched off, or the region left the view, partway through |
 | `targets-changed`, `geometry-changed` | the `revealTargets` changed, or `refresh()` was called, partway through |

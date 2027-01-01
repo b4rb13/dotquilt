@@ -78,6 +78,39 @@ Read https://dotquilt.dev/upgrade-prompt.md and follow it to upgrade Dotquilt in
 
 Only what may need your attention. The [changelog](/docs/changelog/) has everything.
 
+### From 0.5 to 0.6
+
+Nothing has to change.
+
+#### May need a look
+
+- **Error messages show at once.** When the content of a region starts with a `role="alert"`, there is no handoff, and `dotquilt-handoff-end` gives the reason `immediate`. To have an alert arrive with the handoff as before, give the region a duration: `timing={{ duration: 1100 }}`.
+- **`delay` holds back more.** It now also counts for the first region a page adds in the browser, and for the marks that show during a refresh. A test that expects either of them at once has to wait for the delay.
+- **A new console message, `ignored-content`,** points at content inside a loader that never shows it, such as a `<table>` in a `TableLoader`. If your tests fail on any warning, follow its link.
+- **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade).
+
+#### Looks different by itself
+
+Snapshots of these loading states change.
+
+- **Names in more alphabets wait as characters:** accented Latin, Greek, Cyrillic, Armenian, Georgian and Hebrew. They used to wait as a plain grid of marks.
+- **A `TextLoader` at rest is easier to see,** and figures side by side no longer show the same digits.
+- **Small blocks look like their shape.** A 16 px icon is four dots, was one.
+- **Black, orange and other strong backgrounds** hand over as shapes, where only their words had marks.
+- **Lines, boxes and cards keep their places** in the handoff: marks no longer cross from one to another, and lines the text doesn't need fade where they are.
+- **Number cells in a `TableLoader`** keep a cell's padding on their right.
+
+#### Code you can delete
+
+All optional: what you have keeps working.
+
+| Search for | What to do |
+| --- | --- |
+| `duration: 0` next to an error | Remove it if the region's content starts with a `role="alert"` when it fails. Keep it for a `TextLoader` and for messages that aren't alerts. |
+| React: a loader in `<Suspense fallback>` | [`SuspenseRegion`](/docs/guides/react/#suspense) hands over to the content, where a fallback is swapped out. |
+| Svelte: `{#await}` around a region, or state set from `.then()` | [`AwaitRegion`](/docs/guides/svelte/#streamed-promises) takes the promise itself. |
+| A declaration file that lists `dotquilt-` elements | Import the types from [`dotquilt/jsx`](/docs/guides/other-frameworks/) (Preact, Solid and React 18). |
+
 ### From 0.4 to 0.5
 
 Nothing has to change, unless your tests fail on console warnings.
