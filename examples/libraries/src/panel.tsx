@@ -1,5 +1,5 @@
 import { LoadingRegion } from '@dotquilt/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 /** One request: its latest data, and whether it is running or has failed. */
 export interface Result<T> {
@@ -30,9 +30,17 @@ export function Panel<T extends readonly unknown[]>({
   children(data: T): ReactNode;
 }) {
   const { data, failed } = result;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const retry = () => {
+    // The button is about to go: keep a keyboard user's place.
+    heading.current?.focus();
+    result.retry();
+  };
   return (
     <section>
-      <h2>{label}</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        {label}
+      </h2>
       <LoadingRegion
         aria-label={label}
         state={stateOf(result)}
@@ -48,7 +56,7 @@ export function Panel<T extends readonly unknown[]>({
       {failed ? (
         <p role="alert">
           Couldn’t load this.{' '}
-          <button type="button" onClick={result.retry}>
+          <button type="button" onClick={retry}>
             Try again
           </button>
         </p>

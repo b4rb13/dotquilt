@@ -64,8 +64,10 @@ test('a failure is announced, and trying again shows the skeleton', async ({
   await click(page, 'Table fails');
   await expect(page.getByRole('alert')).toContainText('Couldn’t load this.');
   await shows(page, 'Revenue by month', 'pending');
-  await click(page, 'Try again');
+  // With the keyboard, whose place the button doesn't take with it.
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Invoices' })).toBeFocused();
   await shows(page, 'Invoices', 'pending');
   await click(page, 'Table arrives');
   await expect(page.getByRole('cell', { name: 'Globex' })).toBeVisible();

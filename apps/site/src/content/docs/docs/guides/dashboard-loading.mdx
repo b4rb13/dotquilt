@@ -264,7 +264,7 @@ A query library tells you whether a request is running and whether you already h
   </TabItem>
 </Tabs>
 
-- **Another key starts again.** When the key changes, both libraries drop the old data, so the skeleton comes back. To keep the old values on screen instead, use `placeholderData: keepPreviousData` in TanStack Query or `keepPreviousData: true` in SWR.
+- **Another key starts again.** When the key changes, both libraries drop the old data, so the skeleton comes back. To keep the old values on screen instead, use `placeholderData: keepPreviousData` in TanStack Query or `keepPreviousData: true` in SWR. If the new request then fails, TanStack Query drops the old values too, so the panel shows only its message: give a table that pages a `min-height`, so the page below it stays put.
 - **Failures show at different times.** Both libraries retry a failed request by themselves. TanStack Query counts its retries as loading, so the skeleton stays until the last one fails. SWR reports the failure at once and tries again later.
 
 The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) runs both libraries through a first load, a refresh, an empty answer and a failure.
@@ -272,6 +272,8 @@ The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/librar
 ## Don't flash on fast answers
 
 Cached data often arrives in a few milliseconds. With a `delay` of 150, a load shorter than 150 ms never shows the skeleton. With a `minDisplay` of 500, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
+
+In an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
 
 ## Empty is not loading
 
@@ -281,6 +283,7 @@ When a request succeeds with no rows, end the loading state and say so: "No invo
 
 - Show the error in that panel, and leave the others alone.
 - Offer a way to try again. The first load shows its skeleton again.
+- The button goes as soon as it's pressed, so move the focus first, or someone using a keyboard is sent back to the top of the page. The panel moves it to its heading.
 - If older data is on screen, keep it, and put the error beside it.
 - Give the message `role="alert"`, so screen readers announce it.
 
