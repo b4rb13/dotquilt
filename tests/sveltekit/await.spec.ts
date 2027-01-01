@@ -50,7 +50,8 @@ test('a streamed promise hands over, page after page, and so does a failure', as
   const notes = page.getByRole('group', { name: 'Notes' });
   await expect(notes).toContainText('Report 1: revenue');
   await expect(notes).toHaveAttribute('data-presentation', 'ready');
-  expect(await seen(page)).toEqual(handedOver);
+  // The last frame is noted just after the region turns ready.
+  await expect.poll(() => seen(page)).toEqual(handedOver);
 
   await forget(page);
   await page.getByRole('link', { name: 'Second' }).click();
@@ -58,7 +59,9 @@ test('a streamed promise hands over, page after page, and so does a failure', as
   await expect(notes).not.toContainText('Report 1');
   await expect(notes).toContainText('Report 2: revenue');
   await expect(notes).toHaveAttribute('data-presentation', 'ready');
-  expect((await seen(page)).slice(-3)).toEqual(handedOver);
+  await expect
+    .poll(async () => (await seen(page)).slice(-3))
+    .toEqual(handedOver);
 
   await page.getByRole('link', { name: 'Missing' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
@@ -103,7 +106,7 @@ test('an answer that is already there shows without a placeholder', async ({
   const weather = page.getByRole('group', { name: 'Weather' });
   await expect(weather).toContainText('Oslo');
   await expect(weather).toHaveAttribute('data-presentation', 'ready');
-  expect(await seen(page)).toEqual(handedOver);
+  await expect.poll(() => seen(page)).toEqual(handedOver);
   await toggle.uncheck();
   await forget(page);
   await toggle.check();
