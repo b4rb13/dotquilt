@@ -1314,15 +1314,14 @@ export function planMorph(
         if (!apart) used.add(seed);
       }
     }
-    // Marks nobody needs fold into the nearest destination and fade: their own
-    // part's, or for a spare line any line's in its group, so the whole
-    // skeleton becomes the content. Spare lines fold straight up or down, as
-    // together they would bunch up at the end of a short text. A spare block
-    // or circle stays put until the front passes.
+    // Marks nobody needs fold into the nearest destination of their own part
+    // and fade. A spare line fades where it is, ahead of the front: folded into
+    // a line above, several would fan out. A spare block or circle stays put
+    // until the front passes.
     const everywhere = [...destinations.values()].flat();
     for (const part of group.parts) {
-      const own = destinations.get(part),
-        points = own ?? (part.kind === 'row' ? everywhere : undefined);
+      const points = destinations.get(part);
+      const fades = !points && part.kind === 'row' && everywhere.length > 0;
       // Words that land on a spare shape take its place.
       const under = new Set(
         points
@@ -1336,16 +1335,15 @@ export function planMorph(
       for (const seed of part.seeds) {
         if (used.has(seed)) continue;
         let to: { x: number; y: number } | undefined =
-          under.has(seed) || under.size * 4 > part.seeds.length
+          fades || under.has(seed) || under.size * 4 > part.seeds.length
             ? seed
             : undefined;
         let d = Number.POSITIVE_INFINITY;
         for (const point of points ?? []) {
-          const e =
-            (own ? (point.x - seed.x) ** 2 : 0) + (point.y - seed.y) ** 2;
+          const e = (point.x - seed.x) ** 2 + (point.y - seed.y) ** 2;
           if (e < d) {
             d = e;
-            to = own ? point : { x: seed.x, y: point.y };
+            to = point;
           }
         }
         travels.push({

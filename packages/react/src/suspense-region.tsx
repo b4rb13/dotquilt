@@ -5,6 +5,7 @@ import {
   Suspense,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -51,19 +52,29 @@ export const SuspenseRegion = /* @__PURE__ */ forwardRef<
     if (host.current?.querySelector(':scope > [data-dotquilt-shown]'))
       setShown(true);
   }, []);
+  // The same element while the content is the same. With a new one, React drops
+  // the server's HTML of a boundary that still waits to be hydrated.
+  const boundary = useMemo(
+    () => (
+      <Suspense>
+        {children}
+        <Shown onChange={setShown} />
+      </Suspense>
+    ),
+    [children],
+  );
   return (
     <>
       {policy.mode === 'inline' &&
         sheet(suspenseRegionStyles, policy, 'suspense', nonce)}
       <LoadingRegion
+        // The element itself may have gone on to `ready` before React hydrates it.
+        suppressHydrationWarning
         {...props}
         ref={host}
         state={shown ? (refreshing ? 'refreshing' : 'ready') : 'pending'}
       >
-        <Suspense>
-          {children}
-          <Shown onChange={setShown} />
-        </Suspense>
+        {boundary}
       </LoadingRegion>
     </>
   );

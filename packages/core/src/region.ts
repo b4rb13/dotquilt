@@ -101,6 +101,17 @@ export class LoadingRegion extends LoadingController<'region'> {
   }
   protected override settled(): void {}
   /**
+   * A React SuspenseRegion marks the end of its content. Content from the
+   * server is there before React hydrates it and sets the state. React hides
+   * the marker with an inline style while the content suspends again.
+   */
+  protected override arrived(): boolean {
+    return (
+      this.state === 'pending' &&
+      !!this.querySelector(':scope > [data-dotquilt-shown]:not([style*=none])')
+    );
+  }
+  /**
    * The content starts with an alert: nothing visible comes before it. An alert
    * that is always there, and empty until something fails, has no height.
    */

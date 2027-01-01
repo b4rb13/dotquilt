@@ -153,3 +153,26 @@ test('an error boundary’s alert shows at once, without the handoff', async ({
   await ready(page, 'Notes');
   expect(await seen(page)).toEqual(['dots', 'content']);
 });
+
+for (const [id, name] of [
+  ['inside', 'Waits inside'],
+  ['beside', 'Waits with others'],
+] as const)
+  test(`content in the HTML stays while hydration waits: ${id}`, async ({
+    page,
+  }) => {
+    const errors = await watch(page, id);
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') warnings.push(message.text());
+    });
+    await page.goto('/suspense/late');
+    await ready(page, name);
+    // Hydration waits for a second, then goes on.
+    await page.waitForTimeout(500);
+    await expect(page.locator(`#${id} > p`)).toBeVisible({ timeout: 1 });
+    await page.waitForTimeout(1100);
+    await ready(page, name);
+    expect(await seen(page)).toEqual(['content']);
+    expect([...errors, ...warnings]).toEqual([]);
+  });

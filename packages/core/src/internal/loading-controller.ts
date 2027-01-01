@@ -520,9 +520,11 @@ export abstract class LoadingController<
     if (!w) return;
     const [content, placeholder, refresh] = w;
     const revision = this.#revision;
-    const requested = this.state;
     const attribute = this.getAttribute('state');
-    const invalid = attribute !== null && attribute !== requested;
+    const invalid = attribute !== null && attribute !== this.state;
+    // Once the placeholder has shown, the state alone says when it goes.
+    const requested =
+      this.#previous !== 'pending' && this.arrived?.() ? 'ready' : this.state;
     const waiting = this.hasAttribute('data-dotquilt-waiting');
     const first = !this.#rendered;
     this.#rendered = true;
@@ -684,6 +686,8 @@ export abstract class LoadingController<
       task();
     }, ms);
   }
+  /** Whether the content is there, though `state` doesn't say so yet. */
+  protected arrived?(): boolean;
   /** Whether what arrived is an error message, which shows at once. */
   protected failed?(): boolean;
   #start(revision: number, [content, placeholder]: Layers): void {

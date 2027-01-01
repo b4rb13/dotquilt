@@ -52,15 +52,22 @@ async function follow(page: Page, placeholder: string, content: string) {
           far = Math.max(far, Math.abs(y - (path?.from ?? y)));
         }
       }
-      // Marks darken as they arrive. A spare line's fold into its neighbours
-      // and fade: they have no place to go.
+      // Marks darken as they arrive. A spare line's fade: they have no place
+      // to go. Here the third line and those below it.
       const paths = [...seen.values()].filter(({ shown }) => shown > 0.5);
+      const left = [...seen.values()].filter(
+        ({ from, shown }) => shown <= 0.5 && from > 50,
+      );
+      const spare = {
+        marks: left.length,
+        moved: left.filter(({ from, to }) => Math.abs(to - from) > 2).length,
+      };
       const crossed = paths.filter((a) =>
         paths.some((b) => b.from - a.from > 12 && a.to - b.to > 12),
       ).length;
       // Marks that end in the first 18 px, where a row's icon is.
       const icons = paths.filter(({ x }) => x < 18).length;
-      return { ended, marks: paths.length, far, crossed, icons };
+      return { ended, marks: paths.length, far, crossed, icons, spare };
     },
     [placeholder, content],
   );
@@ -180,4 +187,17 @@ test('a small block hands over from the dots it shows', async ({ page }) => {
   // Four dots to four places about where they were, not one dot to all. In
   // WebKit they start a little closer together (wholeBlock).
   expect(far).toBeLessThan(3);
+});
+
+test('spare lines fade where they are', async ({ page }) => {
+  const { ended, marks, spare } = await follow(
+    page,
+    line(5),
+    `<p>${words}</p>`,
+  );
+  expect(ended).toBe(true);
+  expect(marks).toBeGreaterThan(50);
+  expect(spare.marks).toBeGreaterThan(100);
+  // Folded into the last line of text, they used to fan out.
+  expect(spare.moved).toBe(0);
 });
