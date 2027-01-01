@@ -76,7 +76,7 @@ Read https://dotquilt.dev/upgrade-prompt.md and follow it to upgrade Dotquilt in
 
 ## Version by version
 
-Only what may need your attention. The [changelog](/docs/changelog/) has everything.
+Only what may need your attention. Coming from further back? Start here and read on down to your version. The [changelog](/docs/changelog/) has everything.
 
 ### From 0.4 to 0.5
 
@@ -85,7 +85,7 @@ Most apps have nothing to change. Three things can need a look: tests that fail 
 #### May need a look
 
 - **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any warning, they may now point at a real mistake: follow its link.
-- **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade).
+- **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade): with the old ones the loaders lose their styles.
 - **TypeScript:** `cycle` can be a number now, so `region.cycle` and an event's `detail.cycle` have the type `string | number | undefined`. If you store one as a string, wrap it in `String()`.
 - **Vue:** the slots of `LoadingRegion` are typed, so `vue-tsc` now reports a misspelt slot name. That slot never showed.
 
@@ -96,6 +96,7 @@ Snapshots of these loading states change.
 - **Bar and scatter charts wait as bars and points.** `ChartLoader` used to show a line for every `variant`. For the old line, pass `animations={{ idle: ridge() }}`.
 - **Loading figures change more calmly.** Each character of a `TextLoader` changes about twice a second, was 3.6 times, so most of the number can be read at any moment. For the old pace, pass [`scramble({ changesPerSecond: 3.6 })`](/docs/components/text-loader/#animations). Amounts in Hebrew, Arabic and Persian now wait as characters too.
 - **Text placeholders are easier to see** in their first four seconds.
+- **The `lift` hover effect** also lights up loaders right next to the pointer, and goes on answering once a placeholder has come to rest.
 - **Small avatars are round.** A `SkeletonCircle` under 45 px used to draw a square or a plus of dots.
 - **Charts draw only whole marks,** so their right and bottom edges look a little different.
 - **Image placeholders follow `aspect-ratio`.** A `SkeletonBlock` used to stay one line tall unless you gave it a height. One with no height of its own now also fills a stretched grid or flex cell.
