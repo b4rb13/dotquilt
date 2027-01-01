@@ -32,9 +32,9 @@ import {
   defaultTextIdle as idle,
 } from './internal/text-definitions.js';
 import {
-  canDraw,
   isBlock,
   isDirectionMark,
+  matrixOf,
   standsAlone,
 } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
@@ -339,7 +339,7 @@ export class TextLoader extends LoadingController<'text'> {
       )
     )
       value = value.replace(/[ \t\n\r]+/g, ' ').trim();
-    return [nodes, value, precise && canDraw(value)];
+    return [nodes, value, precise];
   }
   [readSurface](
     _family: 'text',
@@ -431,7 +431,6 @@ export class TextLoader extends LoadingController<'text'> {
     const supported =
       plain &&
       mask.length <= 256 &&
-      canDraw(mask) &&
       // Brackets may be mirrored there, which their boxes don't say.
       !(
         /[()<>[\]{}]/.test(mask + value) &&
@@ -454,27 +453,24 @@ export class TextLoader extends LoadingController<'text'> {
       rect = now;
       scale = this.#scale();
     }
-    // A character from a fallback font, often a currency sign, sits a little
-    // higher or lower than the rest; one on another line sits much lower.
-    const singleLine = ([first, ...rest]: readonly GlyphCell[]) =>
-      rest.every(
-        ({ bounds }) =>
-          !!first &&
-          Math.abs(bounds.y - first.bounds.y) < first.bounds.height / 2,
-      );
+    const marks = (cells: readonly GlyphCell[]) =>
+      cells.reduce((sum, cell) => sum + matrixOf(cell).columns * 7, 0);
     const count = Math.max(
-      maskCells.length * 35,
-      valueCells.length * 35 + this.#source.length,
+      marks(maskCells),
+      marks(valueCells) + this.#source.length,
     );
     const precise =
       !!supported &&
-      singleLine(maskCells) &&
-      singleLine(valueCells) &&
       count <= 4096 &&
       documentDots(this.ownerDocument) + count <= 16384 &&
       rect.width > 0 &&
       rect.height > 0;
-    this.toggleAttribute('data-dotquilt-glyphs', precise);
+    // Characters that waited leave as they are, also when there are too many to
+    // travel: no grid takes their place.
+    this.toggleAttribute(
+      'data-dotquilt-glyphs',
+      precise || this.#source.length > 0,
+    );
     // Content that isn't plain text reports again only after it was plain.
     if (!plain) this.report('generic-text-fallback', 'children');
     else this.accept('children');
@@ -513,7 +509,9 @@ export class TextLoader extends LoadingController<'text'> {
       return;
     }
     const surface = this[readSurface]('text');
-    if (!this.mask && !this.#value) this.report('missing-mask', 'mask');
+    // Text that is too long has a field of its own, and its own message.
+    if (!this.mask && !this.#value && this.#plain()[2])
+      this.report('missing-mask', 'mask');
     if (
       !surface.input.precise ||
       !surface.input.mask.length ||

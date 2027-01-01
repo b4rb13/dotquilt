@@ -181,7 +181,7 @@ for (const variant of ['scrambleCharacters', 'scrambleWords'] as const)
     await open(page, 'native');
     await recipe(page, 'native', variant);
     await page.evaluate(() => {
-      window.m4Text.text('مرحبا 👋🏽');
+      window.m4Text.text('A'.repeat(200));
       window.m4Text.update({
         mask: undefined,
         state: 'pending',
@@ -194,7 +194,7 @@ for (const variant of ['scrambleCharacters', 'scrambleWords'] as const)
     ).toBe(false);
     await state(page, 'native', 'ready');
     await page.clock.runFor(1200);
-    await expect(page.locator('#text')).toContainText('مرحبا 👋🏽');
+    await expect(page.locator('#text')).toContainText('A'.repeat(200));
     await page.evaluate(() => {
       window.m4Text.text('Ready soon');
       window.m4Text.update({ state: 'pending', cycle: 'plain' });

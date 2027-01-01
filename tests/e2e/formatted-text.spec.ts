@@ -56,14 +56,35 @@ test('a value on a line of its own in the HTML loads like any other', async ({
   expect(rest).toEqual([plain, masked, plain, masked]);
 });
 
-test('a line break that shows still gets the plain field', async ({ page }) => {
+test('a line break that shows puts the characters on two lines', async ({
+  page,
+}) => {
   await page.goto('/?component=text-loader');
   await page.waitForFunction(() => document.body.dataset.ready === 'true');
   await page.evaluate(() => {
     document.body.innerHTML =
-      '<p style="white-space: pre-line"><dotquilt-text-loader state="pending" motion="paused" aria-label="Order">Order\nINV-2043</dotquilt-text-loader></p>';
+      '<p style="white-space: pre-line"><dotquilt-text-loader style="font: 20px/40px sans-serif" state="pending" motion="paused" aria-label="Order">Order\nINV-2043</dotquilt-text-loader></p>';
   });
   const loader = page.locator('dotquilt-text-loader');
-  await expect(loader).toHaveAttribute('data-presentation', 'pending');
-  await expect(loader).not.toHaveAttribute('data-dotquilt-glyphs');
+  await expect(loader).toHaveAttribute('data-dotquilt-glyphs', '');
+  // On each 40 px line, as wide as its own word.
+  const widths = () =>
+    loader.evaluate((host) =>
+      [0, 1].map((line) => {
+        const xs = [
+          ...(host.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-painter] circle',
+          ) ?? []),
+        ]
+          .filter((mark) => {
+            const y = Number(mark.getAttribute('cy'));
+            return y > line * 40 && y < (line + 1) * 40;
+          })
+          .map((mark) => Number(mark.getAttribute('cx')));
+        return Math.max(...xs) - Math.min(...xs);
+      }),
+    );
+  await expect.poll(async () => (await widths())[0]).toBeGreaterThan(30);
+  const [order, number] = await widths();
+  expect(number).toBeGreaterThan((order as number) * 1.3);
 });

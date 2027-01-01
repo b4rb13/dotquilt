@@ -342,14 +342,14 @@ function markAlpha(surface: Element) {
 }
 
 for (const mark of ['dot', 'square'] as const)
-  test(`text-loader: text outside its glyph set still shows a visible placeholder (${mark})`, async ({
+  test(`text-loader: text too long for characters still shows a visible placeholder (${mark})`, async ({
     page,
   }) => {
-    // The character effect covers upright alphabets; other scripts fall back
-    // to a plain field of marks, which used to be drawn in a transparent colour.
+    // Such text falls back to a plain field of marks, which used to be drawn in
+    // a transparent colour.
     await open(
       page,
-      `component=text-loader&text=${encodeURIComponent('東京タワー €')}&mark=${mark}`,
+      `component=text-loader&text=${'A'.repeat(300)}&mark=${mark}`,
     );
     const result = await page.evaluate(`(() => {
       const markAlpha = ${markAlpha.toString()};

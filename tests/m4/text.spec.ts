@@ -884,7 +884,7 @@ test('normal-speed rich variants complete and release all owned resources', asyn
       ['labelPulse', 'lock'],
       ['labelPulse', 'printText'],
     ] as const) {
-      for (const value of ['42.50', 'Loading', 'مرحبا 👋🏽']) {
+      for (const value of ['42.50', 'Loading', 'مرحبا 👋🏽', 'A'.repeat(300)]) {
         await page.evaluate(
           ({ idle, handoff, value }) => {
             window.m4Text.text(value);
@@ -904,7 +904,7 @@ test('normal-speed rich variants complete and release all owned resources', asyn
         );
         expect(
           await page.evaluate(() => window.m4Text.surface().input.precise),
-        ).toBe(value !== 'مرحبا 👋🏽');
+        ).toBe(value.length < 300);
         await page.waitForTimeout(420);
         await page.evaluate(() => window.m4Text.update({ state: 'ready' }));
         await expect(page.locator('#text')).toHaveAttribute(

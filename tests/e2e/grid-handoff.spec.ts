@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+// An `<i>` is more than plain text, so these keep the plain grid.
 // Text without characters used to pop in within 150 ms, its grid still whole
 // until the last frame, beside texts that took a second to hand over.
 test('the plain grid leaves where its text wipes in', async ({ page }) => {
@@ -7,11 +8,11 @@ test('the plain grid leaves where its text wipes in', async ({ page }) => {
   await page.waitForFunction(() => document.body.dataset.ready === 'true');
   await page.evaluate(() => {
     const loader = (text: string) =>
-      `<dotquilt-text-loader style="display:grid" state="pending" aria-label="Name">${text}</dotquilt-text-loader>`;
+      `<dotquilt-text-loader style="display:grid;white-space:pre" state="pending" aria-label="Name">${text}<i></i></dotquilt-text-loader>`;
     document.body.innerHTML = `<div style="font:20px/30px sans-serif;width:300px">
-      <div>${loader('東京タワー東京')}</div>
-      <div style="text-align:right">${loader('東京タワー東京')}</div>
-      <div dir="rtl">${loader('محمد علي محمد')}</div>
+      <div>${loader('Tokyo Tower\nin Tokyo')}</div>
+      <div style="text-align:right">${loader('Tokyo Tower\nin Tokyo')}</div>
+      <div dir="rtl">${loader('محمد علي\nمحمد')}</div>
     </div>`;
   });
   await page.waitForTimeout(200);

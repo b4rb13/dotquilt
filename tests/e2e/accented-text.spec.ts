@@ -89,16 +89,3 @@ test('letters of other alphabets wait as themselves', async ({ page }) => {
     expect(marks.tenths, name).toBeGreaterThanOrEqual(8);
   }
 });
-
-test('scripts that join their letters or need finer ones keep the plain grid', async ({
-  page,
-}) => {
-  for (const text of ['東京', 'अनिता', 'محمد']) {
-    await page.goto(`/?component=text-loader&text=${encodeURIComponent(text)}`);
-    await page.waitForFunction(() => document.body.dataset.ready === 'true');
-    await expect(
-      page.locator('dotquilt-text-loader').first(),
-      text,
-    ).not.toHaveAttribute('data-dotquilt-glyphs');
-  }
-});

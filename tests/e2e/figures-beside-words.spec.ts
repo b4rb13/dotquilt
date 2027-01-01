@@ -21,6 +21,10 @@ const figures = [
   '1,2 mln soʻm',
   '42.5 ק״מ',
   '4.8 ⭐',
+  'محمد علي',
+  'नई दिल्ली',
+  'ภาษาไทย',
+  'Maria 🎉',
 ];
 
 test('a figure beside a word in any script waits as characters', async ({
@@ -90,3 +94,31 @@ for (const [figure, word] of [
     expect(seen.uneven).toBeLessThan(0.3);
     expect(seen.share).toBeGreaterThan(0.75);
   });
+
+// A word's block holds many more marks than a letter. Counted as one letter,
+// a page of long titles could draw far more than a page may.
+test('a page of long titles stays within the marks a page may draw', async ({
+  page,
+}) => {
+  await page.goto('/?component=text-loader');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const marks = await page.evaluate(async () => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    const title = 'राष्ट्रीय '.repeat(7).trim();
+    stage.style.width = '4000px';
+    stage.innerHTML =
+      `<dotquilt-text-loader state="pending" motion="paused" aria-label="Title">${title}</dotquilt-text-loader><br>`.repeat(
+        16,
+      );
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return [...stage.querySelectorAll('dotquilt-text-loader')].reduce(
+      (sum, loader) =>
+        sum +
+        (loader.shadowRoot?.querySelectorAll('[data-dotquilt-painter] circle')
+          .length ?? 0),
+      0,
+    );
+  });
+  expect(marks).toBeGreaterThan(5000);
+  expect(marks).toBeLessThanOrEqual(16_384);
+});

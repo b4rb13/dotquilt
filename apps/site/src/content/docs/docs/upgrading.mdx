@@ -95,7 +95,9 @@ Your code can stay as it is. With a strict Content Security Policy or external s
 Snapshots of these loading states change.
 
 - **Names in more alphabets wait as characters:** accented Latin, Greek, Cyrillic, Armenian, Georgian and Hebrew. They used to wait as a plain grid of marks.
-- **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. So do figures beside words in any script, and emoji: in `¥123万`, `١٫٢ مليون` or `₹12 लाख`, the digits wait as digits and the rest as small blocks. One such character used to turn the whole figure into a plain grid.
+- **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. One such character used to turn the whole figure into a plain grid.
+- **Titles that wrap wait line by line:** every line shows its own characters or words, and an empty TextLoader holds the height its `mask` will take. Only the first line used to have marks, in a plain grid. Text over 256 characters, which showed nothing while it waited, has a plain grid over all its lines.
+- **Every script waits as words:** a title in Arabic, Hindi or Thai waits as one small block per word, and Chinese, Japanese or Korean as one per character, in place of a plain grid. Beside them, as in `¥123万`, `₹12 लाख` or `Maria 🎉`, digits and letters wait as themselves.
 - **A `TextLoader` at rest is easier to see,** and figures side by side no longer show the same digits.
 - **A `TextLoader`'s value inside `<strong>` or `<span>`** takes shape character by character. It used to fade in.
 - **Small blocks look like their shape.** With the default dots, a 16 px `SkeletonBlock` is four dots, was one.

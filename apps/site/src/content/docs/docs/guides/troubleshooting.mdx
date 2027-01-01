@@ -50,13 +50,13 @@ Give the TextLoader a [`mask`](#missing-mask).
 
 ### A number shows a plain grid of marks
 
-TextLoader draws the characters of one line of text; for anything else it shows a plain grid in the text's place. In plain HTML, versions up to 0.5.0 also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
+TextLoader draws the characters of plain text, up to 256 of them; for anything else it shows a plain grid in the text's place. Versions up to 0.5.0 draw one line only. In plain HTML, they also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
 
 ```html
 <dotquilt-text-loader mask="$00,000" aria-label="Revenue">$48,210</dotquilt-text-loader>
 ```
 
-In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
+In React, Vue, Svelte and Angular it doesn't matter. Up to 0.5.0, accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
 
 ### The page jumps when the content arrives
 
@@ -252,7 +252,7 @@ These are limits and fallbacks that work as designed, so the console stays quiet
 
 | `code` | What happened |
 | --- | --- |
-| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
+| `generic-text-fallback` | TextLoader holds more than plain text, or text longer than 256 characters. Up to 0.5.0, also characters it can't draw. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
 | `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws: 4,096 for a loader and 16,384 for the page's loaders on screen. The rest use a simpler drawing, and nothing breaks. For the full effect, set `--dotquilt-dot-gap` higher on a very large loader, or split it. |
 | `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
 | `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |

@@ -60,9 +60,11 @@ export const textMorphDefinition = /* @__PURE__ */ Object.freeze({
     const owned = cells.map((): Dot[] => []);
     for (const dot of source) {
       // From its edge: a narrow digit takes none of the wide block beside it.
-      const away = cells.map(
-        ({ bounds }, i) =>
-          Math.abs((centres[i] ?? 0) - dot.x) - bounds.width / 2,
+      const away = cells.map(({ bounds: { x, y, width, height } }) =>
+        Math.max(
+          Math.abs(x + width / 2 - dot.x) - width / 2,
+          Math.abs(y + height / 2 - dot.y) - height / 2,
+        ),
       );
       owned[away.indexOf(Math.min(...away))]?.push(dot);
     }

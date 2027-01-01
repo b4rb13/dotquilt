@@ -487,7 +487,7 @@ test('both idles and seven treatments: frozen convergence captures and natural-s
 test('invalid target ownership, target limits and unsupported text preserve current content', async ({
   page,
 }) => {
-  for (const mode of ['outside', 'nested', 'limit', 'unicode']) {
+  for (const mode of ['outside', 'nested', 'limit']) {
     await page.goto('/table');
     await expectPaint(page.locator('#table'));
     await page.evaluate((mode) => {
@@ -505,8 +505,6 @@ test('invalid target ownership, target limits and unsupported text preserve curr
           id: String(i),
           element: row,
         }));
-      if (mode === 'unicode')
-        (document.querySelector('td') as HTMLElement).textContent = '漢字';
       window.tableTest.ready();
     }, mode);
     await expect(page.locator('#table-region')).toHaveAttribute(
@@ -519,21 +517,22 @@ test('invalid target ownership, target limits and unsupported text preserve curr
     ).toBeGreaterThan(0);
   }
 });
-test('a cell with a figure and a Japanese unit takes shape like the others', async ({
-  page,
-}) => {
-  await page.goto('/table');
-  await expectPaint(page.locator('#table'));
-  await page.evaluate(() => {
-    (document.querySelector('td') as HTMLElement).textContent = '12 個';
-    window.tableTest.ready(1600);
+for (const text of ['12 個', '漢字', 'مليون'])
+  test(`a cell with "${text}" takes shape like the others`, async ({
+    page,
+  }) => {
+    await page.goto('/table');
+    await expectPaint(page.locator('#table'));
+    await page.evaluate((text) => {
+      (document.querySelector('td') as HTMLElement).textContent = text;
+      window.tableTest.ready(1600);
+    }, text);
+    await expect(page.locator('#table-region')).toHaveAttribute(
+      'data-presentation',
+      'handoff',
+    );
+    expect(await page.evaluate(() => window.tableTest.errors)).toEqual([]);
   });
-  await expect(page.locator('#table-region')).toHaveAttribute(
-    'data-presentation',
-    'handoff',
-  );
-  expect(await page.evaluate(() => window.tableTest.errors)).toEqual([]);
-});
 test('geometry/font invalidation and supersession from the start event cancel obsolete work', async ({
   page,
 }) => {

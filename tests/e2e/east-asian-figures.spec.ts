@@ -17,6 +17,8 @@ const figures = [
   '第3四半期',
   '3つ',
   '12 人々',
+  '東京タワー',
+  '서울 날씨',
 ];
 
 test('a figure with a Chinese, Japanese or Korean unit waits as characters', async ({

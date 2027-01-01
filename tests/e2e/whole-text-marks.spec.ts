@@ -86,7 +86,7 @@ test('a plain grid of text marks ends on whole marks', async ({ page }) => {
           marks
             .map(
               (mark) =>
-                `<dotquilt-text-loader style="font:${size}px/${size + 5}px sans-serif" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name">東京タワ</dotquilt-text-loader>`,
+                `<dotquilt-text-loader style="font:${size}px/${size + 5}px sans-serif" data-grid="${mark}" mark="${mark}" state="pending" motion="paused" aria-label="Name" dir="rtl">(Tokyo)</dotquilt-text-loader>`,
             )
             .join(''),
         )

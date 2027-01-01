@@ -161,7 +161,7 @@ test('semantic geometry is copied/frozen, null alone permits a second attempt an
 test('malformed, unsupported, async and oversized nested geometry fail once before copying excess data', () => {
   const invalid = [
     Promise.resolve(sample),
-    { kind: 'table', cells: [{ ...sample.cells[0], text: '漢字' }] },
+    { kind: 'table', cells: [{ ...sample.cells[0], text: 5 }] },
     { kind: 'table', cells: Array(1001).fill(sample.cells[0]) },
     {
       kind: 'table',

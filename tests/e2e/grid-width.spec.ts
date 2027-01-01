@@ -9,11 +9,11 @@ test('the plain grid is as wide as its text, on the side the text is on', async 
   await page.waitForFunction(() => document.body.dataset.ready === 'true');
   await page.evaluate(() => {
     const loader = (text: string) =>
-      `<dotquilt-text-loader style="display:grid" state="pending" motion="paused" aria-label="Name">${text}</dotquilt-text-loader>`;
+      `<dotquilt-text-loader style="display:grid;white-space:pre-wrap" state="pending" motion="paused" aria-label="Name">${text}<i></i></dotquilt-text-loader>`;
     document.body.innerHTML = `<div style="font:20px/30px sans-serif;width:300px">
-      <div>${loader('東京')}</div>
-      <div style="text-align:right">${loader('東京')}</div>
-      <div>${loader('東京は日本の首都であり、世界最大の都市圏の一つです。')}</div>
+      <div>${loader('Tok\nyo')}</div>
+      <div style="text-align:right">${loader('Tok\nyo')}</div>
+      <div>${loader('Tokyo is the capital of Japan, and one of the largest cities')}</div>
     </div>`;
   });
   const loaders = page.locator('dotquilt-text-loader');

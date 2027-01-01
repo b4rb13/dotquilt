@@ -56,16 +56,32 @@ const known = (character: string): boolean => {
 };
 /**
  * Chinese, Japanese and Korean need far finer marks than these, and scripts
- * such as Arabic join their letters. Beside digits, as in `¥123万` or
- * `١٫٢ مليون`, each such character or word waits as a small block.
+ * such as Arabic join their letters. Each such character or word waits as a
+ * small block, and so does an emoji.
  */
 export const isBlock = (character: string): boolean => !known(character);
 /** Whether a block holds this one character, not the word it belongs to. */
 export const standsAlone = (character: string): boolean =>
   /[\u3005\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/.test(character);
-/** Whether every character of `text` can be drawn, or shows nothing. */
-export const canDraw = (text: string): boolean =>
-  /[\d٠-٩۰-۹]/.test(text) || [...text].every(known);
+/**
+ * A square pitch for a character's marks, and how many columns of them it has.
+ * It follows the line's height, so a narrow comma or 1 keeps the size of the
+ * characters around it. A block fills its place, and leaves about a mark
+ * before the next.
+ */
+export function matrixOf({ bounds, character }: GlyphCell): {
+  readonly pitch: number;
+  readonly columns: number;
+} {
+  const tall = bounds.height / 7;
+  const pitch = Math.min(tall, Math.max(bounds.width / 5, 0.75 * tall));
+  return {
+    pitch,
+    columns: isBlock(character)
+      ? Math.max(1, Math.floor(bounds.width / pitch - 0.5))
+      : 5,
+  };
+}
 /** Marks that only set the direction of the text around them. */
 export const isDirectionMark = (character: string): boolean =>
   /[\u200e\u200f\u061c]/.test(character);
@@ -150,14 +166,9 @@ export function glyph(
   const index = other < 0 ? character.charCodeAt(0) - 32 : 95 + other;
   const letter = alphabetOf(character) && sample(character);
   const b = cell.bounds;
-  // A square pitch, centred in the character's box, with marks about 70% of
-  // it across: distinct LED-like marks that never run into each other. It
-  // follows the line's height, so a narrow comma or 1 keeps the size of the
-  // characters around it (its marks sit in the middle columns).
-  const tall = b.height / 7;
-  const pitch = Math.min(tall, Math.max(b.width / 5, 0.75 * tall));
-  // A block fills its place, and leaves about a mark before the next.
-  const columns = whole ? Math.max(1, Math.floor(b.width / pitch - 0.5)) : 5;
+  // Centred in the character's box, with marks about 70% of the pitch across:
+  // distinct LED-like marks that never run into each other.
+  const { pitch, columns } = matrixOf({ bounds: b, character });
   const left = b.x + (b.width - columns * pitch) / 2,
     top = b.y + (b.height - 7 * pitch) / 2;
   for (let y = 0; y < 7; y++)
