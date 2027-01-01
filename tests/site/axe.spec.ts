@@ -38,9 +38,13 @@ for (const colorScheme of ['light', 'dark'] as const)
 test('the keyboard reaches a table that scrolls, and skips one that fits', async ({
   page,
 }) => {
-  // Just wider than the screens on which tables stack.
-  await page.setViewportSize({ width: 810, height: 844 });
+  // Tables stack in a narrow column, so none of ours scrolls: one that is wider
+  // than any column does.
+  await page.setViewportSize({ width: 1280, height: 844 });
   await page.goto('/docs/api/');
+  await page.addStyleTag({
+    content: '.sl-markdown-content td { min-width: 20rem }',
+  });
   const table = page
     .locator('.sl-markdown-content table', { hasText: '@handoff-start' })
     .first();

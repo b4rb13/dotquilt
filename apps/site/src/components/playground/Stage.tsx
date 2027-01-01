@@ -58,17 +58,23 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
     return (
       <div className="grid gap-2">
         <span className="text-sm text-muted-foreground">
-          {settings.sample === 'number' ? 'Revenue this month' : 'Latest order'}
+          {current.value?.caption ??
+            (settings.sample === 'number'
+              ? 'Revenue this month'
+              : 'Latest order')}
         </span>
-        <p className="text-5xl font-medium tracking-tight max-sm:text-4xl">
+        <p className="text-5xl font-medium tracking-tight wrap-anywhere max-sm:text-4xl">
           <TextLoader
             key={settings.sample}
-            aria-label="Revenue this month"
+            aria-label={current.title}
             mask={textMask(current)}
             {...marks}
             {...owner}
           >
-            {load.ready ? texts[settings.sample] : ''}
+            {load.ready
+              ? (current.value?.text ??
+                texts[settings.sample as keyof typeof texts])
+              : ''}
           </TextLoader>
         </p>
       </div>
