@@ -1,5 +1,6 @@
 <script lang="ts">
 import Thread from '#lib/Thread.svelte';
+import { invalidateAll } from '$app/navigation';
 
 let { data } = $props();
 </script>
@@ -11,3 +12,4 @@ let { data } = $props();
   <a href="/thread/2">Second</a>
   <a href="/thread/missing">Missing</a>
 </p>
+<button type="button" onclick={() => invalidateAll()}>Check for new</button>

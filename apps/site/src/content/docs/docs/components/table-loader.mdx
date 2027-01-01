@@ -69,7 +69,7 @@ With pagination, a search or a new order, keep the rows on screen while the next
 
 <Code code={pagedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="PagedInvoices.tsx" />
 
-It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you.
+It works the same in every framework (SvelteKit: [paging through the URL](/docs/guides/svelte/#paging-and-sorting)): `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you.
 
 When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the header on screen then too, [give it a table of its own](#line-up-with-a-header-above).
 
@@ -87,7 +87,7 @@ It counts every visible `<tr>` or `role="row"`, header included. So count the he
 
 ### Line up with a header above
 
-When a table searches, sorts or pages, keep its header outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
+While a table is `refreshing`, its header stays on screen with its rows. To show the header during the first load too, or whenever you go back to `pending`, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
 
 When the header stays put above the region, give the loader about the padding your cells have, so the marks start under the header's words, and the line your first row has:
 
