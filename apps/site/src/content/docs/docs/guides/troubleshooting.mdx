@@ -22,7 +22,17 @@ A skeleton has no margin of its own. For a paragraph use one SkeletonText, which
 
 ### Nothing shows while loading
 
-In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
+In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or an `aspect-ratio` (in 0.4 with `height: auto` beside it). A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
+
+### A streamed page shows no placeholder
+
+If the whole page appears only once its slow data has arrived, the browser never saw the placeholder, and the content just appears. Something between your app and the browser is holding the page back to compress it. SvelteKit's `vite preview` does that, and so can a proxy or CDN. This shows the HTML as it comes in, so a pause in the middle means the page is streaming:
+
+```bash
+curl -N --compressed https://your-site.example/slow-page
+```
+
+If everything comes at the end, turn compression off for that page, or make the proxy send on each piece as it gets it. Test streaming in development or on the server you deploy to, not in `vite preview`.
 
 ### The first placeholder ignores `delay`
 
