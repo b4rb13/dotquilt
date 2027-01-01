@@ -142,6 +142,7 @@ export default defineConfig({
             },
             { label: 'Recharts', slug: 'docs/guides/recharts' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
+            { label: 'Material UI', slug: 'docs/guides/mui' },
             { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
           ],
         },

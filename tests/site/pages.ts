@@ -33,6 +33,7 @@ const guides = [
   'other-frameworks',
   'recharts',
   'tanstack-table',
+  'mui',
   'ui-sdk',
 ];
 export const pages = [
