@@ -229,7 +229,7 @@ td > code + .option-prop {
   white-space: normal;
 }
 
-.sl-markdown-content .option-prop code {
+.sl-markdown-content td .option-prop code {
   color: var(--dq-ink);
 }
 
