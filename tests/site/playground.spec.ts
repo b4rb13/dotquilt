@@ -332,3 +332,26 @@ test("the article's picture is whole on a phone", async ({ page }) => {
   });
   expect(cut).toBe(0);
 });
+
+test('each component page opens the playground on that component', async ({
+  page,
+}) => {
+  for (const [path, name] of [
+    ['skeleton', 'Skeleton'],
+    ['text-loader', 'TextLoader'],
+    ['chart-loader', 'ChartLoader'],
+    ['table-loader', 'TableLoader'],
+    ['typing-dots', 'TypingDots'],
+  ]) {
+    await page.goto(`/docs/components/${path}/`);
+    await page
+      .locator('.sl-markdown-content')
+      .getByRole('link', { name: 'playground', exact: true })
+      .click();
+    await expect(
+      page
+        .locator('[data-playground][data-ready]')
+        .getByRole('radio', { name, exact: true }),
+    ).toBeChecked();
+  }
+});
