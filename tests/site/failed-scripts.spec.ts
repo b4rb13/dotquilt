@@ -30,6 +30,17 @@ test('pending content waits for the script, then shows without it', async ({
   await expect(tab.getByText('Loading')).toBeHidden();
 });
 
+test('content that is already there keeps no room for a placeholder', async ({
+  page: tab,
+  request,
+}) => {
+  const css = await guideRules(request);
+  await tab.setContent(page(css).replace('"pending"', '"ready"'));
+  await expect(tab.locator('#content')).toBeVisible();
+  const after = await tab.locator('#after').boundingBox();
+  expect(after?.y).toBeLessThan(120);
+});
+
 test('without JavaScript the content shows at once, in the first place', async ({
   browser,
   browserName,

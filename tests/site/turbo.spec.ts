@@ -23,14 +23,15 @@ test("the guide's Turbo code follows a frame, its errors and a morph", async ({
   });
   await page.addScriptTag({ content: code ?? '' });
 
-  const send = (name: string, html?: string) =>
+  const send = (name: string, html?: string, headers = {}) =>
     page.evaluate(
-      ([name, html]) => {
+      ([name, html, headers]) => {
         const frame = document.querySelector('turbo-frame') as HTMLElement;
         if (html) frame.innerHTML = html;
         const event = new CustomEvent(name, {
           bubbles: true,
           cancelable: true,
+          detail: { fetchOptions: { headers } },
         });
         frame.dispatchEvent(event);
         const region = document.querySelector('dotquilt-region') as Element;
@@ -40,7 +41,7 @@ test("the guide's Turbo code follows a frame, its errors and a morph", async ({
           event.defaultPrevented,
         ];
       },
-      [name, html] as const,
+      [name, html, headers] as const,
     );
   const asks = 'turbo:before-fetch-request';
   expect(await send(asks)).toEqual(['pending', undefined, false]);
@@ -52,9 +53,19 @@ test("the guide's Turbo code follows a frame, its errors and a morph", async ({
     undefined,
     false,
   ]);
+  // Pointing at a link makes Turbo fetch its page ahead: nothing is loading.
+  expect(await send(asks, undefined, { 'X-Sec-Purpose': 'prefetch' })).toEqual([
+    'ready',
+    undefined,
+    false,
+  ]);
   expect(await send(asks)).toEqual(['refreshing', undefined, false]);
   expect(await send('turbo:fetch-request-error')).toEqual(['ready', 0, true]);
-  await expect(page.locator('turbo-frame')).toHaveText('Ada');
+  // The old content stays, under a message that screen readers announce.
+  await expect(page.getByRole('alert')).toHaveText(/did not load/);
+  await expect(page.locator('turbo-frame')).toContainText('Ada');
+  expect(await send(asks)).toEqual(['refreshing', undefined, false]);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 
   const kept = (id: string, attributeName: string, mutationType: string) =>
     page.evaluate(
