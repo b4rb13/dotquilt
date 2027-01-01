@@ -58,7 +58,7 @@ A drawer from a component library works too: put the region inside its content.
 ## What makes it feel quick
 
 - **Open first, load second.** Never wait for the answer before you open the panel. The name and the total are in the list, so they are in the panel from its first frame.
-- **Give each item a load of its own.** When one panel shows many items, change `cycle` with the item's id. Each item then starts with its placeholder, and never with the details of the one before.
+- **Give each item a load of its own.** When one panel shows many items, name the load after the item with `cycle`, go back to `pending` and clear the old details. Each item then starts with its placeholder, and never with the details of the one before.
 - **Use `delay` when a panel opens, not when it stays open.** A new panel has its name and total to show while a quick answer is on its way. In a panel that stays open while people pick another item, the old details go at once, so a `delay` leaves their place blank.
 - **Cancel or ignore the old request.** People click through lists quickly. An answer for the order they just left must not land in the one they are reading.
 - **Keep what you loaded.** The second time, set the region `ready` from the start. TanStack Query and SWR do this for you: use `pending` only while they have no data.

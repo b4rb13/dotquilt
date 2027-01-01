@@ -75,7 +75,7 @@ If your dark theme is a class rather than the system setting, set `color-scheme:
 }
 ```
 
-Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
+Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. (Up to 0.4, only the system setting, `class` and `style`.) ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
 
 ```ts
 import { refreshStyles } from 'dotquilt';

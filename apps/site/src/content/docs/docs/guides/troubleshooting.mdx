@@ -124,7 +124,7 @@ What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a co
 
 ### missing-target
 
-ChartLoader's `target` finds nothing in the chart, so the chart fades in without the marks. Check the selector against the page: in Recharts a line is `.recharts-line-curve` and a bar is `.recharts-bar-rectangle path`. A chart drawn on a canvas has no shapes to select; use a `targetProvider` there. The same message appears when the region turns `ready` before the library has drawn anything.
+ChartLoader's `target` finds nothing in the chart, so the chart fades in without the marks. Check the selector against the page: in Recharts a line is `.recharts-line-curve` and a bar is `.recharts-bar-rectangle path`. A chart drawn on a canvas has no shapes to select; use a `targetProvider` there. The same message appears when the region turns `ready` while the library's `svg` or canvas is still empty.
 
 ### invalid-preset
 
@@ -188,7 +188,7 @@ Two animations in one handoff claimed the same target. Give each target to one o
 
 ### ResizeObserver is not a constructor
 
-jsdom, which Jest and Vitest often use, has no layout and none of the browser's observers. From version 0.5 the loaders work there with no setup: they stand still, and the content swaps in at once. On version 0.4, stub what is missing in your test setup file:
+jsdom, which Jest and Vitest often use, has no layout and no observers, and older versions have no `matchMedia` either. From version 0.5 the loaders work there with no setup: they stand still, and the content swaps in at once. On version 0.4, stub what is missing in your test setup file:
 
 ```ts
 class Observer {
@@ -196,7 +196,13 @@ class Observer {
   unobserve() {}
   disconnect() {}
 }
-Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
+Object.assign(globalThis, {
+  ResizeObserver: Observer,
+  IntersectionObserver: Observer,
+  // No reduced motion and no forced colours.
+  matchMedia: (media: string) =>
+    Object.assign(new EventTarget(), { matches: false, media }),
+});
 ```
 
 [Testing loading states](/docs/guides/testing/) has complete tests for jsdom and for a real browser.
@@ -225,7 +231,7 @@ The browser refused to define the element, or an option threw while it was appli
 
 ### invalid-mark
 
-`defineMark` throws this when a mark's name, path or `viewBox` isn't valid, or when the name is already taken by another mark. The message says which. See [Custom marks](/docs/guides/custom-marks/).
+`defineMark` throws this when a mark's name, path or `viewBox` isn't valid, or when the name is `dot`, `dash` or `square`. The message says which. A name you already gave to a different mark throws `mark-redefined`. See [Custom marks](/docs/guides/custom-marks/).
 
 ## Events without a warning
 
