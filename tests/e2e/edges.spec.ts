@@ -160,6 +160,38 @@ for (const mark of ['dot', 'square', 'dash'] as const)
     }
   });
 
+// A small block fits one more row by moving its dots a little closer: a 16 px
+// icon is four dots, not one, and 24 px is nine, not four far corners. Its
+// dots keep their size, and a thin bar keeps its one row.
+test('a small skeleton block is a shape, not a dot in the middle', async ({
+  page,
+}) => {
+  await open(page);
+  for (const [w, h, count] of [
+    [12, 12, 1],
+    [14, 14, 4],
+    [16, 16, 4],
+    [20, 20, 4],
+    [24, 24, 9],
+    [32, 32, 9],
+    [40, 40, 16],
+    [90, 8, 10],
+    [90, 16, 20],
+  ] as const) {
+    await build(
+      page,
+      `<div style="background:#fff;width:${w}px"><dotquilt-skeleton-block id="block" style="width:${w}px;height:${h}px"></dotquilt-skeleton-block></div>`,
+    );
+    const pixels = await darkness(page, page.locator('#block'));
+    const marks = marksIn(pixels, pixels.length / h);
+    expect(marks.length, `${w} by ${h} px`).toBe(count);
+    for (const one of marks) {
+      expect(Math.abs(one.w - 4.4), `${w} by ${h} px`).toBeLessThan(1.7);
+      expect(Math.abs(one.h - 4.4), `${w} by ${h} px`).toBeLessThan(1.7);
+    }
+  }
+});
+
 test('fitted lines end on a whole mark at any line height', async ({
   page,
 }) => {

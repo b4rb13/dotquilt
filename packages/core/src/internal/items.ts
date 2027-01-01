@@ -89,17 +89,20 @@ function placeholderItems(
 }
 
 /**
- * The real items: siblings from one template about as wide as a placeholder
- * item, or a single element in the first one's place.
+ * The real items: siblings from one template, each about as wide as one of the
+ * placeholder's items (tags and chat bubbles differ), or a single element in
+ * the first one's place.
  */
 function contentItems(
   roots: readonly Element[],
-  sample: Element,
+  samples: readonly Element[],
   boxOf: (element: Element) => LocalBox,
 ): readonly Element[] {
-  const model = boxOf(sample);
+  const widths = samples.map((sample) => boxOf(sample).width);
   const fits = (element: Element) =>
-    Math.abs(boxOf(element).width - model.width) <= 0.35 * model.width;
+    widths.some(
+      (width) => Math.abs(boxOf(element).width - width) <= 0.35 * width,
+    );
   let single: Element | undefined;
   for (const group of siblings(roots)) {
     const shown = group.filter((element) => {
@@ -108,7 +111,8 @@ function contentItems(
     });
     const only = shown[0];
     if (shown.length === 1 && only) {
-      if (only.localName === sample.localName && fits(only)) single ??= only;
+      if (only.localName === samples[0]?.localName && fits(only))
+        single ??= only;
       continue;
     }
     // A heading or a filter bar may sit among them, but most are items.
@@ -159,7 +163,7 @@ function boardItems(
     const sample = from[0]?.[0];
     if (!sample || !from.every((cards) => cards.length)) continue;
     const model = boxOf(sample).width;
-    const real = contentItems(content, first, boxOf);
+    const real = contentItems(content, columns, boxOf);
     const to = real.map((column) =>
       cardsIn(
         column,
@@ -221,7 +225,7 @@ export function listItems(
   const repeated = placeholderItems(placeholder, holds);
   const card = repeated[0] ?? cardOf(placeholder[0]);
   if (!card) return undefined;
-  const to = contentItems(content, card, boxOf);
+  const to = contentItems(content, repeated.length ? repeated : [card], boxOf);
   // A heading and a paragraph, each in an element of its own, look like items
   // too. They are a list only when the content is: nothing but items, each
   // about as tall as its placeholder when there is just one.

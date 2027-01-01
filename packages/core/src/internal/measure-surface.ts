@@ -69,12 +69,21 @@ export function measureSurface(
   const box = localBox(surface, bounds);
   const css = win.getComputedStyle(surface);
   // The tile is the pitch across and down; dashes have different ones.
-  const [across = Number.NaN, down = across] = css.backgroundSize
+  let [across = Number.NaN, down = across] = css.backgroundSize
     .split(/\s+/)
     .map(parseFloat);
+  const size = dotSize(css);
+  // A block's tile depends on its size (`--t` in dotGrid). Computed styles leave
+  // it as `min(9px, max(33.3%, …))`, where the first length is the pitch.
+  if (Number.isNaN(across)) {
+    const pitch = parseFloat(css.backgroundSize.slice(4));
+    [across, down] = [box.width, box.height].map((side) =>
+      Math.min(pitch, Math.max(side * 0.333, size * 1.58)),
+    ) as [number, number];
+  }
   const repeat = css.backgroundRepeat.split(/\s+/);
   return {
-    size: dotSize(css) || across / 2,
+    size: size || across / 2,
     x: box.left - bounds.left,
     y: box.top - bounds.top,
     width: box.width,

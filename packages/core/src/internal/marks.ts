@@ -42,12 +42,18 @@ export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
  * size spread the leftover evenly instead of clipping half a row at an edge.
  * Lines, exactly two rows tall, pass `0 0` and repeat from the left so their
  * columns line up. The 1 px soft edge keeps small marks round at 1× density.
+ *
+ * In a small block the tile (`--t`) shrinks when one more mark then fits: three
+ * in 24 px instead of two in its corners, and four in a 16 px icon instead of a
+ * single dot. It never gets too small for its mark, so a thin bar keeps its
+ * one row. measureSurface works it out again in numbers.
  */
 export function dotGrid(position?: string): string {
   const place = position
     ? `${position}/var(--g) var(--g)`
-    : 'center/var(--g) var(--g) space';
-  return `--s:${markSize};--g:calc(var(--s) + ${markGap});background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
+    : 'center/var(--t) var(--t) space';
+  const tile = position ? '' : '--t:min(var(--g),max(33.3%,var(--s)*1.58));';
+  return `--s:${markSize};--g:calc(var(--s) + ${markGap});${tile}background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
 }
 
 /**

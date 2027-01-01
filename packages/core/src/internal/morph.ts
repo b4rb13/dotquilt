@@ -634,13 +634,26 @@ function match({ parts, runs, boxes }: Group): Job[] {
   // slider, when a box without text is there in its place.
   const ratioOf = (part: Part, atom: Atom) =>
     (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
+  const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
+    boxes.length ? Math.min(...boxes.map((box) => box[key])) : 0;
+  // Each real row a little taller than its placeholder moves the next one
+  // further down, so "in its place" is measured from the top of the item too.
+  const down =
+    edge([...runs, ...boxes.map((atom) => atom.box)], 'y') -
+    edge(
+      parts.map((part) => part.box),
+      'y',
+    );
   const shapes = parts.filter(
     (part) =>
       part.kind !== 'row' ||
       boxes.some(
         (atom) =>
           !atom.text &&
-          distance(part.box, atom.box) < 16 &&
+          Math.min(
+            distance(part.box, atom.box),
+            distance({ ...part.box, y: part.box.y + down }, atom.box),
+          ) < 16 &&
           Math.abs(Math.log(ratioOf(part, atom))) < 1,
       ),
   );
@@ -667,8 +680,6 @@ function match({ parts, runs, boxes }: Group): Job[] {
   const rows = parts.filter(
     (part) => part.kind === 'row' && !shapePairs.has(part),
   );
-  const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
-    boxes.length ? Math.min(...boxes.map((box) => box[key])) : 0;
   const lines = free.map((atom) => atom.box),
     marks = rows.map((part) => part.box);
   const dx = edge(lines, 'x') - edge(marks, 'x'),
@@ -695,7 +706,7 @@ function match({ parts, runs, boxes }: Group): Job[] {
   for (const atom of free) {
     if (paired.has(atom) || !parts.length) continue;
     const nearest = (sources.length ? sources : parts).reduce((best, part) =>
-      distance(part.box, atom.box) < distance(best.box, atom.box) ? part : best,
+      gap(part.box, atom.box) < gap(best.box, atom.box) ? part : best,
     );
     jobs.push({ part: nearest, atom, shared: true });
   }
@@ -774,14 +785,16 @@ export function planMorph(
   const clips = clipCache(region, origin);
   const picture = 'dotquilt-skeleton-block,dotquilt-skeleton-circle';
   // Lines that aren't a list on the other side are a paragraph, not items, and
-  // so are rows with a picture, unless a message took their place.
+  // so are rows with a picture, or two buttons, unless a message took their
+  // place.
   if (
     list &&
     !list.to.length &&
-    !list.from.some((item) => item.matches('dotquilt-skeleton-block')) &&
     !shellOf(list.from[0]) &&
     !(
-      list.from.every((item) => item.querySelector(picture)) &&
+      list.from.every(
+        (item) => item.matches(picture) || item.querySelector(picture),
+      ) &&
       textRuns(nodes, origin, region, clips, new Set()).length <
         list.from.length
     )
@@ -939,39 +952,44 @@ export function planMorph(
         const seed = nearestSeed(
           part,
           over ? point.x : part.box.x + u * part.box.w,
-          part.box.y + v * part.box.h,
+          shared ? point.y : part.box.y + v * part.box.h,
         );
+        // A line without a part, such as a paragraph's fourth when the
+        // placeholder had three, unfolds straight up or down from the nearest
+        // edge, so several never fan out of one short line.
+        const apart = shared && !over;
         travels.push({
-          from: seed,
+          from: apart ? { ...seed, x: point.x } : seed,
           x: point.x,
           y: point.y,
           r: part.radius,
-          born: used.has(seed),
+          born: apart || used.has(seed),
           dies: false,
           card: group.card,
           order: clamp(along(point.x, point.y) / span),
         });
-        used.add(seed);
+        if (!apart) used.add(seed);
       }
     }
     // Marks nobody needs fold into the nearest destination and fade: their own
     // part's, or for a spare line any line's in its group, so the whole
-    // skeleton becomes the content. A spare block or circle stays put until
-    // the front passes.
+    // skeleton becomes the content. Spare lines fold straight up or down, as
+    // together they would bunch up at the end of a short text. A spare block
+    // or circle stays put until the front passes.
     const everywhere = [...destinations.values()].flat();
     for (const part of group.parts) {
-      const points =
-        destinations.get(part) ??
-        (part.kind === 'row' ? everywhere : undefined);
+      const own = destinations.get(part),
+        points = own ?? (part.kind === 'row' ? everywhere : undefined);
       for (const seed of part.seeds) {
         if (used.has(seed)) continue;
         let to: { x: number; y: number } | undefined;
         let d = Number.POSITIVE_INFINITY;
         for (const point of points ?? []) {
-          const e = (point.x - seed.x) ** 2 + (point.y - seed.y) ** 2;
+          const e =
+            (own ? (point.x - seed.x) ** 2 : 0) + (point.y - seed.y) ** 2;
           if (e < d) {
             d = e;
-            to = point;
+            to = own ? point : { x: seed.x, y: point.y };
           }
         }
         travels.push({
