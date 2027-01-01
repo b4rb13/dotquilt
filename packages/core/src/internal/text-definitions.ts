@@ -122,6 +122,9 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
       leading = surface.input.mask.findIndex((cell) =>
         /[0-9٠-٩۰-۹]/.test(cell.character),
       );
+    // Drawn last: between the others, each would push the marks after it into
+    // the next element as the glow moves, and all of them would be redrawn.
+    const lit: Dot[] = [];
     surface.input.mask.forEach((cell, i) => {
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
@@ -145,20 +148,18 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
           opacity: (prior?.opacity ?? 0) + dot.opacity * weight,
         });
       };
-      glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, true);
+      if (k < 1)
+        glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, true);
       glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, true);
       for (const dot of pixels.values()) {
         context.dot(dot);
         const d = ((dot.x / width) * 0.8 + 0.1 - glowAt) / 0.2,
           glow = d < -3.2 || d > 3.2 ? 0 : Math.exp(-d * d);
         if (glow * dot.opacity >= 0.02)
-          context.dot({
-            ...dot,
-            opacity: glow * dot.opacity,
-            tone: 'accent',
-          });
+          lit.push({ ...dot, opacity: glow * dot.opacity, tone: 'accent' });
       }
     });
+    lit.forEach(context.dot);
   },
 });
 export const labelPulseDefinition = /* @__PURE__ */ definition(

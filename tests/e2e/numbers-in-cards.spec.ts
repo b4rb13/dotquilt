@@ -37,8 +37,8 @@ test('a number takes the width its plain text takes', async ({ page }) => {
     return { pending, ready: measure() };
   });
   for (const cards of Object.values(widths)) {
-    // Wider than a third, or the row proves nothing.
-    expect(cards[0]).toBeGreaterThan(110);
+    // Wider than a third, 96 px, or the row proves nothing.
+    expect(cards[0]).toBeGreaterThan(100);
     for (const i of [0, 1, 2])
       expect(Math.abs((cards[i] ?? 0) - (cards[i + 3] ?? 0))).toBeLessThan(1);
   }

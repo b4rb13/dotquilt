@@ -154,7 +154,8 @@ export function createPainter(
             entry[2] = r;
             entry[5] = angle;
           }
-          const opacity = clamp(value.opacity);
+          // In steps too small to see, so a mark at rest isn't written again.
+          const opacity = Math.round(clamp(value.opacity) * 100) / 100;
           if (entry[3] !== opacity) {
             entry.setAttribute('opacity', String(opacity));
             entry[3] = opacity;

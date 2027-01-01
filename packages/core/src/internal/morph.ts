@@ -1197,16 +1197,38 @@ export function planMorph(
   const span = Math.max(1, front(width, height));
   const used = new Set<Seed>();
   const travels: Travel[] = [];
+  // A long text has hundreds of marks for hundreds of places, so whole rows
+  // that are too far away are skipped.
+  const seedRows = new Map<Part, Map<number, Seed[]>>();
   const nearestSeed = (part: Part, x: number, y: number) => {
-    let best = part.seeds[0] as Seed,
-      d = Number.POSITIVE_INFINITY;
-    for (const seed of part.seeds) {
-      const e = (seed.x - x) ** 2 + (seed.y - y) ** 2;
-      if (e < d) {
-        d = e;
-        best = seed;
+    let rows = seedRows.get(part);
+    if (!rows) {
+      rows = new Map();
+      seedRows.set(part, rows);
+      for (const seed of part.seeds) {
+        const row = rows.get(seed.y);
+        if (row) row.push(seed);
+        else rows.set(seed.y, [seed]);
       }
     }
+    let best = part.seeds[0] as Seed,
+      d = Number.POSITIVE_INFINITY,
+      near = best.y;
+    for (const at of rows.keys())
+      if (Math.abs(at - y) < Math.abs(near - y)) near = at;
+    const look = (at: number) => {
+      const down = (at - y) ** 2;
+      if (down < d)
+        for (const seed of rows.get(at) ?? []) {
+          const e = (seed.x - x) ** 2 + down;
+          if (e < d) {
+            d = e;
+            best = seed;
+          }
+        }
+    };
+    look(near);
+    for (const at of rows.keys()) look(at);
     return best;
   };
   const kept = participants.flatMap((participant) => {
@@ -1513,16 +1535,17 @@ function overlay(parent: ParentNode & Node, travels: readonly Travel[]) {
     const entry = doc.createElementNS(
       svgns,
       typeof mark !== 'string' ? 'path' : mark === 'dot' ? 'circle' : 'rect',
-    ) as SVGElement & { k?: string };
+    ) as SVGElement;
     // A custom mark travels as its own shape, its path set once.
     if (typeof mark !== 'string') {
       entry.setAttribute('d', mark.path);
       entry.setAttribute('fill-rule', mark.fillRule);
     }
     svg.append(entry);
-    return entry;
+    return { entry, written: new Map<string, number | string>() };
   });
   return {
+    /** Writes only what changed, in steps too small to see: it is per frame. */
     place(
       index: number,
       x: number,
@@ -1531,30 +1554,34 @@ function overlay(parent: ParentNode & Node, travels: readonly Travel[]) {
       opacity: number,
       accent: boolean,
     ) {
-      const entry = entries[index],
+      const mine = entries[index],
         travel = travels[index];
-      if (!entry || !travel) return;
+      if (!mine || !travel) return;
+      const { entry, written } = mine;
+      const put = (name: string, value: number | string) => {
+        const next =
+          typeof value === 'number' ? Math.round(value * 20) / 20 : value;
+        if (written.get(name) === next) return;
+        written.set(name, next);
+        entry.setAttribute(name, String(next));
+      };
       const mark = travel.from.mark;
-      const fill = accent ? travel.from.accent : travel.from.fill;
-      const key = `${x.toFixed(2)} ${y.toFixed(2)} ${r.toFixed(2)} ${opacity.toFixed(3)} ${fill}`;
-      if (entry.k === key) return;
-      entry.k = key;
       if (typeof mark !== 'string')
-        entry.setAttribute('transform', mark.transform(x, y, r / dotRadius));
+        put('transform', mark.transform(x, y, r / dotRadius));
       else if (mark === 'dot') {
-        entry.setAttribute('cx', x.toFixed(2));
-        entry.setAttribute('cy', y.toFixed(2));
-        entry.setAttribute('r', r.toFixed(2));
+        put('cx', x);
+        put('cy', y);
+        put('r', r);
       } else {
         const box = markBox(mark, r);
-        entry.setAttribute('x', (x - box.width / 2).toFixed(2));
-        entry.setAttribute('y', (y - box.height / 2).toFixed(2));
-        entry.setAttribute('width', box.width.toFixed(2));
-        entry.setAttribute('height', box.height.toFixed(2));
-        entry.setAttribute('rx', box.radius.toFixed(2));
+        put('x', x - box.width / 2);
+        put('y', y - box.height / 2);
+        put('width', box.width);
+        put('height', box.height);
+        put('rx', box.radius);
       }
-      entry.setAttribute('opacity', opacity.toFixed(3));
-      entry.setAttribute('fill', fill);
+      put('opacity', opacity.toFixed(2));
+      put('fill', accent ? travel.from.accent : travel.from.fill);
     },
     dispose() {
       svg.remove();
