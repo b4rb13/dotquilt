@@ -335,9 +335,6 @@ const links = [
   .menu-button {
     display: none;
   }
-  .menu-button:has(+ :popover-open) {
-    box-shadow: none;
-  }
   .menu-button:has(+ :popover-open) :global(.open),
   .menu-button:not(:has(+ :popover-open)) :global(.close) {
     display: none;
@@ -476,10 +473,9 @@ const links = [
       margin-inline-start: calc(var(--sl-nav-gap) - 0.75rem);
       padding: 0.5rem;
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--dq-radius-sm);
       background: var(--dq-bg);
       color: var(--dq-ink);
-      box-shadow: var(--sl-shadow-md);
       font-size: 1rem;
       cursor: pointer;
     }

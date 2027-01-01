@@ -276,6 +276,13 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 :root[data-theme] .sl-menu-button {
   background-color: var(--dq-bg);
   color: var(--dq-ink);
+  /* No round shadow beside GitHub's square button. */
+  border-radius: var(--dq-radius-sm);
+  box-shadow: none;
+}
+/* The focus ring follows the corners of the controls around it. */
+starlight-theme-select select {
+  border-radius: var(--dq-radius-sm);
 }
 
 /* Hairlines, never hard edges. */
