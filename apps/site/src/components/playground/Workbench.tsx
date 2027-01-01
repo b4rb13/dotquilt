@@ -292,8 +292,11 @@ export function Workbench() {
       data-ready={linked || undefined}
     >
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        {/* On a phone the preview comes above the settings, but later in the
+            HTML: until the wall below has started to arrive, the settings
+            would show in its place and then jump down. */}
         <section
-          className="controls lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1 max-lg:tall:**:scroll-mt-100"
+          className="controls max-lg:[:not(:has(+*))>&]:invisible lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1 max-lg:tall:**:scroll-mt-100"
           aria-label="Settings"
           data-controls
         >

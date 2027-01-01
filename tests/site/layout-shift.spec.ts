@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
 import { pages } from './pages';
 
@@ -128,4 +130,46 @@ test('the TableLoader example is as tall while it loads as with its table', asyn
     .locator('.table-demo .scroll')
     .evaluate((element) => element.getBoundingClientRect().height);
   expect(Math.abs(loader - table)).toBeLessThanOrEqual(8);
+});
+
+test('on a phone the playground never shows its settings where the preview goes', async ({
+  page,
+  baseURL,
+}) => {
+  // A slow connection: the page up to the end of the settings, then the rest.
+  let finish = () => {};
+  const rest = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const server = createServer(async (request, response) => {
+    const from = await fetch(new URL(request.url ?? '/', baseURL));
+    const type = from.headers.get('content-type') ?? '';
+    response.writeHead(from.status, { 'content-type': type });
+    const body = Buffer.from(await from.arrayBuffer());
+    if (!type.includes('html')) return response.end(body);
+    const cut = body.indexOf('</section>', body.indexOf('data-controls'));
+    response.write(body.subarray(0, cut));
+    await rest;
+    response.end(body.subarray(cut));
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const { port } = server.address() as AddressInfo;
+  try {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`http://127.0.0.1:${port}/playground/`, {
+      waitUntil: 'commit',
+    });
+    const settings = page.locator('[data-controls]');
+    await expect(settings).toBeAttached();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(settings).toBeHidden();
+    finish();
+    await expect(settings).toBeVisible();
+  } finally {
+    finish();
+    server.closeAllConnections();
+    server.close();
+  }
 });
