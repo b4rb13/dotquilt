@@ -168,3 +168,31 @@ for (const width of [1280, 390])
       expect(Math.abs(height - (loaded[i] ?? 0)), `card ${i}`).toBeLessThan(2);
     await ready();
   });
+
+test('the team cards end level with the chart beside them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const ends = () =>
+    page.evaluate(() => {
+      const team = document.querySelector('section[aria-label="Team"]');
+      const end = (element?: Element | null) =>
+        Math.round(element?.getBoundingClientRect().bottom ?? 0);
+      return [
+        end(team?.lastElementChild),
+        end(team?.previousElementSibling?.firstElementChild),
+      ];
+    });
+  // Both while the cards wait and once they are in.
+  for (const state of ['pending', 'ready']) {
+    await expect(
+      page.locator(
+        `section[aria-label="Team"] dotquilt-region[data-presentation="${state}"]`,
+      ),
+    ).toHaveCount(2);
+    const [team, chart] = await ends();
+    expect(chart).toBeGreaterThan(0);
+    expect(team, state).toBe(chart);
+  }
+});

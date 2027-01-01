@@ -133,7 +133,7 @@ export function Dashboard() {
             cycle={cycle}
           />
         </div>
-        <section aria-label="Team" className="grid content-start gap-4">
+        <section aria-label="Team" className="grid gap-4">
           {team.map((member, i) => (
             <MemberCard key={member.name} member={data.team[i]} cycle={cycle} />
           ))}
