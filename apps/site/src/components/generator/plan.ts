@@ -59,6 +59,12 @@ function painted(css: CSSStyleDeclaration): boolean {
       !clear(css.borderTopColor))
   );
 }
+/** A colour of the person's own theme, which isn't known here. */
+const coloured = (element: Element) =>
+  has(
+    element.getAttribute('class') ?? '',
+    /^bg-(?!transparent|none|clip|origin|blend|no-repeat|repeat|cover|contain|fixed|local|scroll|center|\[)/,
+  );
 
 function shown(element: Element): boolean {
   const css = getComputedStyle(element);
@@ -250,7 +256,8 @@ function text(
   room: number,
   inline: boolean,
 ): Part {
-  const found = lines(node);
+  const clamp = Number.parseInt(css.webkitLineClamp, 10) || undefined;
+  const found = lines(node).slice(0, clamp);
   const style: Style = {};
   const [first] = found;
   if (found.length > 1) {
@@ -291,6 +298,18 @@ function unwrapped(element: HTMLElement): number {
   if (own === null) element.removeAttribute('style');
   else element.setAttribute('style', own);
   return width;
+}
+
+/** Whether its line is about as tall with this box at the top of it. */
+function level(element: Element, around: Element): boolean {
+  if (!(element instanceof HTMLElement)) return false;
+  const own = element.getAttribute('style');
+  const { height } = around.getBoundingClientRect();
+  element.style.verticalAlign = 'top';
+  const same = Math.abs(around.getBoundingClientRect().height - height) < 1.5;
+  if (own === null) element.removeAttribute('style');
+  else element.setAttribute('style', own);
+  return same;
 }
 
 /** Whether some text inside takes more than one line. */
@@ -342,11 +361,11 @@ function visit(element: Element): Part | undefined {
     return box.width > 120 && box.height > 48 ? chart(element) : block(element);
   const text_ = words(element);
   // A button with no shape of its own is only its words.
-  const wordy = name === 'button' && text_ && !painted(css);
+  const filled = painted(css) || coloured(element);
+  const wordy = name === 'button' && text_ && !filled;
   if (element.matches(`${media},${control}`) && !wordy) return block(element);
   if (covers(element, css)) return;
   const inner = element.querySelector(`${media},${control},table`);
-  const filled = painted(css);
   if (!text_ && !inner) {
     // A rule or an empty box keeps its place; a bar or a swatch is drawn.
     const drawn =
@@ -424,6 +443,23 @@ function visit(element: Element): Part | undefined {
         : 'flex: 1';
     made.style = `${made.style.replace(/;\s*$/, '')}${made.style ? '; ' : ''}${size}`;
   }
+  // A button is a box without saying so. And an inline box of marks has no
+  // words to line up by: at the top, its line keeps its height.
+  const add: string[] = [];
+  if (name === 'button' && css.display === 'inline-block')
+    add.push('display: inline-block');
+  if (
+    /^inline-/.test(css.display) &&
+    parent &&
+    !/flex|grid/.test(getComputedStyle(parent).display) &&
+    !has(made.class, /^align-/) &&
+    level(element, parent)
+  )
+    add.push('vertical-align: top');
+  if (add.length)
+    made.style = [made.style.replace(/;\s*$/, ''), ...add]
+      .filter(Boolean)
+      .join('; ');
   if (flat) {
     made.children.push(
       text(element, css, element.clientWidth, css.display === 'inline'),

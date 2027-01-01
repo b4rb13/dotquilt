@@ -265,6 +265,18 @@ const pasted: Record<string, [html: string, code: string | RegExp]> = {
     `<header class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="text-2xl">Assistant</h1><p class="text-sm">Replies come from a script, streamed word by word. Built with the chat reply block, and a few words more.</p></div><div class="flex gap-2"><a class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dashboard</a><button class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dark theme</button></div></header>`,
     /flex: '0 1 \d+/,
   ],
+  'a text cut to two lines': [
+    `<div class="max-w-xs"><p class="line-clamp-2 text-sm">We spent a year asking customers how they plan their work. The answers changed what we build next, and how we write about it.</p></div>`,
+    'lines={2}',
+  ],
+  'a link with an icon': [
+    `<div class="rounded-xl border bg-card p-4"><p>Card title</p><a class="mt-3 inline-flex items-center gap-x-1 rounded-lg border border-transparent text-sm">Card link <svg class="size-4" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></a></div>`,
+    "verticalAlign: 'top'",
+  ],
+  "a button in the theme's own colour": [
+    `<form class="rounded-xl border bg-card p-4"><p>Sign in to our platform</p><button class="mb-3 w-full rounded-lg border border-transparent bg-brand px-4 py-2.5 text-sm">Log in</button><p>Not registered?</p></form>`,
+    '<SkeletonBlock className="mb-3 w-full"',
+  ],
   'a table with a caption': [
     `<table class="w-full text-sm"><caption class="mt-4">Recent invoices</caption><tbody><tr><td class="p-2">INV001</td><td>Paid</td></tr><tr><td class="p-2">INV002</td><td>Open</td></tr></tbody></table>`,
     /rowHeight=\{36\}/,
