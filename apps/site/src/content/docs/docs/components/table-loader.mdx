@@ -145,6 +145,24 @@ From 0.6.0 you can write the columns as text: the kinds in order, each with its 
 <TableLoader rows={5} rowHeight={40} columns="text:2 number date" />
 ```
 
+### Columns aligned to a side
+
+Numbers sit at the end of their column, as their digits usually do, and everything else at the start. If your table does it differently, say so with `align` (from 0.6.0): `start`, or `end` for a last column that closes the row.
+
+```tsx
+<TableLoader
+  rows={5}
+  rowHeight={40}
+  columns={[
+    { kind: 'text', width: 2 },
+    { kind: 'number', align: 'start' },
+    { kind: 'badge', align: 'end' },
+  ]}
+/>
+```
+
+In short: `columns="text:2 number:start badge:end"`. On a right-to-left page the sides turn around with the text.
+
 ### A whole component
 
 With its request, an error message, and what happens when it loads again:
@@ -268,7 +286,7 @@ The line adds a pixel to the loader's height. The first and last columns then li
 | --- | --- | --- | --- | --- |
 | `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100, and up to 1,000 cells: 50 rows with 20 columns. |
 | `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
-| `columns` | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. A list, or [its short form](#columns-in-short). |
+| `columns` | `columns` | `{ kind, width?, align? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) its share of the width, and [the side it sits on](#columns-aligned-to-a-side). Up to 20. A list, or [its short form](#columns-in-short). |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |

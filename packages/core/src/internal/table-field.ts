@@ -3,6 +3,7 @@ import type { TypeOnOptions } from '../table-animations.js';
 import type { Appearance } from './chart-appearance.js';
 import { peakOpacity, restOpacity } from './marks.js';
 import { clamp } from './math.js';
+import { atEnd } from './table-model.js';
 export const tableAppearance: unique symbol = Symbol.for(
   'dotquilt.table-appearance',
 );
@@ -98,25 +99,27 @@ export function tableField(
         }
       }
     };
-    if (kind === 'badge') band(b.x + 4, available * 0.45);
+    // The cell's bars: how far in each starts, and its length.
+    const bars: [number, number][] = [];
+    if (kind === 'badge') bars.push([4, available * 0.45]);
     else if (kind === 'badge-text') {
       const w = Math.min(24, available * 0.22);
-      band(b.x + 4, w);
-      band(b.x + w + 12, Math.min(barWidth, Math.max(0, available - w - 8)));
+      bars.push(
+        [4, w],
+        [w + 12, Math.min(barWidth, Math.max(0, available - w - 8))],
+      );
     } else if (kind === 'text-badge') {
       const w = Math.min(barWidth, available * 0.58);
-      band(b.x + 4, w);
-      band(b.x + w + 12, Math.min(24, Math.max(0, available - w - 8)));
+      bars.push([4, w], [w + 12, Math.min(24, Math.max(0, available - w - 8))]);
     } else if (kind === 'date') {
       for (let g = 0; g < 3; g++)
-        band(b.x + 4 + g * available * 0.24, available * 0.17);
-    }
-    // A number ends as far in as a table's cell padding, so it neither runs
-    // into the next column nor misses its digits.
-    else
-      band(
-        kind === 'number' ? b.x + b.width - barWidth - 10 : b.x + 4,
-        barWidth,
-      );
+        bars.push([4 + g * available * 0.24, available * 0.17]);
+    } else bars.push([4, barWidth]);
+    // At the end of its cell, a bar stops as far in as a table's cell padding,
+    // so it neither runs into the next column nor misses its digits.
+    const [start, length] = bars.at(-1) as [number, number];
+    const left =
+      b.x + (atEnd(kind, cell.align) ? b.width - 10 - start - length : 0);
+    for (const [at, w] of bars) band(left + at, w);
   }
 }

@@ -27,9 +27,12 @@ import type { Motion, StylePolicy } from './types.js';
 export type { Rect } from './animations.js';
 
 export type TableCellKind = 'text' | 'number' | 'badge' | 'date';
+export type TableCellAlign = 'start' | 'end';
 export interface TableColumn {
   readonly kind: TableCellKind;
   readonly width?: number;
+  /** The side its content sits on: `end` for a number, `start` otherwise. */
+  readonly align?: TableCellAlign | undefined;
 }
 export interface TableCell {
   readonly bounds: Rect;
@@ -40,6 +43,7 @@ export interface TableCell {
   readonly rowIndex: number;
   readonly columnIndex: number;
   readonly kind: TableCellKind;
+  readonly align?: TableCellAlign | undefined;
   readonly glyphs: readonly import('./animations.js').GlyphCell[];
 }
 export interface TableInput {

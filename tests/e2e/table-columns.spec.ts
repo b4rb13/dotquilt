@@ -67,3 +67,58 @@ test('columns are an attribute, and a list set in script wins over it', async ({
   ]);
   expect(seen.errors).toEqual(['invalid-columns']);
 });
+
+for (const dir of ['ltr', 'rtl'])
+  test(`a column's bars sit on the side it names, before and after the script (${dir})`, async ({
+    page,
+  }) => {
+    const sides = await page.evaluate(async (dir) => {
+      const stage = document.getElementById('stage') as HTMLElement;
+      stage.dir = dir;
+      stage.innerHTML =
+        '<dotquilt-table-loader rows="1" motion="paused" columns="number number:start text text:end date:end badge:end" style="width:900px"></dotquilt-table-loader>';
+      const table = stage.querySelector('dotquilt-table-loader') as TableLoader;
+      const root = table.shadowRoot as ShadowRoot;
+      while (!root.querySelector('[data-dotquilt-painter] circle'))
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      const { left, right } = table.getBoundingClientRect();
+      const width = (right - left) / 6;
+      /** Which side of each column is the closer one for what it holds. */
+      const read = (xs: number[]) =>
+        Array.from({ length: 6 }, (_, column) => {
+          const own = xs
+            .map((x) => (dir === 'rtl' ? right - x : x - left) - column * width)
+            .filter((x) => x > 0 && x < width);
+          const before = Math.min(...own),
+            after = width - Math.max(...own);
+          return `${before < after ? 'start' : 'end'} ${Math.min(before, after) < 18}`;
+        }).join();
+      const live = [
+        ...root.querySelectorAll('[data-dotquilt-painter] circle'),
+      ].map((dot) => {
+        const box = dot.getBoundingClientRect();
+        return box.left + box.width / 2;
+      });
+      // The outline from before the script stays in the page, hidden.
+      const outline = [
+        ...root.querySelectorAll<SVGPathElement>('[data-table-static] path'),
+      ].flatMap((path) => {
+        const matrix = path.getScreenCTM();
+        const length = path.getTotalLength();
+        return matrix
+          ? Array.from(
+              { length: 101 },
+              (_, i) =>
+                path
+                  .getPointAtLength((i / 100) * length)
+                  .matrixTransform(matrix).x,
+            )
+          : [];
+      });
+      return [read(live), outline.length ? read(outline) : ''];
+    }, dir);
+    const expected = ['end', 'start', 'start', 'end', 'end', 'end']
+      .map((side) => `${side} true`)
+      .join();
+    expect(sides).toEqual([expected, expected]);
+  });

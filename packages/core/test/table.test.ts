@@ -64,6 +64,27 @@ test('table admits columns first, clamps rows/product and never reads excess col
   );
   expect(huge.cells[0]?.bounds.width).toBe(160);
 });
+test('a column says which side its content sits on', () => {
+  const errors: string[] = [];
+  const read = (columns: Parameters<typeof tableColumns>[0]) =>
+    tableColumns(columns, (code) => errors.push(code));
+  expect(read('text:2:end number:start badge')).toEqual([
+    { kind: 'text', width: 2, align: 'end' },
+    { kind: 'number', width: 1, align: 'start' },
+    { kind: 'badge', width: 1 },
+  ]);
+  expect(errors).toEqual([]);
+  for (const wrong of ['text:middle', 'text:end:2', 'text:1:2', 'text:'])
+    read(wrong);
+  expect(errors).toEqual(Array(4).fill('invalid-columns'));
+  expect(
+    renderStatic({
+      kind: 'table-loader',
+      columns: [{ kind: 'text', align: 'end' }, { kind: 'number' }],
+    }),
+  ).toContain(' columns="text:end number"');
+});
+
 test('columns read from their short form, and the server writes it', () => {
   expect(tableColumns('text:2 number, date')).toEqual([
     { kind: 'text', width: 2 },
