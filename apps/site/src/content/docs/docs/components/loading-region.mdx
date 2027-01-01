@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import MemberDemo from '../../../../components/demos/MemberDemo.astro';
 import Preview from '../../../../components/Preview.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import feedTsx from '../../../../../../../examples/site/react/activity-feed.tsx?raw';
@@ -71,6 +72,24 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
   display: none;
 }
 ```
+
+### One request after another
+
+When people can ask for something else before the first answer arrives, such as the next person in a list, give each request a `cycle` of its own: the id, or a counter. The region then starts a new load, with a fresh handoff when it ends, although its state was `pending` all along.
+
+<MemberDemo />
+
+Load Ana, then Jonas while Ana is still on the way: only Jonas shows. The region can't know that Ana's answer is out of date, so your code ignores it:
+
+```js
+region.update({ state: 'pending', cycle: id });
+const member = await load(id);
+if (region.cycle !== id) return; // someone asked for another one meanwhile
+show(member);
+region.update({ state: 'ready' });
+```
+
+In a framework, cancel the request before or check its id, as the [examples under Usage](#usage) do. TanStack Query and SWR already do it for you.
 
 ### Show what changed
 
