@@ -99,7 +99,8 @@ export function skeletonSurfaces(
       firstRow = shape.rowOffset + shape.rowStep / 2;
     for (
       let y = firstRow - shape.rowStep;
-      y <= shape.height + r && seeds.length < 3000;
+      // One row past what a handoff may move (ledger.ts), so that it can tell.
+      y <= shape.height + r && seeds.length <= 4096;
       y += shape.rowStep
     )
       for (

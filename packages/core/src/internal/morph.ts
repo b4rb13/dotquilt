@@ -732,7 +732,13 @@ export interface MorphPlan {
   /** Loaders the overlay draws; the others keep their own marks. */
   readonly drawn: readonly HTMLElement[];
   /** Blocks that keep their own marks, as there are too many to move. */
-  readonly kept: readonly { surface: HTMLElement; order: number }[];
+  readonly kept: readonly {
+    host: HTMLElement;
+    surface: HTMLElement;
+    order: number;
+    /** How far it goes, in one piece, to a picture of its size. */
+    by: readonly [x: number, y: number];
+  }[];
   /** Placeholder items with no real item, which fade where they are. */
   readonly spare: readonly HTMLElement[];
   readonly ghosts: readonly Ghost[];
@@ -1150,6 +1156,23 @@ export function planMorph(
           participant.localName === 'dotquilt-skeleton-block')
       ),
   );
+  // A block with too many marks to send one by one still goes to its picture.
+  const moved = pair(
+    participants.filter(
+      (participant) =>
+        !drawn.includes(participant) &&
+        participant.localName === 'dotquilt-skeleton-block',
+    ),
+    boxes,
+    (block, { box }) => {
+      const from = place(block);
+      return Math.abs(box.w - from.w) < 0.1 * from.w &&
+        Math.abs(box.h - from.h) < 0.1 * from.h
+        ? distance(from, box)
+        : Number.POSITIVE_INFINITY;
+    },
+  );
+  const reached = new Set(moved.values());
   const partsBy = new Map(
     drawn.map((participant) => [participant, partsIn(participant)]),
   );
@@ -1169,6 +1192,7 @@ export function planMorph(
   for (const run of runs)
     if (!shownBefore(run)) (groups[holder(run)] ?? rest).runs.push(run);
   for (const atom of boxes) {
+    if (reached.has(atom)) continue;
     const index = holder(atom.box),
       spot = spots[index];
     // The item's own card is its shell, not a shape inside it.
@@ -1252,7 +1276,17 @@ export function planMorph(
       participant.shadowRoot?.querySelector<HTMLElement>('.surface');
     if (!surface) return [];
     const [x, y] = centre(place(participant));
-    return [{ surface, order: clamp(along(x, y) / span) }];
+    const [toX, toY] = centre(
+      moved.get(participant)?.box ?? place(participant),
+    );
+    return [
+      {
+        host: participant,
+        surface,
+        order: clamp(along(x, y) / span),
+        by: [toX - x, toY - y] as const,
+      },
+    ];
   });
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
@@ -1788,8 +1822,11 @@ export function createMorph(
       draw: createEffect(shell.element, own),
     };
   });
-  const kept = plan.kept.map(({ surface, order }) => ({
+  const kept = plan.kept.map(({ host, surface, order, by }) => ({
     order,
+    by,
+    // The host, as it cuts off what leaves it.
+    go: by[0] || by[1] ? createEffect(host, own) : undefined,
     ink: createEffect(surface, own),
   }));
   // The region's own height: spare items are gone before it closes over them,
@@ -1953,10 +1990,13 @@ export function createMorph(
       });
     }
     // Marks that stay in their block darken like the ones that travel.
-    for (const { order, ink } of kept)
-      ink({
-        opacity: mix(restOpacity, arrive, sine((p - stagger * order) / travel)),
+    for (const { order, by, go, ink } of kept) {
+      const q = sine((p - stagger * order) / travel);
+      ink({ opacity: mix(restOpacity, arrive, q) });
+      go?.({
+        translate: `${(by[0] * q).toFixed(1)}px ${(by[1] * q).toFixed(1)}px`,
       });
+    }
     plan.travels.forEach((item, index) => {
       const q = sine((p - stagger * item.order) / travel);
       let x = mix(item.from.x, item.x, q),
