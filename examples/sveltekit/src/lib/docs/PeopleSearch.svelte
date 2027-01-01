@@ -54,7 +54,7 @@ onMount(() => {
     Search people
     <input type="search" bind:value={text} oninput={search} />
   </label>
-  <p role="status">{answer ? `${answer.people.length} found` : ''}</p>
+  <p class="found" role="status">{answer ? `${answer.people.length} found` : ''}</p>
   <!-- With results on screen a new search keeps them there. -->
   <LoadingRegion
     aria-label="People"

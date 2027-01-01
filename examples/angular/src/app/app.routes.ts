@@ -4,6 +4,7 @@ import { Orders } from './docs/orders';
 import { PeopleList } from './docs/people-list';
 import { PeopleSearch } from './docs/people-search';
 import { Places } from './docs/places';
+import { TeamFilter } from './docs/team-filter';
 import { DocsPage } from './docs-page';
 import { LookPage } from './look-page';
 import { MarksPage } from './marks-page';
@@ -30,5 +31,7 @@ export const routes: Routes = [
   { path: 'people', component: PeopleSearch },
   // The images guide's Angular example; tests/angular answers its requests.
   { path: 'places', component: Places },
+  // The Angular guide's httpResource example; tests/angular answers its requests.
+  { path: 'filter', component: TeamFilter },
   { path: 'summary', component: Summary },
 ];

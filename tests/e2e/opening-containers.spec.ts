@@ -195,7 +195,35 @@ for (const kind of kinds)
         }, step)
         .toBe(0);
       if (test.info().errors.length === before) return;
-      // This failed once on CI and never locally: keep what it saw.
+      // This failed twice on CI and never locally: keep what it saw, and say
+      // in the log whether the marks are there and only not painted.
+      const state = () =>
+        page.evaluate(() => {
+          const { decoration, owner } = window.e2e;
+          const root = decoration.shadowRoot as ShadowRoot;
+          const painter = root.querySelector('[data-dotquilt-painter]');
+          const box = decoration.getBoundingClientRect();
+          return {
+            attributes: [...decoration.attributes].map(
+              ({ name, value }) => `${name}=${value}`,
+            ),
+            presentation: owner.dataset.presentation,
+            size: [box.width, box.height],
+            marks: painter?.childElementCount,
+            shown: painter && getComputedStyle(painter).visibility,
+            surfaces: [...root.querySelectorAll('.surface')].map(
+              (surface) => getComputedStyle(surface).visibility,
+            ),
+          };
+        });
+      console.log(step, JSON.stringify(await state()));
+      await page.evaluate(() => {
+        window.e2e.decoration.style.transform = 'translateZ(0)';
+      });
+      console.log(
+        'painted again, pixels that differ:',
+        await difference(page, await shot(), expected),
+      );
       for (const [name, body] of Object.entries({ expected, last }))
         await test
           .info()

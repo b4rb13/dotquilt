@@ -54,10 +54,11 @@ export function PagedInvoices() {
           </tbody>
         </table>
       </LoadingRegion>
+      {/* aria-disabled, unlike disabled, keeps the focus on the first page. */}
       <button
         type="button"
-        disabled={page === 1}
-        onClick={() => setPage(page - 1)}
+        aria-disabled={page === 1}
+        onClick={() => setPage(Math.max(1, page - 1))}
       >
         Previous
       </button>

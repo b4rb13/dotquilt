@@ -62,7 +62,9 @@ export function PeopleSearch() {
           onChange={(event) => search(event.target.value)}
         />
       </label>
-      <p role="status">{answer && `${answer.people.length} found`}</p>
+      <p className="found" role="status">
+        {answer && `${answer.people.length} found`}
+      </p>
       <LoadingRegion
         aria-label="People"
         // With results on screen a new search keeps them there.
