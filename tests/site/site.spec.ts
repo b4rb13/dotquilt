@@ -8,8 +8,13 @@ async function recordHandoffs(page: Page) {
     Reflect.set(window, 'handoffs', reasons);
     document.addEventListener(
       'dotquilt-handoff-end',
-      (event) =>
-        reasons.push((event as CustomEvent<{ reason: string }>).detail.reason),
+      (event) => {
+        // The name in the header hands over too, late on a slow computer.
+        if ((event.target as Element).closest('[data-preview]'))
+          reasons.push(
+            (event as CustomEvent<{ reason: string }>).detail.reason,
+          );
+      },
       true,
     );
   });
@@ -254,7 +259,7 @@ for (const path of ['/docs/components/table-loader/', '/docs/api/'])
     ).toEqual(
       path === '/docs/api/'
         ? ['none', '"Type"', 'none']
-        : ['none', '"Prop"', '"Type"', '"Default"', 'none'],
+        : ['none', '"Type"', '"Default"', 'none'],
     );
   });
 

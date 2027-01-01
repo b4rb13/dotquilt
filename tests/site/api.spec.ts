@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { type ElementSpec, elements } from '../../packages/core/meta/elements';
 import { components } from './pages';
 
@@ -211,5 +211,61 @@ test('on a desktop, every reference table shows all its columns', async ({
           .map((table) => table.querySelector('td')?.textContent),
       );
     expect(cut, path).toEqual([]);
+  }
+});
+
+const withOptions = [
+  'skeleton',
+  'text-loader',
+  'chart-loader',
+  'table-loader',
+  'typing-dots',
+  'loading-region',
+];
+const optionsTable = (page: Page) =>
+  page
+    .locator('.sl-markdown-content table')
+    .filter({ has: page.locator('th', { hasText: /^Attribute/ }) })
+    .filter({ has: page.locator('td[data-label="Default"]') })
+    .first();
+
+// The attribute and the prop each had a column, mostly with the same name
+// twice, and the descriptions got a quarter of the table.
+test('on a desktop, the descriptions of the options get the most room', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const name of withOptions) {
+    await page.goto(`/docs/components/${name}/`);
+    const widths = await optionsTable(page)
+      .locator('th')
+      .evaluateAll((all) => all.map((head) => head.clientWidth));
+    const description = widths.pop() ?? 0;
+    expect(description / Math.max(...widths), name).toBeGreaterThan(1.3);
+  }
+  // A prop with a name of its own still shows it.
+  await page.goto('/docs/components/chart-loader/');
+  const first = optionsTable(page).locator('td:first-child');
+  await expect(first.filter({ hasText: 'pointer-response' })).toHaveText(
+    'pointer-responseprop pointerResponse',
+  );
+  await expect(first.filter({ hasText: 'targetProvider' })).toHaveText(
+    'prop targetProvider',
+  );
+});
+
+test('on a phone, each value of an option sits beside its name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const name of withOptions) {
+    await page.goto(`/docs/components/${name}/`);
+    const indent = await optionsTable(page)
+      .locator('td[data-label="Default"]')
+      .first()
+      .evaluate((cell) =>
+        Number.parseFloat(getComputedStyle(cell).paddingLeft),
+      );
+    expect(indent, name).toBeGreaterThan(80);
   }
 });
