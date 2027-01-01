@@ -86,7 +86,15 @@ By default each component adds its styles inline, once per page. If your site ha
 
 ## shadcn/ui
 
-Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry) of ready-made blocks built on shadcn's Card and Table. Add one with the shadcn CLI:
+Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry). If your app already uses shadcn's `Skeleton`, one command draws all of them in marks:
+
+```sh
+npx shadcn@latest add @dotquilt/skeleton
+```
+
+It replaces `components/ui/skeleton.tsx`, so let the CLI overwrite that file. Your skeletons keep their classes and their sizes, and nothing else changes. Without a [LoadingRegion](/docs/components/loading-region/) around them they disappear when your content arrives, as before; put the content in a region and the marks hand over to it.
+
+The registry also has ready-made blocks built on shadcn's Card and Table:
 
 ```sh
 npx shadcn@latest add @dotquilt/stat-card
@@ -94,6 +102,7 @@ npx shadcn@latest add @dotquilt/stat-card
 
 | Block | What it is |
 | --- | --- |
+| `skeleton` | shadcn's `Skeleton`, drawn in marks, with the same classes |
 | `stat-card` | A KPI card whose figure takes shape in marks, then hands over to the number |
 | `chart-card` | A line chart card whose marks glide onto the real line |
 | `member-card` | A profile card with an avatar and lines of marks |
@@ -102,7 +111,7 @@ npx shadcn@latest add @dotquilt/stat-card
 | `loading-region` | A loading region an AI agent can read, for apps on [UI SDK](/docs/guides/ui-sdk/) |
 | `setup` | No block: just the packages and the theme below |
 
-The first five take their data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [live demo](https://demo.dotquilt.dev) puts them all on one dashboard, and its [assistant page](https://demo.dotquilt.dev/chat) streams replies and tool results ([source](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard)). For any block, the CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
+The five after `skeleton` take their data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [live demo](https://demo.dotquilt.dev) puts them all on one dashboard, and its [assistant page](https://demo.dotquilt.dev/chat) streams replies and tool results ([source](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard)). For any block, the CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
 
 ```css
 :root {

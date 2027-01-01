@@ -16,6 +16,8 @@ The data in `lib/data.ts` arrives after a delay, as if from an API. **Reload** l
 
 `/lab` shows every case the loaders have to handle, with controls: more, fewer or no real items than placeholders, slow data, a slow-motion handover, marks, a phone's width and right-to-left text.
 
+`/skeletons` shows shadcn/ui's own skeleton layouts with the `skeleton` block in place of the grey boxes.
+
 `/agent` shows what an AI agent reads through [UI SDK](https://ui-sdk.dev)'s agent bridge while a loading region loads ([guide](https://dotquilt.dev/docs/guides/ui-sdk/)). UI SDK is in beta, so this app pins an exact version. `tests/dashboard/agent.spec.ts` checks that an agent can't act on content that is still loading: run it before moving to another version.
 
 ```sh
