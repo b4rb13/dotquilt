@@ -31,6 +31,14 @@ const tagOf = (kind: string) =>
   kind === 'region' ? 'dotquilt-region' : `dotquilt-${kind}`;
 
 // Runtime surface that is deliberately not public API.
+// Every element watches the attributes it gives itself, to put them back.
+const ownAttributes = [
+  'role',
+  'aria-hidden',
+  'data-dotquilt-surface',
+  'data-moving',
+  'data-custom',
+];
 const internalAttributes: Record<string, string[]> = {
   // Watched so the region and text loader can manage their own focus.
   'dotquilt-region': ['tabindex', 'mark'],
@@ -126,6 +134,7 @@ for (const declaration of declarations) {
         ...fields.flatMap((field) =>
           field.attribute ? [field.attribute] : [],
         ),
+        ...ownAttributes,
         ...(internalAttributes[tag] ?? []),
       ]),
     );

@@ -27,8 +27,11 @@ export function setOwn(
   const attributes = owned.get(host) ?? {};
   owned.set(host, attributes);
   attributes[name] = value;
+  const current = host.getAttribute(name);
   if (value === undefined) host.removeAttribute(name);
-  else if (!host.hasAttribute(name)) host.setAttribute(name, value);
+  // React writes `aria-hidden` as an empty string, which says nothing.
+  else if (current === null || (current === '' && value))
+    host.setAttribute(name, value);
 }
 
 /** Puts back an attribute of the host's own that was removed from outside. */
