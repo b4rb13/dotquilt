@@ -62,6 +62,16 @@ While a placeholder waits, its marks can answer the mouse: set `pointer-response
 - **Calm by design.** The idle motion stops after four seconds. `delay` and `min-display` keep fast loads from flickering.
 - **Cleanup.** Listeners and observers are released when a loader leaves the page.
 
+## With a coding assistant
+
+Paste this into Claude Code, Codex, Cursor or another assistant, at the root of your project:
+
+```text
+Read https://dotquilt.dev/setup-prompt.md and follow it to add Dotquilt to this project.
+```
+
+It finds the places that wait for content, asks what to convert, and adds Dotquilt one place at a time. To move to a newer version, use `https://dotquilt.dev/upgrade-prompt.md` the same way, or read [Upgrading](https://dotquilt.dev/docs/upgrading/).
+
 ## Docs
 
 Guides, every option and live examples are at [dotquilt.dev](https://dotquilt.dev). You can also try every loader in the [playground](https://dotquilt.dev/playground/).
