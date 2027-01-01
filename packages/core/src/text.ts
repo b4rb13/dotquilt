@@ -432,11 +432,10 @@ export class TextLoader extends LoadingController<'text'> {
           if (isDirectionMark(text.data[i] ?? '')) continue;
           range.setStart(text, i);
           range.setEnd(text, i + 1);
-          // Where a word is hyphenated, a letter has a rect on each line.
-          const b = [...range.getClientRects()].reduce(
-            (a, b) => (b.width > a.width ? b : a),
-            new DOMRect(),
-          );
+          // Where a word is hyphenated, a letter has a rect on each line. A
+          // vowel sign may have no width, but it does have a place.
+          const [first = new DOMRect(), ...more] = range.getClientRects();
+          const b = more.reduce((a, b) => (b.width > a.width ? b : a), first);
           const character = (shown[i] ?? '').replace(/[\t\n\r]/, ' ');
           // Collapsed: it takes no room.
           if (character === ' ' && !b.width) continue;
