@@ -109,7 +109,7 @@ test("a thin block becomes the real progress bar's marks", async ({ page }) => {
   }
 });
 
-test("a chart's dots stay in place while the words above it take shape", async ({
+test("a chart's dots keep together while the words above it take shape", async ({
   page,
 }) => {
   const { ended, marks } = await watch(
@@ -124,5 +124,94 @@ test("a chart's dots stay in place while the words above it take shape", async (
     true,
   );
   expect(dots.length).toBeGreaterThan(200);
-  expect(Math.max(...dots.map(({ moved }) => moved))).toBeLessThan(0.5);
+  // As one, by the few pixels the real line is taller than the placeholder's.
+  const moves = dots.map(({ moved }) => moved);
+  expect(Math.max(...moves) - Math.min(...moves)).toBeLessThan(0.5);
+  expect(Math.max(...moves)).toBeLessThan(8);
+});
+
+test("a loader's own border stays until the content wipes in", async ({
+  page,
+}) => {
+  // The line under a table's header, drawn by the first row on each side.
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const seen = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Orders">
+      <dotquilt-table-loader slot="placeholder" rows="3" style="border-top:2px solid"></dotquilt-table-loader>
+    </dotquilt-region>`;
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    for (let i = 0; i < 20; i++) await frame();
+    region.insertAdjacentHTML(
+      'beforeend',
+      '<table style="width:100%"><tr><td>Globex</td><td>$480</td></tr><tr><td>Initech</td><td>$90</td></tr></table>',
+    );
+    region.update({ state: 'ready', timing: { duration: 1600 } });
+    for (let i = 0; i < 12; i++) await frame();
+    const loader = region.querySelector('dotquilt-table-loader') as HTMLElement;
+    const drawing = loader.shadowRoot?.querySelector('.surface, svg, canvas');
+    return {
+      moving: !!region.shadowRoot?.querySelector('[data-dotquilt-morph]'),
+      line: getComputedStyle(loader).visibility,
+      marks: drawing && getComputedStyle(drawing).visibility,
+    };
+  });
+  expect(seen).toEqual({ moving: true, line: 'visible', marks: 'hidden' });
+});
+
+test("a chart's dots go along when a longer text pushes the chart down", async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const seen = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    const card =
+      'border:1px solid;border-radius:12px;padding:12px;width:276px;font:15px/22px sans-serif';
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Revenue">
+      <div slot="placeholder" style="${card}">
+        <dotquilt-skeleton-text lines="1"></dotquilt-skeleton-text>
+        <dotquilt-chart-loader type="area" style="height:120px"></dotquilt-chart-loader>
+      </div>
+    </dotquilt-region>`;
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    for (let i = 0; i < 20; i++) await frame();
+    region.insertAdjacentHTML(
+      'beforeend',
+      `<div style="${card}"><p style="margin:0">Revenue from every studio<br>since January, in euros<br>and before tax</p><svg style="display:block;width:100%;height:120px"></svg></div>`,
+    );
+    region.update({ state: 'ready', timing: { duration: 1600 } });
+    const marks = () =>
+      [
+        ...(region.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-morph] > circle',
+        ) ?? []),
+      ].filter((mark) => Number(mark.getAttribute('opacity') ?? 1) > 0.02);
+    const text = region.querySelector('p')?.getBoundingClientRect() as DOMRect;
+    const top = region.getBoundingClientRect().top;
+    const third = { from: text.top - top + 44, to: text.bottom - top };
+    // Halfway, when every mark has arrived and nothing has wiped in yet.
+    const start = performance.now();
+    while (performance.now() - start < 700) await frame();
+    const rows = marks().map((mark) => Number(mark.getAttribute('cy')));
+    return {
+      third: rows.filter((y) => y > third.from && y < third.to).length,
+      lowest: Math.round(Math.max(...rows) - third.to),
+    };
+  });
+  // The third line, where the chart used to be, has its two rows of marks.
+  expect(seen.third).toBeGreaterThan(8);
+  expect(seen.third).toBeLessThan(50);
+  // And the chart's last row is at the real chart's bottom.
+  expect(seen.lowest).toBeGreaterThan(100);
+  expect(seen.lowest).toBeLessThan(121);
 });

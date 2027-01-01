@@ -822,13 +822,37 @@ export function planMorph(
   const far = new Set<Node>(real.filter((item) => !near(place(item))));
 
   const area = Math.max(1, width * origin.height);
-  // A chart's dots stay in place until the real chart wipes in over them, so
-  // nothing in that place, such as a bar or an axis label, asks for marks.
-  const charts = participants
-    .filter(isChart)
-    .map((participant) => place(participant));
+  // A chart's dots stay until the real chart wipes in over them, and go along
+  // when a longer text pushes it down. Nothing in its place, such as a bar or
+  // an axis label, asks for marks.
+  const taken: Element[] = [];
+  const charts = participants.filter(isChart).map((chart) => {
+    const index = list?.from.findIndex((item) => item.contains(chart)) ?? -1;
+    const from = place(chart);
+    let to = from,
+      found: Element | undefined,
+      best = 0.25 * (from.w + from.h);
+    for (const element of list?.to[index] ? [list.to[index]] : elements)
+      for (const other of [
+        element,
+        ...element.querySelectorAll('*:not(svg *)'),
+      ]) {
+        const box = place(other),
+          off =
+            Math.abs(box.w - from.w) +
+            Math.abs(box.h - from.h) +
+            Math.abs(box.x - from.x) +
+            Math.abs(box.y - from.y) / 4;
+        if (off >= best || taken.some((was) => was.contains(other))) continue;
+        best = off;
+        to = box;
+        found = other;
+      }
+    if (found) taken.push(found);
+    return { chart, card: list?.from[index], from, to };
+  });
   const open = (box: Box) =>
-    near(box) && !charts.some((chart) => inside(chart, ...centre(box), 0));
+    near(box) && !charts.some(({ to }) => inside(to, ...centre(box), 0));
   const runs = textRuns(nodes, origin, region, clips, far).filter(open);
   const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
     (atom) => open(atom.box),
@@ -1025,17 +1049,18 @@ export function planMorph(
     }
   }
 
-  for (const chart of drawn.filter(isChart))
+  for (const { chart, card, from: old, to } of charts)
     for (const { seeds } of partsBy.get(chart) ?? [])
       for (const from of seeds)
         travels.push({
           from,
-          x: from.x,
-          y: from.y,
+          x: from.x + to.x - old.x,
+          y: from.y + to.y - old.y,
           r: from.r,
           born: false,
           dies: false,
           holds: true,
+          card,
           order: 0,
         });
 
@@ -1529,13 +1554,16 @@ export function createMorph(
     // on the first frame, once the controller owns this handoff's animations.
     if (!hidden) {
       hidden = true;
+      // Not the loader itself: a border or a background of its own stays until
+      // the content wipes in.
       for (const participant of plan.drawn)
-        own(
-          participant.animate(
-            { visibility: ['hidden', 'hidden'] },
-            { duration, fill: 'both' },
-          ),
-        );
+        for (const part of participant.shadowRoot?.children ?? [])
+          own(
+            part.animate(
+              { visibility: ['hidden', 'hidden'] },
+              { duration, fill: 'both' },
+            ),
+          );
     }
     const reach =
       grew === undefined
