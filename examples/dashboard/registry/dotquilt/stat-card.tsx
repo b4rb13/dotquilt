@@ -1,4 +1,4 @@
-import { TextLoader } from '@dotquilt/react';
+import { LoadingRegion, SkeletonLine, TextLoader } from '@dotquilt/react';
 import {
   Card,
   CardDescription,
@@ -49,15 +49,19 @@ export function StatCard({
       {hint ? (
         <CardFooter className="text-sm text-muted-foreground">
           {/* It compares a figure, so it waits for one, in its own place. */}
-          <span
-            className={
-              value === undefined
-                ? 'invisible opacity-0'
-                : 'transition-opacity delay-500 duration-500'
+          <LoadingRegion
+            className="w-full"
+            aria-label={`${label}, compared`}
+            state={value === undefined ? 'pending' : 'ready'}
+            cycle={cycle}
+            placeholder={
+              <div className="flex h-5 items-center">
+                <SkeletonLine style={{ width: `${hint.length * 0.85}ch` }} />
+              </div>
             }
           >
-            {hint}
-          </span>
+            {value === undefined ? null : hint}
+          </LoadingRegion>
         </CardFooter>
       ) : null}
     </Card>

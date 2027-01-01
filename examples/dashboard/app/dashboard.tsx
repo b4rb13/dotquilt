@@ -86,7 +86,7 @@ export function Dashboard() {
             </code>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           <button
             type="button"
             className={buttonClass}
@@ -99,6 +99,9 @@ export function Dashboard() {
           </Link>
           <Link href="/lab" className={buttonClass}>
             Lab
+          </Link>
+          <Link href="/skeletons" className={buttonClass}>
+            Skeletons
           </Link>
           <ThemeToggle />
         </div>

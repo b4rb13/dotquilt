@@ -685,12 +685,14 @@ test('the theming page shows any brand colour on real loaders', async ({
         probe.remove();
         return color;
       });
+  // Firefox has no colour to give until the demo is styled.
+  await expect.poll(glow).not.toBe('');
   const first = await glow();
   // Hex colours copied from a design tool come without their #.
   await field.fill('0a6');
   await expect(css).toContainText('color-mix(in oklab, #0a6 55%, gray)');
   await expect(demo.locator('[data-picker]')).toHaveValue('#00aa66');
-  expect(await glow()).not.toBe(first);
+  await expect.poll(async () => ['', first].includes(await glow())).toBe(false);
 
   await demo.getByRole('slider', { name: 'Strength' }).fill('80');
   await expect(css).toContainText('#0a6 80%');

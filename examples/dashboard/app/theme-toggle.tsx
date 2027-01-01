@@ -14,8 +14,10 @@ export function ThemeToggle() {
       onClick={() => document.documentElement.classList.toggle('dark')}
     >
       {/* CSS picks the words, so the server's page is right in both themes. */}
-      <span className="dark:hidden">Dark theme</span>
-      <span className="hidden dark:inline">Light theme</span>
+      <span className="dark:hidden">Dark</span>
+      <span className="hidden dark:inline">Light</span>
+      {/* On a phone the word is only read aloud, so the buttons fit one row. */}
+      <span className="whitespace-pre max-sm:sr-only"> theme</span>
     </button>
   );
 }
