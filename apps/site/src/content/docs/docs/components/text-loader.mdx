@@ -51,6 +51,16 @@ TextLoader is its own loading region: set its state, and put the value in as its
   </TabItem>
 </Tabs>
 
+### In a row of cards
+
+Columns of `1fr` grow when a long number needs more room, and from 0.6.0 the loader asks for that room as plain text does. Before that, ask for it yourself, or on a phone the number runs over the next card:
+
+```css
+.cards dotquilt-text-loader {
+  min-width: max-content;
+}
+```
+
 ### When the label loads too
 
 A TextLoader needs a name that is already known. If a card's label, value and change all come from one request, use one [loading region](/docs/components/loading-region/) around the three instead, with skeletons in their sizes:

@@ -122,6 +122,16 @@ Import alternatives from `dotquilt/animations/chart` and pass them as `animation
 | Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter |
 | Handoff | `morphWipe`: marks glide onto the line, then the chart draws in | |
 
+Before 0.5.0, a bar or scatter chart waits as a line unless you pass its animation:
+
+```tsx
+import { bars } from 'dotquilt/animations/chart';
+
+const animations = { idle: bars() };
+
+<ChartLoader variant="bar" animations={animations} style={{ height: 240 }} />;
+```
+
 Each takes options, for example `scan({ bandWidth: 48 })`:
 
 | Animation | Options (default) |
