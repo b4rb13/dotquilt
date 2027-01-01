@@ -178,6 +178,31 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   color: var(--dq-ink);
 }
 
+/* High contrast drops fills and shadows, so the current page and the chosen tab
+   take the system's own selection, and the section in view loses the colour of
+   a link. */
+@media (forced-colors: active) {
+  .sidebar-content a[aria-current="page"],
+  .sidebar-content a[aria-current="page"]:hover,
+  .sidebar-content a[aria-current="page"]:focus,
+  starlight-tabs .tab > [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .right-sidebar-panel a[aria-current="true"] {
+    color: CanvasText;
+  }
+  /* The words a search matched were black on black. */
+  #starlight__search .pagefind-ui mark {
+    color: CanvasText;
+    text-decoration: underline;
+  }
+  .right-sidebar-panel a[aria-current="true"]::before {
+    background: CanvasText;
+  }
+}
+
 /* Where code breaks across lines, each part keeps its own padding. */
 .sl-markdown-content :is(p, li) > code {
   box-decoration-break: clone;

@@ -246,21 +246,88 @@ test('a slider shows its value while it moves, and resets', async ({
   await expect(shown).toHaveText('4.4 px');
 });
 
+test('a high-contrast theme keeps the words a search matched', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+  await page.emulateMedia({
+    colorScheme: 'dark',
+    forcedColors: 'active',
+    reducedMotion: 'reduce',
+  });
+  await page.goto('/docs/');
+  await page.locator('button[data-open-modal]').click();
+  await page.locator('site-search input').fill('table');
+  const match = page.locator('site-search mark').first();
+  await expect(match).toBeVisible();
+  const colours = await match.evaluate((mark) => [
+    getComputedStyle(mark).color,
+    getComputedStyle(mark.parentElement as Element).color,
+  ]);
+  expect(colours[0]).toBe(colours[1]);
+});
+
+test('a high-contrast theme still shows where you are in the docs', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+  await page.emulateMedia({
+    colorScheme: 'dark',
+    forcedColors: 'active',
+    reducedMotion: 'reduce',
+  });
+  await page.goto('/docs/components/loading-region/');
+  const same = () =>
+    page.evaluate(() => {
+      const look = (element: Element | null) => {
+        if (!element) return 'missing';
+        const { backgroundColor, color } = getComputedStyle(element);
+        return `${backgroundColor} ${color}`;
+      };
+      const pairs = {
+        menu: ['.sidebar-content a', '[aria-current=page]'],
+        tab: ['starlight-tabs [role=tab]', '[aria-selected=true]'],
+        section: ['.right-sidebar-panel a', '[aria-current=true]'],
+        header: ['.site-nav a', '[aria-current=page]'],
+      };
+      return Object.entries(pairs)
+        .filter(([, [item, chosen]]) => {
+          const on = look(document.querySelector(`${item}${chosen}`));
+          const off = look(document.querySelector(`${item}:not(${chosen})`));
+          return on === 'missing' || off === 'missing' || on === off;
+        })
+        .map(([name]) => name);
+    });
+  await expect.poll(same).toEqual([]);
+});
+
 test('a high-contrast theme still shows what is selected', async ({
   page,
   browserName,
 }) => {
   test.skip(browserName === 'webkit', 'WebKit has no forced colours');
-  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await page.emulateMedia({
+    colorScheme: 'dark',
+    forcedColors: 'active',
+    reducedMotion: 'reduce',
+  });
   for (const [path, least] of [
     ['/examples/', 1],
     ['/playground/', 8],
   ] as const) {
     await page.goto(path);
     const { count, hidden } = await page.evaluate(() => {
+      const sample = document.body.appendChild(document.createElement('i'));
+      sample.style.background = 'Canvas';
+      const page = getComputedStyle(sample).backgroundColor;
+      sample.remove();
       const look = (element: Element) => {
         const { backgroundColor, color, boxShadow } = getComputedStyle(element);
-        return [backgroundColor, color, boxShadow].join();
+        // No fill and a fill in the page's own colour look the same.
+        const fill = backgroundColor.endsWith(', 0)') ? page : backgroundColor;
+        return [fill, color, boxShadow].join();
       };
       const shown = (input: Element) =>
         input.matches('input') ? input.nextElementSibling : input;
