@@ -195,26 +195,35 @@ for (const kind of kinds)
         }, step)
         .toBe(0);
       if (test.info().errors.length === before) return;
-      // This failed twice on CI, in WebKit, and never locally: the table kept
-      // its still outline, so its painter had stopped. Keep what it saw.
-      const state = await page.evaluate(() => {
-        const { decoration, owner, events } = window.e2e;
-        const attributes = (element: Element) =>
-          Object.fromEntries(
-            [...element.attributes].map(({ name, value }) => [name, value]),
-          );
-        const { width, height } = decoration.getBoundingClientRect();
-        return {
-          decoration: attributes(decoration),
-          owner: attributes(owner),
-          box: { width, height },
-          errors: events.filter(({ type }) => type === 'dotquilt-error'),
-        };
+      // This failed twice on CI and never locally: keep what it saw, and say
+      // in the log whether the marks are there and only not painted.
+      const state = () =>
+        page.evaluate(() => {
+          const { decoration, owner } = window.e2e;
+          const root = decoration.shadowRoot as ShadowRoot;
+          const painter = root.querySelector('[data-dotquilt-painter]');
+          const box = decoration.getBoundingClientRect();
+          return {
+            attributes: [...decoration.attributes].map(
+              ({ name, value }) => `${name}=${value}`,
+            ),
+            presentation: owner.dataset.presentation,
+            size: [box.width, box.height],
+            marks: painter?.childElementCount,
+            shown: painter && getComputedStyle(painter).visibility,
+            surfaces: [...root.querySelectorAll('.surface')].map(
+              (surface) => getComputedStyle(surface).visibility,
+            ),
+          };
+        });
+      console.log(step, JSON.stringify(await state()));
+      await page.evaluate(() => {
+        window.e2e.decoration.style.transform = 'translateZ(0)';
       });
-      await test.info().attach(`${step}: state`, {
-        body: JSON.stringify(state, null, 2),
-        contentType: 'application/json',
-      });
+      console.log(
+        'painted again, pixels that differ:',
+        await difference(page, await shot(), expected),
+      );
       for (const [name, body] of Object.entries({ expected, last }))
         await test
           .info()

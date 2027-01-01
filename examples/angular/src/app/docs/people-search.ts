@@ -34,7 +34,7 @@ async function fetchPeople(text: string, signal: AbortSignal) {
       Search people
       <input #box type="search" (input)="search(box.value)" />
     </label>
-    <p role="status">
+    <p class="found" role="status">
       @if (answer(); as found) {
         {{ found.people.length }} found
       }

@@ -53,7 +53,7 @@ onUnmounted(() => latest?.abort());
       Search people
       <input v-model="text" type="search" @input="search" />
     </label>
-    <p role="status">{{ answer && `${answer.people.length} found` }}</p>
+    <p class="found" role="status">{{ answer && `${answer.people.length} found` }}</p>
     <!-- With results on screen a new search keeps them there. -->
     <LoadingRegion
       aria-label="People"
