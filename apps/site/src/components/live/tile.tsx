@@ -25,13 +25,13 @@ export const Tile = ({
 }) => (
   <Card className={className}>
     <CardHeader>
-      <CardTitle className="text-[15px]">{title}</CardTitle>
+      <CardTitle className="text-[0.9375rem]">{title}</CardTitle>
       {note && <CardDescription className="text-sm">{note}</CardDescription>}
       {docs && (
         <CardAction>
           <a
             href={docs[1]}
-            className="-my-3 flex min-h-11 items-center font-mono text-[13px] text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors duration-320 ease-settle hover:text-foreground hover:decoration-current"
+            className="-my-3 flex min-h-11 items-center font-mono text-[0.8125rem] text-muted-foreground underline decoration-transparent underline-offset-4 transition-colors duration-320 ease-settle hover:text-foreground hover:decoration-current"
           >
             {docs[0]}
           </a>

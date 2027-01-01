@@ -369,7 +369,7 @@ const comments = [
     display: grid;
     gap: 6px;
     flex: 1;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .w60 {
     width: 60%;
@@ -387,17 +387,17 @@ const comments = [
     background: var(--dq-accent-soft);
     color: var(--dq-accent);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .avatar.small {
     width: 32px;
     height: 32px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .article {
     display: grid;
     gap: 14px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .article .cover {
     width: 100%;
@@ -421,7 +421,7 @@ const comments = [
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
   .comments li {
     display: flex;
@@ -445,11 +445,11 @@ const comments = [
     gap: 8px;
   }
   .caption {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--dq-muted);
   }
   .figure dotquilt-text-loader {
-    font-size: 40px;
+    font-size: 2.5rem;
     font-weight: 500;
     letter-spacing: -0.025em;
     line-height: 1.1;
@@ -458,11 +458,11 @@ const comments = [
   }
   .figure.order dotquilt-text-loader {
     font-family: var(--dq-font-mono);
-    font-size: 30px;
+    font-size: 1.875rem;
     letter-spacing: 0;
   }
   .figure.status dotquilt-text-loader {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   /* Until it upgrades, a pending value shows nothing, not the value. */
   dotquilt-text-loader:not(:defined)[state='pending'] {
@@ -485,13 +485,17 @@ const comments = [
     width: 100%;
     margin: 0;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
   .mini-table td {
     height: 30px;
     padding: 0 8px 0 0;
     border: 0;
     color: var(--dq-ink);
+  }
+  /* With larger text a name breaks before the table leaves its card. */
+  .mini-table td:first-child {
+    overflow-wrap: anywhere;
   }
   .mini-table .num {
     text-align: right;
@@ -502,12 +506,12 @@ const comments = [
     border-radius: 999px;
     background: var(--dq-subtle);
     color: var(--dq-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .thread {
     display: grid;
     gap: 10px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .bubble {
     justify-self: start;
@@ -532,7 +536,7 @@ const comments = [
     display: flex;
     align-items: center;
     gap: 14px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fake-button {
     padding: 9px 14px;
@@ -552,7 +556,7 @@ const comments = [
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--dq-ink);
   }
   .search {
@@ -564,6 +568,6 @@ const comments = [
     border: 1px solid var(--dq-line-2);
     border-radius: var(--dq-radius-sm);
     color: var(--dq-ink);
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 </style>

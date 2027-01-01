@@ -31,6 +31,11 @@ export default defineConfig({
       // The icon as ICO and PNG beside Starlight's SVG, for apps that can't
       // show an SVG (src/lib/icons.ts). sizes="32x32" keeps browsers on the SVG.
       head: [
+        // Text follows the phone's own text size where a browser can (Chrome).
+        {
+          tag: 'meta',
+          attrs: { name: 'text-scale', content: 'scale' },
+        },
         {
           tag: 'link',
           attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },

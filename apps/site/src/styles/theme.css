@@ -41,7 +41,7 @@
   --sl-text-body: 0.9375rem;
   --sl-line-height: var(--dq-body-leading);
   --sl-line-height-headings: var(--dq-heading-leading);
-  --sl-text-h1: clamp(2.25rem, 4vw, 2.875rem);
+  --sl-text-h1: clamp(min(2.25rem, 11.5vw), 4vw, 2.875rem);
   --sl-text-h2: 1.5rem;
   --sl-text-h3: 1.1875rem;
   --sl-text-h4: 1rem;
@@ -178,6 +178,11 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   color: var(--dq-ink);
 }
 
+/* Where code breaks across lines, each part keeps its own padding. */
+.sl-markdown-content :is(p, li) > code {
+  box-decoration-break: clone;
+}
+
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
    "color"): a narrow table scrolls sideways instead. */
 .sl-markdown-content :is(th, td) code {
@@ -309,10 +314,10 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   background: var(--dq-surface);
   box-shadow: none;
   color: var(--dq-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .pagination-links .link-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
 }
 

@@ -40,7 +40,7 @@ export function Source({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the keyboard scrolls it
       tabIndex={0}
       className={cn(
-        'overflow-auto p-5 text-[13px]/[1.75] text-(--dq-code-fg) -outline-offset-2',
+        'overflow-auto p-5 text-[0.8125rem]/[1.75] text-(--dq-code-fg) -outline-offset-2',
         className,
       )}
       {...props}

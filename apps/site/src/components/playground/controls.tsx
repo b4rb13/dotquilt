@@ -36,7 +36,7 @@ export function Choice<T extends string>({
             key={key || 'default'}
             value={key}
             {...(icons && { 'aria-label': name, title: name })}
-            className="choice inline-flex h-8 items-center justify-center rounded-md border px-2.5 text-[13px] text-muted-foreground transition-[color,border-color,background-color] duration-320 ease-settle hover:text-foreground aria-checked:border-primary aria-checked:bg-(--dq-accent-soft) aria-checked:text-foreground max-md:h-11 max-md:min-w-11"
+            className="choice inline-flex h-8 items-center justify-center rounded-md border px-2.5 text-[0.8125rem] text-muted-foreground transition-[color,border-color,background-color] duration-320 ease-settle hover:text-foreground aria-checked:border-primary aria-checked:bg-(--dq-accent-soft) aria-checked:text-foreground max-md:h-11 max-md:min-w-11"
           >
             {icons ? icon : name}
           </Radio>

@@ -54,7 +54,7 @@ export function Install({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex min-h-11 w-fit max-w-full items-center rounded-lg border border-input bg-card pe-1 font-mono text-[13px]',
+        'flex min-h-11 w-fit max-w-full items-center rounded-lg border border-input bg-card pe-1 font-mono text-[0.8125rem]',
         className,
       )}
       data-install
