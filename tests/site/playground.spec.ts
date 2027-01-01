@@ -280,3 +280,23 @@ test('the preview stays on a phone while its settings scroll', async ({
   ]);
   expect(shadow).toContain(`${background} 0px 0px 0px 1px`);
 });
+
+test("the article's picture is whole on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/playground/?component=skeleton');
+  const desk = page.getByRole('img', { name: 'A tidy desk' });
+  await expect(desk).toBeVisible();
+  const cut = await desk.evaluate((svg) => {
+    const frame = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('g *')].filter((part) => {
+      const box = part.getBoundingClientRect();
+      return (
+        box.left < frame.left ||
+        box.right > frame.right ||
+        box.top < frame.top ||
+        box.bottom > frame.bottom
+      );
+    }).length;
+  });
+  expect(cut).toBe(0);
+});

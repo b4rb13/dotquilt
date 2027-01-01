@@ -5,6 +5,7 @@
  * simulated request; the marks and animations come from the recipe.
  */
 import { invoices, linePath, revenue } from '../../../../../examples/site/data';
+import { Desk } from '../live/desk';
 import type { Recipe } from './recipes';
 
 interface Props {
@@ -110,7 +111,7 @@ const comments = [
         <dotquilt-skeleton-text mark={mark} lines="3" />
       </div>
       <div class="article">
-        <div class="cover art" />
+        <div class="cover art"><Desk /></div>
         <div>
           <strong>Closing the quarter calmly</strong>
           <p class="muted">
@@ -425,12 +426,13 @@ const comments = [
     height: 96px;
     border-radius: var(--dq-radius-sm);
   }
-  /* Stands for a photo: hills at dusk. */
   .article .cover.art {
-    background: radial-gradient(circle at 74% 34%, #f3e2c0 0 13px, #0000 14px),
-      radial-gradient(120% 100% at 18% 128%, #1d3f45 0 60%, #0000 61%),
-      radial-gradient(130% 110% at 82% 138%, #28555a 0 62%, #0000 63%),
-      linear-gradient(#6f8f9c, #c3a98f);
+    overflow: hidden;
+  }
+  .article .cover :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .article p {
     margin: 4px 0 0;

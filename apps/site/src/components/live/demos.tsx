@@ -263,46 +263,6 @@ export function Chat({
   );
 }
 
-/** A drawn stand-in for a photo. */
-export function Hills({
-  hue,
-  height,
-}: {
-  hue: number;
-  height: number | string;
-}) {
-  const tone = (l: number, c: number, turn = 0) =>
-    `oklch(${l} ${c} ${hue + turn})`;
-  return (
-    <svg
-      className="w-full rounded-lg"
-      style={{ height }}
-      viewBox="0 0 320 150"
-      preserveAspectRatio="xMidYMid slice"
-      role="img"
-      aria-label="Hills at dusk"
-    >
-      <rect width="320" height="150" fill={tone(0.5, 0.07, 20)} />
-      <rect
-        y="60"
-        width="320"
-        height="60"
-        fill={tone(0.62, 0.07, 40)}
-        opacity=".5"
-      />
-      <circle cx="232" cy="52" r="17" fill={tone(0.94, 0.04, 60)} />
-      <path
-        d="M0 92 58 48l34 26 48-44 62 58 44-30 74 46v60H0z"
-        fill={tone(0.38, 0.055)}
-      />
-      <path
-        d="M0 112c50-26 92-22 138-6s106 8 182-14v58H0z"
-        fill={tone(0.29, 0.045)}
-      />
-      <path d="M0 132c80-12 200 8 320-6v24H0z" fill={tone(0.2, 0.03)} />
-    </svg>
-  );
-}
 export function Note({ marks, ...load }: DemoProps) {
   return (
     <LoadingRegion

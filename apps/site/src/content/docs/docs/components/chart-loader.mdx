@@ -8,6 +8,7 @@ head:
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import Preview from '../../../../components/Preview.astro';
+import Animations from '../../../../components/demos/Animations.astro';
 import ChartDemo from '../../../../components/demos/ChartDemo.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
@@ -29,6 +30,12 @@ ChartLoader is Dotquilt's chart loading skeleton: it holds the place of a line, 
 Use it for a line, area, bar or scatter chart that waits for its data, on a dashboard or in a report. It keeps the chart's place, so there is no layout shift when the data arrives, and it works in front of any chart library. For the panels around the chart, see [Dashboard loading states](/docs/guides/dashboard-loading/).
 
 It has no pie or donut shape: use a [skeleton circle](/docs/components/skeleton/) there. When a chart that is already on screen gets new data, keep it visible with the region's [`refreshing` state](/docs/components/loading-region/#states).
+
+### Lines, areas, bars and points
+
+Set `variant` to `line`, `bar` or `scatter`, so the marks already have the chart's shape while it loads. An area chart is a line too; its `terrain` [animation](#animations) shades the field below, like the area it will fill:
+
+<Animations family="kinds" />
 
 ## Usage
 
