@@ -142,7 +142,7 @@ for (const [path, title, heading] of [
   ],
   [
     '/docs/guides/chartjs/',
-    'Chart.js loading skeleton for React and Vue, and ECharts | Dotquilt',
+    'Chart.js and ECharts loading skeleton for React, Vue, Angular | Dotquilt',
     'Chart.js and ECharts',
   ],
   [

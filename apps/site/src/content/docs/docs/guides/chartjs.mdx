@@ -3,18 +3,23 @@ title: Chart.js and ECharts
 description: Show a loading skeleton while a Chart.js or ECharts chart waits for its data, then turn the skeleton into the real line or bars.
 head:
   - tag: title
-    content: 'Chart.js loading skeleton for React and Vue, and ECharts | Dotquilt'
+    content: 'Chart.js and ECharts loading skeleton for React, Vue, Angular | Dotquilt'
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import CanvasDemo from '../../../../components/demos/CanvasDemo.astro';
-// Real files, tested in tests/libraries and tests/nuxt, so the code here always works.
+// Real files, tested in tests/libraries, tests/nuxt, tests/sveltekit,
+// tests/angular and tests/site, so the code here always works.
+import lineAngular from '../../../../../../../examples/angular/src/app/docs/chartjs-line.ts?raw';
 import barsTsx from '../../../../../../../examples/libraries/src/chartjs-bars.tsx?raw';
 import lineTsx from '../../../../../../../examples/libraries/src/chartjs-line.tsx?raw';
 import targetTs from '../../../../../../../examples/libraries/src/chartjs-target.ts?raw';
 import echartsTsx from '../../../../../../../examples/libraries/src/echarts-bars.tsx?raw';
 import dataTs from '../../../../../../../examples/libraries/src/months.ts?raw';
 import lineVue from '../../../../../../../examples/nuxt/app/docs/ChartJsLine.vue?raw';
+import lineHtml from '../../../../../../../examples/site/native/chartjs-line.html?raw';
+import lineTs from '../../../../../../../examples/site/native/chartjs-line.ts?raw';
+import lineSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/ChartJsLine.svelte?raw';
 
 Chart.js has no loading state of its own: until the data arrives, you decide what to show. A chart skeleton keeps the chart's place, so nothing moves when the data comes. With Dotquilt's [ChartLoader](/docs/components/chart-loader/), the skeleton is a field of small dots, and the dots glide onto the line or the bars that Chart.js drew:
 
@@ -35,6 +40,21 @@ This guide uses Chart.js 4.6 and ECharts 6.1. For charts drawn as SVG, such as R
     npm install @dotquilt/vue dotquilt chart.js vue-chartjs
     ```
   </TabItem>
+  <TabItem label="Svelte">
+    ```sh
+    npm install @dotquilt/svelte dotquilt chart.js
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```sh
+    npm install @dotquilt/angular dotquilt chart.js
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```sh
+    npm install dotquilt chart.js
+    ```
+  </TabItem>
 </Tabs>
 
 ## Tell the dots where to go
@@ -47,7 +67,7 @@ If there is no chart yet, they return `null`, and the chart fades in over the do
 
 ## A line chart
 
-Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its placeholder. Leave `data` out while it loads, and render the chart only once there is data.
+Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its placeholder. Leave `data` out while it loads, and draw the chart only once there is data.
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -56,6 +76,16 @@ Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a Char
   </TabItem>
   <TabItem label="Vue">
     <Code code={lineVue} lang="vue" title="ChartJsLine.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={lineSvelte} lang="svelte" title="ChartJsLine.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={lineAngular} lang="ts" title="chartjs-line.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={lineHtml} lang="html" title="index.html" />
+    <Code code={lineTs} lang="ts" title="chartjs-line.ts" />
   </TabItem>
 </Tabs>
 
@@ -66,7 +96,7 @@ Two options matter:
 
 ## A bar chart
 
-Pass `variant="bar"` and the `bars` animation, so that the skeleton shows bars while it waits. From version 0.5.0 `variant="bar"` is enough.
+Pass `variant="bar"` and the `bars` animation, so that the skeleton shows bars while it waits. From version 0.5.0 `variant="bar"` is enough. This is in React; elsewhere, change the line chart's code in the same three places: the loader's `variant` and animation, the chart's type and what it registers, and `barTarget` instead of `lineTarget`.
 
 <Code code={barsTsx} lang="tsx" title="chartjs-bars.tsx" />
 

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@dotquilt/svelte": "*",
+    "chart.js": "4.6.4",
     "dotquilt": "*"
   },
   "devDependencies": {
