@@ -140,7 +140,7 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
           <h1
             id="_top"
             data-page-title
-            className="display max-w-[12ch] text-[clamp(46px,8.4vw,120px)]"
+            className="display max-w-[12ch] text-[clamp(min(2.875rem,14.5vw),8.4vw,7.5rem)]"
           >
             {title}
           </h1>

@@ -81,7 +81,9 @@ const Inbox = ({ loads }: { loads: Loads }) => (
           className={`flex items-center gap-3 px-5 py-3 ${i ? '' : 'bg-muted'}`}
         >
           <Avatar className="size-9">
-            <AvatarFallback className="text-[13px]">{initials}</AvatarFallback>
+            <AvatarFallback className="text-[0.8125rem]">
+              {initials}
+            </AvatarFallback>
           </Avatar>
           <span className="min-w-0 text-sm">
             <span className="block">{name}</span>
@@ -299,7 +301,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
           {app.parts.map(([name, share], i) => (
             <li
               key={name}
-              className="col-span-3 grid grid-cols-subgrid items-center py-1.5 text-[13px]"
+              className="col-span-3 grid grid-cols-subgrid items-center py-1.5 text-[0.8125rem]"
             >
               <span>{name}</span>
               <span className="relative h-1.5 bg-[radial-gradient(circle,var(--muted-foreground)_1.2px,transparent_1.6px)] bg-size-[6px_6px]">

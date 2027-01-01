@@ -34,7 +34,10 @@ export function Hold() {
     >
       <div className="mb-12 flex flex-wrap items-end justify-between gap-8">
         <div>
-          <h2 id="hold-title" className="display text-[clamp(36px,5.4vw,76px)]">
+          <h2
+            id="hold-title"
+            className="display text-[clamp(min(2.25rem,11.5vw),5.4vw,4.75rem)]"
+          >
             Hold it. Let it go.
           </h2>
           <p className="mt-5 max-w-[46ch] text-lg/7 text-muted-foreground">

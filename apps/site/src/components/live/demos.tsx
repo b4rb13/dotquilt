@@ -161,7 +161,7 @@ export function Invoices({ marks, ...load }: DemoProps) {
         <TableLoader rows={5} rowHeight={40} columns={COLUMNS} {...marks} />
       }
     >
-      <table className="w-full table-fixed text-start text-sm tabular-nums max-[360px]:text-[13px]">
+      <table className="w-full table-fixed text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]">
         <thead className="text-muted-foreground">
           <tr className="h-10 border-b">
             <th className="w-[31%] pe-1 text-start font-normal">Customer</th>
@@ -178,7 +178,7 @@ export function Invoices({ marks, ...load }: DemoProps) {
               <td>
                 <Badge
                   variant={status === 'Overdue' ? 'destructive' : 'secondary'}
-                  className="text-[13px] max-[360px]:px-1.5 max-[360px]:text-xs"
+                  className="text-[0.8125rem] max-[360px]:px-1.5 max-[360px]:text-xs"
                 >
                   {status}
                 </Badge>
@@ -214,15 +214,15 @@ export function Activity({ marks, ...load }: DemoProps) {
         {FEED.map((item) => (
           <li key={item.from} className={feedRow}>
             <Avatar className="size-9">
-              <AvatarFallback className="text-[13px]">
+              <AvatarFallback className="text-[0.8125rem]">
                 {item.from}
               </AvatarFallback>
             </Avatar>
             <span className="min-w-0">
-              <span className="block text-sm max-[360px]:text-[13px]">
+              <span className="block text-sm max-[360px]:text-[0.8125rem]">
                 {item.text}
               </span>
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-[0.8125rem] text-muted-foreground">
                 {item.time}
               </span>
             </span>

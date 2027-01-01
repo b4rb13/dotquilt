@@ -215,6 +215,7 @@ const links = [
 
 <style>
   .site-header {
+    container: site-header / inline-size;
     display: flex;
     align-items: center;
     gap: 1.5rem;
@@ -521,6 +522,18 @@ const links = [
   /* The smallest phones have no room for a star count in the thousands. */
   @media (width < 22.5rem) {
     .stars {
+      display: none;
+    }
+  }
+  /* Larger text takes the room of what is also elsewhere: GitHub is in the
+     footer, and the mark alone still leads home. */
+  @container site-header (width < 13.5rem) {
+    .github {
+      display: none;
+    }
+  }
+  @container site-header (width < 11rem) {
+    .wordmark {
       display: none;
     }
   }
