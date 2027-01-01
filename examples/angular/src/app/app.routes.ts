@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 import { ChecksPage } from './checks-page';
+import { Orders } from './docs/orders';
 import { PeopleList } from './docs/people-list';
 import { PeopleSearch } from './docs/people-search';
 import { DocsPage } from './docs-page';
@@ -22,6 +23,8 @@ export const routes: Routes = [
   { path: 'panel', component: PanelPage },
   // The long lists guide's Angular example; tests/angular answers its requests.
   { path: 'directory', component: PeopleList },
+  // The drawer guide's Angular example; tests/angular answers its requests.
+  { path: 'orders', component: Orders },
   // The search guide's Angular example; tests/angular answers its requests.
   { path: 'people', component: PeopleSearch },
   { path: 'summary', component: Summary },
