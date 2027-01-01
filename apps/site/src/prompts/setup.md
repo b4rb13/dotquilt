@@ -16,7 +16,7 @@ Work in four phases. **Change no files until the user has answered your question
 
 Read the documentation before you write code. Prefer it over memory: Dotquilt is new, and your training data may not know it. Read only the pages this project needs, as Markdown:
 
-1. The guide for the framework: https://dotquilt.dev/docs/guides/react.md, `vue.md`, `svelte.md`, `angular.md` or, for plain HTML and anything else, `html.md` in the same folder.
+1. The guide for the framework: https://dotquilt.dev/docs/guides/react.md, `vue.md`, `svelte.md`, `angular.md`, `html.md` for plain HTML, or `other-frameworks.md` for Preact, Solid, Lit, Alpine.js and React 18, in the same folder.
 2. https://dotquilt.dev/docs/components/loading-region.md, for every project.
 3. The page of each loader you will use, in the same folder: `skeleton.md` (text, avatars, images, cards), `text-loader.md` (one number or short label), `chart-loader.md`, `table-loader.md`, `typing-dots.md` (a chat reply).
 4. If they apply: `server-rendering.md`, `csp.md`, `recharts.md`, `tanstack-table.md`, `dashboard-loading.md` and `dialogs-and-drawers.md` in https://dotquilt.dev/docs/guides/, and https://dotquilt.dev/docs/theming.md.

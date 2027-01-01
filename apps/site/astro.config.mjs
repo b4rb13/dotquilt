@@ -122,6 +122,10 @@ export default defineConfig({
             { label: 'Angular', slug: 'docs/guides/angular' },
             { label: 'Astro', slug: 'docs/guides/astro' },
             { label: 'Plain HTML', slug: 'docs/guides/html' },
+            {
+              label: 'Preact, Solid, Lit, others',
+              slug: 'docs/guides/other-frameworks',
+            },
           ],
         },
         {
