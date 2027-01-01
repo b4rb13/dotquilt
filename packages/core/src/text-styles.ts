@@ -12,6 +12,7 @@ export const textStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
     wholeTextMarks +
     '}' +
     textMarkShapes((mark) => `:host([mark=${mark}])`, '.mask') +
+    ':host :is(.f,.p){-webkit-line-clamp:inherit}:host .k :is(.c,.mask){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:inherit;overflow:hidden}' +
     // Once the value is here, a mask that wrapped onto more lines than it
     // leaves no empty line behind.
     ':host(:not([state=pending])) [part]:has(>.mask:not(:empty)){max-height:1lh}' +

@@ -42,7 +42,8 @@ const ownAttributes = [
 const internalAttributes: Record<string, string[]> = {
   // Watched so the region and text loader can manage their own focus.
   'dotquilt-region': ['tabindex', 'mark'],
-  'dotquilt-text-loader': ['tabindex'],
+  // A class can also cut the text, or stop cutting it.
+  'dotquilt-text-loader': ['tabindex', 'class'],
 };
 // Accessors subclasses use internally, and the owner/activity links between a
 // loader and its region. A region inherits `mark` but draws no marks itself.

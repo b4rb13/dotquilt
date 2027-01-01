@@ -161,6 +161,25 @@ A TextLoader needs a name that is already known. If a card's label, value and ch
 
 The three then arrive together, as one card.
 
+### Long text that is cut
+
+From 0.6.0, give the TextLoader itself the class that cuts its text, such as Tailwind's `truncate` or `line-clamp-2`:
+
+```tsx
+<h3>
+  <TextLoader
+    className="line-clamp-2"
+    aria-label="Product"
+    mask="A name about as long as most of yours"
+    state={product ? 'ready' : 'pending'}
+  >
+    {product?.name}
+  </TextLoader>
+</h3>
+```
+
+It waits on as many lines as its `mask` takes, up to the cut, and ends in "…" once it has loaded. On the heading around it the class cuts the text without the "…", because the loader is a box of its own there. Take the class away, as a "Read more" button does, and all of the text shows.
+
 ### Show that it changed
 
 When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. First digits that didn't change stay: from `$48,215` to `$48,920`, the marks cover `920`. The same value again shows nothing.

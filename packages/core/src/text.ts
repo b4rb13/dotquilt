@@ -72,6 +72,7 @@ export class TextLoader extends LoadingController<'text'> {
     'mask',
     'speed',
     'pointer-response',
+    'class',
   ];
   protected override get family(): 'text' {
     return 'text';
@@ -173,6 +174,7 @@ export class TextLoader extends LoadingController<'text'> {
           'aria-hidden': 'true',
         });
         placeholderLayer.append(this.#mask);
+        this.#clamp();
         // A surface measured before the mask existed has no mask glyphs, and
         // the geometry may not change again to replace it: measure anew.
         this.#surface = undefined;
@@ -185,6 +187,7 @@ export class TextLoader extends LoadingController<'text'> {
       content.removeAttribute('inert');
     }
     this.listen(this.ownerDocument.fonts, 'loadingdone', this.#fontChanged);
+    this.listen(this.ownerDocument.defaultView, 'resize', this.#clamp);
     this.listen(this.shadowRoot, 'load', this.#fontChanged, true);
   }
   override disconnectedCallback(): void {
@@ -254,11 +257,27 @@ export class TextLoader extends LoadingController<'text'> {
   // only if this text's geometry changed, so an unrelated font doesn't end a
   // handoff in flight.
   #fontChanged = () => this.environmentChanged();
+  // `line-clamp` counts the lines of the box it is on, and the text is two
+  // boxes further in: those take it over. The page can change it at a
+  // breakpoint, or with a class, as a "Read more" button does.
+  #clamp = (): void => {
+    const lines = this.ownerDocument.defaultView
+      ?.getComputedStyle(this)
+      .getPropertyValue('-webkit-line-clamp');
+    this.shadowRoot
+      ?.querySelector('.f')
+      ?.classList.toggle('k', !!lines && lines !== 'none');
+  };
   override attributeChangedCallback(
     name: string,
     old: string | null,
     value: string | null,
   ): void {
+    if (name === 'class') {
+      // Once for a whole task, so many loaders don't each force a style pass.
+      queueMicrotask(this.#clamp);
+      return;
+    }
     if (old !== value && name === 'mask') this.#surface = undefined;
     if (
       value !== null &&
@@ -359,6 +378,7 @@ export class TextLoader extends LoadingController<'text'> {
       (this.#mask.parentElement as HTMLElement).style.minWidth =
         /^[\p{N}\p{P}\p{S}a-z\u00a0\u202f]+$/iu.test(displayMask) ? 'auto' : '';
     }
+    this.#clamp();
     let rect = this.getBoundingClientRect();
     let scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {
