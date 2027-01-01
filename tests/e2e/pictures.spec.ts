@@ -121,6 +121,28 @@ test('a picture leaves its corner empty under the avatar on top', async ({
   expect(found.marks.filter(({ x }) => x > 100).length).toBeGreaterThan(50);
 });
 
+test('a block becomes the price in its place, not a grid under it', async ({
+  page,
+}) => {
+  const line = '<dotquilt-skeleton-line></dotquilt-skeleton-line>';
+  const found = await marks(
+    page,
+    `${line}<dotquilt-skeleton-block style="width: 50%; height: 36px; margin: 10px 0"></dotquilt-skeleton-block>${line.repeat(4)}`,
+    '<b>Team</b><div style="margin: 10px 0; font: 700 32px/36px sans-serif">$24 a month</div><p>Unlimited projects</p><p>Shared boards</p><p>Priority support</p>',
+  );
+  // One line fewer than the placeholder has. Its spare line took the price,
+  // and the block's marks stayed between the price's own.
+  const closest = Math.min(
+    ...found.marks.flatMap((a, i) =>
+      found.marks.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    ),
+  );
+  expect(closest).toBeGreaterThan(5);
+  expect(
+    found.marks.filter(({ y }) => y > 34 && y < 70).length,
+  ).toBeGreaterThan(20);
+});
+
 test('each comment in a thread keeps its own avatar', async ({ page }) => {
   const thread = (comment: string) => {
     const nest = (inner: string) =>

@@ -828,6 +828,26 @@ function match({ parts, runs, boxes }: Group): Job[] {
         !covered.some((box) => inside(box, ...centre(run), 0) && box !== run),
     )
     .map((box): Atom => ({ kind: 'run', box }));
+  // A block may stand for a figure or a heading: about as tall, in its place.
+  // Otherwise a spare line would take the figure, and the block fade under it.
+  for (const part of shapes) {
+    if (part.kind !== 'box' || shapePairs.has(part)) continue;
+    const { x, y, w, h } = part.box;
+    const at = free.findIndex(
+      ({ box: { lead, ...run } }) =>
+        h > 0.6 * run.h &&
+        h < 1.8 * (lead ?? run.h) &&
+        run.x < x + w &&
+        x < run.x + run.w &&
+        Math.min(
+          Math.abs(y + h / 2 - run.y - run.h / 2),
+          Math.abs(y + down + h / 2 - run.y - run.h / 2),
+        ) <
+          h / 2,
+    );
+    const [atom] = at < 0 ? [] : free.splice(at, 1);
+    if (atom) shapePairs.set(part, atom);
+  }
   // Lines become text lines: the nearest in height first, then along the line.
   // The two blocks are aligned first, so a placeholder that sits lower or
   // further in than its content still pairs its lines in reading order.
@@ -899,13 +919,21 @@ function byRow(parts: readonly Part[]): Part[][] {
   return rows;
 }
 
-/** The first element, down a chain of only children, that you can see. */
+/**
+ * The first element, down a chain of only children, that you can see. A child
+ * beside words, such as a step's number before its label, is not one.
+ */
 function shellOf(element: Element | undefined): HTMLElement | undefined {
   const win = element?.ownerDocument.defaultView;
   for (let depth = 0; element && win && depth < 4; depth++) {
     if (element.localName.startsWith('dotquilt-')) return undefined;
     if (visual(win.getComputedStyle(element))) return element as HTMLElement;
-    element = element.children.length === 1 ? element.children[0] : undefined;
+    const child: Element | undefined = element.children[0];
+    element =
+      element.children.length === 1 &&
+      element.textContent?.trim() === child?.textContent?.trim()
+        ? child
+        : undefined;
   }
   return undefined;
 }
