@@ -95,6 +95,95 @@ test('a row that scrolls draws no marks past its edge', async ({ page }) => {
   expect(found.right).toBeGreaterThan(280);
 });
 
+test('a block that keeps its size keeps every mark where it is', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  const moved = await page.evaluate(async () => {
+    const sizes = [
+      [300, 40],
+      [120, 90],
+      [44, 44],
+      [97, 61],
+      [20, 20],
+      [160, 26],
+    ] as const;
+    const stage = document.querySelector('#stage') as HTMLElement;
+    stage.innerHTML = `<style>#stage [slot=placeholder] { height: auto }</style>${sizes
+      .map(
+        ([w, h]) =>
+          `<dotquilt-region state="pending" aria-label="Block" style="width: ${w}px"><div slot="placeholder"><dotquilt-skeleton-block style="width: ${w}px; height: ${h}px"></dotquilt-skeleton-block></div></dotquilt-region>`,
+      )
+      .join('')}`;
+    await new Promise((done) => setTimeout(done, 300));
+    const regions = [
+      ...stage.querySelectorAll<
+        HTMLElement & { update(options: object): void }
+      >('dotquilt-region'),
+    ];
+    regions.forEach((region, i) => {
+      const [w, h] = sizes[i] ?? [0, 0];
+      region.insertAdjacentHTML(
+        'beforeend',
+        `<div style="width: ${w}px; height: ${h}px; background: #345"></div>`,
+      );
+      region.update({ state: 'ready', timing: { duration: 1200 } });
+    });
+    const seen = new Map<Element, [number, number]>();
+    const far = regions.map(() => 0),
+      count = regions.map(() => 0);
+    const began = performance.now();
+    while (performance.now() - began < 700) {
+      await new Promise(requestAnimationFrame);
+      regions.forEach((region, i) => {
+        for (const mark of region.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-morph] > circle',
+        ) ?? []) {
+          const x = Number(mark.getAttribute('cx')),
+            y = Number(mark.getAttribute('cy')),
+            was = seen.get(mark);
+          if (was)
+            far[i] = Math.max(far[i] ?? 0, Math.hypot(x - was[0], y - was[1]));
+          else {
+            seen.set(mark, [x, y]);
+            count[i] = (count[i] ?? 0) + 1;
+          }
+        }
+      });
+    }
+    return { far, count };
+  });
+  expect(Math.min(...moved.count)).toBeGreaterThan(3);
+  expect(Math.max(...moved.far)).toBeLessThan(0.1);
+});
+
+test('boxes side by side stay apart, each with the grid it waited with', async ({
+  page,
+}) => {
+  const boxes = (box: string) =>
+    `<div style="display: flex; gap: 8px">${box.repeat(6)}</div>`;
+  const size = 'width: 36px; height: 40px';
+  const found = await marks(
+    page,
+    boxes(
+      `<dotquilt-skeleton-block style="${size}"></dotquilt-skeleton-block>`,
+    ),
+    boxes(
+      `<input style="${size}; box-sizing: border-box; border: 1px solid; border-radius: 8px">`,
+    ),
+  );
+  // Four columns in each box of a one-time code.
+  const columns = [
+    ...new Set(found.halfway.map(({ x }) => Math.round(x))),
+  ].sort((a, b) => a - b);
+  expect(columns).toHaveLength(24);
+  const steps = columns.slice(1).map((x, i) => x - (columns[i] ?? 0));
+  const between = steps.filter((_, i) => i % 4 === 3);
+  const within = steps.filter((_, i) => i % 4 !== 3);
+  // The marks used to go out to the edges, and the boxes became one field.
+  expect(Math.min(...between)).toBeGreaterThan(Math.max(...within) + 4);
+});
+
 test('a block becomes the whole picture, also with words on it', async ({
   page,
 }) => {

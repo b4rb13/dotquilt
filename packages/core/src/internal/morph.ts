@@ -590,17 +590,38 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
       }
     return points;
   }
-  const rows = Math.max(1, Math.floor((box.h - 2 * r) / pitch) + 1);
-  const step = rows > 1 ? (box.h - 2 * r) / (rows - 1) : 0;
-  const count = Math.max(1, Math.floor((box.w - 2 * r) / pitch) + 1);
-  const stepX = count > 1 ? (box.w - 2 * r) / (count - 1) : 0;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < count; i++) {
-      const x = box.x + r + i * stepX,
-        y = box.y + r + j * step;
-      // Two rows in a pill, such as a switch, would lose half their marks.
-      if (rows < 3 || inside(box, x, y, r * 0.15)) points.push({ x, y });
+  // Two rows in a pill, such as a switch, would lose half their marks.
+  const kept = (x: number, y: number, rows: number) =>
+    rows < 3 || inside(box, x, y, r * 0.15);
+  // A block that keeps its size keeps every mark where it is. Browsers round
+  // the grid in their own ways, so its marks are the only exact answer.
+  const from = part.box;
+  if (
+    part.kind !== 'round' &&
+    Math.abs(box.w - from.w) < 0.5 &&
+    Math.abs(box.h - from.h) < 0.5
+  ) {
+    for (const seed of part.seeds) {
+      const x = seed.x + box.x - from.x,
+        y = seed.y + box.y - from.y;
+      if (kept(x, y, box.h / pitch)) points.push({ x, y });
     }
+    return points;
+  }
+  // Otherwise the grid a SkeletonBlock of this size draws (`dotGrid`), so boxes
+  // side by side stay apart.
+  const axis = (length: number) => {
+    const tile = Math.min(pitch, length, Math.max(length / 3, r * 3.16)),
+      count = Math.max(1, Math.floor(length / tile + 1e-6));
+    return Array.from({ length: count }, (_, i) =>
+      count > 1 ? tile / 2 + (i * (length - tile)) / (count - 1) : length / 2,
+    );
+  };
+  const rows = axis(box.h);
+  for (const y of rows)
+    for (const x of axis(box.w))
+      if (kept(box.x + x, box.y + y, rows.length))
+        points.push({ x: box.x + x, y: box.y + y });
   return points;
 }
 
@@ -779,7 +800,6 @@ interface Job {
   readonly shared?: boolean;
 }
 
-/** How far apart two boxes are, edge to edge, along the farther axis. */
 /**
  * How far apart two thin bars are. A label of another length beside one moves
  * its middle, so along the row a quarter of its width doesn't count.
@@ -793,6 +813,7 @@ const offset = (a: Box, b: Box) => {
   );
 };
 
+/** How far apart two boxes are, edge to edge, along the farther axis. */
 const gap = (a: Box, b: Box) =>
   Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
 

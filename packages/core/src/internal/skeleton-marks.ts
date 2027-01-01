@@ -201,9 +201,14 @@ export function skeletonParts(host: HTMLElement, origin: LocalBox): Part[] {
           : 'row';
     parts.push({
       kind,
-      box: { ...box, r: kind === 'round' ? Math.min(box.w, box.h) / 2 : 0 },
+      // Safari paints a block a little inside its own box, on whole marks.
+      box:
+        name === 'dotquilt-skeleton-block' && kind !== 'round'
+          ? { ...clip, r: 0 }
+          : { ...box, r: kind === 'round' ? Math.min(box.w, box.h) / 2 : 0 },
       seeds: seeds.map(drawn),
-      pitch: shape.columnStep,
+      // A block spreads whole marks to its edges, and its next size anew.
+      pitch: kind === 'box' ? shape.across : shape.columnStep,
       radius: seeds[0]?.r ?? dotRadius,
     });
   }
