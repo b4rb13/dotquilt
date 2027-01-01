@@ -113,3 +113,35 @@ test('a "Read more" button that takes the clamp away shows all of the text', asy
   );
   expect(heights).toEqual([52, 78, 52, 78]);
 });
+
+test('a letter at the cut shows whole or not at all', async ({ page }) => {
+  await page.goto('/?component=text-loader');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  // Widths that end the box at every part of a letter.
+  const over = await page.evaluate(async (text) => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML = [200, 203, 206, 209, 212]
+      .map(
+        (width) =>
+          `<div style="font:600 20px/26px sans-serif;width:${width}px"><dotquilt-text-loader style="font:inherit;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" state="pending" motion="paused" aria-label="Product">${text}</dotquilt-text-loader></div>`,
+      )
+      .join('');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return [...stage.querySelectorAll('dotquilt-text-loader')].map((host) => {
+      const ends = [
+        ...(host.shadowRoot as ShadowRoot).querySelectorAll(
+          '[data-dotquilt-painter] circle',
+        ),
+      ].map(
+        (mark) =>
+          Number(mark.getAttribute('cx')) + Number(mark.getAttribute('r')),
+      );
+      return Math.max(...ends) - host.getBoundingClientRect().width;
+    });
+  }, text);
+  for (const past of over) {
+    expect(past).toBeLessThan(0.5);
+    // And no more than one letter is missing.
+    expect(past).toBeGreaterThan(-26);
+  }
+});

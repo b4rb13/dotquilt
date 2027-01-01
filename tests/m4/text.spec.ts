@@ -562,8 +562,8 @@ test('text glyph measurement is cached between frames and refreshStyles invalida
   await expect(page.locator('#text')).toHaveAttribute('data-moving', '');
   await page.evaluate(() => {
     Reflect.set(window, 'rangeReads', 0);
-    const original = Range.prototype.getBoundingClientRect;
-    Range.prototype.getBoundingClientRect = function () {
+    const original = Range.prototype.getClientRects;
+    Range.prototype.getClientRects = function () {
       Reflect.set(window, 'rangeReads', Reflect.get(window, 'rangeReads') + 1);
       return original.call(this);
     };

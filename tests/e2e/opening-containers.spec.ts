@@ -295,10 +295,10 @@ test('text-loader draws the same marks when a zoom moves on while it measures', 
     // An animation, held: a style change would make the loader measure again.
     const zoom = box.animate([{ transform: 'scale(0.5)' }, {}], 300);
     zoom.pause();
-    const read = Range.prototype.getBoundingClientRect;
+    const read = Range.prototype.getClientRects;
     let steps = 0;
     let moved = false;
-    Range.prototype.getBoundingClientRect = function () {
+    Range.prototype.getClientRects = function () {
       // Once per task, after its first few characters.
       if (!moved && this.startOffset === 3) {
         moved = true;
@@ -312,7 +312,7 @@ test('text-loader draws the same marks when a zoom moves on while it measures', 
     (window.e2e.decoration as HTMLElement & { refresh(): void }).refresh();
     for (let i = 0; i < 5; i++)
       await new Promise((resolve) => requestAnimationFrame(resolve));
-    Range.prototype.getBoundingClientRect = read;
+    Range.prototype.getClientRects = read;
     zoom.finish();
     return steps;
   });

@@ -100,7 +100,7 @@ Snapshots of these loading states change.
 - **Long text can be cut:** put `truncate` or `line-clamp-2` on the TextLoader itself, and it ends in "…" and keeps to its lines. In Safari a clamp left only the first line.
 - **Every script waits as words:** a title in Arabic, Hindi or Thai waits as one small block per word, and Chinese, Japanese or Korean as one per character, in place of a plain grid. Beside them, as in `¥123万`, `₹12 लाख` or `Maria 🎉`, digits and letters wait as themselves.
 - **A `TextLoader` at rest is easier to see,** and figures side by side no longer show the same digits.
-- **A `TextLoader`'s value inside `<strong>` or `<span>`** takes shape character by character. It used to fade in.
+- **A `TextLoader`'s value inside `<strong>`, `<span>`, `<code>` or a link** takes shape character by character. It used to fade in.
 - **Small blocks look like their shape.** With the default dots, a 16 px `SkeletonBlock` is four dots, was one.
 - **Black, orange and other strong backgrounds** hand over as shapes, where only their words had marks.
 - **Lines, boxes and cards keep their places** in the handoff: marks no longer cross from one to another, and lines the text doesn't need fade where they are.

@@ -7,7 +7,7 @@ import type {
 import { brand } from './binding.js';
 import { morphTiming } from './marks.js';
 import { clamp } from './math.js';
-import { alphabetOf, glyph } from './text-glyphs.js';
+import { alphabetOf, glyph, showsUnset } from './text-glyphs.js';
 import { textMorphDefinition } from './text-morph.js';
 import { createTextHandoff, createTextRunner } from './text-playback.js';
 
@@ -125,6 +125,7 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
     // Drawn last: between the others, each would push the marks after it into
     // the next element as the glow moves, and all of them would be redrawn.
     const lit: Dot[] = [];
+    const unset = showsUnset(surface.input.mask);
     surface.input.mask.forEach((cell, i) => {
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
@@ -149,8 +150,8 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
         });
       };
       if (k < 1)
-        glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, true);
-      glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, true);
+        glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, unset);
+      glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, unset);
       for (const dot of pixels.values()) {
         context.dot(dot);
         const d = ((dot.x / width) * 0.8 + 0.1 - glowAt) / 0.2,

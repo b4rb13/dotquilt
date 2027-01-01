@@ -145,6 +145,14 @@ function sample(letter: string): number[] {
 
 /** A glyph mark's radius as a share of the matrix pitch. */
 export const glyphMark = 0.36;
+/**
+ * Whether a text that waits also shows the marks its letters leave out, as a
+ * display with its lights off. On a long text that is a grey field behind the
+ * words, and more than twice the marks.
+ */
+export const showsUnset = (cells: readonly GlyphCell[]): boolean =>
+  cells.length <= 24;
+
 export function glyph(
   cell: GlyphCell,
   character: string,

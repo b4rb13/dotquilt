@@ -35,6 +35,7 @@ import {
   isBlock,
   isDirectionMark,
   matrixOf,
+  showsUnset,
   standsAlone,
 } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
@@ -264,9 +265,16 @@ export class TextLoader extends LoadingController<'text'> {
     const lines = this.ownerDocument.defaultView
       ?.getComputedStyle(this)
       .getPropertyValue('-webkit-line-clamp');
-    this.shadowRoot
-      ?.querySelector('.f')
-      ?.classList.toggle('k', !!lines && lines !== 'none');
+    const cut = !!lines && lines !== 'none';
+    for (const box of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '.c,.mask',
+    ) ?? [])
+      Object.assign(box.style, {
+        display: cut ? '-webkit-box' : '',
+        webkitBoxOrient: cut ? 'vertical' : '',
+        webkitLineClamp: cut ? lines : '',
+        overflow: cut ? 'hidden' : '',
+      });
   };
   override attributeChangedCallback(
     name: string,
@@ -314,7 +322,9 @@ export class TextLoader extends LoadingController<'text'> {
     return node instanceof Element &&
       node.childNodes.length < 257 &&
       (node.hasAttribute('data-dotquilt-text-content') ||
-        (/^(span|strong|b|em|small|su[bp]|data|time)$/.test(node.localName) &&
+        (/^(a|abbr|b|code|data|em|kbd|mark|small|span|strong|su[bp]|time)$/.test(
+          node.localName,
+        ) &&
           /^(inline|contents)$/.test(
             this.ownerDocument.defaultView?.getComputedStyle(node).display ??
               '',
@@ -337,7 +347,11 @@ export class TextLoader extends LoadingController<'text'> {
         continue;
       for (const content of this.#words(child)) {
         if (content.nodeType !== 3) {
-          if (content.nodeType !== 8) precise = false;
+          if (content.nodeType !== 8) {
+            precise = false;
+            // The plain grid is as long as all of the text.
+            value = (value + content.textContent).slice(0, 256);
+          }
           continue;
         }
         const text = content as Text;
@@ -379,6 +393,9 @@ export class TextLoader extends LoadingController<'text'> {
         /^[\p{N}\p{P}\p{S}a-z\u00a0\u202f]+$/iu.test(displayMask) ? 'auto' : '';
     }
     this.#clamp();
+    const clips =
+      this.ownerDocument.defaultView?.getComputedStyle(this).overflowX !==
+      'visible';
     let rect = this.getBoundingClientRect();
     let scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {
@@ -396,7 +413,11 @@ export class TextLoader extends LoadingController<'text'> {
           if (isDirectionMark(text.data[i] ?? '')) continue;
           range.setStart(text, i);
           range.setEnd(text, i + 1);
-          const b = range.getBoundingClientRect();
+          // Where a word is hyphenated, a letter has a rect on each line.
+          const b = [...range.getClientRects()].reduce(
+            (a, b) => (b.width > a.width ? b : a),
+            new DOMRect(),
+          );
           const character = (shown[i] ?? '').replace(/[\t\n\r]/, ' ');
           // Collapsed: it takes no room.
           if (character === ' ' && !b.width) continue;
@@ -442,8 +463,17 @@ export class TextLoader extends LoadingController<'text'> {
           b.x = middle;
         }
       }
+      // Where the loader cuts its text, a letter shows whole or not at all.
+      const shownBoxes = clips
+        ? boxes.filter(
+            ({ x, y, width, height }) =>
+              x > -1 &&
+              x + width < rect.width / scale.x + 1 &&
+              y + height < rect.height / scale.y + 1,
+          )
+        : boxes;
       return Object.freeze(
-        boxes.map(({ character, ...bounds }) =>
+        shownBoxes.map(({ character, ...bounds }) =>
           Object.freeze({ character, bounds: Object.freeze(bounds) }),
         ),
       );
@@ -473,10 +503,22 @@ export class TextLoader extends LoadingController<'text'> {
       rect = now;
       scale = this.#scale();
     }
-    const marks = (cells: readonly GlyphCell[]) =>
-      cells.reduce((sum, cell) => sum + matrixOf(cell).columns * 7, 0);
+    // A letter sets at most 20 of its 35 marks (₪, @ and two more signs, up to
+    // 23). The rest shows, faintly, only
+    // while a short text waits.
+    const marks = (cells: readonly GlyphCell[], unset = false) =>
+      cells.reduce(
+        (sum, cell) =>
+          sum +
+          (unset || isBlock(cell.character)
+            ? matrixOf(cell).columns * 7
+            : cell.character === ' '
+              ? 0
+              : 20),
+        0,
+      );
     const count = Math.max(
-      marks(maskCells),
+      marks(maskCells, showsUnset(maskCells)),
       marks(valueCells) + this.#source.length,
     );
     const precise =

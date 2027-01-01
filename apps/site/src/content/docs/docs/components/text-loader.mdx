@@ -30,7 +30,7 @@ Use it for one short value that waits for data: a KPI or metric on a dashboard, 
 
 ## Usage
 
-TextLoader is its own loading region: set its state, and put the value in as its text. From 0.6.0 it may sit inside `<strong>`, `<span>` and similar; before that, such a value only fades in, and its characters don't take shape. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+TextLoader is its own loading region: set its state, and put the value in as its text. From 0.6.0 it may sit inside `<strong>`, `<span>`, `<code>`, a link and similar; before that, such a value only fades in, and its characters don't take shape. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
 
 <Tabs syncKey="framework">
   <TabItem label="React">

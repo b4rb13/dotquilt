@@ -6,18 +6,17 @@ import { regionCss } from './region-css.js';
 // taller. The mask is as wide as its text, wherever `text-align` puts that.
 export const textStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
   regionCss +
-    ':host{display:inline-grid;vertical-align:baseline;min-height:1em}:host :is(.f,.c){min-width:auto;overflow:inherit;text-overflow:inherit}:host [part]{align-self:baseline}:host .mask{display:inline-grid;max-width:100%;min-height:1em;opacity:.3;color:transparent;background:radial-gradient(circle,' +
+    ':host{display:inline-grid;vertical-align:baseline;min-height:1em}:host :is(.f,.c){min-width:auto;overflow:inherit;text-overflow:inherit}:host [part]{align-self:baseline}:host .mask{display:inline-grid;max-width:100%;opacity:.3;color:transparent;background:radial-gradient(circle,' +
     markColor +
     ' 1px,#0000 0) 0 0/6px 6px;' +
     wholeTextMarks +
     '}' +
     textMarkShapes((mark) => `:host([mark=${mark}])`, '.mask') +
-    ':host :is(.f,.p){-webkit-line-clamp:inherit}:host .k :is(.c,.mask){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:inherit;overflow:hidden}' +
     // Once the value is here, a mask that wrapped onto more lines than it
     // leaves no empty line behind.
-    ':host(:not([state=pending])) [part]:has(>.mask:not(:empty)){max-height:1lh}' +
+    ':host(:not([state=pending])) .p{max-height:1lh}' +
     // Too long to copy into the mask: the field covers the text's own box.
-    ':host [part]:has(>.mask:empty){align-self:stretch}:host .mask:empty{width:100%;height:100%}:host([data-dotquilt-waiting]) .mask,:host([data-dotquilt-waiting])>svg{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host > svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host > svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted}}',
+    ':host .p:has(.mask:empty){align-self:stretch;display:grid;max-height:none}:host([data-dotquilt-waiting])>svg{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host > svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host > svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted}}',
 ]);
 // Static rules also apply while the element's external stylesheet loads
 // (`:state(unstyled)`); browsers without custom states ignore that part.
