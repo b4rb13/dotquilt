@@ -11,3 +11,5 @@ A TextLoader whose text wraps waits line by line. Each line shows its own charac
 Text over 256 characters showed nothing while it waited. It now gets a plain grid over all its lines, and no `missing-mask` warning.
 
 Text over 24 characters waits without the faint marks between its letters. That is less than half the marks, so a screen full of titles still hands over letter by letter, where it used to reach the page's limit and wipe in.
+
+A `<br>` in the text keeps its lines, so an address waits as three lines of characters. It used to turn the placeholder into a plain grid. A new line in `mask` starts a line too, for a loader that waits empty.

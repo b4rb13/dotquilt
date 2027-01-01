@@ -30,7 +30,7 @@ Use it for one short value that waits for data: a KPI or metric on a dashboard, 
 
 ## Usage
 
-TextLoader is its own loading region: set its state, and put the value in as its text. From 0.6.0 it may sit inside `<strong>`, `<span>`, `<code>`, a link and similar; before that, such a value only fades in, and its characters don't take shape. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+TextLoader is its own loading region: set its state, and put the value in as its text. From 0.6.0 it may sit inside `<strong>`, `<span>`, `<code>`, a link and similar; before that, such a value only fades in, and its characters don't take shape. A `<br>` keeps its lines, as in an address, also from 0.6.0. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -201,7 +201,7 @@ Try them in the [playground](/playground/?component=text): type a text of your o
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows that the value changed when a refresh lands. |
-| `mask` | `mask` | string | the text | The shape the placeholder shows. |
+| `mask` | `mask` | string | the text | The shape the placeholder shows. From 0.6.0, a new line (`\n`) in it starts a new line. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | Squares make a clean pixel font. Dashes read as hatching here. TextLoader draws text out of marks, so it keeps these three: a [custom mark](/docs/guides/custom-marks/)'s name draws dots. |
 | `speed` | `speed` | number | `1` | How fast the characters change. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |

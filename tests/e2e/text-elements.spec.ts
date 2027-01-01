@@ -20,7 +20,7 @@ const cases = {
     'span',
     'false',
   ],
-  'beside a line break': ['<b></b><br>', 'b', 'false'],
+  'above a line break': ['<b></b><br>', 'b', 'true'],
 } as const;
 
 for (const [name, [html, holder, shaped]] of Object.entries(cases))

@@ -103,3 +103,40 @@ test('a screen of titles hands over character by character', async ({
     expect(marks).toBeGreaterThan(300);
   }
 });
+
+test('a line break in the text keeps its lines', async ({ page }) => {
+  const loader = (text: string, style = '') =>
+    `<p style="${box}${style}"><dotquilt-text-loader style="font:inherit" state="pending" aria-label="Address">${text}</dotquilt-text-loader></p>`;
+  await open(
+    page,
+    `<style>.wide{display:none}</style>${loader('12 Abovyan Street<br>\n Yerevan 0001<br>Armenia')}${loader(
+      '<strong>48,210</strong><br><small>visitors this week</small>',
+      ';text-align:center',
+    )}${loader('One line<br class="wide"> on a phone')}`,
+  );
+  const loaders = page.locator('#stage dotquilt-text-loader');
+  const sizes = () =>
+    loaders.evaluateAll((hosts) =>
+      hosts.map((host) => Math.round(host.getBoundingClientRect().height)),
+    );
+  for (const loader of await loaders.all())
+    await expect(loader).toHaveAttribute('data-dotquilt-glyphs', '');
+  const waiting = await sizes();
+  expect(waiting[0]).toBe(78);
+  expect(waiting[2]).toBe(26);
+  for (const loader of await loaders.all()) {
+    await loader.evaluate((host) => host.setAttribute('state', 'ready'));
+    await expect(loader).toHaveAttribute('data-presentation', 'ready');
+  }
+  expect(await sizes()).toEqual(waiting);
+});
+
+test('a mask may have lines of its own', async ({ page }) => {
+  await open(
+    page,
+    `<p style="${box}"><dotquilt-text-loader style="font:inherit" state="pending" mask="00 Street&#10;City 0000" aria-label="Address"></dotquilt-text-loader></p>`,
+  );
+  const loader = page.locator('#stage dotquilt-text-loader');
+  await expect(loader).toHaveAttribute('data-dotquilt-glyphs', '');
+  expect((await loader.boundingBox())?.height).toBe(52);
+});

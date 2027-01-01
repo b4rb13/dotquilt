@@ -6,4 +6,4 @@
 '@dotquilt/angular': minor
 ---
 
-A TextLoader's value may sit inside inline elements, such as `<strong>`, `<code>`, a link or what your own `<Money>` component renders. Its characters take shape as plain text does, each at its own size, so cents can be smaller. Before, such a value only faded in. Icons, line breaks and custom elements still crossfade.
+A TextLoader's value may sit inside inline elements, such as `<strong>`, `<code>`, a link or what your own `<Money>` component renders. Its characters take shape as plain text does, each at its own size, so cents can be smaller. Before, such a value only faded in. Icons and custom elements still crossfade.

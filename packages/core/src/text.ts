@@ -40,6 +40,9 @@ import {
 } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
 
+/** A `<br>` in the text. */
+const BREAK = '\u2028';
+
 /** The text in the letters the page's `text-transform` shows. */
 function asShown({ data, parentElement: parent }: Text): string {
   const how =
@@ -347,7 +350,15 @@ export class TextLoader extends LoadingController<'text'> {
         continue;
       for (const content of this.#words(child)) {
         if (content.nodeType !== 3) {
-          if (content.nodeType !== 8) {
+          if (content.nodeName === 'BR') {
+            // Some breaks show on wide screens only.
+            if (
+              this.ownerDocument.defaultView?.getComputedStyle(
+                content as Element,
+              ).display !== 'none'
+            )
+              value += BREAK;
+          } else if (content.nodeType !== 8) {
             precise = false;
             // The plain grid is as long as all of the text.
             value = (value + content.textContent).slice(0, 256);
@@ -371,7 +382,10 @@ export class TextLoader extends LoadingController<'text'> {
         this.ownerDocument.defaultView?.getComputedStyle(this).whiteSpace ?? '',
       )
     )
-      value = value.replace(/[ \t\n\r]+/g, ' ').trim();
+      value = value
+        .replace(/[ \t\n\r]+/g, ' ')
+        .replace(/ ?\u2028 ?/g, BREAK)
+        .trim();
     return [nodes, value, precise];
   }
   [readSurface](
@@ -384,9 +398,14 @@ export class TextLoader extends LoadingController<'text'> {
     this.#nodes = nodes;
     this.#value = value;
     const mask = this.mask ?? value;
-    const displayMask = mask.length <= 256 ? mask : '';
+    const displayMask = mask.length <= 256 ? mask.replaceAll(BREAK, '\n') : '';
     if (this.#mask && this.#mask.textContent !== displayMask) {
       this.#mask.textContent = displayMask;
+      // One element for the whole mask, so a break is a character in it.
+      this.#mask.style.setProperty(
+        'white-space-collapse',
+        displayMask.includes('\n') ? 'preserve-breaks' : '',
+      );
       // A number holds its width, like the text it becomes. Anything that
       // could wrap, such as words or Japanese, may still shrink.
       (this.#mask.parentElement as HTMLElement).style.minWidth =
