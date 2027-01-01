@@ -246,3 +246,31 @@ test("the dots behind an example don't show through its frame", async ({
   await expect(frame).toHaveCSS('background-image', /radial-gradient/);
   await expect(frame).toHaveCSS('background-clip', 'padding-box');
 });
+
+test('each filter of the places finds its own, with their own pictures', async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const places = page.locator('#stays');
+  const pictures = places.getByRole('img', { name: /, drawn$/ });
+  const seen = new Set<string>();
+  for (const [near, one] of [
+    ['Lake', 'Cabin above the lake'],
+    ['Sea', 'Beach hut'],
+    ['City', 'Loft by the station'],
+  ] as const) {
+    await places.getByRole('button', { name: near, exact: true }).click();
+    await expect(
+      pictures.and(page.getByRole('img', { name: `${one}, drawn` })),
+    ).toBeVisible();
+    await expect(pictures).toHaveCount(6);
+    // What each is drawn with: two alike would be one picture under two names.
+    for (const drawing of await pictures.evaluateAll((all) =>
+      all.map((svg) =>
+        [...svg.querySelectorAll('[d]')].map((e) => e.getAttribute('d')).join(),
+      ),
+    ))
+      seen.add(drawing);
+  }
+  expect(seen.size).toBe(18);
+});

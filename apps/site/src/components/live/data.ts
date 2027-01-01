@@ -17,14 +17,6 @@ export const FEED = [
   { from: 'AL', text: 'Acme Labs opened INV-2042', time: '18 minutes ago' },
   { from: 'AR', text: 'Ana signed the new quote', time: '1 hour ago' },
 ];
-export const STAYS = [
-  { name: 'Cabin above the lake', price: '$180', hue: 205 },
-  { name: 'Stone house, sea view', price: '$240', hue: 250 },
-  { name: 'Loft by the station', price: '$135', hue: 30 },
-  { name: 'Garden room', price: '$95', hue: 150 },
-  { name: 'Farmhouse, two floors', price: '$210', hue: 60 },
-  { name: 'Pine lodge', price: '$165', hue: 330 },
-];
 
 /** Each value's place in a box, with a little room above and below. */
 export function points(values: readonly number[], w: number, h: number) {
