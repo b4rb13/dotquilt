@@ -58,3 +58,36 @@ test('a waiting label with spaces still shrinks with its card', async ({
   });
   expect(width).toBe(100);
 });
+
+// In a sentence or beside a label, a number keeps the baseline and its place.
+test('a number beside other words takes only its own place', async ({
+  page,
+}) => {
+  await page.goto('/?component=text-loader');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const places = await page.evaluate(async () => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    const text = '48,120';
+    const box = (value: string) =>
+      `<section><div style="display: grid; grid-template-columns: auto 1fr; width: 200px">${value}<i>left</i></div><p>Total ${value} <i>today</i></p></section>`;
+    stage.innerHTML = `<div style="font: 16px/24px sans-serif">${box(`<b>${text}</b>`)}${box(
+      `<dotquilt-text-loader style="font: inherit; font-weight: bold" state="pending">${text}</dotquilt-text-loader>`,
+    )}</div>`;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return [...stage.querySelectorAll('section')].map((section) => {
+      const from = section.getBoundingClientRect();
+      const number = section.querySelector('div')?.firstElementChild;
+      const width = number?.getBoundingClientRect().width ?? 0;
+      return [
+        width,
+        ...[...section.querySelectorAll('i')].flatMap((word) => {
+          const at = word.getBoundingClientRect();
+          return [at.left - from.left, at.top - from.top];
+        }),
+      ];
+    });
+  });
+  const [plain, loader] = places as [number[], number[]];
+  for (const [i, place] of plain.entries())
+    expect(Math.abs(place - (loader[i] ?? 0))).toBeLessThan(1);
+});
