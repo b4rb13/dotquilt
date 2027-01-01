@@ -2,7 +2,6 @@
 import {
   ChartLoader,
   LoadingRegion,
-  SkeletonBlock,
   SkeletonCircle,
   SkeletonLine,
   SkeletonText,
@@ -34,7 +33,7 @@ export interface DemoProps extends Load {
   height?: number | string;
 }
 
-const region = ({ cycle, ready }: Load) => ({
+export const region = ({ cycle, ready }: Load) => ({
   state: ready ? ('ready' as const) : ('pending' as const),
   cycle,
 });
@@ -304,44 +303,6 @@ export function Hills({
     </svg>
   );
 }
-export function Place({
-  name = 'Cabin above the lake',
-  price = '$180',
-  hue = 205,
-  height = 150,
-  marks,
-  ...load
-}: DemoProps & { name?: string; price?: string; hue?: number }) {
-  return (
-    <LoadingRegion
-      aria-label={name}
-      {...region(load)}
-      placeholder={
-        <div className="grid gap-3">
-          <SkeletonBlock {...marks} style={{ height }} />
-          {/* Each line in the box of the text it stands for: 20 px. */}
-          <div className="grid">
-            <div className="flex h-5 items-center">
-              <SkeletonLine {...marks} style={{ width: '72%' }} />
-            </div>
-            <div className="flex h-5 items-center">
-              <SkeletonLine {...marks} style={{ width: '44%' }} />
-            </div>
-          </div>
-        </div>
-      }
-    >
-      <div>
-        <Hills hue={hue} height={height} />
-        <p className="mt-3 text-sm font-medium">{name}</p>
-        <p className="text-sm text-muted-foreground">
-          Two nights, from {price}
-        </p>
-      </div>
-    </LoadingRegion>
-  );
-}
-
 export function Note({ marks, ...load }: DemoProps) {
   return (
     <LoadingRegion

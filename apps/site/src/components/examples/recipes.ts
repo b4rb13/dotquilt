@@ -60,6 +60,12 @@ export interface Recipe {
   duration?: number;
   /** TextLoader only: what kind of text it waits for. */
   sample?: 'number' | 'label' | 'international';
+  /** What a chart shows, when it isn't revenue by month. */
+  chart?: { label: string; values: readonly number[]; area?: boolean };
+  /** What a TextLoader shows, when it isn't its demo's usual value. */
+  value?: { caption: string; text: string; mask: string };
+  /** Who a member card shows, when it isn't Inês. */
+  member?: { initials: string; name: string; role: string };
   /** How long the simulated request takes, in ms. */
   delay: number;
 }
@@ -210,6 +216,10 @@ export const recipes: readonly Recipe[] = [
     title: 'Changing chart',
     text: 'Moves between a line, bars and scatter while the type is unknown.',
     idle: 'cycle',
+    chart: {
+      label: 'Signups by week',
+      values: [40, 33, 46, 58, 49, 61, 55, 70],
+    },
     delay: 3400,
   },
   {
@@ -219,6 +229,7 @@ export const recipes: readonly Recipe[] = [
     title: 'Hover to light',
     text: 'Marks light up around the pointer while the card waits.',
     pointer: 'lift',
+    member: { initials: 'TS', name: 'Tomás Silva', role: 'Engineer, Porto' },
     delay: 6000,
   },
   {
@@ -237,6 +248,10 @@ export const recipes: readonly Recipe[] = [
     title: 'Hover to part',
     text: 'Marks step aside for the pointer, then close behind it.',
     pointer: 'part',
+    chart: {
+      label: 'Sessions by day',
+      values: [30, 46, 41, 28, 35, 52, 60, 49],
+    },
     delay: 6000,
   },
   {
@@ -255,6 +270,10 @@ export const recipes: readonly Recipe[] = [
     title: 'Scanning line',
     text: 'A band sweeps along the line while it waits.',
     idle: 'scan',
+    chart: {
+      label: 'Visits by hour',
+      values: [22, 30, 52, 66, 60, 44, 50, 36, 28],
+    },
     mark: 'dash',
     delay: 2600,
   },
@@ -265,6 +284,11 @@ export const recipes: readonly Recipe[] = [
     title: 'Word by word',
     text: 'One word changes at a time, in reading order.',
     idle: 'scrambleWords',
+    value: {
+      caption: 'Your order',
+      text: 'Ready to ship',
+      mask: 'Being packed',
+    },
     delay: 2400,
   },
   {
@@ -274,6 +298,11 @@ export const recipes: readonly Recipe[] = [
     title: 'Area chart',
     text: 'The field below the line is shaded, like the area it will fill.',
     idle: 'terrain',
+    chart: {
+      label: 'Storage used by month',
+      values: [18, 26, 31, 30, 42, 47, 58, 61],
+      area: true,
+    },
     delay: 2600,
   },
   {
@@ -283,6 +312,11 @@ export const recipes: readonly Recipe[] = [
     title: 'Printed value',
     text: 'The value prints in from the left as its characters lock.',
     handoff: 'printText',
+    value: {
+      caption: 'Paid out this week',
+      text: '€12,904',
+      mask: '€00,000',
+    },
     mark: 'square',
     delay: 2200,
   },
@@ -386,6 +420,7 @@ function htmlProps(recipe: Recipe, pointer = true): string {
 
 /** The mask a TextLoader shows while it waits. */
 export function textMask(recipe: Recipe): string {
+  if (recipe.value) return recipe.value.mask;
   if (recipe.sample === 'label') return 'Shipped, Nov 0';
   if (recipe.sample === 'international') return 'こんにちは世界';
   return recipe.demo === 'order'
@@ -534,7 +569,7 @@ function shape(recipe: Recipe): Shape {
         ),
         setup:
           '  // `target` finds the shapes in your own <svg className="chart">.\n',
-        content: `{data && <${name} data={data} />}`,
+        content: `{data && <${recipe.chart?.area ? 'Area' : name} data={data} />}`,
         html: `<dotquilt-chart-loader slot="placeholder"${h} target=".chart ${shape}"></dotquilt-chart-loader>`,
         selector: 'dotquilt-chart-loader',
         label: 'Revenue',
@@ -601,9 +636,9 @@ function shape(recipe: Recipe): Shape {
         imports: ['SkeletonText'],
         signature: 'Results({ results }: { results: Result[] | null })',
         ready: 'results',
-        placeholder: element('SkeletonText', ['lines={4}', ...p], '        '),
+        placeholder: element('SkeletonText', ['lines={3}', ...p], '        '),
         content: '{results && <ResultList results={results} />}',
-        html: `<dotquilt-skeleton-text slot="placeholder" lines="4"${h}></dotquilt-skeleton-text>`,
+        html: `<dotquilt-skeleton-text slot="placeholder" lines="3"${h}></dotquilt-skeleton-text>`,
         selector: 'dotquilt-skeleton-text',
         label: 'Search results',
       };
