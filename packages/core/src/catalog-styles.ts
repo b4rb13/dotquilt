@@ -18,7 +18,7 @@ const lineStyles = /* @__PURE__ */ skeletonSheet('line');
 export const skeletonLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze(
     /* @__PURE__ */ lineStyles.concat(
-      `:host{height:${lineHeight};border-radius:0}:host::before{content:none}${markLineHeights((mark) => `:host([mark=${mark}])`)}${lineTrim(':host', '.surface')}${lineRows(':host', '.surface')}`,
+      `:host{height:${lineHeight};border-radius:0}:host::before{content:none}${markLineHeights((mark) => `:host([mark=${mark}])`)}${lineRows(':host', '.surface')}`,
       // Its own rule: a browser without custom states drops only this one.
       customLine(':host(:state(custom-mark))', '.surface'),
     ),

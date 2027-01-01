@@ -149,6 +149,13 @@ export function shapeGrid(mark: keyof typeof shapes, start?: Start): string {
 }
 
 /**
+ * The dots' pitch in whole pixels. WebKit draws tiles a whole number of screen
+ * pixels wide: any other pitch drifts along the surface, and the trim cuts its
+ * last dots. Squares and dashes have whole pitches already (shapeGrid).
+ */
+const wholePitch = `--g:round(var(--s) + ${markGap},1px)`;
+
+/**
  * Lines end on their last whole mark instead of a mark cut in half. It needs
  * CSS mod(); without it a line looks as before. Forced colours draw an
  * outline, so there nothing is cut. A custom mark's line trims itself, and its
@@ -157,20 +164,21 @@ export function shapeGrid(mark: keyof typeof shapes, start?: Start): string {
  * What is left over is at the end of the line. Text that runs right to left
  * ends at the left, so there the line moves over by as much.
  */
-export function lineTrim(host: string, surface: string): string {
+export function lineTrim(host: string, surface: string, below = '0'): string {
   const line = `${host} ${surface}`;
-  return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{clip-path:inset(0 mod(100%,var(--g)) 0 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
+  return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{${wholePitch};clip-path:inset(0 mod(100%,var(--g)) ${below} 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
 }
 
 /**
- * A SkeletonLine of any height ends on its last whole row as well. A row may
- * lose the empty space under its marks (`spareRow`), which also forgives a
- * height the browser rounded down. Only the outline that forced colours draw
- * has round ends: they would cut the corner marks.
+ * `lineTrim` for a SkeletonLine, which can have any height: it ends on its last
+ * whole row as well. A row may lose the empty space under its marks
+ * (`spareRow`), which also forgives a height the browser rounded down. Only the
+ * outline that forced colours draw has round ends: they would cut the corner
+ * marks.
  */
 export function lineRows(host: string, surface: string): string {
   const spare = `var(--e,clamp(.5px,${markGap}/2,${spareRow.dot}px))`;
-  return `@media(forced-colors:active){${host}{border-radius:999px}}@supports (width:mod(1px,1px)){@media(forced-colors:none){${host} ${surface}{clip-path:inset(0 mod(100%,var(--g)) max(0px,mod(100% + ${spare},var(--h,var(--g))) - ${spare}) 0)}}}`;
+  return `@media(forced-colors:active){${host}{border-radius:999px}}${lineTrim(host, surface, `max(0px,mod(100% + ${spare},var(--h,var(--g))) - ${spare})`)}`;
 }
 
 /**
@@ -486,7 +494,7 @@ export function wholeField(
 export function wholeBlock(surface: string): string {
   // Half of what whole tiles leave over, on both sides of the box.
   const spare = (tile: string) => `calc(mod(100%,${tile})/2)`;
-  return `@supports (hanging-punctuation:last){${surface}{inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}}}`;
+  return `@supports (hanging-punctuation:last){${surface}{${wholePitch};inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}}}`;
 }
 
 /**
@@ -527,7 +535,7 @@ export function customTextLines(line: string): string {
  */
 export function fitLines(host: string, lines: string, line: string): string {
   const pitch = 'var(--h,var(--g))';
-  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:min(${markSize} + ${markGap},round(.37lh,1px));height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
+  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:round(min(${markSize} + ${markGap},.37lh),1px);height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
 }
 
 /**
