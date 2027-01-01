@@ -280,15 +280,35 @@ function clipCache(
   };
 }
 
-/** `root` and everything in it, without the subtrees in `skip`. */
+/**
+ * Folded away, as the answer of a closed `<details>` is: it has a box all the
+ * same. An element with `display: contents` has none, but what it holds does.
+ */
+function folded(node: Node): boolean {
+  if (node instanceof Element)
+    return (
+      node.checkVisibility?.() === false &&
+      getComputedStyle(node).display !== 'contents'
+    );
+  const parent = node.parentElement;
+  return (
+    !!parent &&
+    (parent.matches('details:not([open])') ||
+      getComputedStyle(parent).contentVisibility === 'hidden')
+  );
+}
+
+/** `root` and everything in it you can see, without the subtrees in `skip`. */
 function* walk(root: Node, skip: ReadonlySet<Node>): Generator<Node> {
-  if (skip.has(root)) return;
+  if (skip.has(root) || folded(root)) return;
   yield root;
   const walker = root.ownerDocument?.createTreeWalker(
     root,
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
     (node) =>
-      skip.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      skip.has(node) || folded(node)
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
   );
   while (walker?.nextNode()) yield walker.currentNode;
 }

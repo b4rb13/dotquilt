@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// Blocks that stand for pictures: a row that scrolls, and words on a picture.
+// Where marks end up: on pictures, in rows that scroll, in threads, and never
+// on what is folded away.
 
 /** Every mark the region draws during a handoff: how far right, and at the end. */
 async function marks(page: Page, placeholder: string, content: string) {
@@ -118,4 +119,67 @@ test('a picture leaves its corner empty under the avatar on top', async ({
   // Both are still there.
   expect(found.marks.filter(({ y }) => y > 84).length).toBeGreaterThan(6);
   expect(found.marks.filter(({ x }) => x > 100).length).toBeGreaterThan(50);
+});
+
+test('each comment in a thread keeps its own avatar', async ({ page }) => {
+  const thread = (comment: string) => {
+    const nest = (inner: string) =>
+      `<div style="margin: 10px 0 0 38px">${comment}${inner}</div>`;
+    return `<div>${comment}${nest(nest(''))}</div>`;
+  };
+  const row = (avatar: string, line: string) =>
+    `<div style="display: flex; gap: 10px; align-items: center">${avatar}${line}</div>`;
+  const size = 'width: 28px; height: 28px; flex: none';
+  const found = await marks(
+    page,
+    thread(
+      row(
+        `<dotquilt-skeleton-circle style="${size}"></dotquilt-skeleton-circle>`,
+        '<dotquilt-skeleton-line style="width: 50%"></dotquilt-skeleton-line>',
+      ),
+    ),
+    thread(
+      row(
+        `<i class="picture" style="${size}; border-radius: 50%"></i>`,
+        '<span>Thank you!</span>',
+      ),
+    ),
+  );
+  for (const [left, top] of [
+    [0, 0],
+    [38, 38],
+    [76, 76],
+  ] as const)
+    expect(
+      found.marks.filter(
+        ({ x, y }) => x > left && x < left + 28 && y > top && y < top + 28,
+      ).length,
+      `the avatar at ${left}, ${top}`,
+    ).toBeGreaterThan(12);
+});
+
+test('a folded answer draws no marks', async ({ page }) => {
+  const found = await marks(
+    page,
+    '<dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>',
+    `<details><summary>Can I return it?</summary>Yes.<p>For thirty days.</p></details>
+    <div style="content-visibility: hidden; height: 24px">Hidden until found</div>`,
+  );
+  expect(found.marks.length).toBeGreaterThan(10);
+  // Only the question's line shows.
+  expect(Math.max(...found.marks.map(({ y }) => y))).toBeLessThan(24);
+});
+
+test('a picture with a badge on it is a picture beside plain ones', async ({
+  page,
+}) => {
+  const picture = 'width: 90px; background: linear-gradient(#2a5a66, #7a4a5a)';
+  const found = await marks(
+    page,
+    `<div class="row">${'<dotquilt-skeleton-block style="width: 90px"></dotquilt-skeleton-block>'.repeat(3)}</div>`,
+    `<div class="row">${`<div style="${picture}"></div>`.repeat(2)}
+      <div style="${picture}"><b>+8</b></div></div>`,
+  );
+  // The third one starts at 200.
+  expect(found.marks.filter(({ x }) => x > 200).length).toBeGreaterThan(40);
 });

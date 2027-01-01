@@ -80,6 +80,8 @@ function placeholderItems(
       items.every(
         (item) =>
           item.localName === first.localName &&
+          // A reply and the thread under it hold the same, but aren't a list.
+          item.children.length === first.children.length &&
           holds.get(item) === holds.get(first),
       )
     )
@@ -98,11 +100,10 @@ function contentItems(
   samples: readonly Element[],
   boxOf: (element: Element) => LocalBox,
 ): readonly Element[] {
-  const widths = samples.map((sample) => boxOf(sample).width);
+  const sizes = samples.map(boxOf);
+  const close = (a: number, b = 0) => Math.abs(a - b) <= 0.35 * b;
   const fits = (element: Element) =>
-    widths.some(
-      (width) => Math.abs(boxOf(element).width - width) <= 0.35 * width,
-    );
+    sizes.some(({ width }) => close(boxOf(element).width, width));
   let single: Element | undefined;
   for (const group of siblings(roots)) {
     const shown = group.filter((element) => {
@@ -115,6 +116,20 @@ function contentItems(
         single ??= only;
       continue;
     }
+    // One for one, each in its placeholder's size: a picture with a badge on
+    // it is an item too, beside plain ones.
+    if (
+      shown.length === samples.length &&
+      shown.every((element, i) => {
+        const { width, height } = boxOf(element);
+        return (
+          element.localName === only?.localName &&
+          close(width, sizes[i]?.width) &&
+          close(height, sizes[i]?.height)
+        );
+      })
+    )
+      return shown;
     // A heading or a filter bar may sit among them, but most are items.
     for (const first of shown.slice(0, 3)) {
       const items = shown.filter((element) => alike(first, element));
