@@ -1,4 +1,4 @@
-<script lang="ts">
+<script lang="ts" module>
 import type {
   Animations,
   LoadingState,
@@ -11,15 +11,11 @@ import {
   type RegionPreset,
   registerLoadingRegion,
 } from 'dotquilt/region';
-import {
-  wrapperPolicy,
-  wrapperPolicyAttributes,
-  wrapperRegionStyles,
-} from 'dotquilt/wrapper';
-import { type Snippet, untrack } from 'svelte';
-import { type HostProps, sheet, useHost } from './host.svelte.js';
+import type { Snippet } from 'svelte';
+import type { HostProps } from './host.svelte.js';
 
-interface Props extends Omit<HostProps<NativeLoadingRegion>, 'placeholder'> {
+export interface LoadingRegionProps
+  extends Omit<HostProps<NativeLoadingRegion>, 'placeholder'> {
   /** Your content. */
   children?: Snippet | undefined;
   /** The loader shown while pending. */
@@ -39,6 +35,17 @@ interface Props extends Omit<HostProps<NativeLoadingRegion>, 'placeholder'> {
   preset?: RegionPreset | undefined;
   revealTargets?: readonly RevealTarget[] | undefined;
 }
+</script>
+
+<script lang="ts">
+import {
+  wrapperPolicy,
+  wrapperPolicyAttributes,
+  wrapperRegionStyles,
+} from 'dotquilt/wrapper';
+import { untrack } from 'svelte';
+import { sheet, useHost } from './host.svelte.js';
+
 let {
   children,
   placeholder,
@@ -60,7 +67,7 @@ let {
   onLoaderError,
   element = $bindable(),
   ...attributes
-}: Props = $props();
+}: LoadingRegionProps = $props();
 
 // `delay` holds back a placeholder the browser adds, not one already on the
 // page from the server. The element tells them apart by being defined first.

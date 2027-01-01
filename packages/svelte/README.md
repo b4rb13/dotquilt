@@ -39,6 +39,7 @@ Your app owns the request; the region only needs to know whether the data is `pe
 
 | Component | Use it for |
 | --- | --- |
+| `AwaitRegion` | A `LoadingRegion` for a promise: `placeholder`, `children(answer)` and `failed(error)` snippets, with a handoff |
 | `LoadingRegion` | Wraps content: the `placeholder` snippet while pending, a refresh cue (or your `refreshIndicator` snippet) while refreshing, a handoff when ready |
 | `SkeletonBlock`, `SkeletonLine`, `SkeletonCircle`, `SkeletonText` | Images, lines, avatars and paragraphs |
 | `TextLoader` | Numbers and short labels that take shape in marks, then hand over; its children are the value, and `mask` gives the placeholder its shape in the server HTML |

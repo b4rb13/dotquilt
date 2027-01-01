@@ -42,6 +42,10 @@
       "types": "./dist/region.d.ts",
       "svelte": "./dist/region.js"
     },
+    "./await-region": {
+      "types": "./dist/await-region.d.ts",
+      "svelte": "./dist/await-region.js"
+    },
     "./typing": {
       "types": "./dist/typing.d.ts",
       "svelte": "./dist/typing.js"

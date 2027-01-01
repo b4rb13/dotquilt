@@ -9,7 +9,6 @@ head:
 import { Code } from '@astrojs/starlight/components';
 import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import teamSvelte from '../../../../../../../examples/sveltekit/src/lib/TeamList.svelte?raw';
-import threadSvelte from '../../../../../../../examples/sveltekit/src/lib/Thread.svelte?raw';
 import totalSvelte from '../../../../../../../examples/sveltekit/src/lib/RevenueTotal.svelte?raw';
 import summarySvelte from '../../../../../../../examples/sveltekit/src/lib/Summary.svelte?raw';
 
@@ -60,11 +59,39 @@ The components render on the server too: the placeholder is in the first HTML, b
 
 ### Streamed promises
 
-Data that `load` awaits is already in the first HTML, so its region renders `ready`. For slow data, return the promise without awaiting it: the page arrives at once and the answer follows. An `{#await}` block can show a placeholder while it waits, but it swaps to the answer with no handoff. For the handoff, keep the answer in `$state`:
+Data that `load` awaits is already in the first HTML, so its region renders `ready`. For slow data, return the promise without awaiting it: the page arrives at once and the answer follows. An `{#await}` block can show a placeholder while it waits, but it swaps to the answer with no handoff. `AwaitRegion` (from 0.6.0) hands over:
 
-<Code code={threadSvelte} lang="svelte" title="src/lib/Thread.svelte" />
+```svelte title="src/routes/reports/[id]/+page.svelte"
+<script lang="ts">
+  import { AwaitRegion, SkeletonText } from '@dotquilt/svelte';
 
-Pass it the promise from the page: `<Thread id={data.id} messages={data.messages} />`. To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
+  let { data } = $props();
+</script>
+
+<AwaitRegion promise={data.notes} aria-label="Notes">
+  {#snippet placeholder()}
+    <SkeletonText lines={2} />
+  {/snippet}
+  {#snippet children(notes)}
+    {#each notes as note (note)}
+      <p>{note}</p>
+    {/each}
+  {/snippet}
+  {#snippet failed(error)}
+    <p role="alert">We couldn't load this report. Try again later.</p>
+  {/snippet}
+</AwaitRegion>
+```
+
+`notes` has the type of the answer. The other props are those of a `LoadingRegion`, without `state` and `cycle`:
+
+- **A new promise**, such as the next page's, brings the placeholder back, and an answer to the old one is dropped. With `keep`, the old answer stays on screen as a refresh until the new one is there.
+- **Already there:** a promise that has resolved, or a plain value, shows without a placeholder.
+- **Without a `failed` snippet**, a failure stays an unhandled rejection, as with `{#await}`.
+
+On the server, catch an early failure, or it stops the process: `notes.catch(() => {})` before you return the promise from `load`. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/sveltekit/src/routes/await) has both files, and they are tested.
+
+To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
 
 ### Numbers
 

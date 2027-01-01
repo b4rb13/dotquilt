@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { writeWrapperStyles } from './wrapper-css.js';
 
@@ -11,4 +11,9 @@ const packager = Bun.spawn(
   { cwd, stdout: 'inherit', stderr: 'inherit' },
 );
 if (await packager.exited) throw new Error('Svelte build failed');
+// svelte-package only warns about a component whose types it can't write.
+const files = await readdir(resolve(cwd, 'dist'));
+for (const file of files)
+  if (file.endsWith('.svelte') && !files.includes(`${file}.d.ts`))
+    throw new Error(`${file} has no type file; see the warning above`);
 await writeWrapperStyles(resolve(cwd, 'dist'));

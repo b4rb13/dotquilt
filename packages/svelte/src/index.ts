@@ -8,6 +8,7 @@ export type {
   StylePolicy,
   Timing,
 } from 'dotquilt';
+export { default as AwaitRegion } from './AwaitRegion.svelte';
 export { default as ChartLoader } from './ChartLoader.svelte';
 export type { HostProps, LoaderEvents } from './host.svelte.js';
 export { default as LoadingRegion } from './LoadingRegion.svelte';
