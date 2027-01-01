@@ -208,6 +208,15 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   box-decoration-break: clone;
 }
 
+/* A prop with a name of its own, under its attribute (src/table-labels.mjs). */
+.option-prop {
+  display: block;
+  color: var(--dq-muted);
+}
+td > code + .option-prop {
+  margin-top: 0.25rem;
+}
+
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
    "color"): a narrow table scrolls sideways instead. */
 .sl-markdown-content :is(th, td) code {
@@ -218,6 +227,10 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
    descriptions beside it off the page. */
 .sl-markdown-content td[data-label="Type"] code {
   white-space: normal;
+}
+
+.sl-markdown-content .option-prop code {
+  color: var(--dq-ink);
 }
 
 /* In prose too, where a line is long enough for any name. On a phone it
@@ -280,7 +293,10 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
    name, and the description closes the block without one. */
 @media (max-width: 50rem) {
   .sl-markdown-content
-    .sl-heading-wrapper:has(> [id^="options"])
+    :is(
+      .sl-heading-wrapper:has(> [id^="options"]),
+      .sl-heading-wrapper:has(> [id^="options"]) + p
+    )
     + table:has(th:nth-child(3)) {
     td[data-label]:not(:last-child) {
       position: relative;
