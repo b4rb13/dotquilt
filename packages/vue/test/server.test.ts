@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
 import { defineMark } from 'dotquilt/marks';
 import { staticTableLayout } from 'dotquilt/wrapper';
-import { createSSRApp, h } from 'vue';
+import { type ComponentInternalInstance, createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import {
   ChartLoader,
@@ -206,4 +206,31 @@ test('cycle takes a page or a counter as it is', async () => {
   await render(() => h(TextLoader, { state: 'pending', cycle: 2 }));
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
+});
+
+test('the server’s attributes need no newer Vue', async () => {
+  // Vue before 3.5.27 writes a `^` key as it is, so `mark` never arrived.
+  const instances: ComponentInternalInstance[] = [];
+  const app = createSSRApp({
+    render: () => [
+      h(SkeletonText, { mark: 'dash', fit: 'text' }),
+      h(SkeletonBlock, { mark: 'dash' }),
+      h(ChartLoader, { mark: 'dash', target: '.chart', bars: 4 }),
+      h(TableLoader, { mark: 'dash' }),
+      h(TextLoader, { mark: 'dash', state: 'pending' }),
+      h(TypingDots, { mark: 'dash' }),
+    ],
+  });
+  app.mixin({
+    created() {
+      instances.push(this.$);
+    },
+  });
+  const html = await renderToString(app);
+  expect(html.match(/ mark="dash"/g)).toHaveLength(6);
+  const keys = instances.flatMap(({ subTree }) =>
+    Object.keys(subTree?.props ?? {}),
+  );
+  expect(keys).toContain('mark');
+  expect(keys.filter((key) => key.startsWith('^'))).toEqual([]);
 });

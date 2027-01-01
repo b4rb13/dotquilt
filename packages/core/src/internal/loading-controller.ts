@@ -402,6 +402,9 @@ export abstract class LoadingController<
     this.listen(this, 'focusout', this.#onFocus);
     this.listen(this, 'pointerdown', this.#onFocus);
     this.listen(this, 'keydown', this.#onFocus);
+    this.listen(this.ownerDocument, 'focusin', (event) => {
+      if (!event.composedPath().includes(this)) this.#focused = undefined;
+    });
     this.listen(this.shadowRoot, 'slotchange', this.#onContentChange);
     this.#contentObserver = new MutationObserver(this.#onContentChange);
     this.#contentObserver.observe(this, {

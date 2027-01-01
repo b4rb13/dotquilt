@@ -11,6 +11,7 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   dotMark,
   hostProps,
   loaderEmits,
@@ -66,8 +67,7 @@ export const TypingDots = /* @__PURE__ */ defineComponent({
           count: initial.count,
           speed: initial.speed,
           motion: 'paused',
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
+          ...asAttributes({ mark: props.mark }),
           ref: host,
         },
         [

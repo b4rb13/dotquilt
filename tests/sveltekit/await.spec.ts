@@ -148,3 +148,32 @@ test('the placeholder is in the HTML the server sends first', async ({
   expect(html).toMatch(/<dotquilt-region[^>]*state="pending"/);
   expect(html).toContain('<dotquilt-skeleton-text');
 });
+
+test('a promise that fails on the server leaves the server running', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/await-own')).text();
+  expect(html).toContain('<dotquilt-skeleton-text');
+  // Long enough for both of the page's promises to fail.
+  await page.waitForTimeout(1000);
+  expect((await request.get('/await-own')).ok()).toBe(true);
+  await page.goto('/await-own');
+  await expect(page.getByRole('alert')).toHaveText(
+    "We couldn't load these notes.",
+  );
+});
+
+test('the failure of a promise that was replaced is nobody’s', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/await-own');
+  await page.getByRole('button', { name: 'Search again' }).click();
+  await expect(page.getByRole('group', { name: 'Results' })).toContainText(
+    'Two results',
+  );
+  await page.waitForTimeout(1000);
+  expect(errors).toEqual([]);
+});

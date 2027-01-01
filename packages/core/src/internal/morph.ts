@@ -286,12 +286,16 @@ function clipCache(
 /**
  * Folded away, as the answer of a closed `<details>` is: it has a box all the
  * same. An element with `display: contents` has none, but what it holds does.
+ * Or a control that shows on hover: other things you can't see yet, such as a
+ * photo or a card, may be fading in.
  */
 function folded(node: Node): boolean {
   if (node instanceof Element)
     return (
-      node.checkVisibility?.() === false &&
-      getComputedStyle(node).display !== 'contents'
+      node.checkVisibility?.({
+        opacityProperty: node.matches('button,[role=button]'),
+        visibilityProperty: node.matches('button,[role=button],a'),
+      }) === false && getComputedStyle(node).display !== 'contents'
     );
   const parent = node.parentElement;
   return (
@@ -351,8 +355,10 @@ function textRuns(
   if (!doc) return [];
   const rects: (Edges & { lead: number })[] = [];
   const range = doc.createRange();
+  // More than fits on a screen: the rest needs no marks.
+  const full = () => rects.length > 600;
   const collect = (text: Text) => {
-    if (!/\S/.test(text.data) || rects.length > 600) return;
+    if (!/\S/.test(text.data) || full()) return;
     const parent = text.parentElement;
     if (
       parent?.closest('[aria-hidden=true] svg, script, style, textarea, select')
@@ -361,6 +367,7 @@ function textRuns(
     let css: CSSStyleDeclaration | undefined;
     const add = () => {
       for (const rect of range.getClientRects()) {
+        if (full()) return;
         const shown = visiblePart(
           localRect(rect, origin),
           parent,
@@ -379,6 +386,7 @@ function textRuns(
       css = getComputedStyle(parent);
       if (/^(pre|pre-wrap|break-spaces)$/.test(css.whiteSpace)) {
         for (const { 0: line, index } of text.data.matchAll(/\S.*/g)) {
+          if (full()) return;
           range.setStart(text, index);
           range.setEnd(text, index + line.length);
           add();

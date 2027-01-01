@@ -246,13 +246,13 @@ test('a block becomes the price in its place, not a grid under it', async ({
   // One line fewer than the placeholder has. Its spare line took the price,
   // and the block's marks stayed between the price's own.
   const closest = Math.min(
-    ...found.marks.flatMap((a, i) =>
-      found.marks.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    ...found.halfway.flatMap((a, i) =>
+      found.halfway.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
     ),
   );
   expect(closest).toBeGreaterThan(5);
   expect(
-    found.marks.filter(({ y }) => y > 34 && y < 70).length,
+    found.halfway.filter(({ y }) => y > 34 && y < 70).length,
   ).toBeGreaterThan(20);
 });
 
@@ -433,9 +433,9 @@ test('a folded answer draws no marks', async ({ page }) => {
     `<details><summary>Can I return it?</summary>Yes.<p>For thirty days.</p></details>
     <div style="content-visibility: hidden; height: 24px">Hidden until found</div>`,
   );
-  expect(found.marks.length).toBeGreaterThan(10);
+  expect(found.halfway.length).toBeGreaterThan(10);
   // Only the question's line shows.
-  expect(Math.max(...found.marks.map(({ y }) => y))).toBeLessThan(24);
+  expect(Math.max(...found.halfway.map(({ y }) => y))).toBeLessThan(24);
 });
 
 test('a picture with a badge on it is a picture beside plain ones', async ({

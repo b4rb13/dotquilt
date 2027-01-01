@@ -3,6 +3,7 @@ import type { PointerResponse, SkeletonPreset } from 'dotquilt/skeleton';
 import { wrapperPolicy, wrapperPolicyAttributes } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   type Host,
   hostProps,
   loaderEmits,
@@ -67,8 +68,7 @@ export function shape<E extends Host>(
             motion: 'paused',
             speed: initial.speed,
             'pointer-response': initial.pointerResponse,
-            // As an attribute: clearing the property would set an empty, invalid mark.
-            '^mark': props.mark,
+            ...asAttributes({ mark: props.mark }),
             ref: host,
           },
           [

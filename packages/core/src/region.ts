@@ -112,14 +112,18 @@ export class LoadingRegion extends LoadingController<'region'> {
     );
   }
   /**
-   * The content starts with an alert: nothing visible comes before it. An alert
-   * that is always there, and empty until something fails, has no height.
+   * The content starts with an alert: nothing visible comes before it. One that
+   * is always there, empty until something fails or hidden from view in a
+   * pixel, doesn't count.
    */
   protected override failed(): boolean {
     let element: HTMLElement | undefined = this;
     do
       element = ([...element.children] as HTMLElement[]).find(
-        (child) => !child.slot && child.offsetHeight,
+        (child) =>
+          !child.slot &&
+          child.offsetHeight > 2 &&
+          (child.textContent?.trim() || !child.matches('[role=alert]')),
       );
     while (element && !element.matches('[role=alert]'));
     return !!element;

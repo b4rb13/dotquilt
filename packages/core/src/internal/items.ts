@@ -246,7 +246,12 @@ export function listItems(
     element.textContent?.replace(/\s+/g, ' ').trim();
   const said = new Set(
     [...(repeated[0]?.parentElement?.children ?? [])]
-      .filter((element) => !holds.has(element))
+      // The region itself is the parent of cards straight in it, real ones too.
+      .filter(
+        (element) =>
+          !holds.has(element) &&
+          placeholder.some((root) => root.contains(element)),
+      )
       .map(words),
   );
   const to = contentItems(

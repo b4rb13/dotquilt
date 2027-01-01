@@ -17,7 +17,14 @@ import {
   wrapperTableStyles,
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType, useId } from 'vue';
-import { hostProps, loaderEmits, markProp, sheet, useHost } from './host.js';
+import {
+  asAttributes,
+  hostProps,
+  loaderEmits,
+  markProp,
+  sheet,
+  useHost,
+} from './host.js';
 
 /** Rows of marks shaped like your columns. */
 export const TableLoader = /* @__PURE__ */ defineComponent({
@@ -77,8 +84,7 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
           motion: 'paused',
           rows: layout.rows,
           'row-height': layout.rowHeight,
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
+          ...asAttributes({ mark: props.mark }),
           ref: host,
         },
         [

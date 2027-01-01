@@ -25,6 +25,20 @@ import {
   watch,
 } from 'vue';
 
+/**
+ * Sets these as attributes: clearing the property would set an empty, invalid
+ * mark. Vue's `^` says so in the browser. On the server everything is an
+ * attribute, and Vue before 3.5.27 wrote the `^` into the HTML.
+ */
+export function asAttributes(
+  values: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  if (typeof document === 'undefined') return values;
+  return Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [`^${name}`, value]),
+  );
+}
+
 /** Native events, and the Vue events they become. */
 const events = {
   'dotquilt-handoff-start': 'handoffStart',

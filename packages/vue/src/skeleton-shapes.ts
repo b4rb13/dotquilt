@@ -20,6 +20,7 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   lineMark,
   loaderEmits,
   markSheet,
@@ -96,9 +97,7 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
           speed: initial.speed,
           'pointer-response': initial.pointerResponse,
           lines: initial.count,
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
-          '^fit': props.fit,
+          ...asAttributes({ mark: props.mark, fit: props.fit }),
           ref: host,
         },
         [

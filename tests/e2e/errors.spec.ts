@@ -50,6 +50,14 @@ for (const [name, content, options] of [
     'an alert that is always there, still empty',
     `<p role="alert"></p>${orders}`,
   ],
+  [
+    'an alert that is always there, and hidden from view',
+    `<div><p role="alert" style="position: absolute; width: 1px; height: 1px; overflow: hidden"></p>${orders}</div>`,
+  ],
+  [
+    'an empty alert with padding',
+    `<p role="alert" style="padding: 8px"></p>${orders}`,
+  ],
   ['an error, when its duration is set', alert, { timing: { duration: 600 } }],
 ] as const)
   test(`${name}: the handoff plays`, async ({ page }) => {

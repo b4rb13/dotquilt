@@ -38,6 +38,11 @@ let answer = $state.raw<Answer | undefined>(
 let waiting = $state(isPromise(given) && !/^c\d+$/.test(uid));
 let cycle = $state(0);
 
+// Effects don't run on the server, where a failure nobody listens for stops the
+// process. The browser makes or receives the promise again, and shows it.
+if (typeof document === 'undefined' && isPromise(given))
+  given.then(undefined, () => {});
+
 $effect.pre(() => {
   const next = promise;
   if (!isPromise(next)) {
@@ -59,7 +64,7 @@ $effect.pre(() => {
     (error: unknown) => {
       settle({ error });
       // Nobody shows it, so it stays an unhandled rejection, as in {#await}.
-      if (!failed) throw error;
+      if (current && !failed) throw error;
     },
   );
   // A promise that has resolved answers within this task, before the page is

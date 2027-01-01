@@ -20,6 +20,7 @@ import {
   type VNode,
 } from 'vue';
 import {
+  asAttributes,
   hostProps,
   loaderEmits,
   markProp,
@@ -113,8 +114,7 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
           state,
           mask,
           motion: 'paused',
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
+          ...asAttributes({ mark: props.mark }),
           ref: host,
         },
         [

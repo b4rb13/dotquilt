@@ -15,6 +15,7 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   hostProps,
   loaderEmits,
   markProp,
@@ -73,10 +74,11 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
           'data-dotquilt-surface': '',
           motion: 'paused',
           variant,
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
-          '^target': props.target,
-          '^bars': props.bars,
+          ...asAttributes({
+            mark: props.mark,
+            target: props.target,
+            bars: props.bars,
+          }),
           ref: host,
         },
         [
