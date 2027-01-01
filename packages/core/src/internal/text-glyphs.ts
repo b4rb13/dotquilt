@@ -4,14 +4,17 @@ import { clamp } from './math.js';
 // Project-owned 5x7 prototype bitmap data, extended with authored lowercase/punctuation.
 // Rows are packed base32; all printable Basic Latin code points come first.
 const rows =
-  '00000004444404aaa0000avaava04fke5u4pq448m6cik8lid4480000248884284222480level0044v4400000448000v0000000066122488gehjlphe4c4444eeh1248vu11e11u26aiv22vggu11uegguhhev124888ehhehheehhf11e04404400440448248g84200v0v008421248eh12404ehnlngfehhvhhhuhhuhhufgggggfuhhhhhuvgguggvvggugggfggnhhfhhhvhhhv44444v7222iichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gve88888eg884221e22222e4ah0000000000v842000000e1fhfggmphhu00fgggf11djhhf00ehvgf698s8880fhhf1eggmphhh40c444e20622icggikokic44444e00qllll00mphhh00ehhhe00uhugg00fhf1100noggg00fge1u88s889600hhhjd00hhha400hhlla00ha4ah00hhf1e00v248v344o4434444444o44344o009m00078u8u87698s88vhav4v44hav4v44v2v2c42ciic000000v000000v000448000000000000000000tllllln0004e408444444iisggggllvgggg3cgeggf4ahhhhegu22211hhhaa4444aahhhehhf11100004484480000pq448m6mougggg4ahhllaeggf248';
+  '00000004444404aaa0000avaava04fke5u4pq448m6cik8lid4480000248884284222480level0044v4400000448000v0000000066122488gehjlphe4c4444eeh1248vu11e11u26aiv22vggu11uegguhhev124888ehhehheehhf11e04404400440448248g84200v0v008421248eh12404ehnlngfehhvhhhuhhuhhufgggggfuhhhhhuvgguggvvggugggfggnhhfhhhvhhhv44444v7222iichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gve88888eg884221e22222e4ah0000000000v842000000e1fhfggmphhu00fgggf11djhhf00ehvgf698s8880fhhf1eggmphhh40c444e20622icggikokic44444e00qllll00mphhh00ehhhe00uhugg00fhf1100noggg00fge1u88s889600hhhjd00hhha400hhlla00ha4ah00hhf1e00v248v344o4434444444o44344o009m00078u8u87698s88vhav4v44hav4v44v2v2c42ciic000000v000000v000448000000000000000000tllllln0004e408444444iisggggllvgggg3cgeggf4ahhhhegu22211hhhaa4444aahhhehhf11100004484480000pq448m6mougggg4ahhllaeggf2484el44444444le4048v840042v2400f359g00g953f0044eevvvvee44004aahhvvhhaa40044veah044rhah00evve000ehhe000eeee000vhhv004eve400012k80040v040000400000eee00000000l44v440v08l28l2248420v842480vc24e000e262e008coco9ee99e8s8e1v4vgehhvlvaa2f2eiieuhvhugghpvlvjhv0v4444aellgevci272724uhuhu4ehmkmhe';
 /**
  * What `Intl.NumberFormat` writes beyond Basic Latin: currency signs, degrees,
  * the minus sign, a range's dash, the Swiss apostrophe and no-break spaces;
  * the shekel sign, and the digits and separators Arabic and Persian write.
- * Their bitmaps follow in this order.
+ * Then what people put beside a figure: trends, ratings, ticks, maths and more
+ * currencies, which never scramble. Their bitmaps follow in this order.
  */
-const beyond = '€£¥￥₹°−–’\u00a0\u202f₪٠١٢٣٤٥٦٧٨٩٫٬٪۴۵۶';
+const beyond =
+  '€£¥￥₹°−–’\u00a0\u202f₪٠١٢٣٤٥٦٧٨٩٫٬٪۴۵۶' +
+  '↑↓←→↗↘▲▼△▽★☆●○■□◆✓÷·•…±≈≤≥²³₺₽₴₩₫₱₦₸₾֏₿©';
 /**
  * Alphabets drawn from the reader's own fonts: Greek, Cyrillic, Armenian,
  * Hebrew and Georgian. Their letters stand upright and apart, so each one
@@ -35,8 +38,8 @@ const drawable = /* @__PURE__ */ new RegExp(
   `^[ -~${beyond}۰-۹\u200e\u200f\u061c]$`,
 );
 /** Characters no accent makes, and below each the one it is drawn as. */
-const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿';
-const drawn = `lLoOdDdDpPhHiBaAoO"""''<>–?`;
+const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿▴▾✔✕✗×µ';
+const drawn = `lLoOdDdDpPhHiBaAoO"""''<>–?▲▼✓XXxu`;
 /**
  * The character whose bitmap stands for this one: an accented letter waits as
  * the letter under its accent.
