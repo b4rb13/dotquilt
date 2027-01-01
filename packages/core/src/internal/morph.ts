@@ -72,13 +72,16 @@ interface Travel {
 
 const centre = (box: Box) => [box.x + box.w / 2, box.y + box.h / 2] as const;
 
+// An alpha of 0: the fourth number with commas, or the one after a slash. The
+// 0 that ends `rgb(0, 0, 0)` is black's blue.
 const transparent = (value: string) =>
-  value === 'transparent' || /[,/]\s*0\)$/.test(value);
+  value === 'transparent' || /((,[^,]+){2},|\/)\s*0\)$/.test(value);
 /** Has a background, a shadow or a full border: something you can see as a shape. */
 function visual(css: CSSStyleDeclaration): boolean {
   return (
-    css.backgroundImage !== 'none' ||
-    !transparent(css.backgroundColor) ||
+    // A gradient in the letters themselves is text, not a shape behind it.
+    (css.backgroundClip !== 'text' &&
+      (css.backgroundImage !== 'none' || !transparent(css.backgroundColor))) ||
     css.boxShadow !== 'none' ||
     ['top', 'right', 'bottom', 'left'].every(
       (side) => parseFloat(css.getPropertyValue(`border-${side}-width`)) > 0,
@@ -777,8 +780,43 @@ interface Job {
 }
 
 /** How far apart two boxes are, edge to edge, along the farther axis. */
+/**
+ * How far apart two thin bars are. A label of another length beside one moves
+ * its middle, so along the row a quarter of its width doesn't count.
+ */
+const offset = (a: Box, b: Box) => {
+  const [ax0, ay0] = centre(a),
+    [bx0, by0] = centre(b);
+  return Math.hypot(
+    Math.max(0, Math.abs(ax0 - bx0) - Math.max(a.w, b.w) / 4),
+    ay0 - by0,
+  );
+};
+
 const gap = (a: Box, b: Box) =>
   Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
+
+/**
+ * What is left of a line of text beside a shape with marks of its own, such as
+ * the name before a tag: nothing of it when the shape holds the whole line.
+ */
+function beside(run: Box, shape: Box): Box[] {
+  const middle = run.y + run.h / 2,
+    end = run.x + run.w,
+    shapeEnd = shape.x + shape.w;
+  if (
+    middle < shape.y ||
+    middle > shape.y + shape.h ||
+    end <= shape.x ||
+    run.x >= shapeEnd
+  )
+    return [run];
+  const space = run.h / 4;
+  return [
+    { ...run, w: shape.x - space - run.x },
+    { ...run, x: shapeEnd + space, w: end - shapeEnd - space },
+  ].filter(({ w }) => w > run.h / 2);
+}
 
 /** Gives every shape and line in one group a part of the placeholder. */
 function match({ parts, runs, boxes }: Group): Job[] {
@@ -805,8 +843,8 @@ function match({ parts, runs, boxes }: Group): Job[] {
         (atom) =>
           !atom.text &&
           Math.min(
-            distance(part.box, atom.box),
-            distance({ ...part.box, y: part.box.y + down }, atom.box),
+            offset(part.box, atom.box),
+            offset({ ...part.box, y: part.box.y + down }, atom.box),
           ) < 16 &&
           Math.abs(Math.log(ratioOf(part, atom))) < 1,
       ),
@@ -814,6 +852,9 @@ function match({ parts, runs, boxes }: Group): Job[] {
   const shapePairs = pair(shapes, boxes, (part, atom) => {
     const ratio = ratioOf(part, atom);
     if (ratio < 0.12 || ratio > 8) return Number.POSITIVE_INFINITY;
+    // An avatar never stretches into a tag: its dense marks would fill it.
+    if (part.kind === 'round' && atom.text && atom.box.w > 2.5 * atom.box.h)
+      return Number.POSITIVE_INFINITY;
     const mismatch = (part.kind === 'round') !== (atom.kind === 'round');
     return (
       distance(part.box, atom.box) +
@@ -823,9 +864,11 @@ function match({ parts, runs, boxes }: Group): Job[] {
   });
   const covered = [...shapePairs.values()].map((atom) => atom.box);
   const free = runs
-    .filter(
-      (run) =>
-        !covered.some((box) => inside(box, ...centre(run), 0) && box !== run),
+    .flatMap((run) =>
+      covered.reduce(
+        (pieces, box) => pieces.flatMap((it) => beside(it, box)),
+        [run],
+      ),
     )
     .map((box): Atom => ({ kind: 'run', box }));
   // A block may stand for a figure or a heading: about as tall, in its place.
@@ -1192,6 +1235,12 @@ export function planMorph(
         continue;
       }
       destinations.set(part, [...(destinations.get(part) ?? []), ...points]);
+      // A shape that goes far goes as one. Mark by mark it would be squeezed on
+      // the way, such as an avatar sent to the other end of its row.
+      const [mx, my] = centre(atom.box);
+      const together =
+        atom.kind !== 'run' &&
+        distance(part.box, atom.box) > 2 * Math.max(atom.box.w, atom.box.h);
       for (const point of points) {
         // The source mark at the same place, relative to each shape.
         const u = (point.x - atom.box.x) / Math.max(1, atom.box.w),
@@ -1213,7 +1262,9 @@ export function planMorph(
           born: apart || used.has(seed),
           dies: false,
           card: group.card,
-          order: clamp(along(point.x, point.y) / span),
+          order: clamp(
+            (together ? along(mx, my) : along(point.x, point.y)) / span,
+          ),
         });
         if (!apart) used.add(seed);
       }
@@ -1227,9 +1278,22 @@ export function planMorph(
     for (const part of group.parts) {
       const own = destinations.get(part),
         points = own ?? (part.kind === 'row' ? everywhere : undefined);
+      // Words that land on a spare shape take its place.
+      const under = new Set(
+        points
+          ? []
+          : part.seeds.filter((seed) =>
+              everywhere.some(
+                ({ x, y }) => Math.hypot(x - seed.x, y - seed.y) < 10,
+              ),
+            ),
+      );
       for (const seed of part.seeds) {
         if (used.has(seed)) continue;
-        let to: { x: number; y: number } | undefined;
+        let to: { x: number; y: number } | undefined =
+          under.has(seed) || under.size * 4 > part.seeds.length
+            ? seed
+            : undefined;
         let d = Number.POSITIVE_INFINITY;
         for (const point of points ?? []) {
           const e =

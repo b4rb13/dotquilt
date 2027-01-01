@@ -3,7 +3,11 @@ import { expect, type Page, test } from '@playwright/test';
 // Where marks end up: on pictures, in rows that scroll, in threads, and never
 // on what is folded away.
 
-/** Every mark the region draws during a handoff: how far right, and at the end. */
+/**
+ * Every mark the region draws during a handoff: how far right, and at the end.
+ * `halfway` holds those in sight once all are in place, before the content is.
+ * `slim` is the narrowest they stand together on the way, as width by height.
+ */
 async function marks(page: Page, placeholder: string, content: string) {
   await page.goto('/?component=region');
   await page.waitForFunction(() => document.body.dataset.ready === 'true');
@@ -32,9 +36,14 @@ async function marks(page: Page, placeholder: string, content: string) {
       region.update({ state: 'ready', timing: { duration: 1600 } });
       const last = new Map<Element, { x: number; y: number; rests: boolean }>();
       let right = 0;
+      let slim = Number.POSITIVE_INFINITY;
+      let halfway: { x: number; y: number }[] | undefined;
       const began = performance.now();
       while (!ended && performance.now() - began < 8000) {
         await frame();
+        const xs: number[] = [];
+        const ys: number[] = [];
+        const seen: { x: number; y: number }[] = [];
         for (const mark of region.shadowRoot?.querySelectorAll(
           '[data-dotquilt-morph] > circle',
         ) ?? []) {
@@ -42,6 +51,9 @@ async function marks(page: Page, placeholder: string, content: string) {
           right = Math.max(right, x);
           const y = Number(mark.getAttribute('cy')),
             before = last.get(mark);
+          xs.push(x);
+          ys.push(y);
+          if (Number(mark.getAttribute('opacity')) > 0.2) seen.push({ x, y });
           // A mark nobody needs folds into another one: it has faded by the
           // time it gets there, so it never rests in sight.
           const rests =
@@ -50,8 +62,20 @@ async function marks(page: Page, placeholder: string, content: string) {
             (before.rests || Number(mark.getAttribute('opacity')) > 0.2);
           last.set(mark, { x, y, rests });
         }
+        if (performance.now() - began > 680) halfway ??= seen;
+        if (xs.length)
+          slim = Math.min(
+            slim,
+            (Math.max(...xs) - Math.min(...xs)) /
+              (Math.max(...ys) - Math.min(...ys)),
+          );
       }
-      return { right, marks: [...last.values()].filter(({ rests }) => rests) };
+      return {
+        right,
+        slim,
+        halfway: halfway ?? [],
+        marks: [...last.values()].filter(({ rests }) => rests),
+      };
     },
     [placeholder, content],
   );
@@ -141,6 +165,96 @@ test('a block becomes the price in its place, not a grid under it', async ({
   expect(
     found.marks.filter(({ y }) => y > 34 && y < 70).length,
   ).toBeGreaterThan(20);
+});
+
+const person =
+  '<div style="display: flex; gap: 10px; align-items: center; height: 44px"><dotquilt-skeleton-circle style="width: 24px; height: 24px; flex: none"></dotquilt-skeleton-circle><dotquilt-skeleton-line></dotquilt-skeleton-line></div>';
+
+test('a black or orange button has a shape, as any other', async ({ page }) => {
+  for (const colour of ['#000', '#ffa500', '#123456']) {
+    const found = await marks(
+      page,
+      '<dotquilt-skeleton-block style="height: 40px"></dotquilt-skeleton-block>',
+      `<div style="width: 300px; height: 40px; background: ${colour}; text-align: center; line-height: 40px">Save</div>`,
+    );
+    // The word is in the middle. Without a shape, only it had marks.
+    expect(
+      found.halfway.filter(({ x }) => x < 100 || x > 200).length,
+      colour,
+    ).toBeGreaterThan(40);
+  }
+});
+
+test('a progress bar keeps its marks beside a shorter label', async ({
+  page,
+}) => {
+  const row = (label: string, bar: string) =>
+    `<div style="display: flex; gap: 10px; align-items: center; height: 24px">${label}<div style="flex: 1">${bar}</div></div>`;
+  const found = await marks(
+    page,
+    row(
+      '<dotquilt-skeleton-line style="width: 50%"></dotquilt-skeleton-line>',
+      '<dotquilt-skeleton-block style="height: 8px"></dotquilt-skeleton-block>',
+    ),
+    row(
+      'Up',
+      '<div style="height: 8px; border-radius: 4px; background: #345"></div>',
+    ),
+  );
+  const bar = found.halfway.map(({ x }) => x).filter((x) => x > 32);
+  expect(bar.length).toBeGreaterThan(20);
+  expect(Math.min(...bar)).toBeLessThan(50);
+});
+
+test('a heading with a gradient in its letters is as wide as its words', async ({
+  page,
+}) => {
+  const block = '<dotquilt-skeleton-block style="height: 36px';
+  const found = await marks(
+    page,
+    `${block}; width: 60%"></dotquilt-skeleton-block><dotquilt-skeleton-text lines="3"></dotquilt-skeleton-text>${block}"></dotquilt-skeleton-block>`,
+    '<h2 style="margin: 0; font: 700 28px/36px sans-serif; background: linear-gradient(90deg, #6cc, #c6c); -webkit-background-clip: text; background-clip: text; color: transparent">Ship it</h2><p>Every team gets a preview of each change before it goes out to people.</p><div class="picture" style="height: 36px"></div>',
+  );
+  const heading = found.halfway.filter(({ y }) => y < 36).map(({ x }) => x);
+  expect(heading.length).toBeGreaterThan(15);
+  expect(Math.max(...heading)).toBeLessThan(130);
+});
+
+test('a name keeps its marks beside a tag', async ({ page }) => {
+  const found = await marks(
+    page,
+    person,
+    '<div style="height: 44px">Mara <mark style="background: #345; padding: 2px 6px; border-radius: 6px">Design lead</mark></div>',
+  );
+  // The tag holds the middle of the line, so the whole line counted as its.
+  expect(found.halfway.filter(({ x }) => x < 38).length).toBeGreaterThan(5);
+  expect(found.halfway.filter(({ x }) => x > 60).length).toBeGreaterThan(10);
+});
+
+test('words take the place of an avatar nobody needs', async ({ page }) => {
+  const found = await marks(
+    page,
+    person,
+    '<div style="height: 44px; padding-top: 10px">Mara Lindqvist</div>',
+  );
+  const closest = Math.min(
+    ...found.halfway.flatMap((a, i) =>
+      found.halfway.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
+    ),
+  );
+  expect(found.halfway.length).toBeGreaterThan(15);
+  expect(closest).toBeGreaterThan(5);
+});
+
+test('an avatar stays round on its way across a row', async ({ page }) => {
+  const size = 'width: 32px; height: 32px';
+  const found = await marks(
+    page,
+    `<dotquilt-skeleton-circle style="${size}"></dotquilt-skeleton-circle>`,
+    `<i class="picture" style="display: block; ${size}; margin-left: auto; border-radius: 50%"></i>`,
+  );
+  expect(found.right).toBeGreaterThan(280);
+  expect(found.slim).toBeGreaterThan(0.9);
 });
 
 test('each comment in a thread keeps its own avatar', async ({ page }) => {
