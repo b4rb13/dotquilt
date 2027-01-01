@@ -1,9 +1,9 @@
 {
   "SkeletonBlock": {
-    "native": 8950,
-    "react": 10500,
+    "native": 9000,
+    "react": 10550,
     "vue": 10350,
-    "svelte": 10600
+    "svelte": 10650
   },
   "SkeletonLine": {
     "native": 9650,
@@ -26,7 +26,7 @@
   "TypingDots": {
     "native": 6000,
     "react": 9700,
-    "vue": 9100,
+    "vue": 9150,
     "svelte": 9450
   },
   "TextLoader": {
@@ -54,7 +54,7 @@
     "svelte": 15850
   },
   "Everything": {
-    "native": 44200,
+    "native": 44250,
     "react": 50700,
     "vue": 49300,
     "svelte": 51550

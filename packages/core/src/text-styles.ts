@@ -12,7 +12,7 @@ export const textStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
     wholeTextMarks +
     '}' +
     textMarkShapes((mark) => `:host([mark=${mark}])`, '.mask') +
-    ':host([data-dotquilt-waiting]) .mask,:host([data-dotquilt-waiting])>svg{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host > svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host > svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted CanvasText}}',
+    ':host([data-dotquilt-waiting]) .mask,:host([data-dotquilt-waiting])>svg{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host > svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host > svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted}}',
 ]);
 // Static rules also apply while the element's external stylesheet loads
 // (`:state(unstyled)`); browsers without custom states ignore that part.
@@ -22,7 +22,7 @@ export const staticTextLoaderStyles: readonly string[] =
       markColor +
       ' 1px,#0000 0) 0 0/6px 6px;' +
       wholeTextMarks +
-      '}dotquilt-text-loader:is(:not(:defined),:state(unstyled)):not([state=pending])>[slot=placeholder]{display:none}dotquilt-text-loader:is(:not(:defined),:state(unstyled))>:not([slot]){grid-area:1/1}@media(forced-colors:active){dotquilt-text-loader:is(:not(:defined),:state(unstyled))>[slot=placeholder]{clip-path:none;border:1px dotted CanvasText}}',
+      '}dotquilt-text-loader:is(:not(:defined),:state(unstyled)):not([state=pending])>[slot=placeholder]{display:none}dotquilt-text-loader:is(:not(:defined),:state(unstyled))>:not([slot]){grid-area:1/1}@media(forced-colors:active){dotquilt-text-loader:is(:not(:defined),:state(unstyled))>[slot=placeholder]{clip-path:none;border:1px dotted}}',
   ]);
 
 // A mark's rules ship only with markup that uses it (renderStatic), so pages

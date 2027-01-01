@@ -283,6 +283,56 @@ test('rim: a block shorter than one tile still shows a row of rims', async ({
   expect((await drawing(page)).tiles).toEqual([[0, -1, 360, 18]]);
 });
 
+// The outline used to have the faint opacity of the marks (0.15 in a chart)
+// and square corners, which the host's round ones cut: a circle kept four
+// short pieces of it. The mask of squares and dashes erased it.
+for (const mark of ['dot', 'square', 'dash', 'rim'])
+  test(`${mark}: forced colours draw whole outlines at full strength`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+    await page.emulateMedia({ forcedColors: 'active' });
+    const seen: Record<string, unknown> = {};
+    for (const kind of [
+      'skeleton-block',
+      'skeleton-line',
+      'skeleton-circle',
+      'skeleton-text',
+      'chart-loader',
+    ] as const) {
+      await open(page, `component=${kind}&mark=${mark}&motion=paused`);
+      seen[kind] = await page.evaluate(() => {
+        const host = window.e2e.decoration;
+        const outline = host.shadowRoot?.querySelector('.surface') as Element;
+        const style = getComputedStyle(outline);
+        const round = getComputedStyle(host).borderRadius;
+        return {
+          opacity: style.opacity,
+          visibility: style.visibility,
+          marks: style.backgroundImage,
+          mask: style.maskImage,
+          // A text's lines are round themselves; its host isn't.
+          corners: round === '0px' || style.borderRadius === round,
+        };
+      });
+    }
+    const clear = {
+      opacity: '1',
+      visibility: 'visible',
+      marks: 'none',
+      mask: 'none',
+      corners: true,
+    };
+    expect(seen).toEqual({
+      'skeleton-block': clear,
+      'skeleton-line': clear,
+      'skeleton-circle': clear,
+      'skeleton-text': clear,
+      'chart-loader': clear,
+    });
+  });
+
 // design/custom-marks.md: "custom marks appear exactly where the built-in
 // marks do". Blocks, lines, circles, text and chart fields keep only their
 // dotted outline; TypingDots keep their marks, in the system colour.

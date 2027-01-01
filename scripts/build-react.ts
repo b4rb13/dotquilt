@@ -91,8 +91,8 @@ for (const [name, native, fallback, marks] of [
 await writeFile(
   resolve(cwd, 'dist/skeleton-family.css'),
   skeletonSheet(
-    skeletonStyles,
     [
+      ['dotquilt-skeleton-block', skeletonStyles],
       ['dotquilt-skeleton-line', nativeCatalog.skeletonLineStyles],
       ['dotquilt-skeleton-circle', nativeCatalog.skeletonCircleStyles],
       ['dotquilt-skeleton-text', nativeCatalog.skeletonTextStyles],

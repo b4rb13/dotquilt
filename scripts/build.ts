@@ -108,8 +108,8 @@ await writeFile(resolve(cwd, 'dist/jsx.d.ts'), jsxTypes(elements));
 await writeFile(
   resolve(cwd, 'dist/skeleton-family.css'),
   skeletonSheet(
-    skeletonStyles,
     [
+      ['dotquilt-skeleton-block', skeletonStyles],
       ['dotquilt-skeleton-line', skeletonLineStyles],
       ['dotquilt-skeleton-circle', skeletonCircleStyles],
       ['dotquilt-skeleton-text', skeletonTextStyles],

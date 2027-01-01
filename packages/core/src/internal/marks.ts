@@ -66,6 +66,14 @@ export function dotGrid(start?: Start): string {
 }
 
 /**
+ * What forced colours (Windows contrast themes) draw in place of the marks. It
+ * is a hairline, so unlike the marks it is at full strength, and it follows the
+ * host's corners, which would cut it. The marks' shapes stay out of forced
+ * colours: the mask of a square or a dash would erase the outline.
+ */
+export const outline = 'border:1px dotted;border-radius:inherit;opacity:1';
+
+/**
  * The alternative marks (design/SPEC.md): width, height and the pitch across
  * and down. Squares are crisp at small sizes; dashes suit text lines and rows.
  */
@@ -450,7 +458,8 @@ export function markLineHeights(
  * svg fills the surface. A surface drawing one is marked `data-mark`; its
  * own dots go.
  *
- * The tiles start where `start` lays a surface's marks. In forced colours the svg goes, as the dots do.
+ * The tiles start where `start` lays a surface's marks. In forced colours the svg goes, as
+ * the dots do.
  */
 export function customTiles(surface: string, start?: Start): string {
   const svg = `${surface}>svg[data-dotquilt-mark]`;
@@ -515,11 +524,11 @@ export function customLine(host: string, surface: string): string {
 /**
  * A SkeletonText line drawing a custom mark: the line is itself an svg, with
  * the mark's pitch as its font size and the tiles inside. It is one row tall
- * and ends on its last whole mark, showing at least one. In forced colours it keeps only the
- * outline, as dot lines do.
+ * and ends on its last whole mark, showing at least one. In forced colours it
+ * keeps only the outline, whole, as dot lines do.
  */
 export function customTextLines(line: string): string {
-  return `${line}[data-mark]{height:1em;border-radius:0;background:none;clip-path:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}${line}[data-mark]:dir(rtl){translate:mod(100%,1em)}@media(forced-colors:active){${line}[data-mark]>*{display:none}}`;
+  return `${line}[data-mark]{height:1em;border-radius:0;background:none;clip-path:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}${line}[data-mark]:dir(rtl){translate:mod(100%,1em)}@media(forced-colors:active){${line}[data-mark]{mask:none}${line}[data-mark]>*{display:none}}`;
 }
 
 /**
