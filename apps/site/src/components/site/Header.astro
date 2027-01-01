@@ -70,8 +70,16 @@ const links = [
       const seen = sessionStorage.getItem('dotquilt-arrived');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (location.pathname === '/') sessionStorage.setItem('dotquilt-arrived', '1');
-      else if (!seen && !still)
-        brand.querySelector('[data-wordmark]').setAttribute('state', 'pending');
+      else if (!seen && !still) {
+        const name = brand.querySelector('[data-wordmark]');
+        name.setAttribute('state', 'pending');
+        // On a slow connection the name matters more than its arrival.
+        setTimeout(() => {
+          if (name.matches(':defined')) return;
+          name.removeAttribute('state');
+          sessionStorage.setItem('dotquilt-arrived', '1');
+        }, 500);
+      }
     } catch {}
   </script>
   <nav class="site-nav" aria-label="Main">

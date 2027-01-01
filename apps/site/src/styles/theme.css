@@ -277,6 +277,18 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 :focus-visible {
   outline-color: var(--dq-accent);
 }
+/* A ring of our own: an `auto` one is the system's, blue on an iPhone beside our
+   teal. In a layer, so a control that draws its focus another way still can. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--dq-accent);
+  }
+}
+/* These two reset their outline to the browser's. */
+#starlight__search input:focus-visible,
+.expressive-code button:focus-visible {
+  outline: 2px solid var(--dq-accent);
+}
 
 /* Buttons are 9 px controls, not pills (design/SPEC.md, "Shape"). */
 .sl-link-button {
