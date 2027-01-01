@@ -138,7 +138,7 @@ Use this only if you can't read the docs.
 - **Angular:** `<dotquilt-region aria-label="…" [state]="…" [cycle]="…"><div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>…content…</dotquilt-region>`.
 - **Skeletons:** `SkeletonText` (`lines`), `SkeletonLine`, `SkeletonCircle`, `SkeletonBlock`; size them with CSS like any element.
 - **TextLoader:** `<TextLoader aria-label="Revenue" mask="$00,000" state={…} cycle={…}>{formatted}</TextLoader>`, with the value as one string. The character effect covers printable ASCII on one line; other text falls back to a plain field of marks.
-- **ChartLoader:** `<ChartLoader variant="line" targetProvider={({ width, height }) => data ? { kind: 'line', points: [{ x, y }, …], baseline: height } : null} style={{ height: 160 }} />`; `kind: 'bar'` takes `bars` (rectangles) and a `baseline`, `kind: 'scatter'` takes `points`.
+- **ChartLoader:** `<ChartLoader variant="line" target=".chart path" style={{ height: 160 }} />` for a chart drawn in SVG. For one on a canvas, `<ChartLoader variant="line" targetProvider={({ width, height }) => data ? { kind: 'line', points: [{ x, y }, …], baseline: height } : null} style={{ height: 160 }} />`; `kind: 'bar'` takes `bars` (rectangles) and a `baseline`, `kind: 'scatter'` takes `points`.
 - **TableLoader:** `<TableLoader rows={5} rowHeight={40} columns={[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'badge' }]} />`.
 - **TypingDots:** `<TypingDots />`.
 - **Native:** `<dotquilt-region state="pending" aria-label="…"><dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>…content…</dotquilt-region>`, then `region.update({ state: 'ready', cycle })`.

@@ -32,7 +32,7 @@ It has no pie or donut shape: use a [skeleton circle](/docs/components/skeleton/
 
 ## Usage
 
-Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. Give it a **target provider**: a function that says where your real line will be, in the loader's own size. The marks glide onto it during the handoff.
+Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. Name your chart's line in `target`, with a CSS selector (from 0.5.0). The marks glide onto it during the handoff.
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -58,11 +58,11 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
   </TabItem>
 </Tabs>
 
-Without a target, or if the provider returns `null`, the chart fades in over the marks instead.
+Without a target, the chart fades in over the marks instead.
 
 ## Charts from a library
 
-The example draws its own line. When a library draws yours as SVG, name the shapes with a selector in `target`, and the loader finds them by itself (from version 0.5.0):
+The example draws its own line. When a library draws yours as SVG, `target` names the shapes the library makes:
 
 ```tsx
 <ChartLoader target=".recharts-line-curve" style={{ height: 240 }} />
@@ -84,9 +84,32 @@ For a bar chart, also say how many bars it has, if you know: `<ChartLoader varia
 
 Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
 
-A chart on a canvas, such as Chart.js or ECharts, has no shapes to select: give it a target provider, as above. The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
+The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
 
-## Target geometry
+## Charts on a canvas
+
+A chart on a canvas, such as Chart.js or ECharts, has no shapes to select. Give the loader a **target provider** instead: a function that says where your line will be, in the loader's own size.
+
+```tsx
+<ChartLoader
+  targetProvider={({ width, height }) =>
+    data
+      ? {
+          kind: 'line',
+          points: data.map((value, i) => ({
+            x: (i / (data.length - 1)) * width,
+            y: height - (value / max) * height,
+          })),
+          baseline: height,
+        }
+      : null
+  }
+/>
+```
+
+If it returns `null`, the chart fades in.
+
+### Target geometry
 
 The provider receives the loader's `width` and `height` and returns one of these, in the same pixels:
 

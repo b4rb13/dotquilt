@@ -1,8 +1,7 @@
 'use client';
 import { ChartLoader, LoadingRegion } from '@dotquilt/react';
-import type { TargetProvider } from 'dotquilt/chart';
 import { useEffect, useState } from 'react';
-import { linePath, linePoints } from '../data';
+import { linePath } from '../data';
 
 async function fetchRevenue(
   year: number,
@@ -32,17 +31,6 @@ export function RevenueChart({ year }: { year: number }) {
     return () => request.abort();
   }, [year]);
 
-  // Where the real line will be, in the loader's own size: the marks glide
-  // onto it before the chart draws in.
-  const target: TargetProvider = ({ width, height }) =>
-    result.status === 'done'
-      ? {
-          kind: 'line',
-          points: linePoints(result.series, width, height),
-          baseline: height,
-        }
-      : null;
-
   return (
     <LoadingRegion
       aria-label={`Revenue in ${year}`}
@@ -50,11 +38,7 @@ export function RevenueChart({ year }: { year: number }) {
       cycle={year}
       timing={result.status === 'failed' ? { duration: 0 } : undefined}
       placeholder={
-        <ChartLoader
-          variant="line"
-          targetProvider={target}
-          style={{ height: 160 }}
-        />
+        <ChartLoader variant="line" target=".line" style={{ height: 160 }} />
       }
     >
       {result.status === 'done' && (
@@ -66,6 +50,7 @@ export function RevenueChart({ year }: { year: number }) {
           aria-label={`Revenue in ${year}, by month`}
         >
           <path
+            className="line"
             d={linePath(result.series, 320, 160)}
             fill="none"
             stroke="currentColor"

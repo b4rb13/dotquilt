@@ -2,8 +2,7 @@
 // Use it as <RevenueChart year={2026} />; it loads again whenever year
 // changes.
 import { ChartLoader, LoadingRegion } from '@dotquilt/svelte';
-import type { TargetProvider } from 'dotquilt/chart';
-import { linePath, linePoints } from './data';
+import { linePath } from './data';
 
 async function fetchRevenue(
   year: number,
@@ -34,17 +33,6 @@ $effect(() => {
     });
   return () => request.abort();
 });
-
-// Where the real line will be, in the loader's own size: the marks glide
-// onto it before the chart draws in.
-const target: TargetProvider = ({ width, height }) =>
-  result.status === 'done'
-    ? {
-        kind: 'line',
-        points: linePoints(result.series, width, height),
-        baseline: height,
-      }
-    : null;
 </script>
 
 <LoadingRegion
@@ -54,7 +42,7 @@ const target: TargetProvider = ({ width, height }) =>
   timing={result.status === 'failed' ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
-    <ChartLoader variant="line" targetProvider={target} style="height: 160px" />
+    <ChartLoader variant="line" target=".line" style="height: 160px" />
   {/snippet}
   {#if result.status === 'done'}
     <svg
@@ -65,6 +53,7 @@ const target: TargetProvider = ({ width, height }) =>
       aria-label="Revenue in {year}, by month"
     >
       <path
+        class="line"
         d={linePath(result.series, 320, 160)}
         fill="none"
         stroke="currentColor"

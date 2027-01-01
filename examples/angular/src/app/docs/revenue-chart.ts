@@ -12,8 +12,7 @@ import {
   DotquiltPlaceholder,
   LoadingRegion,
 } from '@dotquilt/angular';
-import type { TargetProvider } from 'dotquilt/chart';
-import { linePath, linePoints } from './data';
+import { linePath } from './data';
 
 async function fetchRevenue(
   year: number,
@@ -43,7 +42,7 @@ type Result =
       <div dotquiltPlaceholder>
         <dotquilt-chart-loader
           variant="line"
-          [targetProvider]="target"
+          target=".line"
           style="height: 160px"
         />
       </div>
@@ -56,6 +55,7 @@ type Result =
           aria-label="Revenue in {{ year() }}, by month"
         >
           <path
+            class="line"
             [attr.d]="path()"
             fill="none"
             stroke="currentColor"
@@ -76,19 +76,6 @@ export class RevenueChart {
     const result = this.result();
     return result.status === 'done' ? linePath(result.series, 320, 160) : '';
   });
-
-  // Where the real line will be, in the loader's own size: the marks glide
-  // onto it before the chart draws in.
-  protected readonly target: TargetProvider = ({ width, height }) => {
-    const result = this.result();
-    return result.status === 'done'
-      ? {
-          kind: 'line',
-          points: linePoints(result.series, width, height),
-          baseline: height,
-        }
-      : null;
-  };
 
   constructor() {
     afterRenderEffect((onCleanup) => {

@@ -11,15 +11,17 @@ import {
   DotquiltPlaceholder,
   LoadingRegion,
 } from '@dotquilt/angular';
-import type { TargetProvider } from 'dotquilt/chart';
 
-/** Where each value sits in a box of `width` × `height`. */
-function linePoints(values: readonly number[], width: number, height: number) {
+/** An SVG line through the values, in a box of 320 × 160. */
+function linePath(values: readonly number[]) {
   const top = Math.max(...values) * 1.15;
-  return values.map((value, i) => ({
-    x: (i / Math.max(1, values.length - 1)) * width,
-    y: height - (value / top) * height,
-  }));
+  return values
+    .map((value, i) => {
+      const x = (i / Math.max(1, values.length - 1)) * 320;
+      const y = 160 - (value / top) * 160;
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
 }
 
 @Component({
@@ -33,7 +35,7 @@ function linePoints(values: readonly number[], width: number, height: number) {
       <div dotquiltPlaceholder>
         <dotquilt-chart-loader
           variant="line"
-          [targetProvider]="target"
+          target=".line"
           style="height: 160px"
         />
       </div>
@@ -46,6 +48,7 @@ function linePoints(values: readonly number[], width: number, height: number) {
           aria-label="Revenue by month"
         >
           <path
+            class="line"
             [attr.d]="path()"
             fill="none"
             stroke="currentColor"
@@ -59,27 +62,9 @@ function linePoints(values: readonly number[], width: number, height: number) {
 })
 export class RevenueChart {
   protected readonly series = signal<number[] | null>(null);
-  // Where the real line will be, in the loader's own size: the marks glide
-  // onto it before the chart draws in.
-  protected readonly target: TargetProvider = ({ width, height }) => {
-    const series = this.series();
-    return series
-      ? {
-          kind: 'line',
-          points: linePoints(series, width, height),
-          baseline: height,
-        }
-      : null;
-  };
   protected readonly path = computed(() => {
     const series = this.series();
-    return series
-      ? linePoints(series, 320, 160)
-          .map(
-            ({ x, y }, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`,
-          )
-          .join(' ')
-      : '';
+    return series ? linePath(series) : '';
   });
 
   constructor() {

@@ -1,13 +1,12 @@
-import { type ChartLoader, registerChartLoader } from 'dotquilt/chart';
+import { registerChartLoader } from 'dotquilt/chart';
 import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
-import { linePath, linePoints } from '../data';
+import { linePath } from '../data';
 
 registerLoadingRegion();
 registerChartLoader();
 
 const region = document.getElementById('revenue') as LoadingRegion | null;
-const chart = region?.querySelector('dotquilt-chart-loader') as ChartLoader;
-const line = region?.querySelector('path');
+const line = region?.querySelector('.line');
 const error = region?.querySelector<HTMLElement>('.chart-error');
 
 export async function showRevenue(year: number): Promise<void> {
@@ -21,13 +20,6 @@ export async function showRevenue(year: number): Promise<void> {
     const series: number[] = await response.json();
     if (region.cycle !== cycle) return;
     line.setAttribute('d', linePath(series, 320, 160));
-    // Where the real line will be, in the loader's own size: the marks glide
-    // onto it before the chart draws in.
-    chart.targetProvider = ({ width, height }) => ({
-      kind: 'line',
-      points: linePoints(series, width, height),
-      baseline: height,
-    });
     error.hidden = true;
     region.update({ state: 'ready' });
   } catch {

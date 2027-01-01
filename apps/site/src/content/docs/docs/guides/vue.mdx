@@ -78,11 +78,11 @@ When a request's query changes, Nuxt keeps the old data until the new answer arr
 
 While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
 
-Functions such as `target-provider` and custom animations stay in the browser, so a chart's marks can glide onto the real line once it's there:
+A chart names the shape its marks glide onto, once the real line is there:
 
 <Code code={chartVue} lang="vue" title="components/RevenueChart.vue" />
 
-From 0.5.0, a chart drawn in SVG can do without the function: `<ChartLoader target=".chart path" />` names its shapes. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+`target` is a CSS selector for what your chart draws in SVG. For a chart on a canvas, pass a `target-provider` function; like custom animations, it stays in the browser. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 
