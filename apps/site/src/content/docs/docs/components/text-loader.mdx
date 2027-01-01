@@ -51,6 +51,28 @@ TextLoader is its own loading region: set its state, and put the value in as its
   </TabItem>
 </Tabs>
 
+### When the label loads too
+
+A TextLoader needs a name that is already known. If a card's label, value and change all come from one request, use one [loading region](/docs/components/loading-region/) around the three instead, with skeletons in their sizes:
+
+```tsx
+<LoadingRegion
+  aria-label={`Figure ${index + 1}`}
+  state={stat ? 'ready' : 'pending'}
+  placeholder={
+    <div style={{ display: 'grid', gap: 8 }}>
+      <SkeletonText lines={1} style={{ width: '40%' }} />
+      <SkeletonBlock style={{ width: 120, height: 32 }} />
+      <SkeletonText lines={1} style={{ width: '30%' }} />
+    </div>
+  }
+>
+  {stat && <StatCard {...stat} />}
+</LoadingRegion>
+```
+
+The three then arrive together, as one card.
+
 ### Show that it changed
 
 When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. First digits that didn't change stay: from `$48,215` to `$48,920`, the marks cover `920`. The same value again shows nothing.
