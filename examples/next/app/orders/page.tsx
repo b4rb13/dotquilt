@@ -1,4 +1,4 @@
-import '../../../site/drawer.css';
+import '../drawer.css';
 import { Orders } from './orders';
 
 // The drawer guide's React example; tests/next answers its requests.
