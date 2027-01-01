@@ -1,0 +1,233 @@
+---
+/**
+ * The drawer guide's order list, with a slow and a quick answer, so a reader
+ * can compare a first load, a fast one and an order that was open before.
+ */
+import DemoFrame from '../DemoFrame.astro';
+
+const orders = [
+  { id: 'nordwind', label: 'Nordwind', note: 'answers in 2 seconds' },
+  { id: 'globex', label: 'Globex', note: 'answers in 0.1 seconds' },
+];
+---
+
+<DemoFrame aria-label="A list of orders that open in a drawer" replay={false} data-state="ready" data-drawer-demo>
+  <ul>
+    {orders.map(({ id, label, note }) => (
+      <li><button type="button" data-open={id}><span>{label}</span> <small>{note}</small></button></li>
+    ))}
+  </ul>
+  <dialog closedby="any" aria-labelledby="drawer-demo-title">
+    <form method="dialog"><button type="submit">Close</button></form>
+    <h1 id="drawer-demo-title">Order</h1>
+    <p class="total" data-total></p>
+    <dotquilt-region delay="150" aria-label="Order details">
+      <dotquilt-skeleton-text slot="placeholder" lines="4" />
+      <div class="details" data-details></div>
+    </dotquilt-region>
+  </dialog>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonText } from 'dotquilt/skeleton';
+
+  registerLoadingRegion();
+  registerSkeletonText();
+
+  const orders: Record<
+    string,
+    { after: number; customer: string; total: string; lines: string[] }
+  > = {
+    nordwind: {
+      after: 2000,
+      customer: 'Nordwind',
+      total: '€1,284.00',
+      lines: [
+        'Hafenstraße 12, Hamburg',
+        '2 oak lounge chairs',
+        '1 reading lamp',
+        'Arrives Thursday',
+      ],
+    },
+    globex: {
+      after: 100,
+      customer: 'Globex',
+      total: '€342.50',
+      lines: [
+        '48 Canal Street, Leeds',
+        '4 linen cushions',
+        '1 wool throw',
+        'Arrives tomorrow',
+      ],
+    },
+  };
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-drawer-demo]',
+  )) {
+    const drawer = demo.querySelector('dialog');
+    const title = demo.querySelector('h1');
+    const total = demo.querySelector('[data-total]');
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    const details = demo.querySelector('[data-details]');
+    const status = demo.querySelector('[data-status]');
+    if (!drawer || !title || !total || !region || !details || !status) continue;
+    status.textContent = 'Ready';
+    const loaded = new Set<string>();
+    const show = (state: 'loading' | 'ready') => {
+      demo.dataset.state = state;
+      status.textContent = state === 'ready' ? 'Ready' : 'Loading';
+    };
+    const fill = (lines: readonly string[]) =>
+      details.replaceChildren(
+        ...lines.map((line) =>
+          Object.assign(document.createElement('p'), { textContent: line }),
+        ),
+      );
+
+    // The guide's open(), with a timer in place of the request.
+    const open = async (id: string) => {
+      const order = orders[id];
+      if (!order) return;
+      title.textContent = order.customer;
+      total.textContent = order.total;
+      const known = loaded.has(id);
+      region.update({
+        state: known ? 'ready' : 'pending',
+        cycle: id,
+        timing: { duration: 500 },
+      });
+      fill(known ? order.lines : []);
+      drawer.showModal();
+      show(known ? 'ready' : 'loading');
+      if (known) return;
+      await new Promise((resolve) => setTimeout(resolve, order.after));
+      loaded.add(id);
+      if (region.cycle !== id) return;
+      fill(order.lines);
+      region.update({ state: 'ready' });
+      show('ready');
+    };
+
+    for (const button of demo.querySelectorAll<HTMLElement>('[data-open]'))
+      button.addEventListener(
+        'click',
+        () => void open(button.dataset.open ?? ''),
+      );
+    // Safari has no `closedby` yet, so a press beside the drawer closes it here.
+    if (!('closedBy' in HTMLDialogElement.prototype))
+      drawer.addEventListener('click', (event) => {
+        if (event.target !== drawer) return;
+        if (event.clientX < drawer.getBoundingClientRect().left) drawer.close();
+      });
+  }
+</script>
+
+<style>
+  ul {
+    max-width: 24rem;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+    list-style: none;
+  }
+  li + li {
+    border-top: 1px solid var(--dq-line);
+  }
+  button {
+    cursor: pointer;
+    font: 500 0.9375rem/1.4 var(--dq-font);
+    color: var(--dq-ink);
+    transition: background var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  button:hover {
+    background: var(--dq-subtle);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: -2px;
+  }
+  li button {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: none;
+    text-align: start;
+  }
+  small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--dq-muted);
+  }
+  dialog {
+    box-sizing: border-box;
+    width: min(24rem, calc(100% - 2.5rem));
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    padding: 1.25rem 1.5rem;
+    overscroll-behavior: contain;
+    border: 0;
+    border-inline-start: 1px solid var(--dq-line);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(0 0 0 / 0.45);
+  }
+  form {
+    display: flex;
+    justify-content: end;
+  }
+  form button {
+    min-height: 34px;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    font-size: 0.8125rem;
+  }
+  @media (pointer: coarse) {
+    form button {
+      min-height: 44px;
+    }
+  }
+  h1 {
+    margin: 1rem 0 0;
+    font: 600 1.375rem/1.3 var(--dq-font);
+  }
+  .total {
+    margin: 0.25rem 0 1.5rem;
+    color: var(--dq-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Four lines of marks, as tall as the four lines of text below. */
+  dotquilt-skeleton-text {
+    gap: 12px;
+  }
+  .details :global(p) {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 27px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      transition: translate 250ms cubic-bezier(0.2, 0, 0, 1);
+
+      @starting-style {
+        translate: 100%;
+      }
+    }
+  }
+</style>

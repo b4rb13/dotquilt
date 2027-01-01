@@ -824,3 +824,74 @@ for (const width of [390, 1280])
       }
     }
   });
+
+test('the drawer guide opens an order at once and loads only its details', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/dialogs-and-drawers/');
+  const demo = page.locator('[data-drawer-demo]');
+  const drawer = demo.getByRole('dialog');
+  const region = demo.locator('dotquilt-region');
+  const slow = demo.getByRole('button', { name: /Nordwind/ });
+
+  // What the list knows is there while the details load, in a panel that
+  // has the focus and takes the same place before and after.
+  await slow.focus();
+  await page.keyboard.press('Enter');
+  await expect(drawer).toHaveAccessibleName('Nordwind');
+  await expect(drawer.getByText('€1,284.00')).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(region).toHaveAttribute('data-presentation', 'pending');
+  const height = (await region.boundingBox())?.height;
+  await expect(drawer.getByText('Hafenstraße 12, Hamburg')).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  expect((await region.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+
+  // Escape closes it and goes back to the order; the second time there is
+  // nothing to wait for.
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(slow).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(drawer.getByText('Hafenstraße 12, Hamburg')).toBeVisible({
+    timeout: 1000,
+  });
+  expect(errors).toEqual([]);
+});
+
+test('the search guide keeps results while searching, and recovers from an error', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/search/');
+  const demo = page.locator('[data-search-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const region = demo.getByRole('group', { name: 'People' });
+  const names = region.locator('[data-results] .person');
+  const height = (await demo.boundingBox())?.height;
+  await expect(names).toHaveCount(4);
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+
+  const box = demo.getByRole('searchbox', { name: 'Search people' });
+  await box.fill('ad');
+  await expect(region).toHaveAttribute('state', 'refreshing');
+  await expect(names.first()).toBeVisible();
+  await expect(names).toHaveCount(2);
+  await expect(box).toBeFocused();
+  await box.fill('zz');
+  await expect(region.getByText('No one matches “zz”.')).toBeVisible();
+
+  const fail = demo.getByRole('checkbox', { name: 'Requests fail' });
+  await fail.check();
+  await expect(region.getByRole('alert')).toBeVisible();
+  await box.fill('noah');
+  await fail.uncheck();
+  await expect(region).toHaveAttribute('state', 'pending');
+  await expect(names).toHaveText([/Noah Lindqvist/]);
+  // Every answer takes the same place on the page.
+  expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+  expect(errors).toEqual([]);
+});

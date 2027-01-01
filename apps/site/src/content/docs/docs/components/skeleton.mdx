@@ -71,19 +71,17 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 ### Images that keep their shape
 
-Give a SkeletonBlock the image's own class, with its `aspect-ratio` (from 0.5.0). In 0.4 a block ignores `aspect-ratio` and stays one row of marks high. There, put the ratio on a box around it and let the block fill that:
+Give a SkeletonBlock the image's own class, or the same `aspect-ratio`. Until 0.5.0 it also needs `height: auto`: without it a block stays one row of marks high.
 
 ```css
 .photo {
   aspect-ratio: 4 / 3;
-}
-.photo dotquilt-skeleton-block {
-  height: 100%;
+  height: auto;
 }
 ```
 
 ```html
-<div class="photo"><dotquilt-skeleton-block></dotquilt-skeleton-block></div>
+<dotquilt-skeleton-block class="photo"></dotquilt-skeleton-block>
 ```
 
 ### Matching your text's line height

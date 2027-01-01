@@ -122,6 +122,38 @@ export default defineConfig({
             { label: 'Angular', slug: 'docs/guides/angular' },
             { label: 'Astro', slug: 'docs/guides/astro' },
             { label: 'Plain HTML', slug: 'docs/guides/html' },
+            {
+              label: 'Preact, Solid, Lit, others',
+              slug: 'docs/guides/other-frameworks',
+            },
+          ],
+        },
+        {
+          label: 'Recipes',
+          items: [
+            {
+              label: 'Dashboard loading states',
+              slug: 'docs/guides/dashboard-loading',
+            },
+            { label: 'Search and lists', slug: 'docs/guides/search' },
+            {
+              label: 'Dialogs and drawers',
+              slug: 'docs/guides/dialogs-and-drawers',
+            },
+            { label: 'Recharts', slug: 'docs/guides/recharts' },
+            { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
+            { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
+          ],
+        },
+        {
+          label: 'Customizing',
+          items: [
+            {
+              label: 'Custom animations',
+              slug: 'docs/guides/custom-animations',
+            },
+            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
+            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
           ],
         },
         {
@@ -130,25 +162,12 @@ export default defineConfig({
             { label: 'Troubleshooting', slug: 'docs/guides/troubleshooting' },
             { label: 'Server rendering', slug: 'docs/guides/server-rendering' },
             { label: 'Content Security Policy', slug: 'docs/guides/csp' },
-            {
-              label: 'Custom animations',
-              slug: 'docs/guides/custom-animations',
-            },
-            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
-            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
             { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
             {
               // Short enough for one line when selected.
               label: 'Skeleton or spinner?',
               slug: 'docs/guides/skeleton-or-spinner',
             },
-            {
-              label: 'Dashboard loading states',
-              slug: 'docs/guides/dashboard-loading',
-            },
-            { label: 'Recharts', slug: 'docs/guides/recharts' },
-            { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
-            { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
           ],
         },
         {
