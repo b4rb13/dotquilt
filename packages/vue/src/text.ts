@@ -36,7 +36,8 @@ function textOf(nodes: readonly unknown[] | undefined): string {
   for (const node of nodes ?? []) {
     if (typeof node === 'string' || typeof node === 'number') text += node;
     else if (isVNode(node)) {
-      if (node.type === Text) text += String(node.children ?? '');
+      if (node.type === 'br') text += '\n';
+      else if (node.type === Text) text += String(node.children ?? '');
       else if (Array.isArray(node.children))
         text += textOf(node.children as VNode[]);
       else if (typeof node.children === 'string') text += node.children;

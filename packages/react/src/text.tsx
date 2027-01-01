@@ -6,7 +6,7 @@ import {
   registerTextLoader,
   type TextPreset,
 } from 'dotquilt/text';
-import { forwardRef, useState } from 'react';
+import { forwardRef, isValidElement, type ReactNode, useState } from 'react';
 import { useHost, useRegisterFirst } from './host.js';
 import { reactTextMarkStyles, reactTextStyles } from './server.js';
 import {
@@ -18,8 +18,18 @@ import {
   useUpgradeAttributes,
 } from './static.js';
 import type { HostProps } from './types.js';
+
+/** The plain text of the children, for the placeholder's first shape. */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return `${node}`;
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (!isValidElement<{ children?: ReactNode }>(node)) return '';
+  return node.type === 'br' ? '\n' : textOf(node.props.children);
+}
+
 export interface TextLoaderProps extends HostProps<NativeTextLoader> {
-  children?: string | number | undefined;
+  /** The value: text, which may sit in inline elements such as a link. */
+  children?: ReactNode;
   mask?: string | undefined;
   state?: LoadingState | undefined;
   cycle?: string | number | undefined;
@@ -62,14 +72,14 @@ export const TextLoader = /* @__PURE__ */ forwardRef<
   },
   ref,
 ) {
-  const [initial] = useState(() => ({
-    policy: initialPolicy(stylePolicy),
-    state,
-    mask:
-      (mask ?? String(children ?? '')).length <= 256
-        ? (mask ?? String(children ?? ''))
-        : '',
-  }));
+  const [initial] = useState(() => {
+    const text = mask ?? textOf(children);
+    return {
+      policy: initialPolicy(stylePolicy),
+      state,
+      mask: text.length <= 256 ? text : '',
+    };
+  });
   useRegisterFirst(registerTextLoader);
   const nonce = useStyleNonce(initial.policy, 'text');
   const upgraded = useUpgradeAttributes([

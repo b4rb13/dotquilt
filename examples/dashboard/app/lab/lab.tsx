@@ -473,6 +473,83 @@ function Figures() {
   );
 }
 
+/** Each value, and a mask of about its length. */
+const words = [
+  ['Title', 'Name of the article here', 'The quiet art of waiting well'],
+  ['Person', 'First Lastname', 'Łucja Żeromska'],
+  ['Armenian', 'Բարեւ աշխարհ', 'Արմեն Պետրոսյան'],
+  ['Greek', 'Καλημέρα κόσμε', 'Ελένη Παπαδάκη'],
+  ['Arabic', 'مرحبا بالعالم', 'ليلى حداد'],
+  ['Japanese', 'こんにちは', '山田 花子'],
+] as const;
+
+function Words() {
+  const { mark, timing } = useContext(LabSettings);
+  const request = useRequest();
+  const loader = (label: string, mask: string, value: ReactNode) => (
+    <TextLoader
+      aria-label={label}
+      mark={mark}
+      mask={mask}
+      timing={timing}
+      cycle={request.cycle}
+      state={request.ready ? 'ready' : 'pending'}
+    >
+      {request.ready ? value : ''}
+    </TextLoader>
+  );
+  return (
+    <Case
+      id="words"
+      title="Words"
+      note="Titles, names and addresses wait as text too. Letters stay letters of about their own shape, and scripts such as Arabic and Japanese wait word by word."
+      onReplay={request.replay}
+    >
+      <dl className="grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
+        {words.map(([label, mask, value]) => (
+          <div key={label} className="rounded-xl border p-4">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-xl font-semibold">
+              {loader(label, mask, value)}
+            </dd>
+          </div>
+        ))}
+        <div className="rounded-xl border p-4">
+          <dt className="text-sm text-muted-foreground">Address</dt>
+          <dd className="mt-1">
+            {loader(
+              'Address',
+              'Street name 00\nCity 0000',
+              <>
+                Abovyan Street 12
+                <br />
+                Yerevan 0001
+              </>,
+            )}
+          </dd>
+        </div>
+        <div className="rounded-xl border p-4 @3xl:col-span-2">
+          <dt className="text-sm text-muted-foreground">
+            With code and a link
+          </dt>
+          <dd className="mt-1">
+            {loader(
+              'Commit',
+              'name of the branch, by somebody',
+              <>
+                <code>fix/late-rows</code>, by{' '}
+                <a className="underline" href="#words">
+                  Mina Park
+                </a>
+              </>,
+            )}
+          </dd>
+        </div>
+      </dl>
+    </Case>
+  );
+}
+
 function ChartsCase() {
   const { mark, timing } = useContext(LabSettings);
   const request = useRequest();
@@ -792,6 +869,7 @@ export function Lab() {
         <OrdersTable />
         <Avatars />
         <Figures />
+        <Words />
         <ChartsCase />
         <Article />
         <Reply />

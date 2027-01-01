@@ -49,6 +49,22 @@ test('SSR derives geometry from local presets without serializing configuration 
   expect(region).toContain('state="pending"');
 });
 
+test('TextLoader takes its first mask from text in inline elements', () => {
+  const html = renderToString(
+    h(
+      TextLoader,
+      { state: 'pending' },
+      h('strong', null, '12'),
+      ' of ',
+      30,
+      h('br'),
+      false,
+      h('a', { href: '#' }, ['all ', h('b', { key: 'b' }, 'rows')]),
+    ),
+  );
+  expect(html).toContain('mask="12 of 30\nall rows"');
+});
+
 test('TextLoader SSR preserves zero/escaped text and bounds the decorative long-text footprint', () => {
   expect(
     renderToString(h(TextLoader, { state: 'pending', mask: '000' }, 0)),

@@ -115,6 +115,17 @@ test('a pending text loader hides its value and masks with the slot text', async
   expect(ready).toMatch(/<span data-dotquilt-text-content>\$12,400<\/span>/);
 });
 
+test('a line break in the slot breaks the mask too', async () => {
+  const html = await render(() =>
+    h(
+      TextLoader,
+      { state: 'pending' },
+      { default: () => [h('b', 'Abovyan 12'), h('br'), 'Yerevan'] },
+    ),
+  );
+  expect(html).toContain('mask="Abovyan 12\nYerevan"');
+});
+
 test('a style policy reaches the styles and the host', async () => {
   const inline = await render(() =>
     h(SkeletonText, { stylePolicy: { mode: 'inline', nonce: 'abc' } }),

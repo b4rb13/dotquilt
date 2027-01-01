@@ -177,8 +177,11 @@ const inline = (
   </TextLoader>
 );
 const richInline: import('@dotquilt/react/text').TextLoaderProps = {
-  // @ts-expect-error TextLoader children are plain text; rich composition uses LoadingRegion
-  children: <button type="button">Action</button>,
+  children: (
+    <>
+      <strong>12</strong> of <a href="#all">30</a>
+    </>
+  ),
 };
 // @ts-expect-error text handoff options are numbers
 lock({ reelMs: 'fast' });
