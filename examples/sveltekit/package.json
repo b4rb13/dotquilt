@@ -12,8 +12,8 @@
     "start": "PORT=4362 HOST=127.0.0.1 node build"
   },
   "dependencies": {
-    "@dotquilt/svelte": "workspace:*",
-    "dotquilt": "workspace:*"
+    "@dotquilt/svelte": "*",
+    "dotquilt": "*"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "6.0.5",

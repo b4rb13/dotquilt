@@ -8,7 +8,16 @@ A small Angular SSR project using `@dotquilt/angular`:
 
 ## Run it
 
-Angular 22's tools need Node 24.15 or later. From the repository root:
+Angular 22's tools need Node 24.15 or later. To try it on its own, with the packages from npm:
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/angular dotquilt-angular
+cd dotquilt-angular
+npm install
+npm run dev
+```
+
+To work on it with this repository's packages, from the repository root:
 
 ```sh
 bun install
