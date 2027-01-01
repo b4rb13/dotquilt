@@ -15,7 +15,8 @@ test('native examples that swap an error in at once reset the timing for the nex
     const code = await readFile(resolve(dir, file), 'utf8');
     if (!code.includes('timing: { duration: 0 }')) continue;
     checked.push(file);
-    expect(code, file).toContain('timing: undefined');
+    // Back to the default, or to a length of its own.
+    expect(code, file).toMatch(/timing: (undefined|\{ duration: [1-9])/);
   }
   expect(checked.length).toBeGreaterThan(3);
 });
