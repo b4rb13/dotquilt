@@ -57,7 +57,7 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 
 - Render the same `state` on the server and in the first client render, so hydration matches.
 - The elements register after mount, so they never change markup Svelte is hydrating.
-- Without JavaScript, or if it fails, a pending region keeps its still placeholder and your content stays visible and usable.
+- Without JavaScript, or if it fails, a pending region keeps its still placeholder, and content that came with the page stays visible and usable. Streamed content needs JavaScript to appear.
 
 ## Strict CSP
 

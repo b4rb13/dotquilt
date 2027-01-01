@@ -54,7 +54,7 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 ## Server rendering and hydration
 
 - Render the same `state` on the server and in the first client render, so hydration matches.
-- Without JavaScript, or if it fails, a pending region keeps its still placeholder and your content stays visible and usable. To hide pending content instead, render it with `hidden` and `inert` yourself.
+- Without JavaScript, or if it fails, a pending region keeps its still placeholder, and content that came with the page stays visible and usable. Streamed content needs JavaScript to appear. To hide pending content instead, render it with `hidden` and `inert` yourself.
 - **Next.js App Router:** import your client component from a server component as usual; don't turn off SSR. Keep custom animations, refs, callbacks and reveal targets in client code, because they can't cross the server boundary.
 
 ## Strict CSP

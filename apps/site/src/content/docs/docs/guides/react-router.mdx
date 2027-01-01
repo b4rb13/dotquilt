@@ -51,7 +51,23 @@ export default function Team({ loaderData, params }: Route.ComponentProps) {
 }
 ```
 
-With server rendering, the placeholder is in the first HTML and the content streams in after it. React Router sends bots the finished page instead, so search engines read the content, not the dots.
+With server rendering, the placeholder is in the first HTML and the content streams in after it. React Router sends bots the finished page instead, so search engines read the content, not the dots. A headless Chrome counts as a bot too: in your own browser tests, set an ordinary user agent to see the placeholder.
+
+### A status for screen readers
+
+The placeholder is hidden from assistive technology. Where the wait matters, say so beside the region, in a boundary that waits for the same promise:
+
+```tsx
+<Suspense
+  fallback={<p role="status" className="sr-only">Loading activity…</p>}
+>
+  <Await resolve={loaderData.activity} errorElement={<></>}>
+    {() => null}
+  </Await>
+</Suspense>
+```
+
+`sr-only` stands for your own visually hidden class. The line goes when the activity arrives, or when it fails.
 
 ## TanStack Router
 

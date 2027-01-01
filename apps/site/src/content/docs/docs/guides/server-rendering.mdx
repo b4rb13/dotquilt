@@ -67,7 +67,7 @@ A region that starts `ready` can have a placeholder too, for the loads that foll
 
 ## Without JavaScript
 
-If scripts never load, a pending region keeps showing its still placeholder, and your content stays visible and usable below it. Keep a way forward that works without JavaScript, such as a link to reload the page, outside the region.
+If scripts never load, a pending region keeps showing its still placeholder, and content that came with the page stays visible and usable below it. Content the server streams in later is different: with JavaScript turned off, the browser never puts it in place, so the placeholder stays. Keep a way forward that works without JavaScript, such as a link to reload the page, outside the region.
 
 Until the components register, a pending region stacks its placeholder above your content, so size it with `min-height`, not a fixed `height` that only fits the placeholder, or the content spills onto whatever follows.
 
