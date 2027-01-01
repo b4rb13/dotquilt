@@ -34,6 +34,25 @@ import {
 import { canDraw, isDirectionMark } from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
 
+/** The text in the letters the page's `text-transform` shows. */
+function asShown({ data, parentElement: parent }: Text): string {
+  const how =
+    parent?.ownerDocument.defaultView?.getComputedStyle(parent).textTransform;
+  const shown =
+    how === 'lowercase'
+      ? data.toLowerCase()
+      : data.replace(
+          how === 'uppercase'
+            ? /./gs
+            : how === 'capitalize'
+              ? /(?<![\p{L}\p{N}'’])\p{L}/gu
+              : /^$/,
+          (letter) => letter.toUpperCase(),
+        );
+  // Some letters become two, such as ß: then no character has its own box.
+  return shown.length === data.length ? shown : data;
+}
+
 export type TextPreset = import('./internal/preset.js').Preset<'text'>;
 export class TextLoader extends LoadingController<'text'> {
   protected override upgrade(): void {
@@ -346,13 +365,14 @@ export class TextLoader extends LoadingController<'text'> {
         height: number;
       }[] = [];
       const range = this.ownerDocument.createRange();
-      for (const text of texts)
+      for (const text of texts) {
+        const shown = asShown(text);
         for (let i = 0; i < text.length; i++) {
           if (isDirectionMark(text.data[i] ?? '')) continue;
           range.setStart(text, i);
           range.setEnd(text, i + 1);
           const b = range.getBoundingClientRect();
-          const character = (text.data[i] ?? '').replace(/[\t\n\r]/, ' ');
+          const character = (shown[i] ?? '').replace(/[\t\n\r]/, ' ');
           // Collapsed: it takes no room.
           if (character === ' ' && !b.width) continue;
           boxes.push({
@@ -363,6 +383,7 @@ export class TextLoader extends LoadingController<'text'> {
             height: (b.height * 0.74) / scale.y,
           });
         }
+      }
       // WebKit (Safari too) rounds each character's rect out to whole
       // pixels, so neighbours overlap by up to a pixel and their marks run
       // into each other. Neighbours split the overlap.
