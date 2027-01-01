@@ -118,3 +118,23 @@ test('a promise in the browser does the same, and a transition keeps the old con
   expect(await seen(page)).toEqual(['content']);
   expect(errors).toEqual([]);
 });
+
+test('content that was hidden and comes back shows at once', async ({
+  page,
+}) => {
+  const errors = await watch(page, 'notes');
+  await page.goto('/suspense?ms=0');
+  await ready(page, 'Summary');
+  await page.getByRole('button', { name: 'Load May' }).click();
+  await ready(page, 'Notes');
+  await page.getByRole('button', { name: 'Hide notes' }).click();
+  await expect(page.getByText('May: support')).toBeHidden();
+  await page.evaluate(() => {
+    window.regionSeen = [];
+  });
+  await page.getByRole('button', { name: 'Show notes' }).click();
+  await expect(page.getByText('May: support')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await seen(page)).toEqual(['content']);
+  expect(errors).toEqual([]);
+});
