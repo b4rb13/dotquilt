@@ -59,14 +59,12 @@ export const textMorphDefinition = /* @__PURE__ */ Object.freeze({
     const centres = cells.map((cell) => cell.bounds.x + cell.bounds.width / 2);
     const owned = cells.map((): Dot[] => []);
     for (const dot of source) {
-      let index = 0;
-      for (let i = 1; i < centres.length; i++)
-        if (
-          Math.abs((centres[i] ?? 0) - dot.x) <
-          Math.abs((centres[index] ?? 0) - dot.x)
-        )
-          index = i;
-      owned[index]?.push(dot);
+      // From its edge: a narrow digit takes none of the wide block beside it.
+      const away = cells.map(
+        ({ bounds }, i) =>
+          Math.abs((centres[i] ?? 0) - dot.x) - bounds.width / 2,
+      );
+      owned[away.indexOf(Math.min(...away))]?.push(dot);
     }
     const travels: Travel[] = [];
     cells.forEach((cell, index) => {

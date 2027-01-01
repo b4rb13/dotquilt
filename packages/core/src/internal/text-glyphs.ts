@@ -23,7 +23,7 @@ const beyond =
  */
 const alphabets = [
   [0x386, 0x3ce, 0x391, 17],
-  [0x402, 0x491, 0x410, 32],
+  [0x402, 0x4ff, 0x410, 32],
   [0x531, 0x587, 0x531, 38],
   [0x5d0, 0x5ea, 0x5d0, 27],
   [0x10d0, 0x10f0, 0x10d0, 33],
@@ -38,8 +38,8 @@ const drawable = /* @__PURE__ */ new RegExp(
   `^[ -~${beyond}۰-۹\u200e\u200f\u061c]$`,
 );
 /** Characters no accent makes, and below each the one it is drawn as. */
-const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿▴▾✔✕✗×µ';
-const drawn = `lLoOdDdDpPhHiBaAoO"""''<>–?▲▼✓XXxu`;
+const alike = 'łŁøØđĐðÐþÞħĦıßæÆœŒ“”„‘‚«»—¿▴▾✔✕✗×µəʻ׳״฿';
+const drawn = `lLoOdDdDpPhHiBaAoO"""''<>–?▲▼✓XXxue''"B`;
 /**
  * The character whose bitmap stands for this one: an accented letter waits as
  * the letter under its accent.
@@ -55,17 +55,17 @@ const known = (character: string): boolean => {
   return drawable.test(plain) || !!alphabetOf(plain);
 };
 /**
- * Chinese, Japanese and Korean need far finer marks than these. Beside digits,
- * as in `¥123万` or `5分前`, each such character waits as a small block.
+ * Chinese, Japanese and Korean need far finer marks than these, and scripts
+ * such as Arabic join their letters. Beside digits, as in `¥123万` or
+ * `١٫٢ مليون`, each such character or word waits as a small block.
  */
-const block = /[\u3005\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/;
+export const isBlock = (character: string): boolean => !known(character);
+/** Whether a block holds this one character, not the word it belongs to. */
+export const standsAlone = (character: string): boolean =>
+  /[\u3005\u3040-\u30ff\u3400-\u9fff\uac00-\ud7a3]/.test(character);
 /** Whether every character of `text` can be drawn, or shows nothing. */
-export const canDraw = (text: string): boolean => {
-  const digits = /\d/.test(text);
-  return [...text].every(
-    (character) => known(character) || (digits && block.test(character)),
-  );
-};
+export const canDraw = (text: string): boolean =>
+  /[\d٠-٩۰-۹]/.test(text) || [...text].every(known);
 /** Marks that only set the direction of the text around them. */
 export const isDirectionMark = (character: string): boolean =>
   /[\u200e\u200f\u061c]/.test(character);
@@ -138,8 +138,8 @@ export function glyph(
   scale = 1,
   matrix = false,
 ): void {
-  const whole = block.test(character);
-  if (!(whole || known(character)) || isDirectionMark(character)) return;
+  const whole = isBlock(character);
+  if (isDirectionMark(character)) return;
   character = base(character);
   // Persian writes most digits as Arabic does.
   const other = beyond.indexOf(
@@ -156,7 +156,7 @@ export function glyph(
   // characters around it (its marks sit in the middle columns).
   const tall = b.height / 7;
   const pitch = Math.min(tall, Math.max(b.width / 5, 0.75 * tall));
-  // These characters are wider: a block leaves about a mark between two.
+  // A block fills its place, and leaves about a mark before the next.
   const columns = whole ? Math.max(1, Math.floor(b.width / pitch - 0.5)) : 5;
   const left = b.x + (b.width - columns * pitch) / 2,
     top = b.y + (b.height - 7 * pitch) / 2;

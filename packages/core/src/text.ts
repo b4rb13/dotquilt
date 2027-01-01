@@ -31,7 +31,12 @@ import {
   defaultTextHandoff as handoff,
   defaultTextIdle as idle,
 } from './internal/text-definitions.js';
-import { canDraw, isDirectionMark } from './internal/text-glyphs.js';
+import {
+  canDraw,
+  isBlock,
+  isDirectionMark,
+  standsAlone,
+} from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
 
 /** The text in the letters the page's `text-transform` shows. */
@@ -375,11 +380,26 @@ export class TextLoader extends LoadingController<'text'> {
           const character = (shown[i] ?? '').replace(/[\t\n\r]/, ' ');
           // Collapsed: it takes no room.
           if (character === ' ' && !b.width) continue;
+          // A word no letter of which can be drawn is one block.
+          const joins =
+            i > 0 &&
+            [character, shown[i - 1] ?? ''].every(
+              (one) => isBlock(one) && !standsAlone(one),
+            );
+          const last = joins ? boxes.at(-1) : undefined;
+          const x = (b.x - rect.x) / scale.x;
+          const width = b.width / scale.x;
+          if (last && Math.abs(x - last.x) < last.width + width + 1) {
+            const end = Math.max(last.x + last.width, x + width);
+            last.x = Math.min(last.x, x);
+            last.width = end - last.x;
+            continue;
+          }
           boxes.push({
             character,
-            x: (b.x - rect.x) / scale.x,
+            x,
             y: (b.y - rect.y + b.height * 0.13) / scale.y,
-            width: b.width / scale.x,
+            width,
             height: (b.height * 0.74) / scale.y,
           });
         }

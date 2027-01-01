@@ -98,12 +98,7 @@ export function tableProjection(
       const copied = Object.freeze(
         Array.from(glyphs, (g): GlyphCell => {
           const character = g.character;
-          if (
-            typeof character !== 'string' ||
-            character.length !== 1 ||
-            // Some characters are drawn only beside a digit.
-            !canDraw(`0${character}`)
-          )
+          if (typeof character !== 'string' || character.length !== 1)
             throw new TypeError();
           return Object.freeze({ character, bounds: rect(g.bounds) });
         }),
