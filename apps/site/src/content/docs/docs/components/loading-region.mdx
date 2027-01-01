@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import MemberDemo from '../../../../components/demos/MemberDemo.astro';
 import Preview from '../../../../components/Preview.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import feedTsx from '../../../../../../../examples/site/react/activity-feed.tsx?raw';
@@ -72,6 +73,24 @@ When one button refreshes a whole page, a row over every card is too much. Keep 
 }
 ```
 
+### One request after another
+
+When people can ask for something else before the first answer arrives, such as the next person in a list, give each request a `cycle` of its own: the id, or a counter. Set the state back to `pending` with it, and the placeholder shows again.
+
+<MemberDemo />
+
+Load Ana, then Jonas while Ana is still on the way: only Jonas shows. The region can't know that Ana's answer is out of date, so your code ignores it. The `cycle` tells it which request is the latest:
+
+```js
+region.update({ state: 'pending', cycle: id });
+const member = await load(id);
+if (region.cycle !== id) return; // someone asked for another one meanwhile
+show(member);
+region.update({ state: 'ready' });
+```
+
+In a framework, cancel the request before or check its id, as the [examples under Usage](#usage) do. TanStack Query and SWR already do it for you.
+
 ### Show what changed
 
 After a refresh it's easy to miss which number moved. From 0.5.0, with `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
@@ -84,7 +103,7 @@ There is nothing to mark up or measure. The region reads its text when it become
 
 ## The handoff
 
-Going from `pending` to `ready` plays the handoff. First the marks take your content's shape: skeleton lines grow or shrink to each real line of text, blocks and circles reshape to the real image or avatar, typing dots unroll into the message, and a placeholder card or bubble grows to the real one's size. Then your content wipes in along a soft front, and the marks leave where it passes them. Only what shows takes part: text that is clipped away, such as a visually hidden table header, gets no marks. It takes about a second, and right-to-left text wipes from the right. With reduced motion, a pause, or focus inside the content, it swaps at once. During a view transition it waits for the transition to end, then plays.
+Going from `pending` to `ready` plays the handoff. First the marks take your content's shape: skeleton lines grow or shrink to each real line of text, blocks and circles reshape to the real image or avatar, typing dots unroll into the message, and a placeholder card or bubble grows to the real one's size. Then your content wipes in along a soft front, and the marks leave where it passes them. Only what shows takes part: text that is clipped away, such as a visually hidden table header, gets no marks. It takes about a second, and right-to-left text wipes from the right. With reduced motion, forced colours, a pause, or focus inside the content, it swaps at once. During a view transition it waits for the transition to end, then plays.
 
 The placeholder doesn't have to match your content exactly, and you never measure anything. The handoff reads your content as it is laid out at the moment it becomes ready, so changes to your typography, spacing or data never break it. A placeholder of a different size still hands over: leftover marks fold into your content and fade, and new ones appear where your content has more. The only cost of a mismatch is movement: the region glides to your content's height. Give the placeholder about as many lines or rows as your content usually has, and the page stays still.
 
@@ -175,11 +194,11 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `state` | `state` | `pending` \| `refreshing` \| `ready` | `ready` | Whether the content is loading. |
-| `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
+| `cycle` | `cycle` | string or number | | Names the current request, so your code can tell a late answer from the latest one. A new name also ends a handoff that is still playing. Numbers from 0.5.0; before that, a string. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing` changes the curve of chart and [custom](/docs/guides/custom-animations/) handoffs; the default one has its own. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
 
@@ -203,13 +222,15 @@ Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-
 | `detail.reason` | What happened |
 | --- | --- |
 | `complete` | the animation ran to its end |
-| `immediate` | the content swapped in without animating: the visitor prefers reduced motion, `motion` is `paused`, the region is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion or uses forced colours, `motion` is `paused`, the region or the browser tab is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
 | `focus` | someone tabbed or clicked into the content, so the rest was skipped |
-| `restricted` | motion was switched off, or the region left the view, partway through |
-| `targets-changed`, `geometry-changed` | the `revealTargets` changed, or `refresh()` was called, partway through |
+| `restricted` | motion was switched off, or the region or the tab left the view, partway through |
+| `targets-changed`, `geometry-changed` | the `revealTargets` changed, the content of a chart or custom handoff changed, or `refresh()` was called, partway through |
 | `fallback` | an animation failed; `dotquilt-error` says more |
 | `superseded` | on cancel: `state` or `cycle` changed before the end |
 | `removed` | on cancel: the region left the page |
+
+In plain HTML these events bubble, so a region also hears those of the loaders and regions inside it: check `event.target`. The framework packages do that for you.
 
 Content that arrives within the `delay` sends neither event: no placeholder was shown, so nothing hands over.
 

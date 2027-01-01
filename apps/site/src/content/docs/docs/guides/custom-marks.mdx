@@ -126,4 +126,4 @@ TextLoader draws your text out of marks, so it keeps dots, squares and dashes: g
 
 Define the mark before you render: `renderStatic` and the framework packages then draw it into the server HTML, so the first paint shows it. Define it in a module that also runs in the browser, so the loaders keep drawing it when they start. In the Next.js App Router, that is a client module, one marked `'use client'` or imported by one: a Server Component's module runs on the server only.
 
-A loader given a name that nothing has defined reports `invalid-option` for `mark` and draws dots. If the definition arrives later, such as from a module that loads after the page, the loader switches to the mark.
+A loader given a name that nothing has defined reports `invalid-option` for `mark` and draws dots; `renderStatic` throws instead. If the definition arrives later, such as from a module that loads after the page, the loader switches to the mark.

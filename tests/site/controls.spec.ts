@@ -134,6 +134,30 @@ test('copying keeps the button its size', async ({ page }) => {
   }
 });
 
+test('the playground says so when copying fails', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+  });
+  await page.goto('/playground/');
+  const button = page.locator('[data-copy-link]');
+  const before = await button.evaluate((element) => element.clientWidth);
+  await button.click();
+  await expect(button).toContainText('Failed');
+  // Its words stay inside it.
+  expect(
+    await button.evaluate((element) => element.scrollWidth),
+  ).toBeLessThanOrEqual(
+    await button.evaluate((element) => element.clientWidth),
+  );
+  expect(
+    Math.abs(
+      (await button.evaluate((element) => element.clientWidth)) - before,
+    ),
+  ).toBeLessThanOrEqual(1);
+});
+
 test('focus shows beside code', async ({ page }) => {
   for (const [path, panel, control] of [
     ['/playground/', '[role=tablist]', '[role=tab][aria-selected=true]'],

@@ -135,7 +135,7 @@ function CopyButton({
         clearTimeout(timer.current);
         const done = await navigator.clipboard.writeText(text()).then(
           () => 'Copied',
-          () => 'Press ⌘C',
+          () => 'Failed',
         );
         setSaid(done);
         timer.current = setTimeout(() => setSaid(''), 1600);

@@ -104,7 +104,7 @@ The provider receives the loader's `width` and `height` and returns one of these
 | `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. See [Charts from a library](#charts-from-a-library). |
 | `bars` | `bars` | 1–40 | `10` | From 0.5.0: how many bars `variant="bar"` draws, or groups of points for `scatter`. Give it your chart's number and each bar becomes a real one. A narrow chart draws fewer. |
 | | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
-| `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. A custom mark leaves out marks an edge would cut. |
+| `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. |
 | `speed` | `speed` | number | `1` | How fast the ridge and glow move. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |
@@ -119,7 +119,7 @@ Import alternatives from `dotquilt/animations/chart` and pass them as `animation
 
 | Phase | Default | Also available |
 | --- | --- | --- |
-| Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter |
+| Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter, with `holdMs: 1000` to reach all three within the [four seconds](/docs/guides/motion/#the-four-second-limit) |
 | Handoff | `morphWipe`: marks glide onto the line, then the chart draws in | |
 
 Before 0.5.0, a bar or scatter chart waits as a line unless you pass its animation:
