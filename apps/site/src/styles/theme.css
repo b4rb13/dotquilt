@@ -411,3 +411,19 @@ starlight-theme-select select {
 .sl-steps > li:last-child::after {
   content: none;
 }
+
+/* On paper: what can't be pressed there is left out, and long code flows over
+   the page's end. Starlight keeps each sample whole, which left its title
+   alone on a sheet. (Header.astro and
+   Footer.astro leave out their own, and the header picks the light theme.) */
+@media print {
+  .title-row .copy-page {
+    display: none;
+  }
+  .sl-markdown-content :is(starlight-tabs, .expressive-code, figure, pre) {
+    break-inside: auto;
+  }
+  .expressive-code .frame .header {
+    break-after: avoid;
+  }
+}

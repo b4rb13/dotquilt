@@ -33,7 +33,7 @@ npm install @dotquilt/svelte dotquilt
 </LoadingRegion>
 ```
 
-Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. Give each load its own `cycle`, so the next one shows the placeholder again, and cancel or ignore late answers to older requests. Use `delay` and `minDisplay` to keep fast loads from flickering.
+Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. If another request can start before the last one is answered, set the state back to `pending` and give each request its own `cycle`: compare it to ignore a late answer. Use `delay` and `minDisplay` to keep fast loads from flickering.
 
 ## Components
 
@@ -66,6 +66,16 @@ Choose a `stylePolicy` before the first render and pass it to every component:
 - **`{ mode: 'inline' }`** (default) writes deterministic `<style>` elements. Allow them with CSP hashes.
 - **`{ mode: 'inline', nonce }`** applies your request's nonce. SvelteKit's own nonce can't be read in a component, so there use an external stylesheet.
 - **`{ mode: 'external', href }`** points at a stylesheet you serve. Copy it from `@dotquilt/svelte/styles/*.css`.
+
+## With a coding assistant
+
+Paste this into Claude Code, Codex, Cursor or another assistant, at the root of your project:
+
+```text
+Read https://dotquilt.dev/setup-prompt.md and follow it to add Dotquilt to this project.
+```
+
+It finds the places that wait for content, asks what to convert, and adds Dotquilt one place at a time. To move to a newer version, use `https://dotquilt.dev/upgrade-prompt.md` the same way, or read [Upgrading](https://dotquilt.dev/docs/upgrading/).
 
 ## Docs
 

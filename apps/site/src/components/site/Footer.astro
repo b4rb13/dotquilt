@@ -224,4 +224,10 @@ const home = Astro.url.pathname === '/';
       padding-inline: 0.625rem;
     }
   }
+  @media print {
+    .site-footer .grid,
+    .site-footer .trust {
+      display: none;
+    }
+  }
 </style>

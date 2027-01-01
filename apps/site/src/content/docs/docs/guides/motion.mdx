@@ -8,7 +8,7 @@ head:
 
 import MotionDemo from '../../../../components/demos/MotionDemo.astro';
 
-Dotquilt's motion is slow and short by design, and every part of it can be stilled. Here is one five-second load, with motion and without:
+Accessibility (a11y) is built in: Dotquilt's motion is slow and short by design, and you can disable every animation. Here is one five-second load, with motion and without:
 
 <MotionDemo />
 
@@ -18,7 +18,7 @@ When a visitor asks their system for reduced motion, loaders show their still pi
 
 ## Pausing
 
-Set `motion="paused"` on any element, and every loader inside it is still. To give visitors a pause control for the whole page, set it on `<html>`:
+To disable animation yourself, set `motion="paused"` on any element: every loader inside it stays still. To give visitors a pause control for the whole page, set it on `<html>`:
 
 ```ts
 pauseButton.addEventListener('click', () => {

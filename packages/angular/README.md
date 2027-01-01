@@ -41,7 +41,7 @@ export class Summary {
 }
 ```
 
-Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. Give each load its own `cycle`, so the next one shows the placeholder again, and cancel or ignore late answers to older requests. Use `delay` and `minDisplay` to keep fast loads from flickering.
+Your app owns the request; the region only needs to know whether the data is `pending`, `refreshing` (content stays visible and usable) or `ready`. If another request can start before the last one is answered, set the state back to `pending` and give each request its own `cycle`: compare it to ignore a late answer. Use `delay` and `minDisplay` to keep fast loads from flickering.
 
 ## Components
 
@@ -69,6 +69,16 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 ## Strict CSP
 
 Angular adds the components' styles with its `CSP_NONCE` (or `ngCspNonce`), and the elements use the same nonce for their own styles unless you pass a `stylePolicy`. For an external stylesheet instead, pass `{ mode: 'external', href }` and serve the file from `@dotquilt/angular/styles/*.css`.
+
+## With a coding assistant
+
+Paste this into Claude Code, Codex, Cursor or another assistant, at the root of your project:
+
+```text
+Read https://dotquilt.dev/setup-prompt.md and follow it to add Dotquilt to this project.
+```
+
+It finds the places that wait for content, asks what to convert, and adds Dotquilt one place at a time. To move to a newer version, use `https://dotquilt.dev/upgrade-prompt.md` the same way, or read [Upgrading](https://dotquilt.dev/docs/upgrading/).
 
 ## Docs
 
