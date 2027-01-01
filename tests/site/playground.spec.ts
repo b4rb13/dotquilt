@@ -150,6 +150,37 @@ test('pointer lift, handoff length and text samples reach the stage and the code
   ).toBeHidden();
 });
 
+test('a text of your own loads on the stage, in the code and in the link', async ({
+  page,
+}) => {
+  await open(page, '/playground/?component=text');
+  const playground = page.locator('[data-playground]');
+  const field = playground.getByRole('textbox', { name: 'Your text' });
+  await expect(field).toHaveCount(0);
+  await playground
+    .getByRole('radio', { name: 'Your own', exact: true })
+    .check();
+  await field.fill('27" & 1,499 kr');
+  const loader = playground.locator('[data-demo="text"] dotquilt-text-loader');
+  await expect(loader).toHaveAttribute('mask', '00" & 0,000 kr');
+  await expect
+    .poll(() => loader.evaluate((host: HTMLElement) => host.innerText))
+    .toBe('27" & 1,499 kr');
+  // A quote in the text doesn't end the attribute in the code.
+  await expect(playground.locator('[data-code-out]')).toContainText(
+    'mask="00&quot; &amp; 0,000 kr"',
+  );
+  // The link keeps it, and an empty field changes nothing.
+  await page.reload();
+  await expect(field).toHaveValue('27" & 1,499 kr');
+  await field.fill('');
+  await field.blur();
+  await expect(field).toHaveValue('27" & 1,499 kr');
+  // Another sample leaves it out of the link.
+  await playground.getByRole('radio', { name: 'Label', exact: true }).check();
+  await expect(page).not.toHaveURL(/own=/);
+});
+
 test('a custom mark is drawn on the stage and defined in the code', async ({
   page,
 }) => {

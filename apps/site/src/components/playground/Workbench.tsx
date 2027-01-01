@@ -34,7 +34,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { htmlCode, reactCode } from '../examples/recipes';
 import { animationOptions, changed } from './animation-options';
-import { Choice, Range } from './controls';
+import { Choice, Range, TextField } from './controls';
 import { Stage } from './Stage';
 import {
   components,
@@ -46,6 +46,7 @@ import {
   idle,
   idles,
   marks,
+  OWN_LENGTH,
   palettes,
   parse,
   pointers,
@@ -347,6 +348,15 @@ export function Workbench() {
                   value={settings.sample}
                   options={samples}
                   onChange={pick('sample')}
+                />
+              )}
+              {component === 'text' && settings.sample === 'own' && (
+                <TextField
+                  label="Your text"
+                  hint="Latin letters, digits and currencies wait as characters. Other text waits as plain dots."
+                  value={settings.own}
+                  maxLength={OWN_LENGTH}
+                  onChange={pick('own')}
                 />
               )}
               {idles[component].length > 1 && (
