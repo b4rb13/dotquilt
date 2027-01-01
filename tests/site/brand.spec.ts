@@ -18,6 +18,26 @@ test('a first visit plays the wordmark arrival once; later pages are at rest', a
   await expect(page.locator(wordmark)).not.toHaveAttribute('state', 'pending');
 });
 
+test('on a slow connection the name shows, without its arrival', async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const scripts = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  await page.goto('/docs/', { waitUntil: 'commit' });
+  const mark = page.locator(wordmark);
+  // It was transparent until the scripts came: no site name for seconds.
+  await expect(mark).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+  await expect(mark).not.toHaveAttribute('state', 'pending');
+  arrive();
+  await expect(mark).toHaveAttribute('data-presentation', 'ready');
+});
+
 test('on the home page the header rests, and the visit counts as arrived', async ({
   page,
 }) => {

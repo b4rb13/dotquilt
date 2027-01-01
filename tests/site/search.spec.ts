@@ -64,3 +64,11 @@ test("results don't quote the Copy page button", async ({ page }) => {
   ).toBeVisible();
   await expect(results).not.toContainText('Copy page');
 });
+
+test('the search box has our focus ring, not the system’s', async ({
+  page,
+}) => {
+  const input = await openSearch(page);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('outline-style', 'solid');
+});
