@@ -372,6 +372,11 @@ test('invoices page and sort through the URL, over the rows on screen', async ({
   expect(Math.abs(height - waiting)).toBeLessThan(2);
 
   const next = page.getByRole('link', { name: 'Page 2' });
+  // Underlined, not only a little lighter than the others.
+  await expect(page.getByRole('link', { name: 'Page 1' })).toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  );
   await next.press('Enter');
   await expect(region).toHaveAttribute('state', 'refreshing');
   await expect(region.getByText('1001')).toBeVisible();
