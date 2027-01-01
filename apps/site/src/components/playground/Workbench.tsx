@@ -482,8 +482,11 @@ export function Workbench() {
                   Start loading
                 </Button>
                 <Button
-                  className="h-8 px-3 text-[0.8125rem] max-md:h-11"
+                  className="h-8 px-3 text-[0.8125rem] aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-primary aria-disabled:active:scale-100 max-md:h-11"
+                  // Not `disabled`: that would drop the keyboard's place.
+                  aria-disabled={load.ready}
                   onClick={() => {
+                    if (load.ready) return;
                     setHeld(false);
                     reveal();
                   }}

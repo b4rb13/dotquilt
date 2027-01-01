@@ -89,11 +89,17 @@ test('Reveal hands over at once, and Start loading begins again', async ({
   const playground = page.locator('[data-playground]');
   const region = playground.locator('[data-demo="typing"] dotquilt-region');
   await expect(region).toHaveAttribute('state', 'pending');
-  await playground.getByRole('button', { name: 'Reveal' }).click();
+  const reveal = playground.getByRole('button', { name: 'Reveal' });
+  await expect(reveal).toBeEnabled();
+  await reveal.press('Enter');
   await expect(region).toHaveAttribute('state', 'ready');
+  // Nothing left to reveal: it says so, and keeps the keyboard's place.
+  await expect(reveal).toBeDisabled();
+  await expect(reveal).toBeFocused();
   await expect(playground.locator('[data-status]')).toHaveText('Loaded');
   await playground.getByRole('button', { name: 'Start loading' }).click();
   await expect(region).toHaveAttribute('state', 'pending');
+  await expect(reveal).toBeEnabled();
   await playground.getByRole('button', { name: 'Reset to defaults' }).click();
   await expect(page).toHaveURL(/\?component=skeleton$/);
 });
