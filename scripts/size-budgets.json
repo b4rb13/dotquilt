@@ -1,62 +1,62 @@
 {
   "SkeletonBlock": {
-    "native": 9000,
-    "react": 10550,
-    "vue": 10350,
-    "svelte": 10650
+    "native": 9100,
+    "react": 10700,
+    "vue": 10450,
+    "svelte": 10750
   },
   "SkeletonLine": {
-    "native": 9650,
-    "react": 12150,
-    "vue": 12750,
-    "svelte": 11900
+    "native": 9800,
+    "react": 12300,
+    "vue": 12900,
+    "svelte": 12050
   },
   "SkeletonCircle": {
-    "native": 10550,
-    "react": 13250,
-    "vue": 13850,
-    "svelte": 13000
+    "native": 10700,
+    "react": 13350,
+    "vue": 13950,
+    "svelte": 13150
   },
   "SkeletonText": {
-    "native": 10300,
-    "react": 12800,
-    "vue": 12500,
-    "svelte": 12850
+    "native": 10450,
+    "react": 12950,
+    "vue": 12700,
+    "svelte": 13000
   },
   "TypingDots": {
-    "native": 6000,
+    "native": 6150,
     "react": 9700,
-    "vue": 9150,
-    "svelte": 9450
+    "vue": 9300,
+    "svelte": 9600
   },
   "TextLoader": {
-    "native": 19350,
-    "react": 21950,
-    "vue": 20900,
-    "svelte": 21050
+    "native": 19550,
+    "react": 22050,
+    "vue": 21050,
+    "svelte": 21250
   },
   "ChartLoader": {
-    "native": 20250,
+    "native": 20450,
     "react": 22600,
-    "vue": 21700,
-    "svelte": 22000
+    "vue": 21900,
+    "svelte": 22250
   },
   "TableLoader": {
-    "native": 21200,
-    "react": 24650,
-    "vue": 23150,
-    "svelte": 23550
+    "native": 21350,
+    "react": 24750,
+    "vue": 23350,
+    "svelte": 23750
   },
   "LoadingRegion": {
-    "native": 14300,
-    "react": 15800,
-    "vue": 15600,
-    "svelte": 15850
+    "native": 14400,
+    "react": 15950,
+    "vue": 15650,
+    "svelte": 16000
   },
   "Everything": {
-    "native": 44250,
+    "native": 44400,
     "react": 50700,
-    "vue": 49300,
-    "svelte": 51550
+    "vue": 49550,
+    "svelte": 51750
   }
 }

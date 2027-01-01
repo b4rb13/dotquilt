@@ -24,6 +24,7 @@ import {
 } from './handoff.js';
 import { curves, handoff } from './marks.js';
 import { clamp } from './math.js';
+import { setOwn } from './own-attributes.js';
 import type { Preset } from './preset.js';
 import { regionPreset } from './preset.js';
 import { capturePresetData } from './preset-data.js';
@@ -359,7 +360,7 @@ export abstract class LoadingController<
       ':scope > [data-dotquilt-placeholder]',
     ))
       placeholder.removeAttribute('hidden');
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+    setOwn(this, 'role', 'group');
     if (!this.shadowRoot) {
       // Layers are slots that never receive nodes, so until their stylesheet
       // gives them boxes they render as `display: contents`: the light DOM

@@ -11,6 +11,7 @@ import {
   markOf,
 } from './marks.js';
 import { clamp } from './math.js';
+import { setOwn } from './own-attributes.js';
 import { pointerField } from './pointer.js';
 export interface Painter {
   draw(callback: (dot: (value: Dot) => void) => void): void;
@@ -108,7 +109,7 @@ export function createPainter(
   if (part) svg.setAttribute('part', part);
   svg.setAttribute('data-dotquilt-painter', '');
   if (host.shadowRoot) paintLayer(host.shadowRoot).append(svg);
-  host.setAttribute('data-custom', '');
+  setOwn(host, 'data-custom', '');
   // Remember only the primitives written by this painter, bounded by admitted nodes.
   const dots: Entry[] = [];
   // The mark the entries draw; a new mark replaces them.
@@ -192,7 +193,7 @@ export function createPainter(
       dots.length = 0;
       svg.remove();
       if (!host.shadowRoot?.querySelector('[data-dotquilt-painter]'))
-        host.removeAttribute('data-custom');
+        setOwn(host, 'data-custom', undefined);
     },
   };
 }

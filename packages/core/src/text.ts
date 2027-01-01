@@ -15,6 +15,7 @@ import {
 import type { HandoffSource } from './internal/handoff.js';
 import { documentDots } from './internal/ledger.js';
 import { LoadingController } from './internal/loading-controller.js';
+import { setOwn } from './internal/own-attributes.js';
 import {
   answerPointer,
   isPointerResponse,
@@ -448,7 +449,7 @@ export class TextLoader extends LoadingController<'text'> {
       this.#runnerDefinition = undefined;
     }
     this.clearDeadline();
-    this.removeAttribute('data-moving');
+    setOwn(this, 'data-moving', undefined);
     answerPointer(this);
   }
   #drawIdle = (): void => {
@@ -483,7 +484,7 @@ export class TextLoader extends LoadingController<'text'> {
       this.#runnerDefinition = definition;
     }
     const moving = this.allowed(this.activity);
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     // The response answers the visitor, not the clock: it goes on for as long
     // as the placeholder shows, after the idle motion has stopped too.
     answerPointer(

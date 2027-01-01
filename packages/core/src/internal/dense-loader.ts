@@ -35,6 +35,7 @@ import {
 import type { LocalBox } from './local-box.js';
 import { dotRadius, markOf } from './marks.js';
 import { denseParts, morphMarks, type Part } from './morph-marks.js';
+import { setOwn } from './own-attributes.js';
 import {
   answerPointer,
   isPointerResponse,
@@ -220,8 +221,8 @@ export abstract class DenseLoader<
     installDensePainter(this);
     this.prepareConnection();
     super.connectedCallback();
-    this.setAttribute('data-dotquilt-surface', '');
-    this.setAttribute('aria-hidden', 'true');
+    setOwn(this, 'data-dotquilt-surface', '');
+    setOwn(this, 'aria-hidden', 'true');
     if (!this.shadowRoot)
       this.attachStyledShadow(this.styles, true).append(
         this.createSurface(this.ownerDocument),
@@ -392,7 +393,7 @@ export abstract class DenseLoader<
     const owner = this.owner;
     if (owner && owner.presentation !== 'pending') {
       answerPointer(this);
-      this.removeAttribute('data-moving');
+      setOwn(this, 'data-moving', undefined);
       this.#runner?.dispose();
       this.settled();
       return;
@@ -400,11 +401,11 @@ export abstract class DenseLoader<
     const moving = this.allowed(this.activity);
     if (media(this.ownerDocument.defaultView, '(forced-colors: active)')) {
       this.#runner?.dispose();
-      this.removeAttribute('data-moving');
+      setOwn(this, 'data-moving', undefined);
       answerPointer(this);
       return;
     }
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     // The response answers the visitor, not the clock: it goes on for as long
     // as the placeholder shows, after the idle motion has stopped too.
     answerPointer(

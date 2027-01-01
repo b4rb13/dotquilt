@@ -12,6 +12,7 @@ import {
   remaining,
 } from './internal/element.js';
 import { curves } from './internal/marks.js';
+import { setOwn } from './internal/own-attributes.js';
 import type { Preset } from './internal/preset.js';
 import { typingPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -80,10 +81,9 @@ export class TypingDots extends ManagedElement<'typing'> {
     }
     super.connectedCallback();
     upgradeProperties(this, ['count']);
-    this.setAttribute('data-dotquilt-surface', '');
+    setOwn(this, 'data-dotquilt-surface', '');
     if (!this.shadowRoot) this.attachStyledShadow(typingStyles, true);
-    if (!this.hasAttribute('aria-hidden'))
-      this.setAttribute('aria-hidden', 'true');
+    setOwn(this, 'aria-hidden', 'true');
     this.whenStyled(() => {
       for (const fallback of this.querySelectorAll(
         ':scope > [data-dotquilt-static],:scope > [data-dotquilt-style]',
@@ -163,7 +163,7 @@ export class TypingDots extends ManagedElement<'typing'> {
     const activity = owner?.activity ?? this.ownActivity;
     const moving =
       this.allowed(activity) && (!owner || owner.presentation === 'pending');
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     if (!moving) {
       this.#stop();
       return;

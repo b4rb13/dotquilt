@@ -9,6 +9,7 @@ import {
 } from '../dom.js';
 import { available, lease } from '../ledger.js';
 import { dotRadius, glowColor, markBox, markColor } from '../marks.js';
+import { setOwn } from '../own-attributes.js';
 import { createPainter, type Painter } from '../painter.js';
 import { pointerField } from '../pointer.js';
 
@@ -161,7 +162,7 @@ function createDensePainter(
     fallback?.dispose();
     fallback = undefined;
     if (!shadow.querySelector('[data-dotquilt-painter]'))
-      host.removeAttribute('data-custom');
+      setOwn(host, 'data-custom', undefined);
   };
   const svg = () => (fallback ??= createPainter(host, report, part));
   /** Whether the transform is over, looked at on every 15th drawing. */
@@ -262,7 +263,7 @@ function createDensePainter(
     foreign.setAttribute('y', String(-padding));
     foreign.setAttribute('width', String(width + padding * 2));
     foreign.setAttribute('height', String(height + padding * 2));
-    host.setAttribute('data-custom', '');
+    setOwn(host, 'data-custom', '');
     return true;
   };
   const capture: Capture = (limit = 4096) =>

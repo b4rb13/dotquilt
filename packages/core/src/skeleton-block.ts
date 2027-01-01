@@ -14,6 +14,7 @@ import {
   remaining,
 } from './internal/element.js';
 import { handoff } from './internal/marks.js';
+import { setOwn } from './internal/own-attributes.js';
 import {
   answerPointer,
   isPointerResponse,
@@ -157,7 +158,7 @@ export class SkeletonBlock extends ManagedElement {
   }
   override connectedCallback(): void {
     super.connectedCallback();
-    this.setAttribute('data-dotquilt-surface', '');
+    setOwn(this, 'data-dotquilt-surface', '');
     if (!this.shadowRoot) {
       const root = this.attachStyledShadow(this.styles, true);
       root.append(
@@ -179,8 +180,7 @@ export class SkeletonBlock extends ManagedElement {
         }),
       );
     }
-    if (!this.hasAttribute('aria-hidden'))
-      this.setAttribute('aria-hidden', 'true');
+    setOwn(this, 'aria-hidden', 'true');
     this.whenStyled(() => {
       for (const fallback of this.querySelectorAll(
         ':scope > [data-dotquilt-static],:scope > [data-dotquilt-style]',
@@ -218,7 +218,7 @@ export class SkeletonBlock extends ManagedElement {
     const activity = owner?.activity ?? this.ownActivity;
     const moving =
       this.allowed(activity) && (!owner || owner.presentation === 'pending');
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     this.#paintMark();
     if (moving) this.arm(activity);
     if (owner && owner.presentation !== 'pending') {

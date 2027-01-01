@@ -15,6 +15,7 @@ import {
   type RefreshHost,
   styleRefresh,
 } from './dom.js';
+import { ownAttributes, restoreOwn } from './own-attributes.js';
 import type { Preset, PresetKind } from './preset.js';
 import { subscribe } from './services.js';
 export interface Activity {
@@ -63,7 +64,7 @@ interface Hold {
 export abstract class ManagedElement<
   K extends PresetKind = 'skeleton',
 > extends BaseElement {
-  static observedAttributes = ['motion', 'mark'];
+  static observedAttributes = ['motion', 'mark', ...ownAttributes];
   protected policy: StylePolicy = { mode: 'inline' };
   protected ownActivity: Activity = { started: undefined };
   protected resources: ReturnType<typeof subscribe> | undefined;
@@ -360,6 +361,10 @@ export abstract class ManagedElement<
     old: string | null,
     value: string | null,
   ): void {
+    if (ownAttributes.includes(name)) {
+      if (value === null) restoreOwn(this, name);
+      return;
+    }
     this.forget();
     if (
       name === 'motion' &&
