@@ -143,6 +143,18 @@ const links = [
 <script>
   import { registerTextLoader, type TextLoader } from 'dotquilt/text';
 
+  // Paper is white: a page read in the dark theme prints in the light one.
+  const root = document.documentElement;
+  let onScreen: string | undefined;
+  addEventListener('beforeprint', () => {
+    onScreen ??= root.dataset.theme;
+    root.dataset.theme = 'light';
+  });
+  addEventListener('afterprint', () => {
+    if (onScreen) root.dataset.theme = onScreen;
+    onScreen = undefined;
+  });
+
   // Safari doesn't let the keyboard reach a table or code sample that scrolls
   // sideways, so each is a tab stop for as long as it has more to show. Its
   // content is watched too: a web font that arrives late widens the content
@@ -539,7 +551,7 @@ const links = [
     }
   }
   @media print {
-    .menu-button {
+    .site-header > :not(.brand) {
       display: none;
     }
   }
