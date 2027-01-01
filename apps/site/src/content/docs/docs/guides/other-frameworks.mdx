@@ -155,36 +155,69 @@ class MySummary extends LitElement {
 
 ## Alpine.js
 
+This one needs no bundler, and shows a message with a Retry button when the request fails:
+
 ```html title="index.html"
-<div x-data="summary('first')">
-  <button type="button" @click="show('second')">Next</button>
+<section x-data="summary('first')">
+  <h2 tabindex="-1" x-ref="title">Summary</h2>
   <dotquilt-region
-    :state="text ? 'ready' : 'pending'"
+    state="pending"
+    :state="loading ? 'pending' : 'ready'"
     :cycle="id"
+    x-effect="$el.timing = failed ? { duration: 0 } : undefined"
     aria-label="Summary"
   >
     <dotquilt-skeleton-text slot="placeholder" lines="2"></dotquilt-skeleton-text>
-    <p x-text="text"></p>
+    <div>
+      <p x-show="!failed" x-text="text"></p>
+      <template x-if="failed">
+        <p role="alert">
+          This did not load.
+          <button type="button" @click="$refs.title.focus(); show(id)">Retry</button>
+        </p>
+      </template>
+    </div>
   </dotquilt-region>
-</div>
+  <button type="button" @click="show('second')">Next</button>
+</section>
+
+<script type="module" src="/dotquilt.js"></script>
+<script src="/summary.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
 ```
 
-```js title="main.js"
-Alpine.data('summary', (first) => ({
-  id: first,
-  text: '',
-  init() {
-    this.show(first);
-  },
-  async show(id) {
-    this.id = id;
-    this.text = '';
-    const text = await loadSummary(id);
-    // A late answer to an earlier id is dropped.
-    if (id === this.id) this.text = text;
-  },
-}));
+```js title="summary.js"
+document.addEventListener('alpine:init', () => {
+  Alpine.data('summary', (first) => ({
+    id: first,
+    text: '',
+    loading: true,
+    failed: false,
+    init() {
+      this.show(first);
+    },
+    async show(id) {
+      Object.assign(this, { id, loading: true, failed: false });
+      let text = '';
+      let failed = false;
+      try {
+        text = await loadSummary(id);
+      } catch {
+        failed = true;
+      }
+      // A late answer to an earlier id is dropped.
+      if (id === this.id) Object.assign(this, { text, failed, loading: false });
+    },
+  }));
+});
 ```
+
+- **`state` is there twice.** The plain one holds the placeholder's room until Alpine starts, together with the [styles for server-rendered pages](/docs/guides/html/#server-rendered-pages). `:state` follows your data.
+- **`timing` is set in `x-effect`.** An error then shows at once. `:timing` would only write an attribute, which does nothing.
+- **Retry moves the focus first.** The button disappears with the message, and the keyboard's place with it, up to version 0.4.0.
+- **A number in a `<dotquilt-text-loader>`** goes on the loader itself: `<dotquilt-text-loader :state="…" mask="$00,000" x-text="total">`.
+
+`dotquilt.js` is the file from [Install and register](#install-and-register), with the imports from [a CDN or your own server](/docs/guides/html/#without-a-bundler). With a bundler, set `window.Alpine = Alpine`, import `summary.js`, then call `Alpine.start()`.
 
 ## React 18
 
@@ -235,7 +268,7 @@ declare module 'preact' {
 | --- | --- |
 | Preact, Solid | `timing={{ duration: 500 }}` |
 | Lit | `.timing=${{ duration: 500 }}` |
-| Alpine.js | `x-init="$el.timing = { duration: 500 }"` |
+| Alpine.js | `x-effect="$el.timing = { duration: 500 }"` |
 | React 18 | `ref.current.timing = { duration: 500 }` |
 
 The [API reference](/docs/api/) lists every element's attributes and properties.
