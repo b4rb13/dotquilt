@@ -992,3 +992,19 @@ test('the images guide keeps each placeholder until its photo is there', async (
   expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
   expect(errors).toEqual([]);
 });
+
+test('the ChartLoader page shows every kind of chart, loading and loaded', async ({
+  page,
+}) => {
+  await page.goto('/docs/components/chart-loader/');
+  const kinds = page.getByRole('figure', { name: 'Kinds of chart' });
+  await kinds.scrollIntoViewIfNeeded();
+  const variants = kinds.locator('dotquilt-chart-loader');
+  await expect(variants).toHaveCount(4);
+  for (const [i, variant] of ['line', 'line', 'bar', 'scatter'].entries())
+    await expect(variants.nth(i)).toHaveAttribute('variant', variant);
+  await expect(kinds.locator('dotquilt-region[state=ready]')).toHaveCount(4, {
+    timeout: 15_000,
+  });
+  await expect(kinds.getByRole('img')).toHaveCount(4);
+});

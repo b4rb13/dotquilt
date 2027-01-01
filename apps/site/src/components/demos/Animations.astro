@@ -8,20 +8,60 @@ import Demo from '../examples/Demo.astro';
 import type { Recipe } from '../examples/recipes';
 
 type Family = 'skeleton' | 'text' | 'chart' | 'table';
-type Card = Pick<Recipe, 'demo' | 'idle' | 'handoff' | 'variant'> & {
+type Group = Family | 'kinds';
+type Card = Pick<Recipe, 'demo' | 'idle' | 'handoff' | 'variant' | 'chart'> & {
   text: string;
+  /** Its name, when it isn't an animation's. */
+  name?: string;
   standard?: boolean;
 };
 interface Props {
-  family: Family;
+  /** A component's animations, or the kinds of chart. */
+  family: Group;
 }
-const names: Record<Family, string> = {
-  skeleton: 'Skeleton',
-  text: 'TextLoader',
-  chart: 'ChartLoader',
-  table: 'TableLoader',
+const storage = {
+  label: 'Storage used by month',
+  values: [18, 26, 31, 30, 42, 47, 58, 61],
+  area: true,
 };
-const cards: Record<Family, readonly Card[]> = {
+const names: Record<Group, string> = {
+  skeleton: 'Skeleton animations',
+  text: 'TextLoader animations',
+  chart: 'ChartLoader animations',
+  table: 'TableLoader animations',
+  kinds: 'Kinds of chart',
+};
+const cards: Record<Group, readonly Card[]> = {
+  kinds: [
+    {
+      name: 'line',
+      idle: 'ridge',
+      demo: 'chart',
+      text: 'Revenue, visits, a trend.',
+      standard: true,
+    },
+    {
+      name: 'line',
+      idle: 'terrain',
+      demo: 'chart',
+      chart: storage,
+      text: 'An area chart, waiting with terrain.',
+    },
+    {
+      name: 'bar',
+      idle: 'bars',
+      demo: 'chart',
+      variant: 'bar',
+      text: 'Columns of marks become your bars.',
+    },
+    {
+      name: 'scatter',
+      idle: 'scatter',
+      demo: 'chart',
+      variant: 'scatter',
+      text: 'The cloud settles onto your points.',
+    },
+  ],
   skeleton: [
     {
       idle: 'pulse',
@@ -76,6 +116,7 @@ const cards: Record<Family, readonly Card[]> = {
     {
       idle: 'terrain',
       demo: 'chart',
+      chart: storage,
       text: 'Shaded like land below the line.',
     },
     { idle: 'cycle', demo: 'chart', text: 'From line to bars to scatter.' },
@@ -98,19 +139,23 @@ const cards: Record<Family, readonly Card[]> = {
   ],
 };
 const { family } = Astro.props;
+const kind = family === 'kinds' ? 'chart' : family;
 ---
 
-<DemoFrame aria-label={`${names[family]} animations`} data-animations>
+<DemoFrame aria-label={names[family]} data-animations>
   <div class="cards">
     {
-      cards[family].map(({ text, standard, ...card }) => (
+      cards[family].map(({ text, name, standard, ...card }) => (
         <div class="card" data-idle={card.idle} data-handoff={card.handoff}>
           <div class="live">
-            <Demo recipe={{ id: '', family, title: '', text, delay: 0, ...card }} />
+            <Demo recipe={{ id: '', family: kind, title: '', text, delay: 0, ...card }} />
           </div>
           <p>
-            <code>{card.idle ?? card.handoff}</code>
-            <span>{card.idle ? 'idle' : 'handoff'}{standard && ', the default'}</span>
+            <code>{name ?? card.idle ?? card.handoff}</code>
+            <span>
+              {name ? 'variant' : card.idle ? 'idle' : 'handoff'}
+              {standard && ', the default'}
+            </span>
           </p>
           <p class="text">{text}</p>
         </div>
