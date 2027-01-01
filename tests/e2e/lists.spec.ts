@@ -18,7 +18,7 @@ async function handOver(page: Page, options: Options) {
   return page.evaluate(
     async ({ from, to, look = 'cards', rtl }) => {
       const frame = () =>
-        new Promise((resolve) => requestAnimationFrame(resolve));
+        new Promise<number>((resolve) => requestAnimationFrame(resolve));
       const stage = document.getElementById('stage') as HTMLElement;
       if (rtl) document.documentElement.dir = 'rtl';
       const style = document.createElement('style');
@@ -65,10 +65,10 @@ async function handOver(page: Page, options: Options) {
         ...region.querySelectorAll<HTMLElement>('[slot=placeholder] > *'),
       ];
       const faded = new Set<number>();
-      // The biggest step each card's opacity takes, per ms of the handoff.
-      const shown = items.map(() => 1);
-      let blink = 0;
-      let before = performance.now();
+      // The quickest any card goes from 90% visible to 10%, in ms. A dropped
+      // frame can only make a fade look longer, so a busy computer is no blink.
+      const whole = items.map(() => 0);
+      let fade = Number.POSITIVE_INFINITY;
       let unfolded = 0;
       let strays = 0;
       const began = performance.now();
@@ -76,20 +76,18 @@ async function handOver(page: Page, options: Options) {
         !events.some((event) => event.startsWith('handoff-end')) &&
         performance.now() - began < 8000
       ) {
-        await frame();
+        const now = await frame();
         tops.push(top());
-        const now = performance.now();
         items.forEach((item, i) => {
           if (!item.isConnected) return;
           const opacity = Number(getComputedStyle(item).opacity);
           if (opacity < 0.05) faded.add(i);
-          blink = Math.max(
-            blink,
-            ((shown[i] ?? 1) - opacity) / Math.max(16, now - before),
-          );
-          shown[i] = opacity;
+          if (opacity >= 0.9) whole[i] = now;
+          else if (opacity <= 0.1 && whole[i]) {
+            fade = Math.min(fade, now - (whole[i] ?? 0));
+            whole[i] = 0;
+          }
         });
-        before = now;
         unfolded = Math.max(
           unfolded,
           region.shadowRoot?.querySelectorAll('[data-dotquilt-unfold] > *')
@@ -116,7 +114,7 @@ async function handOver(page: Page, options: Options) {
         between: new Set(tops.map(Math.round)).size,
         last: tops.at(-1) ?? 0,
         faded: [...faded],
-        blink,
+        fade,
         unfolded,
         strays,
         left:
@@ -166,9 +164,9 @@ test('cards that make way for a message fade, they never blink out', async ({
 }) => {
   const seen = await handOver(page, { from: 12, to: 0 });
   expect(seen.faded).toHaveLength(12);
-  // A fade takes at least a fifth of the 1600 ms, and is steepest in its
-  // middle: 0.005 per ms. A card that blinks out was at 0.02.
-  expect(seen.blink).toBeLessThan(0.01);
+  // A fade takes at least a fifth of the 1600 ms, most of it between these two.
+  expect(seen.fade).toBeGreaterThan(120);
+  expect(seen.fade).toBeLessThan(1600);
 });
 
 test('cards beyond the placeholders open in their own place', async ({
