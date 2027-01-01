@@ -824,3 +824,40 @@ for (const width of [390, 1280])
       }
     }
   });
+
+test('the drawer guide opens an order at once and loads only its details', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/dialogs-and-drawers/');
+  const demo = page.locator('[data-drawer-demo]');
+  const drawer = demo.getByRole('dialog');
+  const region = demo.locator('dotquilt-region');
+  const slow = demo.getByRole('button', { name: /Nordwind/ });
+
+  // What the list knows is there while the details load, in a panel that
+  // has the focus and takes the same place before and after.
+  await slow.focus();
+  await page.keyboard.press('Enter');
+  await expect(drawer).toHaveAccessibleName('Nordwind');
+  await expect(drawer.getByText('€1,284.00')).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(region).toHaveAttribute('data-presentation', 'pending');
+  const height = (await region.boundingBox())?.height;
+  await expect(drawer.getByText('Hafenstraße 12, Hamburg')).toBeVisible({
+    timeout: 8000,
+  });
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  expect((await region.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+
+  // Escape closes it and goes back to the order; the second time there is
+  // nothing to wait for.
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(slow).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(drawer.getByText('Hafenstraße 12, Hamburg')).toBeVisible({
+    timeout: 1000,
+  });
+  expect(errors).toEqual([]);
+});

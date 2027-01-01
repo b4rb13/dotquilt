@@ -28,6 +28,7 @@ const guides = [
   'motion',
   'skeleton-or-spinner',
   'dashboard-loading',
+  'dialogs-and-drawers',
   'recharts',
   'tanstack-table',
   'ui-sdk',

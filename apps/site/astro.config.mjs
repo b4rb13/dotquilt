@@ -146,6 +146,10 @@ export default defineConfig({
               label: 'Dashboard loading states',
               slug: 'docs/guides/dashboard-loading',
             },
+            {
+              label: 'Dialogs and drawers',
+              slug: 'docs/guides/dialogs-and-drawers',
+            },
             { label: 'Recharts', slug: 'docs/guides/recharts' },
             { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
             { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
