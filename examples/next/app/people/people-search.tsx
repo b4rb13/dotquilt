@@ -69,7 +69,6 @@ export function PeopleSearch() {
         state={
           status !== 'loading' ? 'ready' : answer ? 'refreshing' : 'pending'
         }
-        timing={status === 'failed' ? { duration: 0 } : undefined}
         placeholder={
           <ul className="people">
             {[1, 2, 3, 4].map((row) => (

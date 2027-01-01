@@ -77,7 +77,6 @@ export function PeopleList() {
             key={page.number}
             aria-label={`People, page ${page.number}`}
             state={page.people || page.failed ? 'ready' : 'pending'}
-            timing={page.failed ? { duration: 0 } : undefined}
             placeholder={
               <ul className="people">
                 {[1, 2, 3, 4, 5].map((row) => (

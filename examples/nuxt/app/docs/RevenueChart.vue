@@ -47,7 +47,6 @@ onUnmounted(() => latest?.abort());
     :aria-label="`Revenue in ${year}`"
     :state="result.status === 'loading' ? 'pending' : 'ready'"
     :cycle="String(year)"
-    :timing="result.status === 'failed' ? { duration: 0 } : undefined"
   >
     <template #placeholder>
       <ChartLoader

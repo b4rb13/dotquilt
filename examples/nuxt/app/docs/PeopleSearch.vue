@@ -60,7 +60,6 @@ onUnmounted(() => latest?.abort());
       :state="
         status !== 'loading' ? 'ready' : answer ? 'refreshing' : 'pending'
       "
-      :timing="status === 'failed' ? { duration: 0 } : undefined"
     >
       <template #placeholder>
         <ul class="people">

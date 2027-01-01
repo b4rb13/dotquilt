@@ -194,13 +194,12 @@ Not every request needs a loading state. Two kinds are better without one, with 
 
 ### Errors and trying again
 
-A load that failed is `ready` too, with your message as the content. Set `timing` to `{ duration: 0 }` for it, so the message is there at once, and put a button beside it:
+A load that failed is `ready` too, with your message as the content. Give the message `role="alert"`: screen readers then read it out, and from 0.6.0 a region whose content starts with an alert shows it at once, without the handoff. Put a button beside it:
 
 ```tsx
 <LoadingRegion
   aria-label="Team"
   state={loading ? 'pending' : 'ready'}
-  timing={failed ? { duration: 0 } : undefined}
   placeholder={<SkeletonText lines={3} />}
 >
   {failed ? (
@@ -213,6 +212,8 @@ A load that failed is `ready` too, with your message as the content. Set `timing
   )}
 </LoadingRegion>
 ```
+
+For any other content that should show at once, or before 0.6.0, set `timing` to `{ duration: 0 }`. A `duration` you set yourself always counts, for an alert too.
 
 The button disappears when the load starts again. From 0.5.0 the region takes the focus then, so someone using a keyboard carries on from the same place, and you don't have to move focus yourself. The dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state) in React, Vue, Svelte and Angular.
 
@@ -260,7 +261,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, as an error does by itself. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
 

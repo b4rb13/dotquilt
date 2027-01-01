@@ -45,7 +45,6 @@ async function fetchPeople(text: string, signal: AbortSignal) {
       [state]="
         status() !== 'loading' ? 'ready' : answer() ? 'refreshing' : 'pending'
       "
-      [timing]="status() === 'failed' ? { duration: 0 } : undefined"
     >
       <ul dotquiltPlaceholder class="people">
         @for (row of [1, 2, 3, 4]; track row) {

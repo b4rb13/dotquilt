@@ -60,7 +60,6 @@ export function ActivityFeed() {
               ? 'refreshing'
               : 'ready'
         }
-        timing={failed && items === null ? { duration: 0 } : undefined}
         placeholder={<SkeletonText lines={3} />}
       >
         {failed && items === null ? (

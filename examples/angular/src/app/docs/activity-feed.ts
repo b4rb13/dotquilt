@@ -42,7 +42,6 @@ async function fetchActivity(signal: AbortSignal): Promise<string[]> {
               ? 'refreshing'
               : 'ready'
         "
-        [timing]="failed() && items() === null ? { duration: 0 } : undefined"
       >
         <div dotquiltPlaceholder>
           <dotquilt-skeleton-text [lines]="3" />

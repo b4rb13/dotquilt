@@ -31,7 +31,6 @@ const ready = $derived(failed || invoices !== null);
 <LoadingRegion
   aria-label="Invoices"
   state={ready ? 'ready' : 'pending'}
-  timing={failed ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
     <TableLoader rows={5} rowHeight={40} columns={invoiceColumns} />

@@ -47,7 +47,7 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 - **Start a new cycle per request**, such as the id you are loading. With `pending`, a new cycle shows the placeholder again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
-- **On an error**, show your message with `state="ready"` and `timing={{ duration: 0 }}`, so it replaces the placeholder at once.
+- **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
 With TanStack Query or SWR you don't need to work these out for each request. The dashboard guide has [a small `Panel` component, and a function that turns a query into its props](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
@@ -87,7 +87,7 @@ const [isPending, startTransition] = useTransition();
 </SuspenseRegion>
 ```
 
-Put an error boundary inside the region, around the content, so an error message takes the placeholder's place in the same way. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
+Put an error boundary inside the region, around the content, so an error message takes the placeholder's place, at once if it is a `role="alert"`. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
 
 #### A placeholder as the fallback
 

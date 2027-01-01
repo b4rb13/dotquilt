@@ -47,12 +47,10 @@ onMount(() => {
 <section>
   <h2>Members</h2>
   <button type="button" onclick={reload}>Reload</button>
-  <!-- An error replaces the placeholder at once, without the handoff. -->
   <LoadingRegion
     aria-label="Team members"
     state={status === 'loading' ? 'pending' : 'ready'}
     cycle={cycle}
-    timing={status === 'failed' ? { duration: 0 } : undefined}
     onHandoffEnd={() => handovers++}
   >
     {#snippet placeholder()}

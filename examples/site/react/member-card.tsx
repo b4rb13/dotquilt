@@ -39,8 +39,6 @@ export function MemberCard({ id }: { id: string }) {
       aria-label="Team member"
       state={result.status === 'loading' ? 'pending' : 'ready'}
       cycle={id}
-      // An error replaces the placeholder at once, without the handoff.
-      timing={result.status === 'failed' ? { duration: 0 } : undefined}
       placeholder={
         <div className="member-skeleton">
           <SkeletonCircle />

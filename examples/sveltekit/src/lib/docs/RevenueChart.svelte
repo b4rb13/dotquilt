@@ -39,7 +39,6 @@ $effect(() => {
   aria-label="Revenue in {year}"
   state={result.status === 'loading' ? 'pending' : 'ready'}
   cycle={year}
-  timing={result.status === 'failed' ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
     <ChartLoader variant="line" target=".line" style="height: 160px" />

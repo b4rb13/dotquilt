@@ -138,3 +138,18 @@ test('content that was hidden and comes back shows at once', async ({
   expect(await seen(page)).toEqual(['content']);
   expect(errors).toEqual([]);
 });
+
+test('an error boundary’s alert shows at once, without the handoff', async ({
+  page,
+}) => {
+  await watch(page, 'notes');
+  await page.goto('/suspense?ms=0');
+  await ready(page, 'Summary');
+  await page.evaluate(() => {
+    window.regionSeen = [];
+  });
+  await page.getByRole('button', { name: 'Load April' }).click();
+  await expect(page.getByRole('alert').getByText('these notes')).toBeVisible();
+  await ready(page, 'Notes');
+  expect(await seen(page)).toEqual(['dots', 'content']);
+});

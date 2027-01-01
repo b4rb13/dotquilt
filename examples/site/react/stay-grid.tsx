@@ -39,7 +39,6 @@ function StayGrid({ near }: { near: string }) {
       aria-label={`Places near the ${near}`}
       state={result.status === 'loading' ? 'pending' : 'ready'}
       cycle={near}
-      timing={result.status === 'failed' ? { duration: 0 } : undefined}
       // Six cards hold the place. If fewer or more arrive, the list adjusts.
       placeholder={
         <ul className="stays">

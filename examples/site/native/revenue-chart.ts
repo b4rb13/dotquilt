@@ -13,7 +13,7 @@ export async function showRevenue(year: number): Promise<void> {
   if (!region || !line || !error) return;
   const cycle = String(year);
   // Each load starts with the default handoff; an error below swaps at once.
-  region.update({ state: 'pending', cycle, timing: undefined });
+  region.update({ state: 'pending', cycle });
   try {
     const response = await fetch(`/api/revenue/${year}`);
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -26,7 +26,7 @@ export async function showRevenue(year: number): Promise<void> {
     if (region.cycle !== cycle) return;
     line.removeAttribute('d');
     error.hidden = false;
-    region.update({ state: 'ready', timing: { duration: 0 } });
+    region.update({ state: 'ready' });
   }
 }
 

@@ -59,7 +59,6 @@ onMount(() => {
   <LoadingRegion
     aria-label="People"
     state={status !== 'loading' ? 'ready' : answer ? 'refreshing' : 'pending'}
-    timing={status === 'failed' ? { duration: 0 } : undefined}
   >
     {#snippet placeholder()}
       <ul class="people">

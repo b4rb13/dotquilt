@@ -41,7 +41,7 @@ export default function Team({ loaderData, params }: Route.ComponentProps) {
       >
         <Await
           resolve={loaderData.activity}
-          errorElement={<p>Could not load the activity.</p>}
+          errorElement={<p role="alert">Could not load the activity.</p>}
         >
           {(activity) => <p>{activity}</p>}
         </Await>
@@ -99,7 +99,7 @@ function Team() {
       >
         <CatchBoundary
           getResetKey={() => teamId}
-          errorComponent={() => <p>Could not load the activity.</p>}
+          errorComponent={() => <p role="alert">Could not load the activity.</p>}
         >
           <Await promise={activity}>{(text) => <p>{text}</p>}</Await>
         </CatchBoundary>

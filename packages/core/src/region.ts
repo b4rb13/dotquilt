@@ -100,6 +100,19 @@ export class LoadingRegion extends LoadingController<'region'> {
     this.refresh();
   }
   protected override settled(): void {}
+  /**
+   * The content starts with an alert: nothing visible comes before it. An alert
+   * that is always there, and empty until something fails, has no height.
+   */
+  protected override failed(): boolean {
+    let element: HTMLElement | undefined = this;
+    do
+      element = ([...element.children] as HTMLElement[]).find(
+        (child) => !child.slot && child.offsetHeight,
+      );
+    while (element && !element.matches('[role=alert]'));
+    return !!element;
+  }
   protected override makeRoom(
     placeholder: HTMLElement,
     duration: number,

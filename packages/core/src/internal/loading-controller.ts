@@ -684,6 +684,8 @@ export abstract class LoadingController<
       task();
     }, ms);
   }
+  /** Whether what arrived is an error message, which shows at once. */
+  protected failed?(): boolean;
   #start(revision: number, [content, placeholder]: Layers): void {
     const timing = this.timing;
     const easing = timing.easing ?? 'ease-out';
@@ -700,7 +702,7 @@ export abstract class LoadingController<
         content,
         placeholder,
         targets: this.#targets,
-        duration: timing.duration,
+        duration: timing.duration ?? (this.failed?.() ? 0 : undefined),
         shownHeight: this.resources?.shownHeight(),
         current: () => this.#work?.revision === revision,
         own: (animation) => {

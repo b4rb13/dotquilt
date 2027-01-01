@@ -66,7 +66,6 @@ function refresh() {
             ? 'refreshing'
             : 'ready'
       "
-      :timing="failed && items === null ? { duration: 0 } : undefined"
     >
       <template #placeholder>
         <SkeletonText :lines="3" />

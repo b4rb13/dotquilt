@@ -37,7 +37,6 @@ type Result =
       aria-label="Revenue in {{ year() }}"
       [state]="current.status === 'loading' ? 'pending' : 'ready'"
       [cycle]="year()"
-      [timing]="current.status === 'failed' ? { duration: 0 } : undefined"
     >
       <div dotquiltPlaceholder>
         <dotquilt-chart-loader

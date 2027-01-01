@@ -22,8 +22,6 @@ export function PeopleList({ team, people, failed }: Props) {
       aria-label="People"
       state={people || failed ? 'ready' : 'pending'}
       cycle={team}
-      // An error replaces the placeholder at once, without the handoff.
-      timing={failed ? { duration: 0 } : undefined}
       // The same list and row classes as the content, so the layout matches.
       placeholder={
         <ul className="people">

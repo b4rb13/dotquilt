@@ -29,12 +29,10 @@ type Result =
   imports: [DotquiltPlaceholder, LoadingRegion, SkeletonCircle, SkeletonLine],
   template: `
     @let current = result();
-    <!-- An error replaces the placeholder at once, without the handoff. -->
     <dotquilt-region
       aria-label="Team member"
       [state]="current.status === 'loading' ? 'pending' : 'ready'"
       [cycle]="id()"
-      [timing]="current.status === 'failed' ? { duration: 0 } : undefined"
     >
       <div dotquiltPlaceholder>
         <div class="member-skeleton">

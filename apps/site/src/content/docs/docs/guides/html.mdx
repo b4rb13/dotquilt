@@ -106,7 +106,7 @@ Load Ana, then Jonas while Ana is still on the way: only Jonas shows, because An
 - **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
 - **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With [htmx](#with-htmx), target the content element.
 - **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
-- **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
+- **Errors swap at once.** Show your message with `state: 'ready'` and `role="alert"`: from 0.6.0 an alert shows without the handoff. For a message that is no alert, add `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
 
 ## With htmx
 
