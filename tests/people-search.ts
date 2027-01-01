@@ -47,6 +47,7 @@ export function testPeopleSearch() {
       window.addEventListener('input', once, true);
     });
     await page.goto('/people');
+    await page.addStyleTag({ path: 'examples/site/people-search.css' });
     const region = page.getByRole('group', { name: 'People' });
     const box = page.getByRole('searchbox', { name: 'Search people' });
     const names = region.locator('.person:not([slot] *) p');
@@ -57,6 +58,9 @@ export function testPeopleSearch() {
 
     // The first load fails, and trying again shows the placeholder.
     await expect(region).toHaveAttribute('state', 'pending');
+    const top = () =>
+      region.evaluate((element) => (element as HTMLElement).offsetTop);
+    const before = await top();
     await (await request('', 1)).answer(true);
     await expect(region.getByRole('alert')).toContainText('We couldn’t search');
     await page.getByRole('button', { name: 'Try again' }).click();
@@ -68,6 +72,8 @@ export function testPeopleSearch() {
     await settled();
     await expect(names).toHaveCount(3);
     await expect(page.getByRole('status')).toHaveText('3 found');
+    // The count came in above the list, which stayed where it was.
+    expect(await top()).toBe(before);
 
     // A search keeps the results until the new ones are there.
     await box.fill('ad');

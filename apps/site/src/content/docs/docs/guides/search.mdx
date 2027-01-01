@@ -9,6 +9,7 @@ head:
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import SearchDemo from '../../../../components/demos/SearchDemo.astro';
 import css from '../../../../../../../examples/site/people.css?raw';
+import searchCss from '../../../../../../../examples/site/people-search.css?raw';
 import html from '../../../../../../../examples/site/native/people-search.html?raw';
 import ts from '../../../../../../../examples/site/native/people-search.ts?raw';
 import react from '../../../../../../../examples/next/app/people/people-search.tsx?raw';
@@ -47,6 +48,10 @@ The placeholder uses the same classes as the real rows, so both have the same la
 
 <Code code={css} lang="css" title="people.css" />
 
+The line with the count is empty until there is an answer, so it keeps its height:
+
+<Code code={searchCss} lang="css" title="people-search.css" />
+
 ## The five states
 
 | What happens | The region's `state` | What people see |
@@ -63,6 +68,9 @@ The placeholder uses the same classes as the real rows, so both have the same la
 - **The last search wins.** Each search cancels the one before it. Without that, a slow answer for “a” can replace the one for “ada”.
 - **A failed search clears the list.** Results for another search next to an error would be misleading. A failed refresh of the same list is different: keep what you have, as the [LoadingRegion](/docs/components/loading-region/#usage) example does.
 - **The count is announced.** The line with `role="status"` is on the page from the start, outside the region, so a screen reader says “3 found” while the focus stays in the search box.
+- **“Try again” keeps the keyboard's place.** From version 0.5.0 the region does this for you: the button leaves, and the focus waits in the region. In 0.4.0 it falls to the top of the page, so move it yourself when the button is pressed, such as to the search box.
+
+In Angular, `httpResource()` can do the searching too: the Angular guide shows how to [keep its results while you type](/docs/guides/angular/#keep-the-last-results).
 
 If your search runs on a server you pay for, wait about 200 ms after the last key before you ask.
 
