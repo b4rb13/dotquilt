@@ -16,6 +16,126 @@
       "source": "/changelog/",
       "destination": "/docs/changelog/",
       "permanent": true
+    },
+    {
+      "source": "/(getting-started|quick-start|install|installation|docs/getting-started|docs/quick-start|docs/quickstart|docs/install|docs/setup)(/?)",
+      "destination": "/docs/installation/",
+      "permanent": false
+    },
+    {
+      "source": "/(docs/introduction|docs/intro|docs/overview)(/?)",
+      "destination": "/docs/",
+      "permanent": false
+    },
+    {
+      "source": "/(components|docs/components|docs/components/skeletons|docs/components/skeleton-block|docs/components/skeleton-line|docs/components/skeleton-circle|docs/components/skeleton-text|docs/skeleton)(/?)",
+      "destination": "/docs/components/skeleton/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(text-loader|chart-loader|table-loader|typing-dots|loading-region)(/?)",
+      "destination": "/docs/components/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/components/(region|regions)(/?)",
+      "destination": "/docs/components/loading-region/",
+      "permanent": false
+    },
+    {
+      "source": "/(guides|docs/guides)(/?)",
+      "destination": "/docs/guides/react/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(react|vue|svelte|angular|astro|html)(/?)",
+      "destination": "/docs/guides/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/nextjs|guides/next|nextjs)(/?)",
+      "destination": "/docs/guides/react/#nextjs-app-router",
+      "permanent": false
+    },
+    {
+      "source": "/docs/guides/suspense(/?)",
+      "destination": "/docs/guides/react/#suspense",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/shadcn|guides/shadcn-ui|shadcn)(/?)",
+      "destination": "/docs/guides/react/#shadcnui",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/nuxt|nuxt)(/?)",
+      "destination": "/docs/guides/vue/#nuxt",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/sveltekit|sveltekit)(/?)",
+      "destination": "/docs/guides/svelte/#sveltekit",
+      "permanent": false
+    },
+    {
+      "source": "/docs/guides/htmx(/?)",
+      "destination": "/docs/guides/html/#with-htmx",
+      "permanent": false
+    },
+    {
+      "source": "/docs/guides/(turbo|hotwire|rails)(/?)",
+      "destination": "/docs/guides/html/#with-turbo-and-rails",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/tailwindcss|guides/tailwind-css|tailwind)(/?)",
+      "destination": "/docs/guides/tailwind/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/ssr|ssr)(/?)",
+      "destination": "/docs/guides/server-rendering/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/accessibility|accessibility|guides/reduced-motion)(/?)",
+      "destination": "/docs/guides/motion/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/animations|animations)(/?)",
+      "destination": "/docs/guides/custom-animations/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/guides/(dark-mode|theming)(/?)",
+      "destination": "/docs/theming/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(api-reference|reference)(/?)",
+      "destination": "/docs/api/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(migration|guides/migration|guides/upgrading)(/?)",
+      "destination": "/docs/upgrading/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(faq|troubleshooting)(/?)",
+      "destination": "/docs/guides/troubleshooting/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(playground|examples)(/?)",
+      "destination": "/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/blog(/?)",
+      "destination": "/articles/",
+      "permanent": false
     }
   ],
   "headers": [
