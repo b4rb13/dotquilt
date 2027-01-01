@@ -75,6 +75,44 @@ From 0.5.0, a chart drawn in SVG can do without the function: `<ChartLoader targ
 
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 
+## shadcn-vue
+
+If your app uses [shadcn-vue](https://www.shadcn-vue.com)'s `Skeleton`, replace that one file and every skeleton you have is drawn in marks. They keep their classes and their sizes:
+
+```vue title="components/ui/skeleton/Skeleton.vue"
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { SkeletonBlock } from '@dotquilt/vue';
+import { cn } from '@/lib/utils';
+
+const props = defineProps<{ class?: HTMLAttributes['class'] }>();
+</script>
+
+<template>
+  <SkeletonBlock
+    data-slot="skeleton"
+    :class="
+      cn(
+        'h-auto rounded-md',
+        !String(props.class).includes('rounded-full') && 'overflow-visible',
+        props.class,
+      )
+    "
+  />
+</template>
+```
+
+Then take the colours from your theme, in your global CSS:
+
+```css
+:root {
+  --dotquilt-color: var(--muted-foreground);
+  --dotquilt-accent-color: var(--ring);
+}
+```
+
+For a handoff instead of a plain swap, put the content in a [LoadingRegion](/docs/components/loading-region/) with the skeletons as its placeholder.
+
 ## Events and the element
 
 Each component emits `@handoff-start`, `@handoff-end`, `@handoff-cancel` and `@loader-error`, with the native `CustomEvent`: `event.detail.reason` says how a handoff ended. A template ref on a component exposes the native element as `element`, if you need its methods. A component that leaves through a `<Transition>` is unmounted before its element leaves the page, so it doesn't report the `handoff-cancel` that removal causes.

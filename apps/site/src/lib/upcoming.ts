@@ -21,7 +21,15 @@ export function upcoming(body = '', released: string = version) {
         order(found) > order(released),
     )
     .sort((a, b) => order(a) - order(b))[0];
-  if (!next) return undefined;
+  if (!next) {
+    // The upgrade page has a heading per step: "From 0.4 to 0.5".
+    const step = [...body.matchAll(/^#+ From \d+\.\d+ to (\d+\.\d+)/gm)]
+      .map(([, found = '']) => found)
+      .find((found) => order(found) > order(released));
+    return step
+      ? `npm has version ${released}. Version ${step}.0 isn’t out yet: what this page says about it is for when it is.`
+      : undefined;
+  }
   const full = next.split('.').length < 3 ? `${next}.0` : next;
   return `npm has version ${released}. What this page marks “from ${full}” isn’t out yet, and does nothing until then.`;
 }

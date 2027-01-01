@@ -73,6 +73,44 @@ Put a `<ChartLoader>` in the placeholder, at the chart's height. From 0.5.0, `ta
 
 Before that, or for a chart on a canvas, a `targetProvider` says where the line will be: see the Svelte example in [ChartLoader](/docs/components/chart-loader/).
 
+## shadcn-svelte
+
+If your app uses [shadcn-svelte](https://www.shadcn-svelte.com)'s `Skeleton`, replace that one file and every skeleton you have is drawn in marks. They keep their classes and their sizes:
+
+```svelte title="src/lib/components/ui/skeleton/skeleton.svelte"
+<script lang="ts">
+  import { SkeletonBlock } from '@dotquilt/svelte';
+  import type { ComponentProps } from 'svelte';
+  import { cn } from '$lib/utils.js';
+
+  let {
+    class: className,
+    ...props
+  }: ComponentProps<typeof SkeletonBlock> = $props();
+</script>
+
+<SkeletonBlock
+  data-slot="skeleton"
+  class={cn(
+    'h-auto rounded-md',
+    !String(className).includes('rounded-full') && 'overflow-visible',
+    className,
+  )}
+  {...props}
+/>
+```
+
+Then take the colours from your theme, in your global CSS:
+
+```css
+:root {
+  --dotquilt-color: var(--muted-foreground);
+  --dotquilt-accent-color: var(--ring);
+}
+```
+
+For a handoff instead of a plain swap, put the content in a [LoadingRegion](/docs/components/loading-region/) with the skeletons as its placeholder.
+
 ## Events and the element
 
 Events are callback props: `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`, each with the native `CustomEvent`. `event.detail.reason` says how a handoff ended. `bind:element` gives you the native element, if you need its methods.
