@@ -1008,3 +1008,26 @@ test('the ChartLoader page shows every kind of chart, loading and loaded', async
   });
   await expect(kinds.getByRole('img')).toHaveCount(4);
 });
+
+test("the UI SDK guide's agent waits for the orders, then exports them", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/ui-sdk/');
+  const demo = page.locator('[data-agent-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  const reads = demo.locator('.agent-reads');
+  // While the orders load, the agent can't see the button behind them.
+  await expect(reads).toHaveText(/Orders\s*pending$/);
+  const height = (await demo.boundingBox())?.height;
+  await expect(reads).toHaveText(/Orders\s*ready.*Export$/);
+  await expect(demo.getByText('Exported', { exact: true })).toBeVisible();
+  await expect(demo.getByRole('status')).toHaveText('Ready');
+  await expect(demo.getByText('Done', { exact: true })).toHaveCount(2);
+  expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+
+  await demo.getByRole('button', { name: 'Replay' }).click();
+  await expect(reads).toHaveText(/Orders\s*pending$/);
+  await expect(demo.getByRole('status')).toHaveText('Ready');
+  expect(errors).toEqual([]);
+});

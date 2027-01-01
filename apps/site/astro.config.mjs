@@ -11,6 +11,11 @@ export default defineConfig({
   site: 'https://dotquilt.dev',
   vite: {
     plugins: [tailwindcss()],
+    // The UI SDK guide's demo runs the registry's own block, which must share
+    // this site's copies of these packages.
+    resolve: {
+      dedupe: ['@dotquilt/react', '@ui-sdk/core', '@ui-sdk/react', 'react'],
+    },
     // Starlight's Tabs load satteri's native binary at render time. Bundled,
     // it can't find the binary under Bun's isolated installs, so keep it
     // external; the site depends on the same version Starlight resolves.

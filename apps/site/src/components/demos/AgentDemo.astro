@@ -1,0 +1,106 @@
+---
+/** The UI SDK guide's loading region, read and used by UI SDK's own bridge. */
+import DemoFrame from '../DemoFrame.astro';
+import { AgentOrders } from './agent-orders';
+---
+
+<DemoFrame aria-label="Orders loading, beside what an AI agent reads and does" data-agent-demo>
+  <AgentOrders client:visible={{ rootMargin: '400px' }} />
+</DemoFrame>
+
+<style is:global>
+  .agent-demo {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+  .agent-demo section {
+    min-width: 0;
+  }
+  .agent-demo p,
+  .agent-demo ul,
+  .agent-demo ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .agent-demo .agent-label {
+    margin-bottom: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--dq-muted);
+  }
+  .agent-card {
+    padding: 1.25rem;
+    background: var(--dq-surface);
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-sm);
+  }
+  .agent-demo .agent-heading {
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+  .agent-orders {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .agent-orders ul,
+  .agent-orders dotquilt-skeleton-text {
+    width: 100%;
+  }
+  .agent-orders li {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .agent-button {
+    min-width: 92px;
+    height: 34px;
+    padding: 0 0.875rem;
+    color: var(--dq-ink);
+    font: 500 0.8125rem/1 var(--dq-font);
+    background: var(--dq-surface);
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    cursor: pointer;
+  }
+  .agent-button:focus-visible {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: 2px;
+  }
+  .agent-list {
+    display: grid;
+    gap: 0.625rem;
+    align-content: start;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .agent-demo .agent-list {
+    padding: 1rem 1.25rem;
+    background: var(--dq-surface);
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-sm);
+  }
+  /* Room for both lines before the second one is there to read. */
+  .agent-demo .agent-reads {
+    min-height: calc(2lh + 0.625rem + 2rem + 2px);
+    margin-bottom: 1.25rem;
+  }
+  .agent-list li {
+    display: flex;
+    gap: 0.625rem;
+    align-items: baseline;
+  }
+  .agent-list code {
+    font: 0.8125rem/1 var(--dq-font-mono);
+    color: var(--dq-muted);
+  }
+  .agent-value {
+    margin-left: auto;
+    color: var(--dq-muted);
+  }
+  .agent-value:is([data-value='ready'], [data-value='done']) {
+    color: var(--dq-accent);
+  }
+</style>
