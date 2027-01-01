@@ -1147,8 +1147,10 @@ export function planMorph(
   const rest = { runs: [] as Box[], boxes: [] as Atom[] };
   // Words the placeholder already shows, such as a field's label, stay put.
   const said = textRuns(roots, origin, region, clips, new Set(participants));
+  // A table's headings too, when its columns take other widths with the data.
   const same = (a: Box, b: Box) =>
-    Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3;
+    Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3 &&
+    Math.abs(a.x - b.x) < (Math.abs(a.w - b.w) < 0.5 ? 80 : 3);
   for (const run of runs)
     if (!said.some((other) => same(run, other)))
       (groups[holder(run)] ?? rest).runs.push(run);

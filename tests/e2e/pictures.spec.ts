@@ -309,6 +309,49 @@ test('a heading with a gradient in its letters is as wide as its words', async (
   expect(Math.max(...heading)).toBeLessThan(130);
 });
 
+test('headings the placeholder shows stay clear of marks, and rows keep theirs', async ({
+  page,
+}) => {
+  // Equal columns while loading, and others with the data.
+  const table = (rows: string[][], columns: string) =>
+    [['Name', 'Role', 'Since'], ...rows]
+      .map(
+        (row) =>
+          `<div class="row" style="display: grid; grid-template-columns: ${columns}; height: 34px; align-items: center">${row.map((cell) => `<div>${cell}</div>`).join('')}</div>`,
+      )
+      .join('');
+  const line =
+    '<dotquilt-skeleton-line style="width: 60%"></dotquilt-skeleton-line>';
+  const found = await marks(
+    page,
+    table(
+      [1, 2, 3].map(() => [line, line, line]),
+      '90px 90px 90px',
+    ),
+    table(
+      [
+        ['Mara', 'Design', '2021'],
+        ['Jon', 'Ops', '2019'],
+        ['Ada', 'Sales', '2024'],
+      ],
+      '120px 80px 70px',
+    ),
+  );
+  // The first row used to go up into the headings, and each one after it up
+  // into the row before.
+  expect(found.halfway.filter(({ y }) => y < 34)).toEqual([]);
+  for (const row of [1, 2, 3]) {
+    const own = found.halfway.filter(
+      ({ y }) => y >= row * 34 && y < (row + 1) * 34,
+    );
+    expect(own.length, `row ${row}`).toBeGreaterThan(12);
+    expect(
+      new Set(own.map(({ y }) => Math.round(y / 3))).size,
+      `lines of marks in row ${row}`,
+    ).toBeLessThan(5);
+  }
+});
+
 test('a name keeps its marks beside a tag', async ({ page }) => {
   const found = await marks(
     page,

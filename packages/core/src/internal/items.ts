@@ -240,7 +240,20 @@ export function listItems(
   const repeated = placeholderItems(placeholder, holds);
   const card = repeated[0] ?? cardOf(placeholder[0]);
   if (!card) return undefined;
-  const to = contentItems(content, repeated.length ? repeated : [card], boxOf);
+  // A row of headings that the placeholder already shows is no item, although
+  // it is made like the rows under it.
+  const words = (element: Element) =>
+    element.textContent?.replace(/\s+/g, ' ').trim();
+  const said = new Set(
+    [...(repeated[0]?.parentElement?.children ?? [])]
+      .filter((element) => !holds.has(element))
+      .map(words),
+  );
+  const to = contentItems(
+    content,
+    repeated.length ? repeated : [card],
+    boxOf,
+  ).filter((element) => !words(element) || !said.has(words(element)));
   // A heading and a paragraph, each in an element of its own, look like items
   // too. They are a list only when the content is: nothing but items, each
   // about as tall as its placeholder when there is just one.
