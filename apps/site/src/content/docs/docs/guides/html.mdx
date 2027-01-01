@@ -197,21 +197,22 @@ for (const failed of ['turbo:fetch-request-error', 'turbo:frame-missing'])
     region.update({ state: 'ready', timing: { duration: 0 } });
   });
 
-// A morphing refresh keeps what the loaders added to themselves, and the
-// state of a region whose frame has its own requests.
+// A morphing refresh leaves the state of a region whose frame has its own
+// requests.
 document.addEventListener('turbo:before-morph-attribute', (event) => {
   const { target, detail } = event;
-  if (!target.localName.startsWith('dotquilt-')) return;
-  const framed = target.querySelector('turbo-frame');
   if (
-    detail.mutationType === 'remove' ||
-    (framed && detail.attributeName === 'state')
+    target.localName === 'dotquilt-region' &&
+    target.querySelector('turbo-frame') &&
+    detail.attributeName === 'state'
   )
     event.preventDefault();
 });
 ```
 
 The last part is for pages that refresh by [morphing](https://turbo.hotwired.dev/handbook/page_refreshes), where Turbo makes the page match the server's HTML. There the region is still pending, although its frame is already full. A region without a frame does follow that HTML, so a background job can hand one over: render it `pending` until the job is done, then `ready` with its content, and broadcast a refresh.
+
+LiveView, Livewire and htmx's morph change a page in the same way, and the same pattern works with them: render the region `pending`, then `ready` with its content. Morphing also removes attributes the server didn't send, and from 0.6.0 the elements put back the ones they need; before that, tell the library to keep every attribute that `dotquilt-` elements add.
 
 Going back to a page that Turbo has cached needs nothing more: a region comes back full, or its frame loads again.
 
