@@ -295,6 +295,8 @@ export class InvoiceTable {
 
 You don't tell the dots where the text is. They read your table when it's ready.
 
+To show the real headings while the rows load, render `table.getHeaderGroups()` in the placeholder too, in a table above the loader, and count only the rows of data. That works from 0.6.0: [see it on the TableLoader page](/docs/components/table-loader/#keep-the-headings-on-screen).
+
 ## Common questions
 
 ### How many skeleton rows should I show?
