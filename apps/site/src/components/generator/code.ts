@@ -170,6 +170,8 @@ function one(part: Part, depth: number, to: Syntax, count = 0): string {
     const style = part.style && to.css(part.style, depth + 1);
     if (style) props.push(style);
     if (part.dir) props.push(`dir="${to.text(part.dir)}"`);
+    for (const [name, value] of Object.entries(part.data ?? {}))
+      props.push(`${name}="${to.text(value)}"`);
     const { tag } = part;
     if (tag === 'hr') return `${open(tag, props, depth, '/>')}\n`;
     const inner = markup(part.children, depth + 1, to);

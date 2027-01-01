@@ -3,6 +3,8 @@
  * keep their elements and classes; what they hold becomes a loader of the
  * size the browser gave it.
  */
+import { hooks } from './read';
+
 export type Style = Record<string, string | number>;
 export type Loader =
   | 'SkeletonBlock'
@@ -20,6 +22,7 @@ export type Part =
       class: string;
       style: string;
       dir?: string;
+      data?: Record<string, string>;
       children: Part[];
     }
   | {
@@ -101,7 +104,13 @@ function place(element: Element): { class: string; style: Style } {
   const parent = element.parentElement;
   const names = (element.getAttribute('class') ?? '')
     .split(/\s+/)
-    .filter((name) => name && places.test(bare(name)));
+    // A size that comes from the words means nothing once they are gone.
+    .filter(
+      (name) =>
+        name &&
+        places.test(bare(name)) &&
+        !/^[wh]-(?:fit|min|max|auto)$/.test(bare(name)),
+    );
   const kept = names.join(' ');
   const style: Style = {};
   const around = parent && getComputedStyle(parent);
@@ -223,7 +232,9 @@ function text(
     if (inline) style.width = `${round(wide / ch(css))}ch`;
   } else if (first)
     style.width = `${Math.max(1, round((first[1] - first[0]) / ch(css)))}ch`;
-  if (inline) Object.assign(style, { display: 'inline-grid' });
+  // At the top of its line, it is as tall as the words were.
+  if (inline)
+    Object.assign(style, { display: 'inline-grid', verticalAlign: 'top' });
   else if (room && found.length === 1) {
     if (css.textAlign === 'center') style.marginInline = 'auto';
     if (css.textAlign === 'right' || css.textAlign === 'end')
@@ -236,6 +247,25 @@ function text(
   };
 }
 
+/** How wide it is with nothing in it. */
+function emptied(element: Element): number {
+  const inside = [...element.childNodes];
+  element.replaceChildren();
+  const { width } = element.getBoundingClientRect();
+  element.append(...inside);
+  return width;
+}
+/** How wide it would be with all its text on one line. */
+function unwrapped(element: HTMLElement): number {
+  const own = element.getAttribute('style');
+  element.style.cssText +=
+    ';position:absolute;width:max-content;max-width:none';
+  const { width } = element.getBoundingClientRect();
+  if (own === null) element.removeAttribute('style');
+  else element.setAttribute('style', own);
+  return width;
+}
+
 /** Whether some text inside takes more than one line. */
 const wraps = (element: Element) =>
   [element, ...element.querySelectorAll('*')].some((inner) =>
@@ -243,6 +273,25 @@ const wraps = (element: Element) =>
       (node) => node.nodeType === Node.TEXT_NODE && lines(node).length > 1,
     ),
   );
+
+/** A badge or a button over a picture waits as part of the picture. */
+function covers(element: Element, css: CSSStyleDeclaration): boolean {
+  if (css.position !== 'absolute') return false;
+  const box = element.getBoundingClientRect();
+  return [...(element.parentElement?.querySelectorAll(media) ?? [])].some(
+    (picture) => {
+      if (element.contains(picture)) return false;
+      const under = picture.getBoundingClientRect();
+      return (
+        under.width > box.width &&
+        box.left >= under.left - 1 &&
+        box.right <= under.right + 1 &&
+        box.top >= under.top - 1 &&
+        box.bottom <= under.bottom + 1
+      );
+    },
+  );
+}
 
 const words = (node: Node) => (node.textContent ?? '').trim() !== '';
 const tags: Record<string, string> = {
@@ -264,9 +313,11 @@ function visit(element: Element): Part | undefined {
   if (element instanceof HTMLTableElement) return table(element);
   if (name === 'canvas' || name === 'svg')
     return box.width > 120 && box.height > 48 ? chart(element) : block(element);
-  if (element.matches(`${media},${control}`)) return block(element);
-
   const text_ = words(element);
+  // A button with no shape of its own is only its words.
+  const wordy = name === 'button' && text_ && !painted(css);
+  if (element.matches(`${media},${control}`) && !wordy) return block(element);
+  if (covers(element, css)) return;
   const inner = element.querySelector(`${media},${control},table`);
   const filled = painted(css);
   if (!text_ && !inner) {
@@ -279,25 +330,43 @@ function visit(element: Element): Part | undefined {
     if (drawn && box.height > 3 && box.width > 3 && name !== 'hr')
       return block(element);
   }
+  const own = [...element.childNodes].some(
+    (node) => node.nodeType === Node.TEXT_NODE && words(node),
+  );
   const flat =
     text_ &&
     !inner &&
     [...element.querySelectorAll('*')].every((child) => {
       const style = getComputedStyle(child);
-      return style.display === 'inline' && !painted(style);
+      return (
+        style.display === 'inline' &&
+        // A chip between words is one of them; on its own it has a shape.
+        (own || !painted(style)) &&
+        // Larger words need a line of their own height.
+        parseFloat(style.fontSize) < parseFloat(css.fontSize) * 1.2
+      );
     });
   const parent = element.parentElement;
-  const hug = css.display.startsWith('inline') || parent == null;
+  const inRow =
+    parent &&
+    getComputedStyle(parent).display.endsWith('flex') &&
+    !getComputedStyle(parent).flexDirection.startsWith('column');
+  // In a row, an inline box counts as a block: ask whether its words size it.
+  const hug =
+    css.display.startsWith('inline') ||
+    parent == null ||
+    (text_ && filled && emptied(element) < box.width - 2);
   // A badge, a tag, the letters of an avatar: a few words on a shape of their
   // own, on one line, or on two in a pill that had no room.
   if (flat && filled) {
     const round_ = corner(element) > box.height * 0.3;
     const narrow = box.width < (parent?.clientWidth ?? 0) * 0.9;
     const count = lines(element).length;
-    const short =
-      count === 1 ||
-      (count === 2 && round_ && (element.textContent ?? '').trim().length < 30);
-    if (short && narrow && (hug || round_) && box.height < 130)
+    // More words than that are a message in a bubble, not a badge.
+    const few = (element.textContent ?? '').trim().length < 26;
+    const short = few && (count === 1 || (count === 2 && round_));
+    const button = name === 'a' && box.height < 64;
+    if (short && (button || (narrow && (hug || round_) && box.height < 130)))
       return block(element);
   }
 
@@ -306,20 +375,28 @@ function visit(element: Element): Part | undefined {
     class: element.getAttribute('class') ?? '',
     style: element.getAttribute('style') ?? '',
     dir: element.getAttribute('dir') ?? undefined,
+    data: Object.fromEntries(
+      [...element.attributes]
+        .filter(({ name: key }) => hooks.test(key))
+        .map(({ name: key, value }) => [key, value]),
+    ),
     children: [],
   };
-  // Text that wraps keeps a row's item wide; a skeleton has nothing to do it.
-  const beside = parent && getComputedStyle(parent);
+  // Text that wraps holds a box open; a skeleton has nothing to do it.
   if (
-    beside?.display.endsWith('flex') &&
-    !beside.flexDirection.startsWith('column') &&
-    css.flexGrow === '0' &&
-    css.width !== '0px' &&
-    !has(made.class, /^(?:w|size|basis|max-w)-/) &&
-    !element.style.width &&
-    wraps(element)
-  )
-    made.style = `${made.style.replace(/;\s*$/, '')}${made.style ? '; ' : ''}flex: 1`;
+    element instanceof HTMLElement &&
+    wraps(element) &&
+    emptied(element) < box.width - 2
+  ) {
+    const wrapping = parent && getComputedStyle(parent).flexWrap !== 'nowrap';
+    const size = !inRow
+      ? 'width: 100%'
+      : // Its full length decides whether the row breaks.
+        wrapping
+        ? `flex: 0 1 ${round(unwrapped(element))}px`
+        : 'flex: 1';
+    made.style = `${made.style.replace(/;\s*$/, '')}${made.style ? '; ' : ''}${size}`;
+  }
   if (flat) {
     made.children.push(
       text(element, css, element.clientWidth, css.display === 'inline'),
@@ -358,6 +435,8 @@ export function mount(parts: readonly Part[], into: Element): void {
       if (part.class) made.className = part.class;
       if (part.style) made.style.cssText = part.style;
       if (part.dir) made.dir = part.dir;
+      for (const [key, value] of Object.entries(part.data ?? {}))
+        made.setAttribute(key, value);
       mount(part.children, made);
       into.append(made);
       continue;

@@ -23,6 +23,8 @@ const attributes = new Set(
   `class alt width height type value placeholder rows cols colspan rowspan
   span open checked disabled dir lang start max min hidden`.split(/\s+/),
 );
+/** What shadcn/ui's own classes look at, as in `has-data-[slot=card-footer]`. */
+export const hooks = /^data-(?:slot|size|variant|orientation|side|state)$/;
 const drawing = new Set(
   `svg g path rect circle ellipse line polyline polygon text tspan defs
   lineargradient radialgradient stop clippath mask`.split(/\s+/),
@@ -85,7 +87,11 @@ function copy(node: Node, into: Node): void {
     const lower = key.toLowerCase();
     if (lower === 'style')
       (made as HTMLElement | SVGElement).style.cssText = quiet(value);
-    else if (svg ? !/^on|href|^id$|^style$/.test(lower) : attributes.has(lower))
+    else if (
+      svg
+        ? !/^on|href|^id$|^style$/.test(lower)
+        : attributes.has(lower) || hooks.test(lower)
+    )
       made.setAttribute(key, svg ? quiet(value) : value);
   }
   if (made instanceof HTMLImageElement) {

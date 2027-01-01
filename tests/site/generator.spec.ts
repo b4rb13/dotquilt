@@ -246,3 +246,48 @@ test('a badge stays a badge where it has to wrap', async ({ page }) => {
   const row = page.locator('[data-stage] dotquilt-region h3 + *').first();
   await expect(row).toHaveJSProperty('localName', 'dotquilt-skeleton-block');
 });
+
+/** What people paste, and a part of the code each should give. */
+const pasted: Record<string, [html: string, code: string | RegExp]> = {
+  'a price beside smaller words': [
+    `<div class="max-w-xs rounded-2xl border bg-card p-6 text-center"><p><span class="text-4xl font-bold">$29</span><span> /month</span></p><a class="mt-6 block rounded-lg bg-primary px-4 py-2 text-sm">Choose Team</a></div>`,
+    '<SkeletonBlock className="mt-6 block" style={{ height: 36 }} />',
+  ],
+  'a comment with a code word, a link and plain buttons': [
+    `<article class="flex gap-3"><img src="x.png" class="size-9 rounded-full"><div><p class="text-sm">Looks good to me. One thing: <code class="rounded bg-muted px-1">delay</code> should be 200, and <a class="underline">the docs</a> could say why it is so, in a sentence or two.</p><div class="mt-1 flex gap-3 text-xs"><button>Reply</button><button>Like</button></div></div></article>`,
+    /<p [^>]*>\s*<SkeletonText fit="text" lines=\{2\} \/>\s*<\/p>/,
+  ],
+  'chat bubbles as wide as their words': [
+    `<div class="grid gap-3"><p class="ml-auto w-fit rounded-2xl bg-primary px-4 py-2.5 text-sm">How did revenue do this month?</p><div class="w-fit max-w-prose rounded-2xl bg-muted px-4 py-2.5 text-sm">Revenue reached $48,120, up 12% on October, mostly from new subscriptions. Northwind Traders paid early; Globex is 33 days overdue.</div></div>`,
+    'className="ml-auto w-fit rounded-2xl bg-primary',
+  ],
+  'a header whose buttons have no room beside the words': [
+    `<header class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="text-2xl">Assistant</h1><p class="text-sm">Replies come from a script, streamed word by word. Built with the chat reply block, and a few words more.</p></div><div class="flex gap-2"><a class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dashboard</a><button class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dark theme</button></div></header>`,
+    /flex: '0 1 \d+/,
+  ],
+  "a card styled by shadcn's data-slot": [
+    `<div data-slot="card" class="rounded-xl border bg-card py-4 has-data-[slot=card-footer]:pb-0"><div class="px-4">Revenue</div><div data-slot="card-footer" class="border-t bg-muted p-4 text-sm">+12% from last month</div></div>`,
+    'data-slot="card-footer"',
+  ],
+};
+for (const [name, [html, part]] of Object.entries(pasted))
+  test(`keeps its height: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page);
+    await paste(page, html, part);
+    await expect(async () => {
+      const { waiting = 0, real = 0 } = await sizes(page);
+      expect(real).toBeGreaterThan(30);
+      expect(Math.abs(waiting - real)).toBeLessThanOrEqual(2);
+    }).toPass({ timeout: 5000 });
+  });
+
+test('a badge on a picture waits as part of the picture', async ({ page }) => {
+  await open(page);
+  await paste(
+    page,
+    `<figure class="relative"><img src="a.jpg" class="aspect-square w-full"><span class="absolute top-2 left-2 rounded-full bg-white px-2 text-xs">New</span><figcaption class="text-sm">Caption</figcaption></figure>`,
+    '<figcaption',
+  );
+  await expect(code(page)).not.toContainText('absolute');
+});
