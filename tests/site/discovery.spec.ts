@@ -582,6 +582,54 @@ test('robots.txt lets every crawler in and names the sitemap', async ({
   expect(urls).not.toContain('404');
 });
 
+// People and AI assistants guess addresses, such as /docs/getting-started or
+// /docs/components/skeleton-text. Vercel sends those on (vercel.json).
+test('guessed addresses lead to a page, and to the right part of it', async ({
+  request,
+}) => {
+  const { redirects } = JSON.parse(
+    readFileSync(
+      resolve(import.meta.dirname, '../../apps/site/vercel.json'),
+      'utf8',
+    ),
+  ) as { redirects: { source: string; destination: string }[] };
+  const leadsTo = (path: string) => {
+    for (const { source, destination } of redirects) {
+      const match = new RegExp(`^${source.replace(':page', '')}$`).exec(path);
+      if (match) return destination.replace(':page', match[1] ?? '');
+    }
+    return undefined;
+  };
+  for (const [path, destination] of [
+    ['/docs/getting-started', '/docs/installation/'],
+    ['/docs/components/', '/docs/components/skeleton/'],
+    ['/docs/components/skeleton-text/', '/docs/components/skeleton/'],
+    ['/docs/text-loader', '/docs/components/text-loader/'],
+    ['/docs/guides', '/docs/guides/react/'],
+    ['/docs/guides/nextjs/', '/docs/guides/react/#nextjs-app-router'],
+    ['/docs/vue/', '/docs/guides/vue/'],
+    ['/docs/examples', '/examples/'],
+  ] as const)
+    expect(leadsTo(path), path).toBe(destination);
+
+  // Every address each rule covers: no page of its own, and a page to go to.
+  for (const { source, destination } of redirects) {
+    const choices = /\(([^?)]+)\)/.exec(source);
+    for (const choice of choices?.[1]?.split('|') ?? ['']) {
+      const path = source
+        .replace(':page', '')
+        .replace(choices?.[0] ?? '', choice)
+        .replace('(/?)', '');
+      expect((await request.get(path)).ok(), path).toBe(false);
+      const [page, part] = (leadsTo(path) ?? '').split('#');
+      expect(leadsTo(page ?? ''), `${path} is sent on once`).toBeUndefined();
+      const answer = await request.get(page ?? '');
+      expect(answer.ok(), `${path} to ${destination}`).toBe(true);
+      if (part) expect(await answer.text(), path).toContain(`id="${part}"`);
+    }
+  }
+});
+
 // IndexNow engines check the key a submission names against this file
 // (scripts/indexnow.ts submits the changed pages after each deploy).
 test('the IndexNow key file is served as plain text', async ({ request }) => {
