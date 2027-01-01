@@ -64,6 +64,27 @@ test('table admits columns first, clamps rows/product and never reads excess col
   );
   expect(huge.cells[0]?.bounds.width).toBe(160);
 });
+test('columns read from their short form, and the server writes it', () => {
+  expect(tableColumns('text:2 number, date')).toEqual([
+    { kind: 'text', width: 2 },
+    { kind: 'number', width: 1 },
+    { kind: 'date', width: 1 },
+  ]);
+  const errors: string[] = [];
+  for (const wrong of ['', 'text price', 'text:wide', 'text:-1'])
+    expect(tableColumns(wrong, (code) => errors.push(code))).toHaveLength(3);
+  expect(errors).toEqual(Array(4).fill('invalid-columns'));
+  const columns = [
+    { kind: 'text' as const, width: 1.5 },
+    { kind: 'badge' as const },
+  ];
+  const html = renderStatic({ kind: 'table-loader', columns });
+  expect(html).toContain(' columns="text:1.5 badge"');
+  expect(
+    renderStatic({ kind: 'table-loader', columns: 'text:1.5 badge' }),
+  ).toBe(html);
+  expect(renderStatic({ kind: 'table-loader' })).not.toContain(' columns=');
+});
 test('a number and the date after it read as two columns', () => {
   const kinds = ['text', 'number', 'date'] as const;
   for (const width of [220, 340, 480]) {

@@ -352,6 +352,37 @@ test('headings the placeholder shows stay clear of marks, and rows keep theirs',
   }
 });
 
+test('a table loader under its real headings keeps each row in its line', async ({
+  page,
+}) => {
+  const cells = (kind: string, row: string[]) =>
+    `<tr style="height: 34px">${row.map((cell) => `<${kind} style="padding: 0; text-align: left">${cell}</${kind}>`).join('')}</tr>`;
+  const head = `<table style="width: 280px; table-layout: fixed; border-collapse: collapse"><thead>${cells('th', ['Name', 'Role', 'Since'])}</thead>`;
+  const found = await marks(
+    page,
+    `${head}</table><dotquilt-table-loader rows="3" row-height="34"></dotquilt-table-loader>`,
+    `${head}<tbody>${[
+      ['Mara', 'Design', '2021'],
+      ['Jon', 'Ops', '2019'],
+      ['Ada', 'Sales', '2024'],
+    ]
+      .map((row) => cells('td', row))
+      .join('')}</tbody></table>`,
+  );
+  // The headings took the loader's first row, and the rest moved up a line.
+  expect(found.halfway.filter(({ y }) => y < 34)).toEqual([]);
+  for (const row of [1, 2, 3]) {
+    const own = found.halfway.filter(
+      ({ y }) => y >= row * 34 && y < (row + 1) * 34,
+    );
+    expect(own.length, `row ${row}`).toBeGreaterThan(12);
+    expect(
+      new Set(own.map(({ y }) => Math.round(y / 3))).size,
+      `lines of marks in row ${row}`,
+    ).toBeLessThan(5);
+  }
+});
+
 test('a name keeps its marks beside a tag', async ({ page }) => {
   const found = await marks(
     page,

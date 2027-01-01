@@ -12,12 +12,27 @@ const defaults: readonly TableColumn[] = /* @__PURE__ */ Object.freeze([
   Object.freeze({ kind: 'text' as const, width: 1 }),
   Object.freeze({ kind: 'text' as const, width: 1 }),
 ]);
+/** The `columns` attribute, such as `text:2 number date`, as its list. */
+const readColumns = (value: string) =>
+  value
+    .trim()
+    .split(/[\s,]+/)
+    .map((column) => {
+      const [kind, width = 1] = column.split(':');
+      return { kind: kind as TableColumn['kind'], width: Number(width) };
+    });
+/** The list as its attribute. */
+export const columnsText = (columns: readonly TableColumn[]): string =>
+  columns
+    .map(({ kind, width = 1 }) => (width === 1 ? kind : `${kind}:${width}`))
+    .join(' ');
 export function tableColumns(
-  value: readonly TableColumn[] | undefined,
+  input: readonly TableColumn[] | string | undefined,
   report: (code: string) => void = () => {},
 ): readonly TableColumn[] {
-  if (value === undefined) return defaults;
+  if (input === undefined) return defaults;
   try {
+    const value = typeof input === 'string' ? readColumns(input) : input;
     if (!Array.isArray(value) || !value.length) throw new TypeError();
     if (value.length > 20) report('table-limit');
     return Object.freeze(
@@ -301,7 +316,7 @@ export interface StaticTableLayout {
 export function staticTableLayout(
   rows = 5,
   rowHeight = 32,
-  columns?: readonly TableColumn[],
+  columns?: readonly TableColumn[] | string,
   mark?: string,
   id = '',
 ): StaticTableLayout {

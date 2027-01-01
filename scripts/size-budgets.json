@@ -42,10 +42,10 @@
     "svelte": 22250
   },
   "TableLoader": {
-    "native": 21350,
-    "react": 24750,
-    "vue": 23350,
-    "svelte": 23750
+    "native": 21450,
+    "react": 24850,
+    "vue": 23450,
+    "svelte": 23850
   },
   "LoadingRegion": {
     "native": 14400,
@@ -54,9 +54,9 @@
     "svelte": 16000
   },
   "Everything": {
-    "native": 44400,
-    "react": 50700,
-    "vue": 49550,
-    "svelte": 51750
+    "native": 44500,
+    "react": 50800,
+    "vue": 49650,
+    "svelte": 51850
   }
 }

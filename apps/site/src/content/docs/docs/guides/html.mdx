@@ -230,7 +230,7 @@ Going back to a page that Turbo has cached needs nothing more: a region comes ba
 
 ## Attributes and properties
 
-Strings and numbers can be written as attributes in your HTML: `state`, `aria-label`, a skeleton's `lines`, a region's `delay`. Objects, such as a table's `columns` or a region's `timing`, are properties: set them on the element, or several at once with `update()`. `document.querySelector('dotquilt-region')` is typed as the element, so TypeScript checks what you pass.
+Strings and numbers can be written as attributes in your HTML: `state`, `aria-label`, a skeleton's `lines`, a region's `delay` and, from 0.6.0, a table's `columns="text:2 number date"`. Objects, such as a region's `timing`, are properties: set them on the element, or several at once with `update()`. `document.querySelector('dotquilt-region')` is typed as the element, so TypeScript checks what you pass.
 
 The [API reference](/docs/api/) lists every element's attributes, properties, events, slots, CSS parts and custom properties.
 

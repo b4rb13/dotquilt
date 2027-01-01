@@ -26,7 +26,8 @@ import type { HostProps } from './types.js';
 export interface TableLoaderProps extends HostProps<NativeTableLoader> {
   rows?: number | undefined;
   rowHeight?: number | undefined;
-  columns?: readonly TableColumn[] | undefined;
+  /** A list, or its short form: `text:2 number date`. */
+  columns?: readonly TableColumn[] | string | undefined;
   speed?: number | undefined;
   pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'table'> | undefined;

@@ -35,7 +35,8 @@ export const TableLoader = /* @__PURE__ */ defineComponent({
     mark: markProp,
     rows: Number,
     rowHeight: Number,
-    columns: Array as PropType<readonly TableColumn[]>,
+    /** A list, or its short form: `text:2 number date`. */
+    columns: [Array, String] as PropType<readonly TableColumn[] | string>,
     speed: Number,
     pointerResponse: String as PropType<PointerResponse>,
     animations: Object as PropType<Animations<'table'>>,

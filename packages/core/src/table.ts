@@ -62,6 +62,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     ...DenseLoader.observedAttributes,
     'rows',
     'row-height',
+    'columns',
   ];
   protected readonly family = 'table';
   protected readonly styles = tableStyles;
@@ -115,8 +116,12 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
   get columns(): readonly TableColumn[] {
     return this.#columns;
   }
-  set columns(value: readonly TableColumn[] | undefined) {
-    this.#columns = tableColumns(value, (code) => this.report(code, 'columns'));
+  /** A list, or the attribute's short form: `text:2 number date`. */
+  set columns(value: readonly TableColumn[] | string | undefined) {
+    this.#columns = tableColumns(
+      value ?? this.getAttribute('columns') ?? undefined,
+      (code) => this.report(code, 'columns'),
+    );
     this.#updateStatic();
     this.refresh();
   }
@@ -159,6 +164,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
       this.clearSurface();
       this.#updateStatic();
     }
+    if (old !== value && name === 'columns') this.columns = undefined;
     super.attributeChangedCallback(name, old, value);
   }
   override connectedCallback(): void {
@@ -177,7 +183,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     patch: Readonly<{
       rows?: number | undefined;
       rowHeight?: number | undefined;
-      columns?: readonly TableColumn[] | undefined;
+      columns?: readonly TableColumn[] | string | undefined;
       speed?: number | undefined;
       pointerResponse?: PointerResponse | undefined;
       animations?: Animations<'table'> | undefined;

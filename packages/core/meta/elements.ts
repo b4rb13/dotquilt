@@ -607,9 +607,10 @@ export const elements: readonly ElementSpec[] = [
       },
       {
         name: 'columns',
-        type: 'readonly TableColumn[]',
+        attribute: 'columns',
+        type: 'readonly TableColumn[] | string',
         description:
-          'What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20; three text columns by default.',
+          'What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. As an attribute, `columns="text:2 number date"`: the kinds in order, each with its width after a colon. Up to 20; three text columns by default.',
       },
       {
         name: 'targetProvider',

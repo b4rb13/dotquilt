@@ -100,8 +100,8 @@ export class TableLoader extends MarkLoader<NativeTableLoader> {
   readonly rows = input<number>();
   /** Row height in pixels. */
   readonly rowHeight = input<number>();
-  /** What each column holds and its share of the width. */
-  readonly columns = input<readonly TableColumn[]>();
+  /** What each column holds and its share of the width: a list, or `text:2 number date`. */
+  readonly columns = input<readonly TableColumn[] | string>();
   /** How fast the glow moves, up to 4. */
   readonly speed = input<number>();
   readonly pointerResponse = input<PointerResponse>();
