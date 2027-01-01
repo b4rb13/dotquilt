@@ -150,6 +150,7 @@ export default defineConfig({
               label: 'Dashboard loading states',
               slug: 'docs/guides/dashboard-loading',
             },
+            { label: 'Search and lists', slug: 'docs/guides/search' },
             {
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',

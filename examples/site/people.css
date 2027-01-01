@@ -1,0 +1,26 @@
+.people {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.person p {
+  margin: 0;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 50%;
+  background: #8883;
+}
