@@ -265,6 +265,10 @@ const pasted: Record<string, [html: string, code: string | RegExp]> = {
     `<header class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="text-2xl">Assistant</h1><p class="text-sm">Replies come from a script, streamed word by word. Built with the chat reply block, and a few words more.</p></div><div class="flex gap-2"><a class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dashboard</a><button class="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-sm">Dark theme</button></div></header>`,
     /flex: '0 1 \d+/,
   ],
+  'a table with a caption': [
+    `<table class="w-full text-sm"><caption class="mt-4">Recent invoices</caption><tbody><tr><td class="p-2">INV001</td><td>Paid</td></tr><tr><td class="p-2">INV002</td><td>Open</td></tr></tbody></table>`,
+    /rowHeight=\{36\}/,
+  ],
   "a card styled by shadcn's data-slot": [
     `<div data-slot="card" class="rounded-xl border bg-card py-4 has-data-[slot=card-footer]:pb-0"><div class="px-4">Revenue</div><div data-slot="card-footer" class="border-t bg-muted p-4 text-sm">+12% from last month</div></div>`,
     'data-slot="card-footer"',
@@ -290,4 +294,36 @@ test('a badge on a picture waits as part of the picture', async ({ page }) => {
     '<figcaption',
   );
   await expect(code(page)).not.toContainText('absolute');
+});
+
+test("a rule about the icon inside isn't the button's own size", async ({
+  page,
+}) => {
+  await open(page);
+  await paste(
+    page,
+    `<footer class="flex justify-end gap-2"><button class="inline-flex h-8 items-center rounded-lg border px-2.5 text-sm [&_svg]:size-4 data-[wide]:w-full">Decline</button><button class="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-sm [&_svg]:size-4">Accept</button></footer>`,
+    '<footer',
+  );
+  const buttons = page.locator(
+    '[data-stage] dotquilt-region footer > dotquilt-skeleton-block',
+  );
+  await expect(buttons).toHaveCount(2);
+  for (const button of await buttons.all())
+    expect((await button.boundingBox())?.width).toBeLessThan(90);
+});
+
+test("a QR code isn't a chart", async ({ page }) => {
+  await open(page);
+  const squares = Array.from(
+    { length: 60 },
+    (_, i) =>
+      `<rect x="${(i * 7) % 20}" y="${(i * 13) % 19}" width="1" height="1"/>`,
+  ).join('');
+  await paste(
+    page,
+    `<figure><svg width="160" height="160" viewBox="0 0 20 20">${squares}</svg></figure>`,
+    '<figure>',
+  );
+  await expect(code(page)).not.toContainText('ChartLoader');
 });

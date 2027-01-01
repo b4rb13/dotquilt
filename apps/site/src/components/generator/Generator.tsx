@@ -83,6 +83,8 @@ async function draw(
   // Its buttons and fields are a picture here.
   own.inert = true;
   own.append(content);
+  // Margins at the edge count as part of each.
+  holder.style.display = own.style.display = 'flow-root';
   region.append(holder, own);
   page.append(region);
   root.replaceChildren(style, page);

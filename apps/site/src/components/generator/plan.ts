@@ -37,7 +37,13 @@ const control = 'button,input,select,textarea,meter,progress';
 /** Tailwind classes that place or size an element, not ones that paint it. */
 const places =
   /^-?(?:m[trblxyse]?-|(?:justify-|place-)?self-|col-|row-|order-|flex-(?:1|auto|none|initial)|grow|shrink|basis-|absolute$|relative$|inset-|top-|left-|right-|bottom-|start-|end-|z-|w-|h-|size-|min-|max-|aspect-|hidden$|block$|float-)/;
-const bare = (name: string) => name.slice(name.lastIndexOf(':') + 1);
+/** The class without its screen size: `md:w-40` is `w-40`. */
+const screen =
+  /^(?:@?(?:max-|min-)?(?:3xs|2xs|xs|sm|md|lg|\dxl|xl)|@?(?:max|min)-\[[^\]]+\]):/;
+function bare(name: string): string {
+  const rest = name.replace(screen, '');
+  return rest === name ? name : bare(rest);
+}
 const has = (names: string, test: RegExp) =>
   names.split(/\s+/).some((name) => test.test(bare(name)));
 const round = Math.round;
@@ -169,8 +175,17 @@ function block(element: Element): Part {
   };
 }
 
+/** Bars stand on one line; the squares of a QR code are everywhere. */
 function chart(element: Element): Part {
-  const bars = element.querySelectorAll('rect').length > 2;
+  const boxes = [...element.querySelectorAll('rect')]
+    .map((rect) => rect.getBoundingClientRect())
+    .filter((box) => box.width && box.height);
+  const floors = new Map<number, number>();
+  for (const { bottom } of boxes)
+    floors.set(round(bottom), (floors.get(round(bottom)) ?? 0) + 1);
+  const standing = Math.max(0, ...floors.values());
+  if (boxes.length > 20 && standing < boxes.length / 3) return block(element);
+  const bars = standing > 2;
   return {
     loader: 'ChartLoader',
     ...place(element),
@@ -203,9 +218,21 @@ function table(element: HTMLTableElement): Part {
       width: round((cell.getBoundingClientRect().width / total) * 100),
     };
   });
-  const height = element.getBoundingClientRect().height / (rows.length || 1);
+  const heights = rows.map((row) => row.getBoundingClientRect().height);
+  const all = heights.reduce((sum, height) => sum + height, 0);
+  const height = all / (rows.length || 1);
   const at = place(element);
   delete at.style.height;
+  // A caption keeps its room.
+  const { caption } = element;
+  if (caption && shown(caption)) {
+    const css = getComputedStyle(caption);
+    at.style[css.captionSide === 'top' ? 'marginTop' : 'marginBottom'] = round(
+      caption.getBoundingClientRect().height +
+        parseFloat(css.marginTop) +
+        parseFloat(css.marginBottom),
+    );
+  }
   return {
     loader: 'TableLoader',
     ...at,
