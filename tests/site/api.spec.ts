@@ -254,18 +254,30 @@ test('on a desktop, the descriptions of the options get the most room', async ({
   );
 });
 
-test('on a phone, each value of an option sits beside its name', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const name of withOptions) {
-    await page.goto(`/docs/components/${name}/`);
-    const indent = await optionsTable(page)
-      .locator('td[data-label="Default"]')
-      .first()
-      .evaluate((cell) =>
-        Number.parseFloat(getComputedStyle(cell).paddingLeft),
-      );
-    expect(indent, name).toBeGreaterThan(80);
-  }
-});
+// On a tablet the sidebar leaves the page as little room as a phone, and the
+// descriptions were past its edge.
+for (const [device, width] of [
+  ['phone', 390],
+  ['tablet', 820],
+] as const)
+  test(`on a ${device}, each value of an option sits beside its name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of withOptions) {
+      await page.goto(`/docs/components/${name}/`);
+      expect(
+        await optionsTable(page).evaluate(
+          (table) => table.scrollWidth - table.clientWidth,
+        ),
+        name,
+      ).toBeLessThanOrEqual(2);
+      const indent = await optionsTable(page)
+        .locator('td[data-label="Default"]')
+        .first()
+        .evaluate((cell) =>
+          Number.parseFloat(getComputedStyle(cell).paddingLeft),
+        );
+      expect(indent, name).toBeGreaterThan(80);
+    }
+  });

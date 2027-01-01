@@ -241,11 +241,12 @@ td > code + .option-prop {
   }
 }
 
-/* Phones: a table of three or more columns shows one block per row, headed by
+/* Phones, and tablets, where the sidebar leaves no more room than a phone has:
+   a table of three or more columns shows one block per row, headed by
    its first cell, each value under its column's name (src/table-labels.mjs;
    a demo's table has no such names and stays a table).
    As a table its last columns were cut at the edge of the screen. */
-@media (max-width: 50rem) {
+@media (max-width: 60rem) {
   .sl-markdown-content table:has(th:nth-child(3)):has([data-label]) {
     &,
     tbody,
@@ -291,7 +292,7 @@ td > code + .option-prop {
 
 /* An options table's values are short, so there each sits beside its column's
    name, and the description closes the block without one. */
-@media (max-width: 50rem) {
+@media (max-width: 60rem) {
   .sl-markdown-content
     :is(
       .sl-heading-wrapper:has(> [id^="options"]),
