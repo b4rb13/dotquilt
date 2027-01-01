@@ -96,6 +96,7 @@ Snapshots of these loading states change.
 
 - **Names in more alphabets wait as characters:** accented Latin, Greek, Cyrillic, Armenian, Georgian and Hebrew. They used to wait as a plain grid of marks.
 - **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. One such character used to turn the whole figure into a plain grid.
+- **Waiting words look like words:** small letters change into small letters of about the same shape. They used to change through capitals.
 - **Titles that wrap wait line by line:** every line shows its own characters or words, and an empty TextLoader holds the height its `mask` will take. Only the first line used to have marks, in a plain grid. Text over 256 characters, which showed nothing while it waited, has a plain grid over all its lines. A `<br>` keeps its lines too.
 - **Long text can be cut:** put `truncate` or `line-clamp-2` on the TextLoader itself, and it ends in "…" and keeps to its lines. In Safari a clamp left only the first line.
 - **Every script waits as words:** a title in Arabic, Hindi or Thai waits as one small block per word, and Chinese, Japanese or Korean as one per character, in place of a plain grid. Beside them, as in `¥123万`, `₹12 लाख` or `Maria 🎉`, digits and letters wait as themselves.

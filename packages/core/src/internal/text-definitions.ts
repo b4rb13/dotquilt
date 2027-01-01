@@ -67,17 +67,26 @@ const letters = (character: string) => {
     ? String.fromCharCode(...Array.from({ length: count }, (_, i) => first + i))
     : character;
 };
-/** Another character of the same kind; `from` 1 leaves out a zero or an A. */
+/** Small letters that take about the same room: narrow, wide, tall, and so on. */
+const shapes = ['fijlrt', 'mw', 'bdhk', 'gpqy', 'aceosunvxz'];
+/**
+ * Another character of the same kind, so that a waiting word has the outline of
+ * the real one; `from` 1 leaves out a zero.
+ */
 export const randomCharacter = (character: string, seed: number, from = 0) => {
-  const pool = /[0-9]/.test(character)
+  // An accented letter is drawn as the one under its accent.
+  const plain = character.normalize('NFD')[0] ?? character;
+  let pool = /[0-9]/.test(character)
     ? '0123456789'
-    : /[a-z]/i.test(character)
+    : /[A-Z]/.test(plain)
       ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
       : /[٠-٩]/.test(character)
         ? '٠١٢٣٤٥٦٧٨٩'
         : /[۰-۹]/.test(character)
           ? '۰۱۲۳۴۵۶۷۸۹'
-          : letters(character);
+          : (shapes.find((letters) => letters.includes(plain)) ??
+            letters(character));
+  if (character !== character.toUpperCase()) pool = pool.toLowerCase();
   return (
     pool[from + Math.floor(noise(seed) * (pool.length - from))] ?? character
   );

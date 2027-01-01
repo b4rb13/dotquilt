@@ -26,7 +26,7 @@ TextLoader is Dotquilt's loading placeholder for a number or a short label, such
 
 ## When to use it
 
-Use it for one short value that waits for data: a KPI or metric on a dashboard, a price, a balance, a count. For a paragraph or a name in a card, use [Skeleton](/docs/components/skeleton/) lines. For a page of KPIs, charts and tables, see [Dashboard loading states](/docs/guides/dashboard-loading/).
+Use it for one short value that waits for data: a KPI or metric on a dashboard, a price, a balance, a count. From 0.6.0 it suits a title, a name or an address as well. For a paragraph, or a card that arrives as a whole, use [Skeleton](/docs/components/skeleton/) lines in a [LoadingRegion](/docs/components/loading-region/). For a page of KPIs, charts and tables, see [Dashboard loading states](/docs/guides/dashboard-loading/).
 
 ## Usage
 
@@ -229,7 +229,21 @@ Import alternatives from `dotquilt/animations/text` and pass them as `animations
 
 ## Languages and long text
 
-The character effect draws Latin letters, digits and punctuation, up to about 80 characters. Up to 0.5.0 the text has to fit on one line; from 0.6.0 a title that wraps waits line by line, where its text will be. It also draws what `Intl.NumberFormat` writes for most amounts: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, plus the en dash and °. Arabic and Persian digits are drawn too, with their separators and percent sign, and amounts keep their order on right-to-left pages. From 0.6.0 an accented letter waits as the letter under its accent, so “José” and “Łódź” load like any other name, and so do curly quotes. Greek, Cyrillic, Armenian, Georgian and Hebrew letters are drawn from the reader's own fonts, also from 0.6.0. The same version draws the signs people put beside a figure: arrows and triangles (`▲ 12.4%`), stars, ticks, maths signs such as `≈` and `±`, and more currencies, such as ₺, ₽, ₩ and ֏. Every other script waits as words, from 0.6.0 too: in one such as Arabic, Hindi or Thai, each word waits as a small block, and so does each Chinese, Japanese or Korean character and each emoji. In `¥123万` or `Maria 🎉` the digits and letters beside them still wait as themselves. Anything else still gets a placeholder: brackets on a right-to-left page, text with other elements inside, or text over 256 characters all show a plain field of marks in the text's place, and the value fades in when it arrives (from 0.6.0 it wipes in, as characters do). Wider character support may come in a later release.
+The character effect draws:
+
+- **Latin letters, digits and punctuation**, on one line of up to about 80 characters.
+- **Amounts** as `Intl.NumberFormat` writes most of them: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, the en dash and °.
+- **Arabic and Persian digits**, with their separators and percent sign. Amounts keep their order on right-to-left pages.
+
+From 0.6.0 it also draws:
+
+- **Titles that wrap**, line by line, up to about 200 characters. A `<br>` keeps its lines.
+- **Accented letters**, as the letter under the accent, so “José” and “Łódź” load like any other name.
+- **Greek, Cyrillic, Armenian, Georgian and Hebrew letters**, from the reader's own fonts.
+- **Signs beside a figure:** arrows and triangles (`▲ 12.4%`), stars, ticks, maths signs such as `≈` and `±`, and more currencies, such as ₺, ₽, ₩ and ֏.
+- **Every other script, as words:** each Arabic, Hindi or Thai word waits as a small block, and so does each Chinese, Japanese or Korean character and each emoji. In `¥123万` or `Maria 🎉`, the digits and letters beside them wait as themselves.
+
+Anything else waits as a plain field of marks in the text's place: brackets on a right-to-left page, icons and other elements inside, or text over 256 characters. The value fades in when it arrives; from 0.6.0 it wipes in, as characters do.
 
 ## Accessibility
 
