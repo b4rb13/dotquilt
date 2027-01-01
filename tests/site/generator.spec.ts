@@ -339,3 +339,49 @@ test("a QR code isn't a chart", async ({ page }) => {
   );
   await expect(code(page)).not.toContainText('ChartLoader');
 });
+
+test('a small note beside a large figure waits where it will be', async ({
+  page,
+}) => {
+  await open(page);
+  await paste(
+    page,
+    `<div class="rounded-lg border bg-card p-6"><p><span class="text-2xl font-medium">$404.32</span> <span class="text-xs">from $240.94</span></p><p><span class="text-4xl font-bold">$29</span> per month</p></div>`,
+    'text-2xl font-medium',
+  );
+  await expect(async () => {
+    const off = await page
+      .locator('[data-stage] dotquilt-region')
+      .evaluate((region) => {
+        const middle = ({ top, bottom }: DOMRect) => (top + bottom) / 2;
+        const waiting = [
+          ...region.querySelectorAll(
+            '[slot=placeholder] dotquilt-skeleton-text',
+          ),
+        ].map((line) => middle(line.getBoundingClientRect()));
+        const real: number[] = [];
+        for (const content of region.querySelectorAll(
+          ':scope > :not([slot=placeholder])',
+        )) {
+          const walker = document.createTreeWalker(
+            content,
+            NodeFilter.SHOW_TEXT,
+          );
+          const range = document.createRange();
+          while (walker.nextNode()) {
+            if (!walker.currentNode.textContent?.trim()) continue;
+            range.selectNodeContents(walker.currentNode);
+            real.push(middle(range.getBoundingClientRect()));
+          }
+        }
+        return [
+          waiting.length,
+          real.length,
+          ...real.map((y, i) => y - (waiting[i] ?? 0)),
+        ];
+      });
+    expect(off.slice(0, 2)).toEqual([4, 4]);
+    // The note used to wait about 9 px too high.
+    for (const px of off.slice(2)) expect(Math.abs(px)).toBeLessThan(2);
+  }).toPass({ timeout: 6000 });
+});

@@ -250,6 +250,29 @@ function table(element: HTMLTableElement): Part {
   };
 }
 
+/**
+ * How far below the top of its line a small text sits, beside larger ones.
+ * An empty box takes its place for a moment to see, as the marks will.
+ */
+function below(node: Node, css: CSSStyleDeclaration): number {
+  const around = node.parentElement,
+    range = document.createRange();
+  range.selectNode(node);
+  const [words] = range.getClientRects();
+  if (!around || !words) return 0;
+  const { height } = around.getBoundingClientRect();
+  const box = document.createElement('span');
+  const tall = Number.parseFloat(css.lineHeight) || words.height;
+  box.style.cssText = `display:inline-block;vertical-align:top;width:${words.width}px;height:${tall}px`;
+  node.parentNode?.replaceChild(box, node);
+  const at = box.getBoundingClientRect();
+  const down = Math.round(words.top + words.height / 2 - at.top - tall / 2);
+  box.style.marginTop = `${down}px`;
+  const grown = around.getBoundingClientRect().height - height;
+  box.replaceWith(node);
+  return down > 1 && grown < 1.5 ? down : 0;
+}
+
 function text(
   node: Node,
   css: CSSStyleDeclaration,
@@ -267,9 +290,11 @@ function text(
   } else if (first)
     style.width = `${Math.max(1, round((first[1] - first[0]) / ch(css)))}ch`;
   // At the top of its line, it is as tall as the words were.
-  if (inline)
+  if (inline) {
     Object.assign(style, { display: 'inline-grid', verticalAlign: 'top' });
-  else if (room && found.length === 1) {
+    const down = found.length === 1 ? below(node, css) : 0;
+    if (down) style.marginTop = down;
+  } else if (room && found.length === 1) {
     if (css.textAlign === 'center') style.marginInline = 'auto';
     if (css.textAlign === 'right' || css.textAlign === 'end')
       style.marginInlineStart = 'auto';
