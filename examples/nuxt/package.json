@@ -9,8 +9,8 @@
     "start": "PORT=4361 HOST=127.0.0.1 node .output/server/index.mjs"
   },
   "dependencies": {
-    "@dotquilt/vue": "workspace:*",
-    "dotquilt": "workspace:*",
+    "@dotquilt/vue": "*",
+    "dotquilt": "*",
     "nuxt": "4.7.1",
     "vue": "3.5.46"
   },
