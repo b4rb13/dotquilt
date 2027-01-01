@@ -123,6 +123,8 @@ interface Clip {
   readonly own: Edges | undefined;
   /** Its padding box, on the axes where `overflow` clips its content. */
   readonly content: Edges | undefined;
+  /** The corner radius it clips its content to. */
+  readonly r: number;
   readonly position: string;
   /** Positioned or transformed: absolutely positioned content stays inside it. */
   readonly anchors: boolean;
@@ -201,6 +203,13 @@ function clipOf(element: Element, win: Window, origin: LocalBox): Clip {
   return {
     own,
     content,
+    r: content
+      ? radiusOf(
+          css,
+          content.right - content.left,
+          content.bottom - content.top,
+        )
+      : 0,
     position,
     anchors: position !== 'static' || transformed,
     transformed,
@@ -256,6 +265,7 @@ function clipCache(
   const none: Clip = {
     own: undefined,
     content: undefined,
+    r: 0,
     position: 'static',
     anchors: false,
     transformed: false,
@@ -283,6 +293,29 @@ function* walk(root: Node, skip: ReadonlySet<Node>): Generator<Node> {
   while (walker?.nextNode()) yield walker.currentNode;
 }
 
+/**
+ * Whether text stands beside two or more lines of other text, as a drop cap
+ * does. It is a shape of its own then, or it would join those lines into one.
+ */
+function besideLines(rect: Edges, rects: readonly Edges[]): boolean {
+  const height = rect.bottom - rect.top;
+  const lines = rects.filter((line) => {
+    const tall = line.bottom - line.top;
+    return (
+      height >= 1.5 * tall &&
+      Math.min(rect.bottom, line.bottom) - Math.max(rect.top, line.top) >=
+        0.5 * tall &&
+      Math.max(line.left - rect.right, rect.left - line.right) <= 0.6 * height
+    );
+  });
+  // One line below another: their boxes overlap a little when they are tight.
+  return lines.some((above) =>
+    lines.some(
+      (below) => below.top >= above.bottom - 0.3 * (above.bottom - above.top),
+    ),
+  );
+}
+
 /** Lines of text, as runs of words that sit together, in reading order. */
 function textRuns(
   nodes: readonly Node[],
@@ -302,17 +335,36 @@ function textRuns(
       parent?.closest('[aria-hidden=true] svg, script, style, textarea, select')
     )
       return;
-    // NaN for `normal`.
-    let lead: number | undefined;
-    range.selectNodeContents(text);
-    for (const rect of range.getClientRects()) {
-      const shown = visiblePart(localRect(rect, origin), parent, region, clips);
-      if (!shown) continue;
-      lead ??= parent
-        ? Number.parseFloat(getComputedStyle(parent).lineHeight)
-        : Number.NaN;
-      rects.push({ ...shown, lead: lead || rect.height });
+    let css: CSSStyleDeclaration | undefined;
+    const add = () => {
+      for (const rect of range.getClientRects()) {
+        const shown = visiblePart(
+          localRect(rect, origin),
+          parent,
+          region,
+          clips,
+        );
+        if (!shown) continue;
+        css ??= parent ? getComputedStyle(parent) : undefined;
+        // NaN for `normal`.
+        const lead = Number.parseFloat(css?.lineHeight ?? '');
+        rects.push({ ...shown, lead: lead || rect.height });
+      }
+    };
+    // Code keeps its indents, and a line's box includes them: the marks don't.
+    if (parent && /^[ \t]+\S/m.test(text.data)) {
+      css = getComputedStyle(parent);
+      if (/^(pre|pre-wrap|break-spaces)$/.test(css.whiteSpace)) {
+        for (const { 0: line, index } of text.data.matchAll(/\S.*/g)) {
+          range.setStart(text, index);
+          range.setEnd(text, index + line.length);
+          add();
+        }
+        return;
+      }
     }
+    range.selectNodeContents(text);
+    add();
   };
   for (const node of nodes) {
     if (node instanceof Text) collect(node);
@@ -325,12 +377,21 @@ function textRuns(
       Math.round((a.top + a.bottom) / 8) - Math.round((b.top + b.bottom) / 8) ||
       a.left - b.left,
   );
-  const runs: { l: number; t: number; r: number; b: number; lead: number }[] =
-    [];
+  const runs: {
+    l: number;
+    t: number;
+    r: number;
+    b: number;
+    lead: number;
+    alone: boolean;
+  }[] = [];
   for (const rect of rects) {
     const height = rect.bottom - rect.top;
+    const alone = besideLines(rect, rects);
     const run = runs.find(
       (run) =>
+        !alone &&
+        !run.alone &&
         Math.min(run.b, rect.bottom) - Math.max(run.t, rect.top) >=
           0.5 * Math.min(run.b - run.t, height) &&
         rect.left - run.r <= 0.6 * height &&
@@ -349,7 +410,8 @@ function textRuns(
         t: rect.top,
         r: rect.right,
         b: rect.bottom,
-        lead: rect.lead,
+        lead: alone ? height : rect.lead,
+        alone,
       });
   }
   return runs.slice(0, 240).map((run) => ({
@@ -374,6 +436,7 @@ function contentBoxes(
   region: Element,
   clips: (element: Element) => Clip,
   skip: ReadonlySet<Node>,
+  blocks: readonly Box[],
 ): Atom[] {
   const win = nodes[0]?.ownerDocument?.defaultView;
   if (!win) return [];
@@ -391,7 +454,20 @@ function contentBoxes(
       const text =
         !element.matches('textarea,select') &&
         /\S/.test(element.textContent ?? '');
-      if (text && rect.width * rect.height > 0.6 * area) continue;
+      if (
+        text &&
+        rect.width * rect.height > 0.6 * area &&
+        // Unless a block stands for all of it: a picture with words on top.
+        !blocks.some(
+          ({ x, y, w, h }) =>
+            Math.abs(rect.left - origin.left - x) +
+              Math.abs(rect.top - origin.top - y) +
+              Math.abs(rect.width - w) +
+              Math.abs(rect.height - h) <
+            0.15 * (w + h),
+        )
+      )
+        continue;
       const css = win.getComputedStyle(element);
       if (
         !element.matches('img,svg,video,canvas,iframe,object') &&
@@ -405,7 +481,22 @@ function contentBoxes(
       const width = shown.right - shown.left,
         height = shown.bottom - shown.top;
       if (!sizable(width, height)) continue;
-      const r = radiusOf(css, width, height);
+      let r = radiusOf(css, width, height);
+      // An avatar is often a square picture that a round box around it clips.
+      for (
+        let up = element.parentElement;
+        up && up !== region;
+        up = up.parentElement
+      ) {
+        const { content, r: corner } = clips(up);
+        if (
+          content &&
+          Math.abs(content.right - content.left - width) < 2 &&
+          Math.abs(content.bottom - content.top - height) < 2
+        )
+          r = Math.max(r, corner);
+        else if (corner) break;
+      }
       const box: Box = {
         x: shown.left - origin.left,
         y: shown.top - origin.top,
@@ -609,6 +700,45 @@ function partsOf(participant: HTMLElement, origin: LocalBox): readonly Part[] {
   if (participant.localName.startsWith('dotquilt-skeleton-'))
     return skeletonParts(participant, origin);
   return [];
+}
+
+/** The marks of `parts` inside `shown`, which an ancestor's overflow leaves. */
+function cropped(
+  parts: readonly Part[],
+  shown: Edges | undefined,
+  origin: LocalBox,
+): readonly Part[] {
+  if (!shown) return [];
+  const x = shown.left - origin.left,
+    y = shown.top - origin.top,
+    view = {
+      x,
+      y,
+      w: shown.right - shown.left,
+      h: shown.bottom - shown.top,
+      r: 0,
+    };
+  return parts.flatMap((part) => {
+    const { box } = part;
+    const seeds = part.seeds.filter((seed) =>
+      inside(view, seed.x, seed.y, -0.4 * seed.r),
+    );
+    if (seeds.length === part.seeds.length) return part;
+    if (!seeds.length) return [];
+    const left = Math.max(box.x, x),
+      top = Math.max(box.y, y);
+    return {
+      ...part,
+      seeds,
+      box: {
+        ...box,
+        x: left,
+        y: top,
+        w: Math.min(box.x + box.w, x + view.w) - left,
+        h: Math.min(box.y + box.h, y + view.h) - top,
+      },
+    };
+  });
 }
 
 /** What becomes what: the marks of `parts` and the shapes they turn into. */
@@ -815,7 +945,14 @@ export function planMorph(
         (row) => !!visiblePart(boxOf(row), row, region, clips, true),
       )
     : [];
-  const loaderRows = table ? byRow(partsOf(table, origin)) : [];
+  // A carousel's next cards are there, past its edge, and draw nothing.
+  const partsIn = (participant: HTMLElement) =>
+    cropped(
+      partsOf(participant, origin),
+      visiblePart(boxOf(participant), participant, region, clips, true),
+      origin,
+    );
+  const loaderRows = table ? byRow(partsIn(table)) : [];
   const drawnRows = rows.length ? loaderRows : [];
   const real = list?.to ?? rows;
   const count = list?.paired ?? Math.min(drawnRows.length, real.length);
@@ -854,9 +991,17 @@ export function planMorph(
   const open = (box: Box) =>
     near(box) && !charts.some(({ to }) => inside(to, ...centre(box), 0));
   const runs = textRuns(nodes, origin, region, clips, far).filter(open);
-  const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
-    (atom) => open(atom.box),
-  );
+  const boxes = contentBoxes(
+    nodes,
+    origin,
+    area,
+    region,
+    clips,
+    far,
+    participants
+      .filter((other) => other.localName === 'dotquilt-skeleton-block')
+      .map(place),
+  ).filter((atom) => open(atom.box));
 
   // Fewer lines than the table had rows: a message took its place.
   const emptied = !!table && !rows.length && runs.length < loaderRows.length;
@@ -873,7 +1018,7 @@ export function planMorph(
       ),
   );
   const partsBy = new Map(
-    drawn.map((participant) => [participant, partsOf(participant, origin)]),
+    drawn.map((participant) => [participant, partsIn(participant)]),
   );
   const spots = real.map((item) => ({ item, box: place(item) }));
   // The smallest one it is in: a board's column holds its cards.

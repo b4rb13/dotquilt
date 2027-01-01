@@ -1,0 +1,90 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// Blocks that stand for pictures: a row that scrolls, and words on a picture.
+
+/** Every mark the region draws during a handoff: how far right, and at the end. */
+async function marks(page: Page, placeholder: string, content: string) {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  return page.evaluate(
+    async ([placeholder, content]) => {
+      const frame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+      const stage = document.getElementById('stage') as HTMLElement;
+      stage.innerHTML = `<style>
+        #stage { width: 300px; font: 16px/24px sans-serif }
+        #stage p { margin: 0 }
+        #stage .row { display: flex; gap: 10px; overflow-x: auto }
+        #stage .row > * { flex: none; width: 120px; height: 90px }
+        #stage .picture { background: linear-gradient(#2a5a66, #7a4a5a) }
+        #stage .words { display: grid; align-items: end; height: 150px; padding: 14px; box-sizing: border-box }
+      </style><dotquilt-region state="pending" aria-label="Photos"><div slot="placeholder">${placeholder}</div></dotquilt-region>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      for (let i = 0; i < 20; i++) await frame();
+      region.insertAdjacentHTML('beforeend', content ?? '');
+      let ended = false;
+      region.addEventListener('dotquilt-handoff-end', () => {
+        ended = true;
+      });
+      region.update({ state: 'ready', timing: { duration: 1600 } });
+      const last = new Map<Element, { x: number; y: number }>();
+      let right = 0;
+      const began = performance.now();
+      while (!ended && performance.now() - began < 8000) {
+        await frame();
+        for (const mark of region.shadowRoot?.querySelectorAll(
+          '[data-dotquilt-morph] > circle',
+        ) ?? []) {
+          const x = Number(mark.getAttribute('cx'));
+          right = Math.max(right, x);
+          last.set(mark, { x, y: Number(mark.getAttribute('cy')) });
+        }
+      }
+      return { right, marks: [...last.values()] };
+    },
+    [placeholder, content],
+  );
+}
+
+const block = '<dotquilt-skeleton-block></dotquilt-skeleton-block>';
+
+test('a row that scrolls draws no marks past its edge', async ({ page }) => {
+  const found = await marks(
+    page,
+    `<div class="row">${block.repeat(4)}</div>`,
+    `<div class="row">${'<div class="picture"></div>'.repeat(5)}</div>`,
+  );
+  expect(found.marks.length).toBeGreaterThan(100);
+  expect(found.right).toBeLessThanOrEqual(300);
+  // The third one shows in part, and has marks there.
+  expect(found.right).toBeGreaterThan(280);
+});
+
+test('a block becomes the whole picture, also with words on it', async ({
+  page,
+}) => {
+  const found = await marks(
+    page,
+    '<dotquilt-skeleton-block style="height: 150px"></dotquilt-skeleton-block>',
+    '<div class="picture words"><div><b>Dunes at dusk</b><p>12 photos</p></div></div>',
+  );
+  // The words are in the bottom left corner. The marks stay everywhere.
+  expect(
+    found.marks.filter(({ x, y }) => x > 200 && y < 75).length,
+  ).toBeGreaterThan(50);
+});
+
+test('an avatar stays round when a box around the photo rounds it', async ({
+  page,
+}) => {
+  const found = await marks(
+    page,
+    '<dotquilt-skeleton-circle style="width: 64px; height: 64px"></dotquilt-skeleton-circle>',
+    '<span style="display: block; width: 64px; height: 64px; border-radius: 50%; overflow: hidden"><i class="picture" style="display: block; width: 100%; height: 100%"></i></span>',
+  );
+  expect(found.marks.length).toBeGreaterThan(20);
+  for (const { x, y } of found.marks)
+    expect(Math.hypot(x - 32, y - 32)).toBeLessThan(33);
+});
