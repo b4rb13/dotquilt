@@ -56,7 +56,15 @@ TextLoader draws the characters of plain text, up to 256 of them; for anything e
 <dotquilt-text-loader mask="$00,000" aria-label="Revenue">$48,210</dotquilt-text-loader>
 ```
 
-In React, Vue, Svelte and Angular it doesn't matter. Up to 0.5.0, accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
+In React, Vue, Svelte and Angular it doesn't matter. In MDX it does: a value on a line of its own gets a `<p>` around it.
+
+A heading goes around the loader, not inside it, so the placeholder has the heading's size:
+
+```html
+<h2><dotquilt-text-loader mask="Title of the page" aria-label="Title"></dotquilt-text-loader></h2>
+```
+
+Up to 0.5.0, accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
 
 ### The page jumps when the content arrives
 
