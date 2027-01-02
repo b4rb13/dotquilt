@@ -75,6 +75,17 @@ If your dark theme is a class rather than the system setting, set `color-scheme:
 }
 ```
 
+`color-scheme` also changes what the browser draws itself: plain buttons and fields, scrollbars, and a page with no background of its own. To change only the loaders, set their two colours instead:
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dotquilt-color: #a3afc2;
+    --dotquilt-accent-color: #8dc4c5;
+  }
+}
+```
+
 Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. (Up to 0.4, only the system setting, `class` and `style`.) ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
 
 ```ts
