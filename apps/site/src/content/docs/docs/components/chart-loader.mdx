@@ -86,7 +86,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
     ```
   </TabItem>
   <TabItem label="Angular">
-    ```html
+    ```angular-html
     <!-- imports: [ChartLoader, DotquiltPlaceholder, LoadingRegion] -->
     <dotquilt-region aria-label="Revenue" [state]="revenue() ? 'ready' : 'pending'">
       <div dotquiltPlaceholder>
@@ -136,8 +136,8 @@ With its request, an error message, and what happens when it loads again:
     <Code code={dataTs} lang="ts" title="data.ts" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={chartAngular} lang="ts" title="revenue-chart.ts" />
-    <Code code={dataTs} lang="ts" title="data.ts" />
+    <Code code={chartAngular} lang="angular-ts" title="revenue-chart.ts" />
+    <Code code={dataTs} lang="angular-ts" title="data.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={chartHtml} lang="html" title="index.html" />

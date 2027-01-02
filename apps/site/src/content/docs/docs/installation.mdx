@@ -110,7 +110,7 @@ Each component has its own entry point, so you only ship what you use.
     ```
   </TabItem>
   <TabItem label="Vue">
-    ```vue
+    ```vue-html
     <LoadingRegion :state="data ? 'ready' : 'pending'" aria-label="Quarterly revenue">
       <template #placeholder>
         <SkeletonText :lines="3" />
@@ -130,7 +130,7 @@ Each component has its own entry point, so you only ship what you use.
     ```
   </TabItem>
   <TabItem label="Angular">
-    ```html
+    ```angular-html
     <dotquilt-region [state]="data() ? 'ready' : 'pending'" aria-label="Quarterly revenue">
       <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>
       <article>…your content…</article>

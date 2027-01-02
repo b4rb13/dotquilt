@@ -106,7 +106,7 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
     ```
   </TabItem>
   <TabItem label="Angular">
-    ```html
+    ```angular-html
     <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonCircle, SkeletonText] -->
     <dotquilt-region aria-label="Team member" [state]="member() ? 'ready' : 'pending'">
       <div dotquiltPlaceholder>
@@ -160,7 +160,7 @@ With its request, an error message, and what happens when it loads again:
     <Code code={memberSvelte} lang="svelte" title="MemberCard.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={memberAngular} lang="ts" title="member-card.ts" />
+    <Code code={memberAngular} lang="angular-ts" title="member-card.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={memberHtml} lang="html" title="index.html" />

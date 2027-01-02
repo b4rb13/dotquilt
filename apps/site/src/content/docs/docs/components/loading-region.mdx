@@ -81,7 +81,7 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
     ```
   </TabItem>
   <TabItem label="Angular">
-    ```html
+    ```angular-html
     <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText] -->
     <dotquilt-region aria-label="Recent activity" [state]="items() ? 'ready' : 'pending'">
       <div dotquiltPlaceholder>
@@ -128,7 +128,7 @@ With its request, an error message, and what happens when it loads again:
     <Code code={feedSvelte} lang="svelte" title="ActivityFeed.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={feedAngular} lang="ts" title="activity-feed.ts" />
+    <Code code={feedAngular} lang="angular-ts" title="activity-feed.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={feedHtml} lang="html" title="index.html" />
@@ -221,22 +221,77 @@ Not every request needs a loading state. Two kinds are better without one, with 
 
 A load that failed is `ready` too, with your message as the content. Give the message `role="alert"`: screen readers then read it out, and from 0.6.0 a region whose content starts with an alert shows it at once, without the handoff. Put a button beside it:
 
-```tsx
-<LoadingRegion
-  aria-label="Team"
-  state={loading ? 'pending' : 'ready'}
-  placeholder={<SkeletonText lines={3} />}
->
-  {failed ? (
-    <p role="alert">
-      We couldn’t load your team.{' '}
-      <button type="button" onClick={reload}>Try again</button>
-    </p>
-  ) : (
-    <TeamList team={team} />
-  )}
-</LoadingRegion>
-```
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <LoadingRegion
+      aria-label="Team"
+      state={loading ? 'pending' : 'ready'}
+      placeholder={<SkeletonText lines={3} />}
+    >
+      {failed ? (
+        <p role="alert">
+          We couldn’t load your team.{' '}
+          <button type="button" onClick={reload}>Try again</button>
+        </p>
+      ) : (
+        <TeamList team={team} />
+      )}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue-html
+    <LoadingRegion
+      aria-label="Team"
+      :state="loading ? 'pending' : 'ready'"
+    >
+      <template #placeholder><SkeletonText :lines="3" /></template>
+      <p v-if="failed" role="alert">
+        We couldn’t load your team.
+        <button type="button" @click="reload">Try again</button>
+      </p>
+      <TeamList v-else :team="team" />
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <LoadingRegion
+      aria-label="Team"
+      state={loading ? 'pending' : 'ready'}
+    >
+      {#snippet placeholder()}<SkeletonText lines={3} />{/snippet}
+      {#if failed}
+        <p role="alert">
+          We couldn’t load your team.
+          <button type="button" onclick={reload}>Try again</button>
+        </p>
+      {:else}
+        <TeamList {team} />
+      {/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <dotquilt-region
+      aria-label="Team"
+      [state]="loading() ? 'pending' : 'ready'"
+    >
+      <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>
+      @if (failed()) {
+        <p role="alert">
+          We couldn’t load your team.
+          <button type="button" (click)="reload()">Try again</button>
+        </p>
+      } @else {
+        <app-team-list [team]="team()" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+</Tabs>
 
 For any other content that should show at once, or before 0.6.0, set `timing` to `{ duration: 0 }`. A `duration` you set yourself always counts, for an alert too.
 

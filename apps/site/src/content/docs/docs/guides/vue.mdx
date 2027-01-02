@@ -80,7 +80,7 @@ const state = computed(() =>
 
 To try again after an error, call the `refresh()` that `useFetch` also returns. There is no data then, so the same mapping goes back to `pending` and the placeholder shows again:
 
-```vue
+```vue-html
 <p v-if="status === 'error'" role="alert">
   We couldn't load invoices.
   <button type="button" @click="refresh()">Try again</button>
