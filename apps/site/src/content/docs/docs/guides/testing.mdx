@@ -38,6 +38,8 @@ For a picture of the finished page, wait until the placeholder is hidden.
 
 Without reduced motion the handoff plays. A region ends it with a [`dotquilt-handoff-end`](/docs/components/loading-region/#why-a-handoff-ended) event, and the placeholder is hidden from then on. Wait for your content with `expect(…).toBeVisible()` rather than for a number of milliseconds.
 
+The hidden placeholder stays on the page. Look for your content by its role or its text, such as `getByRole('link', { name: 'Customer' })`: that skips what is hidden. A plain selector such as `th a` also finds headings you repeated in the placeholder.
+
 ## In jsdom
 
 Vitest and Jest often run component tests in jsdom, which has no layout and no animation: the content swaps in at once. So test what your component does, not how it looks. This one is for React with Testing Library:
