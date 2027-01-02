@@ -67,7 +67,11 @@ export const ChartLoader = /* @__PURE__ */ defineComponent({
     preset: Object as PropType<ChartPreset>,
     /** A CSS selector for the line, bars or points in the region's content. */
     target: String,
-    /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+    /**
+     * How many bars it draws for `variant="bar"`, or groups of points for
+     * `scatter`, from 1 to 40. Give it the number in your chart.
+     * @default 10
+     */
     bars: Number,
     /**
      * Where the real chart is, for a chart without shapes a `target` can find,

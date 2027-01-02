@@ -53,7 +53,11 @@ export interface ChartLoaderProps extends HostProps<NativeChartLoader> {
    * as `.recharts-line-curve`, for the handoff.
    */
   target?: string | undefined;
-  /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+  /**
+   * How many bars it draws for `variant="bar"`, or groups of points for
+   * `scatter`, from 1 to 40. Give it the number in your chart.
+   * @default 10
+   */
   bars?: number | undefined;
   /**
    * Where the real chart is, for a chart without shapes a `target` can find,

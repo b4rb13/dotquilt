@@ -39,9 +39,15 @@ import { typingCss } from './styles.generated';
   },
 })
 export class TypingDots extends MarkLoader<NativeTypingDots> {
-  /** How many dots, up to 8. */
+  /**
+   * How many dots, up to 8.
+   * @default 3
+   */
   readonly count = input<number>();
-  /** How fast the wave moves, up to 4. */
+  /**
+   * How fast the wave moves, up to 4.
+   * @default 1
+   */
   readonly speed = input<number>();
   /**
    * A named bundle of options from `definePreset()`. Explicit options win over

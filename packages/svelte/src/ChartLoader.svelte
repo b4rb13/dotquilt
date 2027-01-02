@@ -26,7 +26,10 @@ import {
 } from './host.svelte.js';
 
 interface Props extends HostProps<NativeChartLoader>, MarkProps {
-  /** The kind of chart it stands in for. */
+  /**
+   * The kind of chart it stands in for.
+   * @default 'line'
+   */
   variant?: ChartVariant | undefined;
   /**
    * How fast the ridge and glow move, up to 4.
@@ -49,7 +52,11 @@ interface Props extends HostProps<NativeChartLoader>, MarkProps {
   preset?: ChartPreset | undefined;
   /** A CSS selector for the line, bars or points in the region's content. */
   target?: string | undefined;
-  /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+  /**
+   * How many bars it draws for `variant="bar"`, or groups of points for
+   * `scatter`, from 1 to 40. Give it the number in your chart.
+   * @default 10
+   */
   bars?: number | undefined;
   /** Where the real chart is, for the handoff. */
   targetProvider?: TargetProvider | undefined;

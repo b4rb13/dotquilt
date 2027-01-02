@@ -29,9 +29,17 @@ import {
 
 @Directive()
 abstract class Shape<E extends HTMLElement> extends MarkLoader<E> {
-  /** How fast the idle glow moves, up to 4. */
+  /**
+   * How fast the idle motion runs, from above 0 up to 4.
+   * @default 1
+   */
   readonly speed = input<number>();
-  /** How the marks answer the pointer. */
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   readonly pointerResponse = input<PointerResponse>();
   /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Animations<'skeleton'>>();
@@ -167,9 +175,17 @@ export class SkeletonCircle extends Shape<NativeSkeletonCircle> {
   },
 })
 export class SkeletonText extends Shape<NativeSkeletonText> {
-  /** How many lines, up to 50 (the `lines` input). */
+  /**
+   * How many lines, up to 50 (the `lines` input).
+   * @default 3
+   */
   readonly lineCount = input<number | undefined>(undefined, { alias: 'lines' });
-  /** `text`: each line is as tall as a line of the text around it. */
+  /**
+   * `text` makes each line as tall as a line of the text around it, so the
+   * placeholder is exactly as tall as that many lines of text. A heading gets
+   * more rows of marks than body text.
+   * @default 'none'
+   */
   readonly fit = input<TextFit>();
   /** Each line's length as a share of the width. */
   readonly widths = input<readonly number[]>();

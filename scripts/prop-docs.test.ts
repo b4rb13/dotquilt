@@ -4,7 +4,7 @@ import ts from 'typescript-min';
 import { elements } from '../packages/core/meta/elements.js';
 
 // Editors show a prop's comment while you type. Every option in the element
-// manifest needs one in each package's published types.
+// manifest needs one in each package's published types, with its default.
 const root = resolve(import.meta.dir, '..');
 const packages = {
   core: 'register-all',
@@ -61,8 +61,14 @@ for (const name of ['react', 'vue', 'svelte', 'angular'] as const)
             ? 'lineCount'
             : property.name,
         );
-        if (prop && !prop.getDocumentationComment(checker).length)
+        if (!prop) continue;
+        if (!prop.getDocumentationComment(checker).length)
           bare.push(`${element.className}.${property.name}`);
+        if (
+          property.default &&
+          !prop.getJsDocTags(checker).some((tag) => tag.name === 'default')
+        )
+          bare.push(`${element.className}.${property.name}: its default`);
       }
     }
     expect(bare).toEqual([]);

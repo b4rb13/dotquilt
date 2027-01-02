@@ -61,8 +61,10 @@ export interface HostProps<E extends HTMLElement = HTMLElement>
 }
 export interface MarkProps {
   /**
-   * The shape the loader draws: a built-in mark or the name of one defined
-   * with `defineMark` from `dotquilt/marks`.
+   * The shape of each mark. Dashes suit text lines and table rows; squares stay
+   * crisp at small sizes. Or the name of a mark defined with `defineMark` from
+   * `dotquilt/marks`.
+   * @default 'dot'
    */
   mark?: MarkName | undefined;
 }

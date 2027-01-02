@@ -148,6 +148,23 @@ With its request, an error message, and what happens when it loads again:
 
 Without a target, the chart fades in over the marks instead.
 
+## In a card
+
+A chart often sits under a title or a total. Put them all in one placeholder, and each takes the shape of its own part: the text becomes text, and the chart lands on the line (up to 0.5.0, only the chart does that, and the text wipes in).
+
+```tsx
+<LoadingRegion
+  aria-label="Sales"
+  state={sales ? 'ready' : 'pending'}
+  placeholder={
+    <>
+      <SkeletonText lines={1} fit="text" widths={[0.3]} />
+      <ChartLoader target=".line" style={{ height: 180 }} />
+    </>
+  }
+>
+```
+
 ## Charts from a library
 
 The example draws its own line. When a library draws yours as SVG, `target` names the shapes the library makes:

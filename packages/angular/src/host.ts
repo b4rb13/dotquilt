@@ -172,8 +172,10 @@ export abstract class MarkLoader<
   E extends HTMLElement = HTMLElement,
 > extends Loader<E> {
   /**
-   * The shape of each mark: a built-in mark or the name of one defined with
-   * `defineMark` from `dotquilt/marks`.
+   * The shape of each mark. Dashes suit text lines and table rows; squares stay
+   * crisp at small sizes. Or the name of a mark defined with `defineMark` from
+   * `dotquilt/marks`.
+   * @default 'dot'
    */
   readonly mark = input<MarkName>();
   // Angular has no server-stable id; the server's and the browser's differ,

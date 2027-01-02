@@ -51,9 +51,11 @@ const centred = (start?: Start) => !start || start === 'block';
  * columns line up. The 1 px soft edge keeps small marks round at 1× density.
  *
  * In a small block the tile (`--t`) shrinks when one more mark then fits: three
- * in 24 px instead of two in its corners, and four in a 16 px icon instead of a
- * single dot. It never gets too small for its mark, so a thin bar keeps its
- * one row. measureSurface works it out again in numbers.
+ * in 24 px instead of two in its corners, four in a 16 px icon instead of a
+ * single dot, and five in a 44 px picture instead of four far apart. It never
+ * gets too small for its mark, so a thin bar keeps its one row. blockPitch
+ * works it out again in numbers. 14.28% is just under a seventh, so rounding
+ * can't turn exactly seven tiles into six.
  */
 export function dotGrid(start?: Start): string {
   const place = centred(start)
@@ -61,9 +63,18 @@ export function dotGrid(start?: Start): string {
     : '0 0/var(--g) var(--g)';
   const tile = !centred(start)
     ? ''
-    : '--t:min(var(--g),100%,max(100%/3,var(--s)*1.58));';
+    : '--t:min(var(--g),100%,max(100%/3,var(--s)*1.58),max(14.28%,var(--s)*1.8));';
   return `--s:${markSize};--g:calc(var(--s) + ${markGap});${tile}background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
 }
+
+/** The tile of `dotGrid` along one side of a block, in px. */
+export const blockPitch = (pitch: number, side: number, size: number) =>
+  Math.min(
+    pitch,
+    side,
+    Math.max(side / 3, size * 1.58),
+    Math.max(side * 0.1428, size * 1.8),
+  );
 
 /**
  * What forced colours (Windows contrast themes) draw in place of the marks. It
@@ -280,7 +291,7 @@ export function wholeCircle(
     `${host}{container-type:size;overflow:visible;--d:1;--i:.001;--o:.01;--k:1;mask-image:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7 + ${edge}),#0000 calc(100% + ${edge}))}`,
     // After the grid's own `--s` and `--g`; squares, dashes and custom marks
     // set theirs over it.
-    `${dots}{--s:min(${markSize},10cqmin);--g:1lh}`,
+    `${dots}{--s:min(${markSize},10cqmin);--g:1lh;--t:1lh}`,
     `${overlay ? `${dots},${host}>${overlay}` : dots}{line-height:${circlePitch()};--k:clamp(0,${cssNumber(`100cqmin - 5*(${markSize} + ${markGap})`)}*99,1);--e:${pitches(`min(${markSize},10cqmin)/2`)}}`,
     circleBoxes(overlay ? `${dots},${host}>${overlay}` : dots),
     `${dots}{background-position:${circlePlace};background-repeat:repeat}`,

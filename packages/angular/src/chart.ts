@@ -37,9 +37,15 @@ import { chartCss } from './styles.generated';
   },
 })
 export class ChartLoader extends MarkLoader<NativeChartLoader> {
-  /** The kind of chart it stands in for. */
+  /**
+   * The kind of chart it stands in for.
+   * @default 'line'
+   */
   readonly variant = input<ChartVariant>();
-  /** How fast the ridge and glow move, up to 4. */
+  /**
+   * How fast the ridge and glow move, up to 4.
+   * @default 1
+   */
   readonly speed = input<number>();
   /**
    * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
@@ -57,7 +63,11 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
   readonly preset = input<ChartPreset>();
   /** A CSS selector for the line, bars or points in the region's content. */
   readonly target = input<string>();
-  /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+  /**
+   * How many bars it draws for `variant="bar"`, or groups of points for
+   * `scatter`, from 1 to 40. Give it the number in your chart.
+   * @default 10
+   */
   readonly bars = input<number>();
   /** Where the real chart is, for the handoff. */
   readonly targetProvider = input<TargetProvider>();

@@ -69,6 +69,19 @@ test('a streamed promise hands over, page after page, and so does a failure', as
   expect(errors).toEqual([]);
 });
 
+test('a failed promise is asked for again, and the focus stays in its region', async ({
+  page,
+}) => {
+  const id = `flaky-${Math.random().toString(36).slice(2)}`;
+  await page.goto(`/await/${id}`);
+  const notes = page.getByRole('group', { name: 'Notes' });
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await expect(notes).toHaveAttribute('data-presentation', 'pending');
+  await expect(notes).toBeFocused();
+  await expect(notes).toContainText(`Report ${id}: revenue`);
+  await expect(notes).toBeFocused();
+});
+
 test('a newer copy of the same report loads over it', async ({ page }) => {
   await watch(page, 'Notes');
   await page.goto('/await/1');

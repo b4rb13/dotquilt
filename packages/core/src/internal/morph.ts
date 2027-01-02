@@ -9,6 +9,7 @@ import { dotRadius, markBox, morphTiming, restOpacity } from './marks.js';
 import { clamp } from './math.js';
 import {
   type Kind,
+  type Landing,
   type MarkSource,
   morphMarks,
   type Part,
@@ -66,6 +67,8 @@ interface Travel {
   readonly appears?: boolean;
   /** 0 at the front's start, 1 at its end: when this mark sets off. */
   readonly order: number;
+  /** A chart's mark on its line, bars or points: how strong it is there. */
+  readonly lands?: Landing;
   /** The placeholder card it is in, and moves with. */
   readonly card?: Element | undefined;
 }
@@ -1500,18 +1503,22 @@ export function planMorph(
 
   for (const { chart, card, from: old, to } of charts)
     for (const { seeds } of partsBy.get(chart) ?? [])
-      for (const from of seeds)
+      for (const from of seeds) {
+        const lands = from.to,
+          // Nothing in the real chart for it: it fades where it is.
+          dies = !!lands && lands.opacity < 0.02;
         travels.push({
           from,
-          x: from.x + to.x - old.x,
-          y: from.y + to.y - old.y,
+          x: dies ? from.x : (lands?.x ?? from.x + to.x - old.x),
+          y: dies ? from.y : (lands?.y ?? from.y + to.y - old.y),
           r: from.r,
           born: false,
-          dies: false,
-          holds: true,
+          dies,
+          ...(lands ? { lands } : { holds: true }),
           card,
-          order: 0,
+          order: lands ? clamp(along(from.x, from.y) / span) : 0,
         });
+      }
 
   // Rows the real table doesn't have fade where they are.
   for (const seed of (emptied ? loaderRows : drawnRows)
@@ -2107,7 +2114,8 @@ export function createMorph(
         ? start
         : item.dies
           ? mix(start, 0, clamp(q * 1.4))
-          : mix(start, arrive, q);
+          : mix(start, item.lands?.opacity ?? arrive, q) *
+            (item.lands?.crosses ? Math.abs(1 - 2 * q) : 1);
       // Ahead of the front a mark stays; inside the soft edge it gives way.
       const stay = clamp(
         (front(plan.rtl ? plan.width - x : x, y) - at + edge) / edge,
@@ -2125,7 +2133,8 @@ export function createMorph(
         mix(item.from.r, item.r, q),
         opacity * stay * room * held,
         // Lit while travelling, as if the idle glow carried it; ink on arrival.
-        !item.holds && q > 0.08 && q < 0.82,
+        // On a chart's line it stays lit: the line draws in over it.
+        item.lands ? q > 0.3 : !item.holds && q > 0.08 && q < 0.82,
       );
     });
   };

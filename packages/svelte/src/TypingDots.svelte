@@ -22,7 +22,10 @@ import {
 } from './host.svelte.js';
 
 interface Props extends HostProps<NativeTypingDots>, MarkProps {
-  /** How many dots, up to 8. */
+  /**
+   * How many dots, up to 8.
+   * @default 3
+   */
   count?: number | undefined;
   /**
    * How fast the wave moves, up to 4.

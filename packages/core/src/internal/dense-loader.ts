@@ -34,7 +34,12 @@ import {
 } from './handoff.js';
 import type { LocalBox } from './local-box.js';
 import { dotRadius, markOf } from './marks.js';
-import { denseParts, morphMarks, type Part } from './morph-marks.js';
+import {
+  denseParts,
+  type Landing,
+  morphMarks,
+  type Part,
+} from './morph-marks.js';
 import { setOwn } from './own-attributes.js';
 import {
   answerPointer,
@@ -298,9 +303,14 @@ export abstract class DenseLoader<
 
   /** Its marks as last drawn, for the region's morph handoff (morph.ts). */
   [morphMarks](origin: LocalBox): readonly Part[] {
-    return denseParts(this, origin, this.#runner?.capture?.() ?? empty);
+    const marks = this.#runner?.capture?.() ?? empty;
+    return denseParts(this, origin, marks, this.landings(marks));
   }
-  /** Whether it needs its rich handoff: real geometry from a provider, or a chosen animation. */
+  /** Where a chart's marks land, when it knows where the real chart is. */
+  protected landings(_marks: readonly Dot[]): readonly Landing[] | undefined {
+    return undefined;
+  }
+  /** Whether it needs its rich handoff, whatever surrounds it. */
   get [richHandoff](): boolean {
     return !!(
       this.#provider ??

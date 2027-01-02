@@ -93,6 +93,7 @@ Data that `load` awaits is already in the first HTML, so its region renders `rea
 ```svelte title="src/routes/reports/[id]/+page.svelte"
 <script lang="ts">
   import { AwaitRegion, SkeletonText } from '@dotquilt/svelte';
+  import { invalidate } from '$app/navigation';
 
   let { data } = $props();
 </script>
@@ -107,19 +108,36 @@ Data that `load` awaits is already in the first HTML, so its region renders `rea
     {/each}
   {/snippet}
   {#snippet failed(error)}
-    <p role="alert">We couldn't load this report. Try again later.</p>
+    <p role="alert">
+      We couldn't load this report.
+      <button onclick={() => invalidate('report:notes')}>Try again</button>
+    </p>
   {/snippet}
 </AwaitRegion>
 ```
 
+`invalidate` runs every `load` that depends on that name, and `load` makes a new promise:
+
+```ts title="src/routes/reports/[id]/+page.server.ts"
+export const load = ({ params, depends }) => {
+  depends('report:notes');
+  const notes = notesOf(params.id);
+  // Without this, an early failure would stop the server.
+  notes.catch(() => {});
+  return { notes };
+};
+```
+
+It asks again for everything that `load` returns. To leave the page's other parts alone, load them in another `load`, such as the layout's.
+
 `notes` has the type of the answer. The other props are those of a `LoadingRegion`, without `state` and `cycle`:
 
-- **A new promise**, such as the next page's, brings the placeholder back, and an answer to the old one is dropped. With `keep`, the old answer stays on screen as a refresh until the new one is there. That suits `invalidateAll()` and form actions, which give you a new promise for the same page. When another `id` should start over, put the region in `{#key data.id}`.
+- **A new promise**, such as the next page's, brings the placeholder back, and an answer to the old one is dropped. With `keep`, the old answer stays on screen as a refresh until the new one is there; after a failure there is none to keep, so the placeholder returns. That suits `invalidateAll()` and form actions, which give you a new promise for the same page. When another `id` should start over, put the region in `{#key data.id}`.
 - **Already there:** a promise that has resolved, or a plain value, shows without a placeholder.
 - **A failure** shows the `failed` snippet at once, without the handoff. Without that snippet the region is left empty, and the failure stays an unhandled rejection, as with `{#await}`.
 - **Words that repeat the question**, such as "Nothing matches …", belong in the answer, or they change before it does. Return both from `load`: `items: find(q).then((items) => ({ q, items }))`.
 
-On the server, catch an early failure, or it stops the process: `notes.catch(() => {})` before you return the promise from `load`. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/sveltekit/src/routes/await) has both files, and they are tested.
+Without JavaScript the answer never shows, so `await` in `load` what has to be there in any case. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/sveltekit/src/routes/await) has both files, and they are tested.
 
 To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
 

@@ -1,5 +1,6 @@
 import { customMark } from './custom-marks.js';
 import { type LocalBox, localBox } from './local-box.js';
+import { blockPitch } from './marks.js';
 
 /** The offset of a repeating tile of `tile` px placed at `position` in `box` px. */
 function gridOffset(position: string, box: number, tile: number): number {
@@ -78,7 +79,7 @@ export function measureSurface(
   if (Number.isNaN(across)) {
     const pitch = parseFloat(css.backgroundSize.slice(4));
     [across, down] = [box.width, box.height].map((side) =>
-      Math.min(pitch, side, Math.max(side / 3, size * 1.58)),
+      blockPitch(pitch, side, size),
     ) as [number, number];
   }
   const repeat = css.backgroundRepeat.split(/\s+/);

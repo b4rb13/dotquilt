@@ -68,7 +68,12 @@ export interface SkeletonTextProps extends ShapeProps<NativeSkeletonText> {
    * @default 3
    */
   lines?: number | undefined;
-  /** `text`: each line is as tall as a line of the text around it. */
+  /**
+   * `text` makes each line as tall as a line of the text around it, so the
+   * placeholder is exactly as tall as that many lines of text. A heading gets
+   * more rows of marks than body text.
+   * @default 'none'
+   */
   fit?: TextFit | undefined;
   /**
    * Each line's length as a share of the width, from above 0 to 1. The last

@@ -161,8 +161,9 @@ for (const mark of ['dot', 'square', 'dash'] as const)
   });
 
 // A small block fits one more row by moving its dots a little closer: a 16 px
-// icon is four dots, not one, and 24 px is nine, not four far corners. Its
-// dots keep their size, and a thin bar keeps its one row.
+// icon is four dots, not one, and 24 px is nine, not four far corners. Up to
+// 60 px it is as dense as the text beside it: 25 in 44 px, not 16. Its dots
+// keep their size, and a thin bar keeps its one row.
 test('a small skeleton block is a shape, not a dot in the middle', async ({
   page,
 }) => {
@@ -173,8 +174,10 @@ test('a small skeleton block is a shape, not a dot in the middle', async ({
     [16, 16, 4],
     [20, 20, 4],
     [24, 24, 9],
-    [32, 32, 9],
-    [40, 40, 16],
+    [32, 32, 16],
+    [40, 40, 25],
+    [44, 44, 25],
+    [56, 56, 49],
     [90, 8, 10],
     [90, 16, 20],
   ] as const) {

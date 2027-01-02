@@ -26,8 +26,10 @@ export class SkeletonText extends SkeletonBlock {
     else this.setAttribute('lines', String(value));
   }
   /**
-   * `text` gives each line one line height of the text around it (`1lh`), so
-   * the placeholder is exactly as tall as that many lines of text.
+   * `text` makes each line as tall as a line of the text around it, so the
+   * placeholder is exactly as tall as that many lines of text. A heading gets
+   * more rows of marks than body text.
+   * @default 'none'
    */
   get fit(): TextFit {
     return this.getAttribute('fit') === 'text' ? 'text' : 'none';

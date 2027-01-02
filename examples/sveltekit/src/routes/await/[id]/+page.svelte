@@ -1,6 +1,6 @@
 <script lang="ts">
 import { AwaitRegion, SkeletonText } from '@dotquilt/svelte';
-import { invalidateAll } from '$app/navigation';
+import { invalidate, invalidateAll } from '$app/navigation';
 
 let { data } = $props();
 
@@ -38,7 +38,12 @@ let keep = $state(false);
       {/each}
     {/snippet}
     {#snippet failed()}
-      <p role="alert">We couldn't load this report. Try again later.</p>
+      <p role="alert">
+        We couldn't load this report.
+        <button type="button" onclick={() => invalidate('report:notes')}>
+          Try again
+        </button>
+      </p>
     {/snippet}
   </AwaitRegion>
 {/key}

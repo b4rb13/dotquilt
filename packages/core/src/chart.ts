@@ -1,4 +1,4 @@
-import type { Animations, Rect } from './animations.js';
+import type { Animations, Dot, Rect } from './animations.js';
 import { chartStyles } from './chart-styles.js';
 import { chartAppearance } from './internal/chart-appearance.js';
 import {
@@ -6,11 +6,14 @@ import {
   defaultMorphWipe,
   defaultRidge,
   defaultScatter,
+  landings,
 } from './internal/chart-definitions.js';
+import { richHandoff } from './internal/chart-participant.js';
 import {
   chartProjection,
   emptyChartInput,
 } from './internal/chart-projection.js';
+import { contentBox } from './internal/content-box.js';
 import {
   DenseLoader,
   type PointerResponse,
@@ -18,6 +21,8 @@ import {
 } from './internal/dense-loader.js';
 import { node, register, upgradeProperties } from './internal/dom.js';
 import { drawnTarget } from './internal/drawn-target.js';
+import { markOf } from './internal/marks.js';
+import type { Landing } from './internal/morph-marks.js';
 import type { Preset } from './internal/preset.js';
 import { chartPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -115,6 +120,21 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
       return input;
     };
   }
+  /** Beside other loaders its marks go to the real chart too (morph.ts). */
+  override get [richHandoff](): boolean {
+    return !!(this.animations.handoff ?? this.preset?.animations?.handoff);
+  }
+  protected override landings(
+    source: readonly Dot[],
+  ): readonly Landing[] | undefined {
+    const bounds = contentBox(this);
+    const input = this.projector(this.targetProvider)(bounds, (code) =>
+      this.report(code, 'targetProvider'),
+    );
+    return input === emptyChartInput
+      ? undefined
+      : landings({ ...bounds, input, source }, markOf(this) === 'dash');
+  }
   protected override upgrade(): void {
     super.upgrade();
     upgradeProperties(this, ['variant', 'target', 'bars']);
@@ -161,8 +181,9 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
   }
 
   /**
-   * How many bars `variant="bar"` draws, 1 to 40, or groups of points for
-   * `scatter`. Give it the chart's own number and each bar becomes one of them.
+   * How many bars it draws for `variant="bar"`, or groups of points for
+   * `scatter`, from 1 to 40. Give it the number in your chart.
+   * @default 10
    */
   get bars(): number {
     return barCount(this.getAttribute('bars')) ?? 10;

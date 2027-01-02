@@ -96,13 +96,23 @@ import { tableCss } from './styles.generated';
   },
 })
 export class TableLoader extends MarkLoader<NativeTableLoader> {
-  /** How many rows to show, up to 100. */
+  /**
+   * How many rows to show, counting the header row if the real table has one.
+   * Up to 100, and up to 1,000 cells.
+   * @default 5
+   */
   readonly rows = input<number>();
-  /** Row height in pixels. */
+  /**
+   * Row height in pixels.
+   * @default 32
+   */
   readonly rowHeight = input<number>();
   /** What each column holds and its share of the width: a list, or `text:2 number date`. */
   readonly columns = input<readonly TableColumn[] | string | number>();
-  /** How fast the glow moves, up to 4. */
+  /**
+   * How fast the glow moves, up to 4.
+   * @default 1
+   */
   readonly speed = input<number>();
   /**
    * How the marks answer a mouse or pen: `lift` lights them, `grow` swells

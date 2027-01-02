@@ -88,7 +88,12 @@ export const TextLoader = /* @__PURE__ */ defineComponent({
      * @default 0
      */
     minDisplay: Number,
-    /** `changes` shows that the value changed when a refresh lands. */
+    /**
+     * What shows when a refresh lands. `changes` draws a short run of marks
+     * where a value changed, and the new value comes in as they leave;
+     * everything else stays still.
+     * @default 'none'
+     */
     refreshEffect: String as PropType<RefreshEffect>,
     /**
      * The handoff's length. `{ duration: 0 }` swaps at once, for errors.

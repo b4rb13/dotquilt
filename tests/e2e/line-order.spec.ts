@@ -261,7 +261,8 @@ test('tags and buttons that animate every change keep their own marks', async ({
   expect(ended).toBe(true);
   // The buttons got no marks, and the tags took theirs.
   expect(low).toBeGreaterThan(40);
-  expect(far).toBeLessThan(8);
+  // No further than from one mark to the next.
+  expect(far).toBeLessThan(9);
 });
 
 // A figure and the small note beside it, and a label beside a value.

@@ -25,9 +25,16 @@ import {
 } from './host.svelte.js';
 
 interface Props extends HostProps<NativeTableLoader>, MarkProps {
-  /** How many rows to show, up to 100. */
+  /**
+   * How many rows to show, counting the header row if the real table has one.
+   * Up to 100, and up to 1,000 cells.
+   * @default 5
+   */
   rows?: number | undefined;
-  /** Row height in pixels. */
+  /**
+   * Row height in pixels.
+   * @default 32
+   */
   rowHeight?: number | undefined;
   /** What each column holds and its share of the width: a list, or `text:2 number date`. */
   columns?: readonly TableColumn[] | string | number | undefined;

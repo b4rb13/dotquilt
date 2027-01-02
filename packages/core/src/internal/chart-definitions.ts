@@ -22,7 +22,7 @@ export interface MorphWipeOptions {
   readonly wipeStart: number;
   readonly edge: number;
 }
-interface Destination {
+export interface Destination {
   readonly x: number;
   readonly y: number;
   readonly size: number;
@@ -39,6 +39,107 @@ interface Column {
   readonly bottom: number;
   readonly rows: number;
 }
+/** Where each of the field's dots lands on the chart's line, bars or points. */
+export function landings(
+  surface: Pick<
+    AnimationSurface<'chart'>,
+    'input' | 'source' | 'width' | 'height'
+  >,
+  dashes = (Reflect.get(surface, chartAppearance) as Appearance | undefined)
+    ?.mark === 'dash',
+): readonly Destination[] {
+  const input = surface.input,
+    items = geometry(input),
+    columns = input.kind === 'line' ? new Map<number, Column>() : undefined;
+  if (columns)
+    for (const d of surface.source) {
+      const key = Math.round(d.x),
+        old = columns.get(key);
+      columns.set(key, {
+        crest: old && old.crest.opacity >= d.opacity ? old.crest : d,
+        top: Math.min(old?.top ?? d.y, d.y),
+        bottom: Math.max(old?.bottom ?? d.y, d.y),
+        rows: (old?.rows ?? 0) + 1,
+      });
+    }
+
+  return Object.freeze(
+    surface.source.map((d, i) => {
+      let x = d.x,
+        y = d.y,
+        size = d.size,
+        opacity = d.opacity,
+        angle = 0,
+        crosses = false;
+      if (input.kind === 'line' && items.length) {
+        // Sample the supplied path in its original order, including descending
+        // or vertical segments. No sorting or invented data values.
+        const position =
+            clamp(d.x / Math.max(1, surface.width)) * (items.length - 1),
+          cursor = Math.floor(position),
+          a = items[cursor],
+          b = items[Math.min(cursor + 1, items.length - 1)];
+        if (a && b) {
+          const target = mix(a.y, b.y, position - cursor),
+            column = columns?.get(Math.round(d.x));
+          x = mix(a.x, b.x, position - cursor);
+          y = d.y + target - (column?.crest.y ?? d.y);
+          // Where the line lies higher than the idle's, rows from above it
+          // go on below the last one, so the field reaches the baseline.
+          crosses = !!column && column.rows > 1 && y < target - 5.5;
+          if (column && crosses)
+            y +=
+              ((column.bottom - column.top) * column.rows) / (column.rows - 1);
+          if (Math.abs(y - target) < 5.5) {
+            y = target;
+            opacity = 0.95;
+            if (dashes) angle = Math.atan2(b.y - a.y, b.x - a.x);
+          } else if (y > target && y < input.baseline) {
+            opacity =
+              0.05 +
+              clamp(1 - (y - target) / Math.max(1, input.baseline - target)) *
+                0.22;
+          } else opacity *= 0.03;
+        }
+      } else if (input.kind === 'bar' && input.bars.length) {
+        const bar =
+          input.bars[
+            Math.min(
+              input.bars.length - 1,
+              Math.floor(
+                (d.x / Math.max(1, surface.width)) * input.bars.length,
+              ),
+            )
+          ];
+        if (bar) {
+          x =
+            bar.x +
+            clamp(
+              ((d.x / Math.max(1, surface.width)) * input.bars.length) % 1,
+            ) *
+              bar.width;
+          y = bar.y + clamp(d.y / Math.max(1, surface.height)) * bar.height;
+          opacity = 0.18 + 0.6 * (1 - clamp(d.y / Math.max(1, surface.height)));
+        }
+      } else if (input.kind === 'scatter' && items.length) {
+        const point = items[i % items.length];
+        if (point) {
+          x = point.x;
+          y = point.y;
+          opacity = i < items.length ? 0.85 : 0;
+        }
+      }
+      return Object.freeze({
+        x,
+        y,
+        size,
+        opacity,
+        ...(angle ? { angle } : {}),
+        ...(crosses ? { crosses } : {}),
+      });
+    }),
+  );
+}
 const morphDefinition = /* @__PURE__ */ Object.freeze({
   id: 'dotquilt/chart/morph-wipe',
   family: 'chart' as const,
@@ -52,104 +153,7 @@ const morphDefinition = /* @__PURE__ */ Object.freeze({
   // draws in (~570 ms).
   duration: (surface: AnimationSurface<'chart'>) =>
     geometry(surface.input).length ? handoff.duration : 150,
-  prepare(surface: AnimationSurface<'chart'>) {
-    const input = surface.input,
-      items = geometry(input),
-      columns = input.kind === 'line' ? new Map<number, Column>() : undefined,
-      dashes =
-        (Reflect.get(surface, chartAppearance) as Appearance | undefined)
-          ?.mark === 'dash';
-    if (columns)
-      for (const d of surface.source) {
-        const key = Math.round(d.x),
-          old = columns.get(key);
-        columns.set(key, {
-          crest: old && old.crest.opacity >= d.opacity ? old.crest : d,
-          top: Math.min(old?.top ?? d.y, d.y),
-          bottom: Math.max(old?.bottom ?? d.y, d.y),
-          rows: (old?.rows ?? 0) + 1,
-        });
-      }
-
-    return Object.freeze(
-      surface.source.map((d, i) => {
-        let x = d.x,
-          y = d.y,
-          size = d.size,
-          opacity = d.opacity,
-          angle = 0,
-          crosses = false;
-        if (input.kind === 'line' && items.length) {
-          // Sample the supplied path in its original order, including descending
-          // or vertical segments. No sorting or invented data values.
-          const position =
-              clamp(d.x / Math.max(1, surface.width)) * (items.length - 1),
-            cursor = Math.floor(position),
-            a = items[cursor],
-            b = items[Math.min(cursor + 1, items.length - 1)];
-          if (a && b) {
-            const target = mix(a.y, b.y, position - cursor),
-              column = columns?.get(Math.round(d.x));
-            x = mix(a.x, b.x, position - cursor);
-            y = d.y + target - (column?.crest.y ?? d.y);
-            // Where the line lies higher than the idle's, rows from above it
-            // go on below the last one, so the field reaches the baseline.
-            crosses = !!column && column.rows > 1 && y < target - 5.5;
-            if (column && crosses)
-              y +=
-                ((column.bottom - column.top) * column.rows) /
-                (column.rows - 1);
-            if (Math.abs(y - target) < 5.5) {
-              y = target;
-              opacity = 0.95;
-              if (dashes) angle = Math.atan2(b.y - a.y, b.x - a.x);
-            } else if (y > target && y < input.baseline) {
-              opacity =
-                0.05 +
-                clamp(1 - (y - target) / Math.max(1, input.baseline - target)) *
-                  0.22;
-            } else opacity *= 0.03;
-          }
-        } else if (input.kind === 'bar' && input.bars.length) {
-          const bar =
-            input.bars[
-              Math.min(
-                input.bars.length - 1,
-                Math.floor(
-                  (d.x / Math.max(1, surface.width)) * input.bars.length,
-                ),
-              )
-            ];
-          if (bar) {
-            x =
-              bar.x +
-              clamp(
-                ((d.x / Math.max(1, surface.width)) * input.bars.length) % 1,
-              ) *
-                bar.width;
-            y = bar.y + clamp(d.y / Math.max(1, surface.height)) * bar.height;
-            opacity =
-              0.18 + 0.6 * (1 - clamp(d.y / Math.max(1, surface.height)));
-          }
-        } else if (input.kind === 'scatter' && items.length) {
-          const point = items[i % items.length];
-          if (point) {
-            x = point.x;
-            y = point.y;
-            opacity = i < items.length ? 0.85 : 0;
-          }
-        }
-        return Object.freeze({
-          x,
-          y,
-          size,
-          opacity,
-          ...(angle ? { angle } : {}),
-          ...(crosses ? { crosses } : {}),
-        });
-      }),
-    );
-  },
+  prepare: (surface: AnimationSurface<'chart'>) => landings(surface),
   draw({
     surface,
     options,

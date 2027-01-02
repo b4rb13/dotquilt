@@ -744,3 +744,46 @@ test('the region takes the focus when a refresh removes the control that had it'
   await expect(region.getByText('Mira Holt')).toBeVisible();
   await expect(region).toBeFocused();
 });
+
+test("a padded table's marks start the handoff where they were", async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const starts = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    const start = async (padding: string) => {
+      stage.innerHTML = `<dotquilt-region style="width:400px" state="pending" aria-label="Orders">
+        <dotquilt-table-loader slot="placeholder" rows="3" style="box-sizing:border-box;padding:${padding}"></dotquilt-table-loader>
+      </dotquilt-region>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      for (let i = 0; i < 20; i++) await frame();
+      region.insertAdjacentHTML(
+        'beforeend',
+        '<table style="width:100%"><tr><td>Globex</td><td>$480</td></tr><tr><td>Initech</td><td>$90</td></tr><tr><td>Umbrella</td><td>$70</td></tr></table>',
+      );
+      region.update({ state: 'ready', timing: { duration: 3000 } });
+      let marks: Element[] = [];
+      for (let i = 0; i < 60 && !marks.length; i++) {
+        await frame();
+        marks = [
+          ...(region.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-morph] > circle[cx]',
+          ) ?? []),
+        ];
+      }
+      const least = (name: string) =>
+        Math.min(...marks.map((mark) => Number(mark.getAttribute(name))));
+      return [least('cx'), least('cy')];
+    };
+    return { bare: await start('0'), padded: await start('6px 0 0 16px') };
+  });
+  const [x = 0, y = 0] = starts.bare,
+    [paddedX = 0, paddedY = 0] = starts.padded;
+  expect(Math.abs(paddedX - x - 16)).toBeLessThan(2.5);
+  expect(Math.abs(paddedY - y - 6)).toBeLessThan(2.5);
+});

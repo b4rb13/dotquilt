@@ -58,11 +58,24 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   readonly state = input<LoadingState>('ready');
   /** Names one load. A new name starts a new load, even when the state stays the same. */
   readonly cycle = input<string | number>();
-  /** Milliseconds to wait before showing the placeholder. */
+  /**
+   * Milliseconds to wait before showing the placeholder, so fast loads don't
+   * flicker. Up to 10000.
+   * @default 0
+   */
   readonly delay = input<number>();
-  /** Milliseconds a placeholder stays once shown. */
+  /**
+   * Once a placeholder shows, keep it at least this many milliseconds, so it
+   * never flashes. Up to 10000.
+   * @default 0
+   */
   readonly minDisplay = input<number>();
-  /** `changes` shows that the value changed when a refresh lands. */
+  /**
+   * What shows when a refresh lands. `changes` draws a short run of marks where
+   * a value changed, and the new value comes in as they leave; everything else
+   * stays still.
+   * @default 'none'
+   */
   readonly refreshEffect = input<RefreshEffect>();
   /**
    * The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing`
@@ -70,7 +83,10 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
    * own.
    */
   readonly timing = input<Timing>();
-  /** How fast the characters change, up to 4. */
+  /**
+   * How fast the characters change, up to 4.
+   * @default 1
+   */
   readonly speed = input<number>();
   /**
    * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
