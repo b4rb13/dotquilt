@@ -1,6 +1,7 @@
 ---
 title: TypingDots
 description: 'A typing indicator for chat and AI assistant replies: calm dots that hand over to the message when it arrives, as a Web Component or in React, Vue, Svelte and Angular.'
+keywords: 'chat, typing indicator, AI reply'
 head:
   - tag: title
     content: 'TypingDots: typing indicator for chat replies | Dotquilt'
@@ -42,7 +43,7 @@ Use TypingDots as a region's placeholder, inside the same bubble your message wi
     <Code code={replySvelte} lang="svelte" title="AssistantReply.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={replyAngular} lang="ts" title="assistant-reply.ts" />
+    <Code code={replyAngular} lang="angular-ts" title="assistant-reply.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={replyHtml} lang="html" title="index.html" />
@@ -56,15 +57,60 @@ TypingDots are decorative: they have no state of their own. They keep their wave
 
 Set the region `ready` as soon as the first words arrive, and keep adding text. The bubble opens around the dots and follows the text as it grows, so nobody waits for the whole answer.
 
-```tsx
-<LoadingRegion
-  aria-label="Assistant reply"
-  state={text ? 'ready' : 'pending'}
-  placeholder={<div className="bubble"><TypingDots /></div>}
->
-  {text && <div className="bubble">{text}</div>}
-</LoadingRegion>
-```
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <LoadingRegion
+      aria-label="Assistant reply"
+      state={text ? 'ready' : 'pending'}
+      placeholder={<div className="bubble"><TypingDots /></div>}
+    >
+      {text && <div className="bubble">{text}</div>}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue-html
+    <LoadingRegion
+      aria-label="Assistant reply"
+      :state="text ? 'ready' : 'pending'"
+    >
+      <template #placeholder>
+        <div class="bubble"><TypingDots /></div>
+      </template>
+      <div v-if="text" class="bubble">{{ text }}</div>
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <LoadingRegion
+      aria-label="Assistant reply"
+      state={text ? 'ready' : 'pending'}
+    >
+      {#snippet placeholder()}
+        <div class="bubble"><TypingDots /></div>
+      {/snippet}
+      {#if text}<div class="bubble">{text}</div>{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <dotquilt-region
+      aria-label="Assistant reply"
+      [state]="text() ? 'ready' : 'pending'"
+    >
+      <div dotquiltPlaceholder>
+        <div class="bubble"><dotquilt-typing-dots /></div>
+      </div>
+      @if (text()) {
+        <div class="bubble">{{ text() }}</div>
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+</Tabs>
 
 ## Accessibility
 

@@ -97,6 +97,11 @@ const shares = [0.86, 0.55, 0.35, 0.74, 0.62, 0.5, 0.68, 0.92];
 const seconds = (ms: number) => `${ms / 1000} s`;
 const px = (value: number) => `${value} px`;
 
+/** Whether `pointer` answers anything here: no effect does on a touch screen. */
+const answers = (pointer: string) =>
+  pointer !== 'none' &&
+  matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 /** One request for the stage: it settles after `ms`, or on demand. */
 function useRequest(ms: number, held: boolean) {
   const [load, setLoad] = useState({ cycle: 0, ready: false });
@@ -170,7 +175,9 @@ export function Workbench() {
 
   // The link decides the first setup; the page is drawn with the defaults.
   useEffect(() => {
-    setSettings(parse(location.search));
+    const link = parse(location.search);
+    setSettings(link);
+    setHeld(answers(link.pointer));
     setLinked(true);
   }, []);
   const query = serialize(settings);
@@ -186,8 +193,19 @@ export function Workbench() {
     first.current = false;
   }, [query, linked, reveal]);
 
-  const change = (next: Partial<Settings>) =>
+  const change = (next: Partial<Settings>) => {
+    // Each choice shows what it changes: one about the wait keeps everything
+    // waiting, for as long as someone looks or plays, and one about the
+    // arrival lets go.
+    const has = (...keys: (keyof Settings)[]) =>
+      keys.some((key) => key in next);
+    if (next.pointer) setHeld(answers(next.pointer));
+    else if (!has('component')) {
+      if (has('idle', 'idleOptions')) setHeld(true);
+      if (has('handoff', 'handoffOptions', 'duration')) setHeld(false);
+    }
     setSettings((now) => ({ ...now, ...next }));
+  };
   const pick =
     <K extends keyof Settings>(key: K) =>
     (value: Settings[K]) =>
@@ -391,12 +409,19 @@ export function Workbench() {
                   onChange={pick('pointer')}
                 />
               )}
-              {component !== 'typing' &&
-                !['none', 'lift'].includes(settings.pointer) && (
-                  <p className="text-xs text-muted-foreground">
-                    This effect needs Dotquilt 0.5.0.
-                  </p>
-                )}
+              {component !== 'typing' && settings.pointer !== 'none' && (
+                <p className="text-xs text-muted-foreground">
+                  <span className="not-pointer-fine:hidden">
+                    Move over the dots while they load to see it.
+                  </span>
+                  <span className="pointer-fine:hidden">
+                    It answers a mouse or pen. On a touch screen the dots stay
+                    still.
+                  </span>
+                  {settings.pointer !== 'lift' &&
+                    ' This effect needs Dotquilt 0.5.0.'}
+                </p>
+              )}
               <Choice
                 label="Handoff length"
                 value={settings.duration}

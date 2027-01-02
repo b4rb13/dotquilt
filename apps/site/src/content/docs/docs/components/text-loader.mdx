@@ -1,6 +1,7 @@
 ---
 title: TextLoader
 description: 'A loading placeholder for numbers, KPIs and short labels that scrambles while it loads, then takes the real value''s shape and hands over to it.'
+keywords: 'number, KPI, price, counter, label'
 head:
   - tag: title
     content: 'TextLoader: loading placeholder for numbers | Dotquilt'
@@ -43,7 +44,7 @@ TextLoader is its own loading region: set its state, and put the value in as pla
     <Code code={totalSvelte} lang="svelte" title="RevenueTotal.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={totalAngular} lang="ts" title="revenue-total.ts" />
+    <Code code={totalAngular} lang="angular-ts" title="revenue-total.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={totalHtml} lang="html" title="index.html" />
@@ -65,21 +66,76 @@ Columns of `1fr` grow when a long number needs more room. Let the loader ask for
 
 A TextLoader needs a name that is already known. If a card's label, value and change all come from one request, use one [loading region](/docs/components/loading-region/) around the three instead, with skeletons in their sizes:
 
-```tsx
-<LoadingRegion
-  aria-label={`Figure ${index + 1}`}
-  state={stat ? 'ready' : 'pending'}
-  placeholder={
-    <div style={{ display: 'grid', gap: 8 }}>
-      <SkeletonText lines={1} style={{ width: '40%' }} />
-      <SkeletonBlock style={{ width: 120, height: 32 }} />
-      <SkeletonText lines={1} style={{ width: '30%' }} />
-    </div>
-  }
->
-  {stat && <StatCard {...stat} />}
-</LoadingRegion>
-```
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <LoadingRegion
+      aria-label={`Figure ${index + 1}`}
+      state={stat ? 'ready' : 'pending'}
+      placeholder={
+        <div style={{ display: 'grid', gap: 8 }}>
+          <SkeletonText lines={1} style={{ width: '40%' }} />
+          <SkeletonBlock style={{ width: 120, height: 32 }} />
+          <SkeletonText lines={1} style={{ width: '30%' }} />
+        </div>
+      }
+    >
+      {stat && <StatCard {...stat} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue-html
+    <LoadingRegion
+      :aria-label="`Figure ${index + 1}`"
+      :state="stat ? 'ready' : 'pending'"
+    >
+      <template #placeholder>
+        <div style="display: grid; gap: 8px">
+          <SkeletonText :lines="1" style="width: 40%" />
+          <SkeletonBlock style="width: 120px; height: 32px" />
+          <SkeletonText :lines="1" style="width: 30%" />
+        </div>
+      </template>
+      <StatCard v-if="stat" v-bind="stat" />
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <LoadingRegion
+      aria-label={`Figure ${index + 1}`}
+      state={stat ? 'ready' : 'pending'}
+    >
+      {#snippet placeholder()}
+        <div style="display: grid; gap: 8px">
+          <SkeletonText lines={1} style="width: 40%" />
+          <SkeletonBlock style="width: 120px; height: 32px" />
+          <SkeletonText lines={1} style="width: 30%" />
+        </div>
+      {/snippet}
+      {#if stat}<StatCard {...stat} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <dotquilt-region
+      [attr.aria-label]="'Figure ' + (index() + 1)"
+      [state]="stat() ? 'ready' : 'pending'"
+    >
+      <div dotquiltPlaceholder style="display: grid; gap: 8px">
+        <dotquilt-skeleton-text [lines]="1" style="width: 40%" />
+        <dotquilt-skeleton-block style="width: 120px; height: 32px" />
+        <dotquilt-skeleton-text [lines]="1" style="width: 30%" />
+      </div>
+      @if (stat(); as stat) {
+        <app-stat-card [stat]="stat" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+</Tabs>
 
 The three then arrive together, as one card.
 

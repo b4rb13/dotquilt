@@ -73,3 +73,26 @@ for (const path of ['/', '/docs/guides/ui-sdk/'])
       }
       expect(broken).toEqual({});
     });
+
+test('the search shortcut shows only where there is a mouse', async ({
+  browser,
+  browserName,
+  page,
+}) => {
+  const key = (tab: typeof page) =>
+    tab.locator('button[data-open-modal] > kbd');
+  await page.goto('/docs/theming/');
+  await expect(key(page)).toBeVisible();
+  // Playwright gives a touchscreen alone to Chromium only.
+  if (browserName !== 'chromium') return;
+  const tablet = await browser.newContext({
+    viewport: { width: 820, height: 1180 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const touch = await tablet.newPage();
+  await touch.goto('/docs/theming/');
+  await expect(touch.getByRole('button', { name: 'Search' })).toBeVisible();
+  await expect(key(touch)).toBeHidden();
+  await tablet.close();
+});

@@ -51,7 +51,7 @@ Most panels go through the same states: a first load, a refresh, an empty answer
 
     Then give it the request's state, a placeholder and the content:
 
-    ```vue
+    ```vue-html
     <Panel label="Invoices" empty="No invoices yet." :data="invoices" :loading="loading" :failed="failed" @retry="load">
       <template #placeholder><TableLoader :rows="5" :row-height="40" /></template>
       <template #default="{ data }"><InvoiceRows :invoices="data" /></template>
@@ -71,11 +71,11 @@ Most panels go through the same states: a first load, a refresh, an empty answer
     ```
   </TabItem>
   <TabItem label="Angular">
-    <Code code={panelAngular} lang="ts" title="panel.ts" />
+    <Code code={panelAngular} lang="angular-ts" title="panel.ts" />
 
     Then give it the request's state, a placeholder and the content:
 
-    ```html
+    ```angular-html
     <app-panel label="Invoices" empty="No invoices yet." [data]="invoices()" [loading]="loading()" [failed]="failed()" (retry)="load()">
       <dotquilt-table-loader panelPlaceholder [rows]="5" [rowHeight]="40" />
       <app-invoice-rows [invoices]="invoices()" />
@@ -225,7 +225,7 @@ A query library tells you whether a request is running and whether you already h
   <TabItem label="Angular">
     Add `provideTanStackQuery(() => new QueryClient())` to your app's providers, then pass the query to the panel:
 
-    ```ts title="invoices.ts"
+    ```angular-ts title="invoices.ts"
     import { Component, computed } from '@angular/core';
     import { TableLoader } from '@dotquilt/angular';
     import { injectQuery } from '@tanstack/angular-query';

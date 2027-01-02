@@ -54,7 +54,7 @@ Checked on 30 November 2026.
 
 ## Moving from ngx-skeleton-loader
 
-```html title="ngx-skeleton-loader"
+```angular-html title="ngx-skeleton-loader"
 @if (team(); as team) {
   <app-team-list [team]="team" />
 } @else {
@@ -62,7 +62,7 @@ Checked on 30 November 2026.
 }
 ```
 
-```html title="Dotquilt"
+```angular-html title="Dotquilt"
 <dotquilt-region [state]="team() ? 'ready' : 'pending'" aria-label="Team">
   <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="5" /></div>
   @if (team(); as team) {
@@ -75,6 +75,12 @@ Checked on 30 November 2026.
 - `count="n"` becomes `[lines]="n"` on `<dotquilt-skeleton-text>`; `appearance="circle"` is `<dotquilt-skeleton-circle />`, sized with CSS.
 - `[theme]` and the `--ngx-skeleton-loader-*` properties become `--dotquilt-color` and `--dotquilt-accent-color`. See [Theming](/docs/theming/).
 - The `@if` that swapped the skeleton for your content becomes the region's `state`; keep the `@if` around the content, so the placeholder holds its own size. See [Angular](/docs/guides/angular/).
+
+To have a coding assistant do it, give it this line. It shows you a plan before it changes any file:
+
+```text wrap
+Read https://dotquilt.dev/setup-prompt.md and follow it to replace ngx-skeleton-loader in this project.
+```
 
 ## Sources
 

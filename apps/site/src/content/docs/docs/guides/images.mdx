@@ -43,7 +43,7 @@ Untick the box to see the empty boxes:
     <Code code={sveltePlaces} lang="svelte" title="Places.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={angular} lang="ts" title="places.ts" />
+    <Code code={angular} lang="angular-ts" title="places.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={html} lang="html" title="index.html" />
@@ -51,7 +51,7 @@ Untick the box to see the empty boxes:
   </TabItem>
 </Tabs>
 
-The photo and its placeholder share one class, so they are the same box:
+The photo and its placeholder share one class, so they are the same box. On a page rendered on the server, [a few lines of CSS](/docs/guides/server-rendering/#content-that-is-there-while-it-waits) keep them from standing one above the other until JavaScript starts.
 
 <Code code={css} lang="css" title="photos.css" />
 

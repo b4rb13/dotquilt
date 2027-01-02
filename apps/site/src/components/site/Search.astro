@@ -20,6 +20,10 @@ import StartLinks from './StartLinks.astro';
 </script>
 
 <style>
+  /* A page's keywords are for finding it, not for reading. */
+  :global(.pagefind-ui__result-tags) {
+    display: none;
+  }
   .search-start {
     display: none;
   }
@@ -50,6 +54,12 @@ import StartLinks from './StartLinks.astro';
   @media (min-width: 50rem) {
     :global(site-search dialog) {
       border-radius: var(--dq-radius-lg);
+    }
+  }
+  /* No keyboard, no shortcut. */
+  @media (hover: none) and (pointer: coarse) {
+    :global(site-search button[data-open-modal] > kbd) {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

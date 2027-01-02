@@ -73,6 +73,8 @@ export default defineConfig({
         './src/styles/demos.css',
         './src/styles/home.css',
       ],
+      // A page's own `keywords` count as much as its title.
+      pagefind: { ranking: { metaWeights: { title: 5, keywords: 5 } } },
       components: {
         // The homepage's first screen, and the large headline of other heroes.
         Hero: './src/components/home/Hero.astro',

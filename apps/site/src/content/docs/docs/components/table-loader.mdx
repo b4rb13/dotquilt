@@ -1,6 +1,7 @@
 ---
 title: TableLoader
 description: 'A table skeleton loader: rows of marks shaped like your columns that gather into each cell''s real text when the data arrives.'
+keywords: 'table, data table, rows, pagination'
 head:
   - tag: title
     content: 'TableLoader: table skeleton loader | Dotquilt'
@@ -49,8 +50,8 @@ Describe the columns and set how many rows to show. The handoff reads your real 
     <Code code={dataTs} lang="ts" title="data.ts" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={tableAngular} lang="ts" title="invoice-table.ts" />
-    <Code code={dataTs} lang="ts" title="data.ts" />
+    <Code code={tableAngular} lang="angular-ts" title="invoice-table.ts" />
+    <Code code={dataTs} lang="angular-ts" title="data.ts" />
   </TabItem>
   <TabItem label="HTML">
     <Code code={tableHtml} lang="html" title="index.html" />
@@ -85,6 +86,71 @@ It counts every visible `<tr>` or `role="row"`, header included. So count the he
 
 `rowHeight` is one whole row, with the line under it. In most tables a cell of 40 px with a 1 px border makes a row of 41 px, so `rowHeight={41}`; with 40, a table of six rows grows by 6 px when it arrives. To be sure, measure a `<tr>` in your browser's developer tools.
 
+### Fewer columns on a phone
+
+If your table hides columns on a small screen, give the placeholder a loader for each width, and show the right one with CSS. The server doesn't know the screen, so this is right from the first paint too, and only the loader on screen draws:
+
+```tsx
+const phone = [{ kind: 'text', width: 2 }, { kind: 'number' }] as const;
+const desktop = [
+  { kind: 'text', width: 2 },
+  { kind: 'text', width: 2 },
+  { kind: 'badge' },
+  { kind: 'number' },
+] as const;
+
+<LoadingRegion
+  aria-label="Invoices"
+  state={invoices ? 'ready' : 'pending'}
+  placeholder={
+    <>
+      <TableLoader className="on-phone" rows={5} rowHeight={41} columns={phone} />
+      <TableLoader className="on-desktop" rows={5} rowHeight={41} columns={desktop} />
+    </>
+  }
+>
+```
+
+```css
+.on-phone {
+  display: none;
+}
+@media (width < 640px) {
+  .on-phone {
+    display: block;
+  }
+  .on-desktop {
+    display: none;
+  }
+}
+```
+
+Use the width at which your table hides its columns.
+
+### Lines between the rows
+
+The loader draws marks, not lines. If your rows have lines between them, let the region draw them too, and they stay where they are while the marks become words. Give the table its own background: it covers them as the real rows, with their own lines, come in.
+
+```css
+/* One line at the bottom of every 41px row. */
+.invoices-region {
+  background: linear-gradient(transparent 40px, var(--border) 0) 0 0 / 100% 41px;
+}
+.invoices-region table {
+  background: var(--card);
+}
+```
+
+`41px` is the loader's `rowHeight`, and `40px` the same without the line. Keep the tiled `linear-gradient`: Firefox draws a `repeating-linear-gradient` as wide bands when the line's colour is written in `oklch()`, as shadcn/ui's `--border` is.
+
+The lines belong to rows, so take them away when the region shows an error instead:
+
+```css
+.invoices-region:has([role='alert']) {
+  background: none;
+}
+```
+
 ### Line up with a header above
 
 While a table is `refreshing`, its header stays on screen with its rows. To show the header during the first load too, or whenever you go back to `pending`, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
@@ -100,7 +166,7 @@ dotquilt-table-loader {
 }
 ```
 
-The line adds a pixel to the loader's height. The first and last columns then line up exactly, and the ones between closely.
+The line adds a pixel to the loader's height. The first column then starts where its heading does, and a last column aligned to the end ends with it. The padding comes off the loader's width, so columns further along start up to 18 px early. Give the first column a little more than its share if that shows.
 
 ## Options
 

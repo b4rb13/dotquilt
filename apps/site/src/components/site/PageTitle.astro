@@ -27,7 +27,11 @@ const published = article?.data.published;
 const later = docs ? upcoming(body) : undefined;
 ---
 
-<div class="title-row">
+<div
+  class="title-row"
+  data-pagefind-meta={data.keywords && 'keywords[data-keywords]'}
+  data-keywords={data.keywords}
+>
   <h1 id="_top">
     {words.map((word, i) => (i % 2 ? <span class="name">{word}</span> : word))}
   </h1>

@@ -7,11 +7,73 @@
 import Default from '@astrojs/starlight/components/Head.astro';
 import mono from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
 import text from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+
+// Names this build, so that an open page can tell when a newer one is live.
+const build = String(Date.now());
 ---
 
+<meta name="build" content={build} />
+<script is:inline>
+  // A deploy removes the files of the build before it. When one that this page
+  // needs is missing, load the page again, but only if a newer build is live:
+  // never in a loop, and never while offline.
+  (() => {
+    const own = document.querySelector('meta[name="build"]').content;
+    let asking = false;
+    const check = async () => {
+      if (asking) return;
+      asking = true;
+      // The new page can take a moment longer than the old files.
+      for (const wait of [0, 2000, 5000]) {
+        await new Promise((done) => setTimeout(done, wait));
+        const page = await fetch(location.pathname, { cache: 'no-store' })
+          .then((answer) => (answer.ok ? answer.text() : ''))
+          .catch(() => '');
+        const live = page.match(/<meta name="build" content="(\d+)"/)?.[1];
+        if (live && live !== own) return location.reload();
+      }
+      asking = false;
+    };
+    const ours = (url) => url?.includes('/_astro/');
+    addEventListener(
+      'error',
+      ({ target }) => ours(target?.href ?? target?.src) && check(),
+      true,
+    );
+    addEventListener('DOMContentLoaded', () => {
+      for (const link of document.querySelectorAll('link[rel="stylesheet"]'))
+        if (ours(link.href) && !link.sheet) check();
+    });
+    // A demo that loads once it is scrolled to.
+    addEventListener('astro:hydration-error', check);
+  })();
+</script>
 {
   [text, mono].map((href) => (
     <link rel="preload" as="font" type="font/woff2" crossorigin href={href} />
   ))
 }
 <Default />
+
+<script>
+  // Where a row of tabs is wider than the screen, the chosen one scrolls into
+  // view: by click or key, after a reload, and when another row made the choice.
+  const show = (tab: Element) => {
+    const row = tab.closest('.tablist-wrapper');
+    if (!row) return;
+    const own = tab.getBoundingClientRect(),
+      all = row.getBoundingClientRect();
+    if (own.right > all.right) row.scrollLeft += own.right - all.right;
+    else if (own.left < all.left) row.scrollLeft += own.left - all.left;
+  };
+  const rows = new MutationObserver((changes) => {
+    for (const { target } of changes)
+      if ((target as Element).getAttribute('aria-selected') === 'true')
+        show(target as Element);
+  });
+  for (const row of document.querySelectorAll('.tablist-wrapper')) {
+    rows.observe(row, { attributeFilter: ['aria-selected'], subtree: true });
+    const tab = row.querySelector('[aria-selected="true"]');
+    if (tab) show(tab);
+  }
+</script>

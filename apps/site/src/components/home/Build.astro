@@ -48,13 +48,20 @@ const svelte = `<script lang="ts">
   {/if}
 </LoadingRegion>`;
 const angular = `import { Component, input } from '@angular/core';
-import { DotquiltPlaceholder, LoadingRegion, SkeletonText } from '@dotquilt/angular';
+import {
+  DotquiltPlaceholder,
+  LoadingRegion,
+  SkeletonText,
+} from '@dotquilt/angular';
 
 @Component({
   selector: 'app-summary',
   imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText, RevenueCard],
   template: \`
-    <dotquilt-region aria-label="Revenue" [state]="data() ? 'ready' : 'pending'">
+    <dotquilt-region
+      aria-label="Revenue"
+      [state]="data() ? 'ready' : 'pending'"
+    >
       <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>
       @if (data(); as revenue) {
         <app-revenue-card [data]="revenue" />
@@ -66,7 +73,8 @@ export class Summary {
   readonly data = input<Revenue | null>(null);
 }`;
 const native = `<dotquilt-region state="pending" aria-label="Revenue">
-  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <dotquilt-skeleton-text slot="placeholder" lines="3">
+  </dotquilt-skeleton-text>
   <article>…</article>
 </dotquilt-region>
 
@@ -120,7 +128,7 @@ const tabs = [
     label: 'Angular',
     packages: '@dotquilt/angular dotquilt',
     code: angular,
-    lang: 'ts',
+    lang: 'angular-ts',
     title: 'summary.ts',
   },
   {

@@ -156,6 +156,74 @@ test('pointer lift, handoff length and text samples reach the stage and the code
   ).toBeHidden();
 });
 
+test('a choice about the wait keeps waiting, one about the arrival lets go', async ({
+  page,
+}) => {
+  await open(page, '/playground/?component=chart&delay=300');
+  const playground = page.locator('[data-playground]');
+  const region = playground.locator('[data-demo="chart"] dotquilt-region');
+  await expect(region).toHaveAttribute('state', 'ready');
+  await playground.getByRole('radio', { name: 'Terrain', exact: true }).check();
+  await page.waitForTimeout(1200);
+  await expect(region).toHaveAttribute('state', 'pending');
+  await playground.getByRole('radio', { name: '0.6 s', exact: true }).check();
+  await expect(region).toHaveAttribute('state', 'ready');
+});
+
+test('a pointer effect keeps the dots there to try it on', async ({ page }) => {
+  await open(page, '/playground/?component=chart&delay=300');
+  const playground = page.locator('[data-playground]');
+  const region = playground.locator('[data-demo="chart"] dotquilt-region');
+  await expect(region).toHaveAttribute('state', 'ready');
+  const keep = playground.getByRole('switch', {
+    name: 'Keep everything loading',
+  });
+  await playground.getByRole('radio', { name: 'Lift', exact: true }).check();
+  await expect(region).toHaveAttribute('state', 'pending');
+  await expect(keep).toBeChecked();
+  // Well past the time a request takes here.
+  await page.waitForTimeout(1200);
+  await expect(region).toHaveAttribute('state', 'pending');
+  await playground.getByRole('button', { name: 'Reveal' }).press('Enter');
+  await expect(region).toHaveAttribute('state', 'ready');
+  await expect(keep).not.toBeChecked();
+  // Switched off, a load ends by itself again.
+  await playground
+    .getByRole('radio', { name: 'Lift', exact: true })
+    .press('ArrowRight');
+  await expect(keep).toBeChecked();
+  await playground.getByRole('radio', { name: 'Off', exact: true }).check();
+  await expect(keep).not.toBeChecked();
+  await expect(region).toHaveAttribute('state', 'ready');
+  // A link with an effect waits too.
+  await open(page, '/playground/?component=chart&delay=300&pointer=lift');
+  await expect(keep).toBeChecked();
+  await page.waitForTimeout(1200);
+  await expect(region).toHaveAttribute('state', 'pending');
+});
+
+test('on a touch screen a pointer effect says so, and holds nothing up', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  // Not every browser here can pretend to have no mouse.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      real(query.includes('pointer: fine') ? 'not all' : query);
+  });
+  await open(page, '/playground/?component=chart&delay=300');
+  const playground = page.locator('[data-playground]');
+  const region = playground.locator('[data-demo="chart"] dotquilt-region');
+  await playground.getByRole('radio', { name: 'Part', exact: true }).check();
+  await expect(region).toHaveAttribute('state', 'ready');
+  await expect(
+    playground.getByRole('switch', { name: 'Keep everything loading' }),
+  ).not.toBeChecked();
+  await context.close();
+});
+
 test('a text of your own loads on the stage, in the code and in the link', async ({
   page,
 }) => {

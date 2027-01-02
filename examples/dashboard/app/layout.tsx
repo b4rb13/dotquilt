@@ -3,6 +3,7 @@ import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { SiteNav } from './site-nav';
 
 export const metadata: Metadata = {
   title: 'Dotquilt dashboard',
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string, no input */}
         <script dangerouslySetInnerHTML={{ __html: theme }} />
       </head>
-      <body className="min-h-svh">{children}</body>
+      <body className="flex min-h-svh flex-col">
+        <SiteNav />
+        {children}
+      </body>
     </html>
   );
 }

@@ -43,6 +43,9 @@
   }
 }
 
+/* A phone held sideways. */
+@custom-variant short (@media (height < 30rem));
+
 @theme inline {
   --font-heading: var(--dq-font);
   --font-sans: var(--dq-font);

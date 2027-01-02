@@ -350,6 +350,35 @@ test('no dot of the landscape crosses the small text under the headline', async 
   expect(spread).toBeLessThan(40);
 });
 
+test('on a phone held sideways the first screen and the chart scene fit', async ({
+  page,
+}) => {
+  for (const size of [
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+    { width: 740, height: 360 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    const start = page.getByRole('link', { name: 'Get started' });
+    await expect(start).toBeVisible();
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole('button', { name: /copy/i }).first(),
+    ).toBeInViewport({ ratio: 1 });
+    // The scene is pinned while the page scrolls, so what doesn't fit is
+    // never seen.
+    await page.evaluate(() => scrollTo(0, innerHeight * 1.5));
+    const panel = page.locator('[data-panel]');
+    await expect(panel).toHaveCSS('opacity', '1');
+    const tile = await panel.locator('> div').boundingBox();
+    expect(
+      (tile?.y ?? 0) + (tile?.height ?? 0),
+      `${size.width} px`,
+    ).toBeLessThanOrEqual(size.height);
+  }
+});
+
 test('on a phone the landscape starts under the install command', async ({
   page,
 }) => {

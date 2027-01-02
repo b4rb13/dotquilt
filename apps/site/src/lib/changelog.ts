@@ -8,7 +8,8 @@ import { releaseOrder } from '../../../../scripts/packages';
  * one version number, so the page lists each release once, newest first,
  * with its date, and under it each change once: a change that touched two
  * packages is in both changelogs, and here under a heading naming both.
- * content.config.ts adds the page to the docs collection, as it does the
+ * A release with a summary in src/changelog/<version>.md starts with that, and
+ * folds its full list. content.config.ts adds the page to the docs collection, as it does the
  * API reference.
  */
 
@@ -44,6 +45,14 @@ interface Package {
  *   (`packages/core/CHANGELOG.md`).
  */
 export function changelogPage(read: (path: string) => string) {
+  /** What matters in a release, in a few lines, where someone wrote it. */
+  const summary = (version: string) => {
+    try {
+      return read(`apps/site/src/changelog/${version}.md`).trim();
+    } catch {
+      return '';
+    }
+  };
   const packages: Package[] = releaseOrder.map((dir) => ({
     name: (JSON.parse(read(`${dir}/package.json`)) as { name: string }).name,
     changelog: read(`${dir}/CHANGELOG.md`),
@@ -78,10 +87,20 @@ export function changelogPage(read: (path: string) => string) {
     const quiet = released.filter(
       (name) => ![...changes.values()].some((names) => names.includes(name)),
     );
+    const highlights = summary(release.version);
     return [
       `## ${release.version}`,
       '',
       ...(release.date ? [`Released ${longDate(release.date)}.`, ''] : []),
+      ...(highlights
+        ? [
+            highlights,
+            '',
+            '<details>',
+            `<summary>All ${changes.size} changes, package by package</summary>`,
+            '',
+          ]
+        : []),
       ...[...groups].flatMap(([label, list]) => [
         `### ${label}`,
         '',
@@ -94,6 +113,7 @@ export function changelogPage(read: (path: string) => string) {
             '',
           ]
         : []),
+      ...(highlights ? ['</details>', ''] : []),
     ];
   });
 

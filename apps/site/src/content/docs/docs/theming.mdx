@@ -1,6 +1,7 @@
 ---
 title: Theming
 description: "Theme Dotquilt's skeleton loaders with CSS custom properties: colours, mark size and spacing, light and dark mode, other marks and forced colours."
+keywords: 'dark mode, colors, colours, CSS variables'
 head:
   - tag: title
     content: 'Theming skeleton loaders: colours, size and dark mode | Dotquilt'
@@ -57,7 +58,7 @@ At full strength, a bright brand colour makes a waiting page loud, and red looks
 
 Every loader takes any CSS colour here, including the ones that draw on a canvas.
 
-## Light and dark
+## Light and dark mode
 
 The default colours follow the page's `color-scheme` (they use `light-dark()`). If your page never sets one, they stay light, even when your own styles turn dark with a `prefers-color-scheme` media query. Declare both:
 
@@ -72,6 +73,17 @@ If your dark theme is a class rather than the system setting, set `color-scheme:
 ```css
 .theme-dark {
   color-scheme: dark;
+}
+```
+
+`color-scheme` also changes what the browser draws itself: plain buttons and fields, scrollbars, and a page with no background of its own. To change only the loaders, set their two colours instead:
+
+```css
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dotquilt-color: #a3afc2;
+    --dotquilt-accent-color: #8dc4c5;
+  }
 }
 ```
 
@@ -123,7 +135,7 @@ Colours, size and spacing are CSS, so set them once on `:root`. The mark, `speed
     <Code code={lookSvelte} lang="svelte" title="SkeletonText.svelte" />
   </TabItem>
   <TabItem label="Angular">
-    <Code code={lookAngular} lang="ts" title="app-skeleton-text.ts" />
+    <Code code={lookAngular} lang="angular-ts" title="app-skeleton-text.ts" />
   </TabItem>
   <TabItem label="HTML">
     ```ts

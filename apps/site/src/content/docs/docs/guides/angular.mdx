@@ -91,10 +91,22 @@ protected readonly waitsOnServer = computed(
 );
 ```
 
-```html
+```angular-html
 @if (!waitsOnServer()) {
   <dotquilt-region aria-label="Team" [state]="state()">…</dotquilt-region>
 }
+```
+
+Waiting means that the page is sent only when the answer is there. To send the placeholder at once instead, skip the request on the server. The resource is then `idle` there, which has to count as waiting:
+
+```ts
+private readonly inBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+readonly team = httpResource<Member[]>(() =>
+  this.inBrowser ? '/api/team' : undefined,
+);
+readonly state = computed(() =>
+  this.team.isLoading() || this.team.status() === 'idle' ? 'pending' : 'ready',
+);
 ```
 
 ### Keep the last results
@@ -104,6 +116,8 @@ When the request changes, such as for a search, a filter or the next page, `http
 <Code code={filterTs} lang="ts" title="team-filter.ts" />
 
 The state needs no more than that: with results on screen it is `refreshing`, and without any, `pending`. Keep the plain resource where the old answer would be wrong, such as another person's profile.
+
+A request that fails has no value, so the rows leave and the message takes their place. That suits a search. For the next page of a table, keep the rows you had in a signal of your own and show the message beside them.
 
 ### With `@defer` and route animations
 

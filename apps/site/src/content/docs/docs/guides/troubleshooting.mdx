@@ -1,6 +1,7 @@
 ---
 title: Troubleshooting
 description: What each Dotquilt warning means and how to fix it, plus answers for placeholders that don't show, don't leave or make the page jump.
+keywords: 'margin, overflow, too wide, layout shift'
 head:
   - tag: title
     content: 'Troubleshooting skeleton loaders: warnings and fixes | Dotquilt'
@@ -26,6 +27,16 @@ A skeleton has no margin of its own. For a paragraph use one SkeletonText, which
 
 In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or an `aspect-ratio` (in 0.4 with `height: auto` beside it). A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
+### `width`, `height` or `loading` does nothing
+
+Props from other skeleton libraries have no meaning here, and in plain JavaScript nothing tells you. With `loading` instead of `state`, a region shows its content at once.
+
+| You wrote | Write |
+| --- | --- |
+| `loading`, `isLoading` | `state`: `pending` while loading, then `ready` |
+| `width`, `height`, `size` | CSS, such as a class or `style` |
+| `count` | `lines` on [SkeletonText](/docs/components/skeleton/) |
+
 ### A streamed page shows no placeholder
 
 If the whole page appears only once its slow data has arrived, the browser never saw the placeholder, and the content just appears. Something between your app and the browser is holding the page back to compress it. SvelteKit's `vite preview` does that, and so can a proxy or CDN. This shows the HTML as it comes in, so a pause in the middle means the page is streaming:
@@ -35,6 +46,8 @@ curl -N --compressed https://your-site.example/slow-page
 ```
 
 If everything comes at the end, turn compression off for that page, or make the proxy send on each piece as it gets it. Test streaming in development or on the server you deploy to, not in `vite preview`.
+
+If only Safari waits, the page has too little text. Safari shows a page that is still loading once it has some 250 characters of visible text, and the marks of a placeholder don't count. Most pages have that in their menu, headings and footer. A nearly empty one needs a sentence or two outside the parts that wait.
 
 ### The first placeholder ignores `delay`
 
@@ -71,6 +84,19 @@ In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin lett
 ### The page jumps when the content arrives
 
 The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+
+### A loader sticks out of its container
+
+Up to version 0.5.0, a loader is as wide as its container even when it has a margin, or a `left` and a `right`. It then goes past the edge by the size of the margin. Let the browser work out the width:
+
+```css
+.card dotquilt-skeleton-block {
+  margin-inline: 1rem;
+  width: auto;
+}
+```
+
+With Tailwind that is `mx-4 w-auto`. In a flex or grid container that doesn't stretch its items, such as one with `align-items: flex-start`, `auto` makes the loader collapse: use `width: calc(100% - 2rem)` there.
 
 ### Dots run over what is beside a row that scrolls
 
@@ -159,7 +185,7 @@ The region is `pending` and has nothing to show. Usually the placeholder isn't w
 - **React:** the `placeholder` prop.
 - **Vue:** the `#placeholder` slot.
 - **Svelte:** a snippet named `placeholder`.
-- **Angular:** an element with the `dotquiltPlaceholder` directive, imported by the component.
+- **Angular:** an element with the `dotquiltPlaceholder` directive, imported by the component. Write it without a star: `*dotquiltPlaceholder` makes a template that is never drawn.
 - **HTML:** a direct child with `slot="placeholder"`.
 
 ### missing-content

@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -66,9 +65,8 @@ export function Chat() {
   useEffect(() => () => pending.current?.abort(), []);
 
   // Keep the newest message in view as it streams in.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change to the conversation
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
+    if (messages.length) end.current?.scrollIntoView({ block: 'end' });
   }, [messages]);
 
   const update = (id: number, patch: Partial<Message>) =>
@@ -123,7 +121,7 @@ export function Chat() {
   };
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Assistant</h1>
@@ -133,9 +131,6 @@ export function Chat() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/" className={buttonClass}>
-            Dashboard
-          </Link>
           <ThemeToggle />
         </div>
       </header>
@@ -174,14 +169,24 @@ export function Chat() {
 
       {/* Always in reach, however long the conversation is. */}
       <div className="sticky bottom-0 -mx-4 -mb-8 mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 border-t bg-background px-4 pt-3 pb-4">
-        <div className="flex flex-wrap gap-2">
+        {/* One row on a phone, scrolled sideways: the space is for the chat. */}
+        <div className="flex flex-wrap gap-2 compact:-mx-4 compact:-my-1 compact:scroll-px-4 compact:flex-nowrap compact:overflow-x-auto compact:px-4 compact:py-1">
           {scripts.map(({ prompt }) => (
             <button
               key={prompt}
               type="button"
-              className={buttonClass}
+              className={`${buttonClass} compact:max-w-[95%] compact:shrink-0`}
               aria-disabled={busy}
               onClick={() => void ask(prompt)}
+              // A browser leaves a half-visible button where it is. Only for the
+              // keyboard: it must not move under a finger.
+              onFocus={({ currentTarget }) => {
+                if (currentTarget.matches(':focus-visible'))
+                  currentTarget.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+              }}
             >
               {prompt}
             </button>

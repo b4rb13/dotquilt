@@ -167,15 +167,61 @@ site-search button[data-open-modal]:hover {
 }
 
 /* Tabs over code answer the pointer like the site's other choices. */
+starlight-tabs [role="tablist"] {
+  position: relative;
+}
 starlight-tabs .tab > [role="tab"] {
   white-space: nowrap;
   transition:
     color var(--dq-duration-ui) var(--dq-ease-settle),
     box-shadow var(--dq-duration-ui) var(--dq-ease-settle);
 }
+/* The list has its own line. A second see-through one under each tab made it
+   brighter there. */
+starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]) {
+  --sl-tab-color-border: transparent;
+}
 starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   --sl-tab-color-border: var(--dq-faint);
   color: var(--dq-ink);
+}
+/* All five frameworks fit a phone 360 pixels wide. */
+@media (width < 30rem) {
+  starlight-tabs .tab > [role="tab"] {
+    padding-inline: 0.6rem;
+  }
+}
+/* One line that glides to the chosen tab. Browsers that can't tie it to the tab
+   keep the tab's own. */
+@supports (position-anchor: --tab) and (left: anchor(left)) {
+  starlight-tabs .tab > [role="tab"][aria-selected="true"] {
+    --sl-tab-color-border: transparent;
+    anchor-name: --tab;
+  }
+  /* Starlight unselects every tab before it selects the new one, and Chrome can
+     measure the page in between. The tab in focus holds the line meanwhile. */
+  starlight-tabs
+    [role="tablist"]:not(:has([aria-selected="true"]))
+    [role="tab"]:focus {
+    anchor-name: --tab;
+  }
+  starlight-tabs [role="tablist"]::after {
+    content: "";
+    position: absolute;
+    position-anchor: --tab;
+    left: anchor(left);
+    right: anchor(right);
+    bottom: -2px;
+    height: 2px;
+    background: var(--sl-color-text-accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    starlight-tabs [role="tablist"]::after {
+      transition:
+        left var(--dq-duration-ui) var(--dq-ease-settle),
+        right var(--dq-duration-ui) var(--dq-ease-settle);
+    }
+  }
 }
 
 /* High contrast drops fills and shadows, so the current page and the chosen tab
@@ -189,6 +235,9 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+  starlight-tabs [role="tablist"]::after {
+    background: Highlight;
   }
   .right-sidebar-panel a[aria-current="true"] {
     color: CanvasText;
