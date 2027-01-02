@@ -81,6 +81,23 @@ test('on a phone, the keyboard shows each suggestion whole', async ({
   }
 });
 
+test('the choices on the agent page are easy to tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/agent');
+  const choices = page.getByRole('group', { name: 'Show the invoices as' });
+  for (const label of await choices.locator('label').all())
+    expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(32);
+  // In the page's own colour, like the Lab's slider.
+  const [accent, ink] = await choices
+    .getByRole('radio')
+    .first()
+    .evaluate((radio) => [
+      getComputedStyle(radio).accentColor,
+      getComputedStyle(document.body).color,
+    ]);
+  expect(accent).toBe(ink);
+});
+
 test('the agent page cuts no amount off with text twice as large', async ({
   page,
 }) => {
