@@ -77,7 +77,6 @@ onUnmounted(() => request.abort());
         :key="page.number"
         :aria-label="`People, page ${page.number}`"
         :state="page.people || page.failed ? 'ready' : 'pending'"
-        :timing="page.failed ? { duration: 0 } : undefined"
       >
         <template #placeholder>
           <ul class="people">

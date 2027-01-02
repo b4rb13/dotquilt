@@ -7,7 +7,7 @@ export default function Loading() {
     <div className="report">
       <p role="status">Loading the report…</p>
       <SkeletonLine style={{ width: '40%' }} />
-      <SkeletonText lines={3} />
+      <SkeletonText fit="text" lines={3} />
     </div>
   );
 }

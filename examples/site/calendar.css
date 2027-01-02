@@ -1,0 +1,36 @@
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The column of the month's first day. */
+.month li:first-child {
+  grid-column-start: var(--first);
+}
+.day {
+  min-height: 72px;
+  padding: 6px;
+  border: 1px solid;
+  /* One line between two days, not two. */
+  margin: 0 -1px -1px 0;
+}
+.day time {
+  display: block;
+  font-size: 12px;
+  line-height: 20px;
+}
+/* An event and its placeholder are the same box, so no week changes height. */
+.event {
+  display: block;
+  box-sizing: border-box;
+  height: 24px;
+  margin: 0;
+  padding-inline: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

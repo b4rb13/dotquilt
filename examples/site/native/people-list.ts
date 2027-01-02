@@ -47,7 +47,7 @@ async function load(): Promise<void> {
   const region = pages.lastElementChild as LoadingRegion;
   const rows = region.querySelector('[data-rows]') as Element;
   region.setAttribute('aria-label', `People, page ${number}`);
-  region.update({ state: 'pending', timing: undefined });
+  region.update({ state: 'pending' });
   loading = true;
   failed = false;
   near.disconnect();
@@ -70,7 +70,7 @@ async function load(): Promise<void> {
   } catch {
     failed = true;
     rows.replaceChildren(copy('#failed'));
-    region.update({ state: 'ready', timing: { duration: 0 } });
+    region.update({ state: 'ready' });
     button.textContent = 'Try again';
   }
   loading = false;

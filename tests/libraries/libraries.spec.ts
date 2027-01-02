@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 
 // The chart and table libraries people use, behind Dotquilt's loaders
@@ -5,13 +6,19 @@ import { expect, type Page, test } from '@playwright/test';
 // the site's guides.
 
 interface Landing {
-  kind: string;
+  kind?: string;
   points?: { x: number; y: number }[];
   bars?: { x: number; y: number; width: number; height: number }[];
 }
 declare global {
   interface Window {
     landings: Record<string, Landing | null>;
+    drawnTarget: (
+      loader: Element,
+      region: Element,
+      target: string | undefined,
+      variant: string,
+    ) => Landing | null;
   }
 }
 
@@ -25,8 +32,21 @@ const charts = [
 const region = (page: Page, name: string) =>
   page.getByRole('group', { name, exact: true });
 
-/** Records where each chart's marks are sent, as its handoff starts. */
+/**
+ * Records where each chart's marks are sent, as its handoff starts: what its
+ * `targetProvider` returns, or what the loader's own code finds in the page.
+ */
 async function recordLandings(page: Page) {
+  const finder = await readFile(
+    new URL(
+      '../../packages/core/dist/internal/drawn-target.js',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  await page.addInitScript(
+    `${finder.replace(/^export /gm, '').replace(/^\{[^}]*\};?$/gm, '')};window.drawnTarget = drawnTarget;`,
+  );
   await page.addInitScript(() => {
     window.landings = {};
     document.addEventListener(
@@ -35,6 +55,8 @@ async function recordLandings(page: Page) {
         const host = event.target as HTMLElement;
         const loader = host.querySelector('dotquilt-chart-loader') as
           | (HTMLElement & {
+              target?: string;
+              variant: string;
               targetProvider?: (size: {
                 width: number;
                 height: number;
@@ -44,7 +66,8 @@ async function recordLandings(page: Page) {
         if (!loader) return;
         const { width, height } = loader.getBoundingClientRect();
         window.landings[host.getAttribute('aria-label') ?? ''] =
-          loader.targetProvider?.({ width, height }) ?? null;
+          loader.targetProvider?.({ width, height }) ??
+          window.drawnTarget(loader, host, loader.target, loader.variant);
       },
       true,
     );
@@ -102,38 +125,46 @@ test('the marks land on the line and the bars each library really draws', async 
   const landings = await page.evaluate(() => window.landings);
   for (const name of charts) expect(landings[name], name).not.toBeNull();
 
-  // Recharts' dots sit on its line: the marks start and end at the outer two.
-  const dots = await region(page, 'Revenue by month').evaluate((host) => {
-    const box = host.getBoundingClientRect();
-    return Array.from(host.querySelectorAll('.recharts-line-dot'), (dot) => {
-      const { left, top, width, height } = dot.getBoundingClientRect();
-      return {
-        x: left + width / 2 - box.left,
-        y: top + height / 2 - box.top,
-      };
+  // Recharts' shapes, already at the size they keep: a chart that is still
+  // growing from zero would send the marks nowhere.
+  const drawn = (name: string, selector: string) =>
+    region(page, name).evaluate((host, selector) => {
+      const box = (
+        host.querySelector('.recharts-wrapper') ?? host
+      ).getBoundingClientRect();
+      return Array.from(host.querySelectorAll(selector), (shape) => {
+        const { x, y, width, height } = shape.getBoundingClientRect();
+        return { x: x - box.x, y: y - box.y, width, height };
+      });
+    }, selector);
+  // The path's own size: Firefox counts the line's thickness in its box.
+  const curve = await region(page, 'Revenue by month')
+    .locator('.recharts-line-curve')
+    .evaluate((path: SVGPathElement) => {
+      const { width, height } = path.getBBox();
+      return { width, height };
     });
-  });
-  expect(dots).toHaveLength(6);
-  const line = landings['Revenue by month']?.points ?? [];
-  for (const [mark, dot] of [
-    [line[0], dots[0]],
-    [line.at(-1), dots.at(-1)],
-  ]) {
-    expect(Math.abs((mark?.x ?? 0) - (dot?.x ?? 0))).toBeLessThan(1);
-    expect(Math.abs((mark?.y ?? 0) - (dot?.y ?? 0))).toBeLessThan(1);
-  }
-
-  // Its bars, at their full height.
-  const drawn = await region(page, 'Revenue bars').evaluate((host) =>
-    Array.from(
-      host.querySelectorAll('.recharts-bar-rectangle path'),
-      (bar) => bar.getBoundingClientRect().height,
-    ),
+  const points = landings['Revenue by month']?.points ?? [];
+  expect(points.length).toBeGreaterThan(5);
+  const reach = (values: number[]) => Math.max(...values) - Math.min(...values);
+  expect(Math.abs(reach(points.map(({ x }) => x)) - curve.width)).toBeLessThan(
+    3,
   );
+  expect(Math.abs(reach(points.map(({ y }) => y)) - curve.height)).toBeLessThan(
+    3,
+  );
+  expect(curve.height).toBeGreaterThan(10);
+
   const bars = landings['Revenue bars']?.bars ?? [];
+  const real = await drawn('Revenue bars', '.recharts-bar-rectangle path');
   expect(bars).toHaveLength(6);
-  for (const [i, bar] of bars.entries())
-    expect(Math.abs(bar.height - (drawn[i] ?? 0))).toBeLessThan(1);
+  for (const [i, bar] of bars.entries()) {
+    expect(bar.height).toBeGreaterThan(10);
+    for (const side of ['x', 'width', 'height'] as const)
+      expect(Math.abs(bar[side] - (real[i]?.[side] ?? 0)), side).toBeLessThan(
+        1,
+      );
+  }
 
   expect(landings['Chart.js line']?.points).toHaveLength(6);
   expect(landings['Chart.js bars']?.bars).toHaveLength(6);

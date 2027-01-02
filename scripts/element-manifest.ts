@@ -201,3 +201,50 @@ export function vscodeData(elements: readonly ElementSpec[]) {
     })),
   };
 }
+
+/**
+ * Types for writing the elements in JSX outside React 19, which has a package
+ * of its own: Preact, Solid and React 18 each pass their own HTML attributes.
+ */
+export function jsxTypes(elements: readonly ElementSpec[]) {
+  const comment = (text: string, indent: string) =>
+    `${indent}/** ${text.replaceAll('*/', '*\\/').replaceAll('\n', `\n${indent} * `)} */`;
+  const named = new Set<string>();
+  const body = elements.map((element) => {
+    // A framework sets a property where the element has one, and otherwise an
+    // attribute, so `min-display` and `minDisplay` both work.
+    const props = new Map<string, { type: string; description: string }>();
+    for (const { name, type, description, readonly } of element.properties)
+      if (!readonly) props.set(name, { type, description });
+    for (const { name, type, description } of attributes(element))
+      if (!props.has(name))
+        props.set(name, {
+          type: type?.text ?? 'string',
+          description: description ?? '',
+        });
+    const lines = [...props].map(([name, { type, description }]) => {
+      for (const [word] of type
+        .replaceAll(/'[^']*'/g, '')
+        .matchAll(/\b[A-Z]\w+/g))
+        if (word !== 'Pick') named.add(word);
+      // Keeps the built-in names in the editor's list.
+      const open = type.replace(
+        / \| string$/,
+        type.includes("'") ? ' | (string & {})' : ' | string',
+      );
+      return `${comment(description, '    ')}\n    ${/\W/.test(name) ? `'${name}'` : name}?: ${open} | undefined;`;
+    });
+    return `${comment(usage(element), '  ')}\n  '${element.tag}': Base & {\n${lines.join('\n')}\n  };`;
+  });
+  return `import type { ${[...named].sort().join(', ')} } from './index.js';
+
+/**
+ * Every Dotquilt element with its attributes and properties, for a
+ * framework's \`JSX.IntrinsicElements\`. \`Base\` is that framework's type for
+ * the attributes of any HTML element.
+ */
+export interface DotquiltElements<Base = unknown> {
+${body.join('\n')}
+}
+`;
+}

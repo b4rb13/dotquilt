@@ -34,7 +34,6 @@ const ready = computed(() => failed.value || invoices.value !== null);
   <LoadingRegion
     aria-label="Invoices"
     :state="ready ? 'ready' : 'pending'"
-    :timing="failed ? { duration: 0 } : undefined"
   >
     <template #placeholder>
       <TableLoader :rows="5" :row-height="40" :columns="invoiceColumns" />

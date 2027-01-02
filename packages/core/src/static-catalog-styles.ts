@@ -1,13 +1,14 @@
 import {
   circleEdge,
   customLine,
-  customStart,
   customTextLines,
   customTiles,
   customTypingDots,
   dotGrid,
+  fillWidth,
   fitLines,
   lineHeight,
+  lineRows,
   lineTrim,
   markColor,
   markLineHeights,
@@ -25,15 +26,15 @@ import {
 // its utilities in a layer after `base`, and any rule outside a layer would beat
 // them: `w-3/5` would do nothing until the element was defined.
 const staticDots = `${dotGrid()};opacity:${restOpacity}`;
-const staticLineDots = `${dotGrid('0 0')};opacity:${restOpacity}`;
+const staticLineDots = `${dotGrid('line')};opacity:${restOpacity}`;
 export const staticLineStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-line{display:block;width:100%;height:${lineHeight};position:relative;border-radius:999px;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-line [data-dotquilt-static]{border:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-line', '[data-dotquilt-static]', ['dot'])}`,
+    `@layer base{dotquilt-skeleton-line{display:block;${fillWidth};height:${lineHeight};position:relative;overflow:hidden}}dotquilt-skeleton-line [data-dotquilt-static]{position:absolute;inset:0;${staticLineDots};@media(forced-colors:active){border:1px dotted}}${lineRows('dotquilt-skeleton-line', '[data-dotquilt-static]')}`,
   ]);
 // Built inside a pure call, so bundlers drop it from loaders without a circle.
 export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
   Object.freeze([
-    `@layer base{dotquilt-skeleton-circle{display:block;width:2.5rem;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;${circleEdge}}}@media(forced-colors:active){dotquilt-skeleton-circle{mask:none}}dotquilt-skeleton-circle [data-dotquilt-static]{display:block;position:absolute;inset:0;${staticDots}}@media(forced-colors:active){dotquilt-skeleton-circle [data-dotquilt-static]{border:1px dotted CanvasText}}${wholeCircle('dotquilt-skeleton-circle', '[data-dotquilt-static]')}`,
+    `@layer base{dotquilt-skeleton-circle{display:block;width:2.5rem;aspect-ratio:1;position:relative;border-radius:50%;overflow:hidden;${circleEdge}}}dotquilt-skeleton-circle [data-dotquilt-static]{position:absolute;inset:0;${staticDots};@media(forced-colors:active){border:1px dotted}}@media(forced-colors:active){dotquilt-skeleton-circle{mask:none}}${wholeCircle('dotquilt-skeleton-circle', '[data-dotquilt-static]')}`,
   ]))();
 // `[fit=text][fit]` beats the line height of squares and dashes, which comes
 // later (staticTextMarkStyles). A custom mark's own height beats both.
@@ -42,7 +43,7 @@ export const staticCircleStyles: readonly string[] = /* @__PURE__ */ (() =>
 // the host's gap; the fallback then uses the host's default gap directly.
 export const staticTextStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
-    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots}}@media(forced-colors:active){dotquilt-skeleton-text [data-dotquilt-static-line]{outline:1px dotted CanvasText}}${lineTrim(() => 'dotquilt-skeleton-text', '[data-dotquilt-static-line]', ['dot'])}${fitLines('dotquilt-skeleton-text[fit=text][fit]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
+    `@layer base{dotquilt-skeleton-text{display:grid;position:relative;gap:.5em}}dotquilt-skeleton-text [data-dotquilt-static],dotquilt-skeleton-text :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){display:grid;gap:inherit}dotquilt-skeleton-text:state(unstyled) [data-dotquilt-static],dotquilt-skeleton-text:state(unstyled) :is([data-dotquilt-react-static],[data-dotquilt-wrapper-static]){gap:.5em}dotquilt-skeleton-text [data-dotquilt-static-line]{display:block;height:${lineHeight};border-radius:999px;${staticLineDots};@media(forced-colors:active){outline:1px dotted}}${lineTrim('dotquilt-skeleton-text', '[data-dotquilt-static-line]')}${fitLines('dotquilt-skeleton-text[fit=text][fit]', '[data-dotquilt-static]', '[data-dotquilt-static-line]')}`,
   ]);
 export const staticTypingStyles: readonly string[] =
   /* @__PURE__ */ Object.freeze([
@@ -58,16 +59,10 @@ export const staticLineMarkStyles: readonly string[] =
     markShapes(
       (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
       '[data-dotquilt-static]',
-      '0 0',
+      'line',
     ) +
       `@layer base{${markLineHeights((mark) => `dotquilt-skeleton-line[mark=${mark}]`)}}` +
-      lineTrim(
-        (mark) => `dotquilt-skeleton-line[mark=${mark}]`,
-        '[data-dotquilt-static]',
-        ['square', 'dash'],
-      ) +
-      customTiles(staticLine) +
-      customStart(staticLine),
+      customTiles(staticLine, 'line'),
     // Its own rule: a browser without :has() drops only this one.
     customLine(
       'dotquilt-skeleton-line:has([data-dotquilt-static]>svg[data-dotquilt-mark])',
@@ -92,16 +87,11 @@ export const staticTextMarkStyles: readonly string[] =
     markShapes(
       (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
       '[data-dotquilt-static-line]',
-      '0 0',
+      'line',
     ) +
       markLineHeights(
         (mark) =>
           `dotquilt-skeleton-text[mark=${mark}] [data-dotquilt-static-line]`,
-      ) +
-      lineTrim(
-        (mark) => `dotquilt-skeleton-text[mark=${mark}]`,
-        '[data-dotquilt-static-line]',
-        ['square', 'dash'],
       ) +
       customTextLines(
         'dotquilt-skeleton-text [data-dotquilt-static-line][data-dotquilt-static-line]',

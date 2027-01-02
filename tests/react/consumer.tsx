@@ -4,6 +4,7 @@ import {
   type HandoffDetail,
   LoadingRegion,
   SkeletonBlock,
+  SuspenseRegion,
 } from '@dotquilt/react';
 import { LoadingRegion as FamilyRegion } from '@dotquilt/react/region';
 import { reactRegionStyles, reactSkeletonStyles } from '@dotquilt/react/server';
@@ -43,6 +44,19 @@ const family = (
     <FamilySkeleton />
   </FamilyRegion>
 );
+const suspense = (
+  <SuspenseRegion
+    ref={region}
+    refreshing
+    delay={200}
+    aria-label="Team"
+    placeholder={<SkeletonBlock />}
+  >
+    Content that suspends
+  </SuspenseRegion>
+);
+// @ts-expect-error the boundary decides the state
+const ownState = <SuspenseRegion state="pending" />;
 // @ts-expect-error readiness is application-owned and has exactly three states
 const invalid = <LoadingRegion state="success" />;
 // @ts-expect-error a library primitive does not own application content
@@ -52,6 +66,8 @@ const invalidStyle: DotquiltStyle = { '--dotquilt-color': {} };
 void [
   example,
   family,
+  suspense,
+  ownState,
   invalid,
   invalidChild,
   invalidStyle,
@@ -161,8 +177,11 @@ const inline = (
   </TextLoader>
 );
 const richInline: import('@dotquilt/react/text').TextLoaderProps = {
-  // @ts-expect-error TextLoader children are plain text; rich composition uses LoadingRegion
-  children: <button type="button">Action</button>,
+  children: (
+    <>
+      <strong>12</strong> of <a href="#all">30</a>
+    </>
+  ),
 };
 // @ts-expect-error text handoff options are numbers
 lock({ reelMs: 'fast' });

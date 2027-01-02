@@ -9,6 +9,7 @@ head:
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import Preview from '../../../../components/Preview.astro';
+import HeadingsDemo from '../../../../components/demos/HeadingsDemo.astro';
 import TableDemo from '../../../../components/demos/TableDemo.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import tableTsx from '../../../../../../../examples/site/react/invoice-table.tsx?raw';
@@ -38,6 +39,139 @@ Describe the columns and set how many rows to show. The handoff reads your real 
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, TableLoader } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Invoices"
+      state={invoices ? 'ready' : 'pending'}
+      placeholder={
+        <TableLoader
+          rows={5}
+          rowHeight={40}
+          columns={[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]}
+        />
+      }
+    >
+      {invoices && <InvoiceTable invoices={invoices} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, TableLoader } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Invoices" :state="invoices ? 'ready' : 'pending'">
+        <template #placeholder>
+          <TableLoader
+            :rows="5"
+            :row-height="40"
+            :columns="[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]"
+          />
+        </template>
+        <InvoiceTable v-if="invoices" :invoices="invoices" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, TableLoader } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Invoices" state={invoices ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <TableLoader
+          rows={5}
+          rowHeight={40}
+          columns={[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]}
+        />
+      {/snippet}
+      {#if invoices}<InvoiceTable {invoices} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, TableLoader] -->
+    <dotquilt-region aria-label="Invoices" [state]="invoices() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <dotquilt-table-loader
+          [rows]="5"
+          [rowHeight]="40"
+          [columns]="[{ kind: 'text', width: 2 }, { kind: 'number' }, { kind: 'date' }]"
+        />
+      </div>
+      @if (invoices(); as invoices) {
+        <app-invoice-table [invoices]="invoices" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Invoices">
+      <!-- columns as an attribute: from 0.6.0 -->
+      <dotquilt-table-loader
+        slot="placeholder"
+        rows="5"
+        row-height="40"
+        columns="text:2 number date"
+      ></dotquilt-table-loader>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerTableLoader } from 'dotquilt/table';
+
+      registerLoadingRegion();
+      registerTableLoader();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### Columns in short
+
+From 0.6.0 you can write the columns as text: the kinds in order, each with its share of the width after a colon. It works in every package, and in HTML as an attribute:
+
+```tsx
+<TableLoader rows={5} rowHeight={40} columns="text:2 number date" />
+```
+
+When you don't know yet what the columns will hold, give only their number: `columns={4}` draws four columns of text.
+
+### Columns aligned to a side
+
+Numbers sit at the end of their column, as their digits usually do, and everything else at the start. If your table does it differently, say so with `align` (from 0.6.0): `start`, or `end` for a last column that closes the row.
+
+```tsx
+<TableLoader
+  rows={5}
+  rowHeight={40}
+  columns={[
+    { kind: 'text', width: 2 },
+    { kind: 'number', align: 'start' },
+    { kind: 'badge', align: 'end' },
+  ]}
+/>
+```
+
+In short: `columns="text:2 number:start badge:end"`. On a right-to-left page the sides turn around with the text.
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={tableTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="InvoiceTable.tsx" />
     <Code code={dataTs} lang="ts" title="data.ts" />
   </TabItem>
@@ -60,7 +194,7 @@ Describe the columns and set how many rows to show. The handoff reads your real 
   </TabItem>
 </Tabs>
 
-The header loads with the rows here, which suits a table that loads once. If yours searches, sorts or pages, [keep the header still above the region](#line-up-with-a-header-above).
+The header loads with the rows here, which suits a table that loads once. If yours searches, sorts or pages, [show its headings while it loads](#keep-the-headings-on-screen).
 
 With a `targetProvider`, the table uses the `rows` handoff instead: each cell's marks form its characters, glyph by glyph, and the rows you pass as the region's **reveal targets** settle in one after another.
 
@@ -72,7 +206,7 @@ With pagination, a search or a new order, keep the rows on screen while the next
 
 It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you. To keep the page and the order in the URL, see [Next.js](/docs/guides/react/#paging-and-sorting-through-the-url), [Nuxt](/docs/guides/vue/#nuxt) or [SvelteKit](/docs/guides/svelte/#paging-and-sorting).
 
-When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the header on screen then too, [give it a table of its own](#line-up-with-a-header-above).
+When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the headings on screen then too, [show them in the placeholder](#keep-the-headings-on-screen).
 
 ### When the real table is longer or shorter
 
@@ -86,26 +220,64 @@ It counts every visible `<tr>` or `role="row"`, header included. So count the he
 
 `rowHeight` is one whole row, with the line under it. In most tables a cell of 40 px with a 1 px border makes a row of 41 px, so `rowHeight={41}`; with 40, a table of six rows grows by 6 px when it arrives. To be sure, measure a `<tr>` in your browser's developer tools.
 
+### Keep the headings on screen
+
+You know the headings before the data arrives, so show them. Put your table's header in the placeholder, above the loader, and the same header in the table inside the region. From 0.6.0 the headings stay still while each row's marks turn into that row:
+
+<Preview label="A table with its headings on screen">
+  <HeadingsDemo />
+</Preview>
+
+```tsx
+const head = (
+  <>
+    <colgroup>
+      <col style={{ width: '50%' }} />
+      <col style={{ width: '25%' }} />
+      <col style={{ width: '25%' }} />
+    </colgroup>
+    <thead>
+      <tr><th>Customer</th><th>Status</th><th>Total</th></tr>
+    </thead>
+  </>
+);
+
+<LoadingRegion
+  aria-label="Orders"
+  state={orders ? 'ready' : 'pending'}
+  placeholder={
+    <>
+      <table className="orders">{head}</table>
+      <TableLoader rows={5} rowHeight={44} columns="text:2 badge number" />
+    </>
+  }
+>
+  {orders && (
+    <table className="orders">
+      {head}
+      <tbody>{/* your rows */}</tbody>
+    </table>
+  )}
+</LoadingRegion>
+```
+
+- **Widths:** give the table `width: 100%` and `table-layout: fixed`, so that the columns don't move when the rows arrive.
+- **Padding:** for marks that start and end where the headings do, give the loader `box-sizing: border-box` and your cells' side padding, less 4 px at the start and 10 px at the end: `padding-inline: 12px 6px` for cells with 16 px.
+- **`rows`:** count only the rows of data.
+- **Screen readers** skip the placeholder, so nobody hears the headings twice.
+
 ### Fewer columns on a phone
 
 If your table hides columns on a small screen, give the placeholder a loader for each width, and show the right one with CSS. The server doesn't know the screen, so this is right from the first paint too, and only the loader on screen draws:
 
 ```tsx
-const phone = [{ kind: 'text', width: 2 }, { kind: 'number' }] as const;
-const desktop = [
-  { kind: 'text', width: 2 },
-  { kind: 'text', width: 2 },
-  { kind: 'badge' },
-  { kind: 'number' },
-] as const;
-
 <LoadingRegion
   aria-label="Invoices"
   state={invoices ? 'ready' : 'pending'}
   placeholder={
     <>
-      <TableLoader className="on-phone" rows={5} rowHeight={41} columns={phone} />
-      <TableLoader className="on-desktop" rows={5} rowHeight={41} columns={desktop} />
+      <TableLoader className="on-phone" rows={5} rowHeight={41} columns="text:2 number" />
+      <TableLoader className="on-desktop" rows={5} rowHeight={41} columns="text:2 text:2 badge number" />
     </>
   }
 >
@@ -153,15 +325,15 @@ The lines belong to rows, so take them away when the region shows an error inste
 
 ### Line up with a header above
 
-While a table is `refreshing`, its header stays on screen with its rows. To show the header during the first load too, or whenever you go back to `pending`, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
+If the header can't be part of the region, for example because it sticks to the top of the page, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
 
 When the header stays put above the region, give the loader about the padding your cells have, so the marks start under the header's words, and the line your first row has:
 
 ```css
 dotquilt-table-loader {
   box-sizing: border-box;
-  /* 4px less than the cells' padding: marks start 4px in. */
-  padding-inline: 12px;
+  /* For cells with 16px: marks start 4px in, and end 10px in. */
+  padding-inline: 12px 6px;
   border-top: 1px solid var(--border);
 }
 ```
@@ -176,7 +348,7 @@ Try them in the [playground](/playground/?component=table): the code follows eve
 | --- | --- | --- | --- | --- |
 | `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100, and up to 1,000 cells: 50 rows with 20 columns. |
 | `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
-| | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
+| `columns` | `columns` | `{ kind, width?, align? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) its share of the width, and [the side it sits on](#columns-aligned-to-a-side). Up to 20. A list, or [its short form](#columns-in-short). |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |

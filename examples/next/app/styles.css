@@ -104,13 +104,6 @@ main button:hover {
 .report :is(p, ul) {
   margin: 0;
 }
-/* Lines as tall as this page's text, from the Skeleton page's "Matching your
-   text's line height". */
-.report dotquilt-skeleton-text {
-  --text-line: 18px;
-  gap: calc(1lh - var(--text-line));
-  margin-block: calc((1lh - var(--text-line)) / 2);
-}
 .invoices {
   width: 100%;
   border-collapse: collapse;

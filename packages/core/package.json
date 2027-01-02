@@ -96,6 +96,9 @@
       "types": "./dist/marks.d.ts",
       "import": "./dist/marks.js"
     },
+    "./jsx": {
+      "types": "./dist/jsx.d.ts"
+    },
     "./styles/*.css": "./dist/*.css"
   },
   "scripts": {

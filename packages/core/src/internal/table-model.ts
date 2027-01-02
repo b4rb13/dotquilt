@@ -12,21 +12,56 @@ const defaults: readonly TableColumn[] = /* @__PURE__ */ Object.freeze([
   Object.freeze({ kind: 'text' as const, width: 1 }),
   Object.freeze({ kind: 'text' as const, width: 1 }),
 ]);
+/** Whether a column's content sits at its end, as numbers do unless told. */
+export const atEnd = (
+  kind: string,
+  align: TableColumn['align'] = kind === 'number' ? 'end' : 'start',
+): boolean => align === 'end';
+/** The `columns` attribute, such as `text:2 number:start` or `3`, as its list. */
+const readColumns = (value: string) =>
+  value
+    .trim()
+    // A count alone: that many of text. 21 is enough to report the limit.
+    .replace(/^\d+$/, (count) => 'text '.repeat(Math.min(+count, 21)).trim())
+    .split(/[\s,]+/)
+    .map((column) => {
+      const [kind, ...rest] = column.split(':');
+      const align = /^[se]/.test(rest.at(-1) ?? '') ? rest.pop() : undefined;
+      return {
+        kind: kind as TableColumn['kind'],
+        width: Number(rest.length > 1 ? Number.NaN : (rest[0] ?? 1)),
+        align: align as TableColumn['align'],
+      };
+    });
+/** The list as its attribute. */
+export const columnsText = (columns: readonly TableColumn[]): string =>
+  columns
+    .map(({ kind, width = 1, align }) =>
+      [kind, width === 1 ? '' : width, align].filter(Boolean).join(':'),
+    )
+    .join(' ');
 export function tableColumns(
-  value: readonly TableColumn[] | undefined,
+  input: readonly TableColumn[] | string | number | undefined,
   report: (code: string) => void = () => {},
 ): readonly TableColumn[] {
-  if (value === undefined) return defaults;
+  if (input === undefined) return defaults;
   try {
+    const value = typeof input === 'object' ? input : readColumns(`${input}`);
     if (!Array.isArray(value) || !value.length) throw new TypeError();
     if (value.length > 20) report('table-limit');
     return Object.freeze(
       Array.from(value.slice(0, 20), (c) => {
         const kind = c?.kind,
-          width = c?.width ?? 1;
-        if (!cellKinds.includes(kind) || !Number.isFinite(width) || width <= 0)
+          width = c?.width ?? 1,
+          align = c?.align;
+        if (
+          !cellKinds.includes(kind) ||
+          !Number.isFinite(width) ||
+          width <= 0 ||
+          !['start', 'end', undefined].includes(align)
+        )
           throw new TypeError();
-        return Object.freeze({ kind, width });
+        return Object.freeze(align ? { kind, width, align } : { kind, width });
       }),
     );
   } catch {
@@ -51,7 +86,7 @@ function columnLayout(width: number, columns: readonly TableColumn[]) {
   let x = 0;
   return columns.map((c) => {
     const w = width * ((c.width ?? 1) / max / total);
-    const out = { x, width: w, kind: c.kind };
+    const out = { x, width: w, kind: c.kind, align: c.align };
     x += w;
     return out;
   });
@@ -83,23 +118,26 @@ export function tableCells(
           rowIndex: r,
           columnIndex: c,
           kind: col.kind,
+          align: col.align,
           glyphs: noGlyphs,
         }),
       );
   return Object.freeze({ kind: 'table', cells: Object.freeze(cells), rtl });
 }
 /** Each bar's start and length in a column of this kind, as shares of it. */
-const staticBars = (
-  kind: TableColumn['kind'],
-): readonly (readonly [start: number, length: number])[] =>
-  kind === 'date'
-    ? [0.02, 0.25, 0.48].map((start) => [start, 0.16] as const)
-    : [
-        [
-          kind === 'number' ? 0.3 : 0.02,
-          kind === 'badge' ? 0.42 : 0.68,
-        ] as const,
-      ];
+const staticBars = ({
+  kind,
+  align,
+}: TableColumn): readonly (readonly [start: number, length: number])[] => {
+  const [starts, length] =
+    kind === 'date'
+      ? [[0.02, 0.25, 0.48], 0.16]
+      : [[0.02], kind === 'badge' ? 0.42 : 0.68];
+  const shift = atEnd(kind, align)
+    ? 0.93 - length - (starts.at(-1) as number)
+    : 0;
+  return starts.map((start) => [start + shift, length] as const);
+};
 /**
  * The table before JavaScript, one path per column: each cell's two rows of
  * dots, where the idle (`tableField`) draws them. The outline stretches to the
@@ -115,12 +153,12 @@ export function tableStaticParts(
   columns: readonly TableColumn[],
 ): readonly Readonly<Record<string, string>>[] {
   const dots =
-    rows * columns.reduce((n, c) => n + staticBars(c.kind).length, 0) <= 300;
+    rows * columns.reduce((n, c) => n + staticBars(c).length, 0) <= 300;
   const short = (n: number) => +n.toFixed(1);
   // From the top of the first dots to the bottom of the second.
   const thick = Math.min(13.4, height);
-  return columnLayout(100, columns).map(({ x, width, kind }) => {
-    const bars = staticBars(kind).map(
+  return columnLayout(100, columns).map(({ x, width, ...column }) => {
+    const bars = staticBars(column).map(
       ([start, length]) =>
         [short(x + width * start), short(width * length)] as const,
     );
@@ -228,8 +266,8 @@ export function tableStaticMarks(
     width,
     rowHeight,
     paths,
-    bars: columnLayout(100, columns).flatMap(({ x, width, kind }) =>
-      staticBars(kind).map(([start, length]) => ({
+    bars: columnLayout(100, columns).flatMap(({ x, width, ...column }) =>
+      staticBars(column).map(([start, length]) => ({
         x: `${+(x + width * start).toFixed(2)}%`,
         width: `${+(width * length).toFixed(2)}%`,
       })),
@@ -301,7 +339,7 @@ export interface StaticTableLayout {
 export function staticTableLayout(
   rows = 5,
   rowHeight = 32,
-  columns?: readonly TableColumn[],
+  columns?: readonly TableColumn[] | string | number,
   mark?: string,
   id = '',
 ): StaticTableLayout {

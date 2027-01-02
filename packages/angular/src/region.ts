@@ -68,23 +68,56 @@ export class DotquiltRefreshIndicator {}
   },
 })
 export class LoadingRegion extends Loader<NativeLoadingRegion> {
+  /**
+   * Whether the content is loading: `pending` shows the placeholder,
+   * `refreshing` keeps the content usable with a quiet cue, `ready` hands over.
+   * @default 'ready'
+   */
   readonly state = input<LoadingState>('ready');
   /** Names one load. A new name starts a new load, even when the state stays the same. */
   readonly cycle = input<string | number>();
-  /** Milliseconds to wait before showing the placeholder. */
+  /**
+   * Milliseconds to wait before showing the placeholder, so fast loads don't
+   * flicker. Up to 10000.
+   * @default 0
+   */
   readonly delay = input<number>();
-  /** Milliseconds a placeholder stays once shown. */
+  /**
+   * Once a placeholder shows, keep it at least this many milliseconds, so it
+   * never flashes. Up to 10000.
+   * @default 0
+   */
   readonly minDisplay = input<number>();
-  /** `changes` shows which values changed when a refresh lands. */
+  /**
+   * What shows when a refresh lands. `changes` draws a short run of marks where
+   * a value changed, and the new value comes in as they leave; everything else
+   * stays still.
+   * @default 'none'
+   */
   readonly refreshEffect = input<RefreshEffect>();
+  /**
+   * The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing`
+   * changes the curve of chart and custom handoffs; the default one has its
+   * own.
+   */
   readonly timing = input<Timing>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Pick<Animations<'region'>, 'handoff'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<RegionPreset>();
+  /**
+   * Parts of the content that settle in turn under a custom handoff, or a
+   * TableLoader with a `targetProvider`.
+   */
   readonly revealTargets = input<readonly RevealTarget[]>();
   protected readonly placeholder = contentChild(DotquiltPlaceholder);
   protected readonly initial = first(() => ({ state: this.state() }));
   constructor() {
     super();
+    this.registerFirst(registerLoadingRegion);
     this.connect(registerLoadingRegion, () => ({
       state: this.state(),
       cycle: this.cycle(),

@@ -53,6 +53,105 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
 
 <Tabs syncKey="framework">
   <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Team member"
+      state={member ? 'ready' : 'pending'}
+      placeholder={
+        <div className="member">
+          <SkeletonCircle />
+          <SkeletonText lines={2} />
+        </div>
+      }
+    >
+      {member && <MemberCard member={member} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Team member" :state="member ? 'ready' : 'pending'">
+        <template #placeholder>
+          <div class="member">
+            <SkeletonCircle />
+            <SkeletonText :lines="2" />
+          </div>
+        </template>
+        <MemberCard v-if="member" :member="member" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, SkeletonCircle, SkeletonText } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Team member" state={member ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <div class="member">
+          <SkeletonCircle />
+          <SkeletonText lines={2} />
+        </div>
+      {/snippet}
+      {#if member}<MemberCard {member} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonCircle, SkeletonText] -->
+    <dotquilt-region aria-label="Team member" [state]="member() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <div class="member">
+          <dotquilt-skeleton-circle />
+          <dotquilt-skeleton-text [lines]="2" />
+        </div>
+      </div>
+      @if (member(); as member) {
+        <app-member-card [member]="member" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Team member">
+      <div slot="placeholder" class="member">
+        <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </div>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerSkeletonCircle, registerSkeletonText } from 'dotquilt/skeleton';
+
+      registerLoadingRegion();
+      registerSkeletonCircle();
+      registerSkeletonText();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
     <Code code={memberCard.replaceAll("'../data'", "'./data'")} lang="tsx" title="MemberCard.tsx" />
   </TabItem>
   <TabItem label="Vue">
@@ -86,6 +185,38 @@ Give a SkeletonBlock the image's own class, or the same `aspect-ratio`. Until 0.
 ```
 
 Data that has arrived doesn't mean the photo has. [Images](/docs/guides/images/) shows how to keep the block until the file is there.
+
+### Avatars that overlap
+
+Where one placeholder lies on another, as in a stack of avatars or a photo on a cover image, the dots of both show. Give the one on top the page's background, and they no longer mix. An overlap of 8 px, one step of the dots, cuts none of them in half:
+
+<Preview label="Four people loading">
+  <dotquilt-region state="pending" aria-label="People on this project">
+    <div slot="placeholder" class="stack-demo">
+      <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+    </div>
+    <div class="stack-demo"><span class="stack-face">AL</span><span class="stack-face">BC</span><span class="stack-face">CR</span><span class="stack-face">DK</span></div>
+  </dotquilt-region>
+</Preview>
+
+<style>{`
+  .stack-demo { display: flex; }
+  .stack-demo > * { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--dq-bg); }
+  .stack-demo > * + * { margin-inline-start: -8px; }
+  .stack-demo .stack-face { box-shadow: 0 0 0 3px var(--dq-bg); display: grid; place-items: center; background: color-mix(in srgb, var(--dq-accent) 22%, var(--dq-bg)); color: var(--dq-accent); font-weight: 600; }
+`}</style>
+
+```css
+.avatars dotquilt-skeleton-circle {
+  background: var(--page); /* your page's colour */
+}
+.avatars dotquilt-skeleton-circle + dotquilt-skeleton-circle {
+  margin-inline-start: -8px;
+}
+```
 
 ### Matching your text's line height
 

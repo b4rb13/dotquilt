@@ -39,10 +39,11 @@ Your app owns the request; the region only needs to know whether the data is `pe
 
 | Component | Use it for |
 | --- | --- |
+| `AwaitRegion` | A `LoadingRegion` for a promise: `placeholder`, `children(answer)` and `failed(error)` snippets, with a handoff |
 | `LoadingRegion` | Wraps content: the `placeholder` snippet while pending, a refresh cue (or your `refreshIndicator` snippet) while refreshing, a handoff when ready |
 | `SkeletonBlock`, `SkeletonLine`, `SkeletonCircle`, `SkeletonText` | Images, lines, avatars and paragraphs |
 | `TextLoader` | Numbers and short labels that take shape in marks, then hand over; its children are the value, and `mask` gives the placeholder its shape in the server HTML |
-| `ChartLoader` | Line, bar and scatter charts; give it a `target` selector so marks glide onto your data |
+| `ChartLoader` | Line, bar and scatter charts; its marks glide onto your data |
 | `TableLoader` | Tables: each cell's marks gather into its real text |
 | `TypingDots` | A reply that is being written |
 
@@ -56,7 +57,7 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 
 - Render the same `state` on the server and in the first client render, so hydration matches.
 - The elements register after mount, so they never change markup Svelte is hydrating.
-- Without JavaScript, or if it fails, a pending region keeps its still placeholder and your content stays visible and usable.
+- Without JavaScript, or if it fails, a pending region keeps its still placeholder, and content that came with the page stays visible and usable. Streamed content needs JavaScript to appear.
 
 ## Strict CSP
 

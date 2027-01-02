@@ -61,7 +61,6 @@ function refresh() {
       : refreshing
         ? 'refreshing'
         : 'ready'}
-    timing={failed && items === null ? { duration: 0 } : undefined}
   >
     {#snippet placeholder()}
       <SkeletonText lines={3} />

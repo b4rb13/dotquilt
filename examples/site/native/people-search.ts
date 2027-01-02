@@ -45,7 +45,6 @@ async function search(): Promise<void> {
   // With results on screen a new search keeps them there.
   region.update({
     state: answered ? 'refreshing' : 'pending',
-    timing: undefined,
   });
   try {
     const response = await fetch(`/api/people?q=${encodeURIComponent(text)}`, {
@@ -70,7 +69,7 @@ async function search(): Promise<void> {
     results.querySelector('button')?.addEventListener('click', search);
     found.textContent = '';
     answered = false;
-    region.update({ state: 'ready', timing: { duration: 0 } });
+    region.update({ state: 'ready' });
   }
 }
 

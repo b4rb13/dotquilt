@@ -38,7 +38,7 @@ const Finance = ({ loads }: { loads: Loads }) => (
         <LoadingRegion
           aria-label={`${name}, change`}
           state={loads.at(0).ready ? 'ready' : 'pending'}
-          cycle={String(loads.cycle)}
+          cycle={loads.cycle}
           className="mt-1"
           placeholder={<SkeletonLine style={{ width: '7rem' }} />}
         >

@@ -24,18 +24,46 @@ import {
 import type { HostProps } from './types.js';
 
 export interface ChartLoaderProps extends HostProps<NativeChartLoader> {
+  /**
+   * The kind of chart it stands in for.
+   * @default 'line'
+   */
   variant?: ChartVariant | undefined;
+  /**
+   * How fast the ridge and glow move, up to 4.
+   * @default 1
+   */
   speed?: number | undefined;
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   pointerResponse?: PointerResponse | undefined;
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   animations?: Animations<'chart'> | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: ChartPreset | undefined;
   /**
    * A CSS selector for the line, bars or points in the region's content, such
-   * as `.recharts-line-curve`, for the handoff.
+   * as `.recharts-line-curve`. Without one, a single line, plain bars or
+   * points in SVG are found anyway.
    */
   target?: string | undefined;
-  /** How many bars (or groups of points) it draws, 1 to 40. Match your chart's. */
+  /**
+   * How many bars it draws for `variant="bar"`, or groups of points for
+   * `scatter`, from 1 to 40. Give it the number in your chart.
+   * @default 10
+   */
   bars?: number | undefined;
+  /**
+   * Where the real chart is, for a chart without shapes a `target` can find,
+   * such as one on a canvas.
+   */
   targetProvider?: TargetProvider | undefined;
 }
 

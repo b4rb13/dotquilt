@@ -17,6 +17,21 @@ import {
 import { onMount, untrack } from 'svelte';
 import type { HTMLAttributes } from 'svelte/elements';
 
+/**
+ * `delay` holds back a placeholder the browser adds, not one already on the
+ * page from the server. The element tells them apart by being defined first.
+ * Ids made in the browser are "c1", "c2", …; hydrated ones come from the
+ * server.
+ */
+export function registerFirst(register: () => void, uid: string): void {
+  if (/^c\d+$/.test(uid))
+    try {
+      register();
+    } catch {
+      /* useHost reports it once the content is on the page. */
+    }
+}
+
 /** Callbacks for the native events, as in `@dotquilt/react`. */
 export interface LoaderEvents {
   onHandoffStart?: ((event: CustomEvent<HandoffDetail>) => void) | undefined;
@@ -29,15 +44,27 @@ export interface LoaderEvents {
 export interface HostProps<E extends HTMLElement = HTMLElement>
   extends LoaderEvents,
     Omit<HTMLAttributes<E>, 'children'> {
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
   stylePolicy?: StylePolicy | undefined;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
   motion?: Motion | undefined;
   /** The native element, once mounted (`bind:element`). */
   element?: E | undefined;
 }
 export interface MarkProps {
   /**
-   * The shape the loader draws: a built-in mark or the name of one defined
-   * with `defineMark` from `dotquilt/marks`.
+   * The shape of each mark. Dashes suit text lines and table rows; squares stay
+   * crisp at small sizes. Or the name of a mark defined with `defineMark` from
+   * `dotquilt/marks`.
+   * @default 'dot'
    */
   mark?: MarkName | undefined;
 }

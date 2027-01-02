@@ -221,9 +221,10 @@ for (const mode of ['hash', 'external-family'] as const)
         // Centred in its cell.
         expect((x ?? 0) * 2 + width, id).toBeCloseTo(cellWidth, 5);
         expect((y ?? 0) * 2 + height, id).toBeCloseTo(cellHeight, 5);
-        // Lines repeat at the pitch; blocks and circles spread whole tiles out.
+        // Lines repeat at the pitch, in whole screen pixels (linePitches):
+        // squares at 9 px here. Blocks and circles spread whole tiles out.
         if (id === 'line' || id === 'multiline')
-          expect(cell, id).toEqual([across, down]);
+          expect(cell, id).toEqual([Math.ceil(across), down]);
         else {
           expect(cellWidth, id).toBeGreaterThanOrEqual(across);
           expect(cellWidth, id).toBeLessThan(across * 2);

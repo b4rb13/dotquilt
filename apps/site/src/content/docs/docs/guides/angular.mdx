@@ -48,7 +48,7 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 - **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
-- **On an error**, show your message with `state="ready"` and `[timing]="{ duration: 0 }"`, so it replaces the placeholder at once.
+- **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
 <Code code={teamTs} lang="ts" title="team-list.ts" />
 
@@ -58,7 +58,7 @@ With TanStack Query you don't need to work these out for each request: the dashb
 
 With Angular SSR, the placeholder is in the first HTML, before any JavaScript runs, and `provideClientHydration()` keeps it. The elements register in the browser after rendering. Their styles before that go in the document head once, through Angular's own component styles.
 
-Functions such as `targetProvider` and custom animations stay in the browser, so a chart's marks can glide onto the real line once it's there:
+A chart's marks glide onto the real line, which the loader finds in the SVG your chart draws. With several lines, [name one in `target`](/docs/components/chart-loader/#name-the-shapes-yourself); for a chart on a canvas, pass a `targetProvider` function, which stays in the browser:
 
 <Code code={chartTs} lang="ts" title="revenue-chart.ts" />
 

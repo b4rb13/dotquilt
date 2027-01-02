@@ -23,6 +23,7 @@ const cases = [
   {},
   { rows: 100, rowHeight: 16, columns: columns.slice(0, 1) },
   { rows: 100, rowHeight: 16, columns },
+  { columns: 'text:2 number date' },
   { rows: 0, rowHeight: Number.POSITIVE_INFINITY, columns: [] },
   {
     rows: 1,

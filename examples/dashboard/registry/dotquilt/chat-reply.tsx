@@ -10,7 +10,7 @@ export interface ChatReplyProps {
   /** Names the reply for assistive technology. */
   label?: string;
   /** Names the current message: a new name starts a new load. */
-  cycle?: string;
+  cycle?: string | number;
 }
 
 const bubble =

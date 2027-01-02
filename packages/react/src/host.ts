@@ -4,6 +4,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useSyncExternalStore,
 } from 'react';
 import type { LoaderEvents } from './types.js';
 
@@ -19,6 +20,23 @@ interface Bridge<E extends Host> {
   events: LoaderEvents;
   generation: number;
   listen(event: Event): void;
+}
+/** For a store that only says whether this render came from the server. */
+const never = () => () => {};
+const yes = () => true;
+const no = () => false;
+/**
+ * `delay` holds back a placeholder the browser adds, not one already on the
+ * page from the server. The element tells them apart by being defined first.
+ */
+export function useRegisterFirst(register: () => void): void {
+  const served = useSyncExternalStore(never, no, yes);
+  if (!served)
+    try {
+      register();
+    } catch {
+      /* useHost reports it once the content is on the page. */
+    }
 }
 /** Commit-only property delivery. React owns its children; core owns presentation. */
 export function useHost<E extends Host>(

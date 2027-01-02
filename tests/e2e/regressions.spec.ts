@@ -342,14 +342,14 @@ function markAlpha(surface: Element) {
 }
 
 for (const mark of ['dot', 'square'] as const)
-  test(`text-loader: text outside its glyph set still shows a visible placeholder (${mark})`, async ({
+  test(`text-loader: text too long for characters still shows a visible placeholder (${mark})`, async ({
     page,
   }) => {
-    // The character effect covers printable ASCII; anything else falls back
-    // to a plain field of marks, which used to be drawn in a transparent colour.
+    // Such text falls back to a plain field of marks, which used to be drawn in
+    // a transparent colour.
     await open(
       page,
-      `component=text-loader&text=${encodeURIComponent('Ñandú 12,00 €')}&mark=${mark}`,
+      `component=text-loader&text=${'A'.repeat(300)}&mark=${mark}`,
     );
     const result = await page.evaluate(`(() => {
       const markAlpha = ${markAlpha.toString()};
@@ -677,4 +677,114 @@ test('a load long after a control was removed leaves the focus alone', async ({
   expect(
     await page.evaluate(() => document.activeElement === document.body),
   ).toBe(true);
+});
+
+test('content that arrives before its state starts one handoff, from the placeholder’s height', async ({
+  page,
+}) => {
+  // A framework streams content in and says `ready` some frames later. The
+  // region used to show both heights at once until then, and to jump.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, 'component=region');
+  const { heights, events } = await page.evaluate(async () => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<dotquilt-region state="pending" aria-label="Plan"><dotquilt-skeleton-line slot="placeholder" style="height:20px"></dotquilt-skeleton-line></dotquilt-region>';
+    const region = stage.firstElementChild as HTMLElement;
+    const events: string[] = [];
+    for (const type of ['start', 'end', 'cancel'])
+      region.addEventListener(`dotquilt-handoff-${type}`, (event) =>
+        events.push(
+          `${type} ${(event as CustomEvent).detail.reason ?? ''}`.trim(),
+        ),
+      );
+    const heights: number[] = [];
+    const frames = async (count: number) => {
+      for (let i = 0; i < count; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        heights.push(region.offsetHeight);
+      }
+    };
+    await frames(5);
+    region.insertAdjacentHTML(
+      'beforeend',
+      '<div style="height:200px">The plan</div><template data-dotquilt-shown></template>',
+    );
+    await frames(4);
+    region.setAttribute('state', 'ready');
+    while (!events.some((event) => !event.startsWith('start'))) await frames(1);
+    await frames(3);
+    return { heights, events };
+  });
+  expect(events).toEqual(['start', 'end complete']);
+  expect(heights[0]).toBe(20);
+  expect(heights.at(-1)).toBe(200);
+  // The four frames before `ready` were the jump.
+  expect(Math.max(...heights.slice(0, 9))).toBeLessThan(110);
+});
+
+test('the region takes the focus when a refresh removes the control that had it', async ({
+  page,
+}) => {
+  await open(page, 'component=region');
+  await page.evaluate(() => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<dotquilt-region state="ready" aria-label="Team"><dotquilt-skeleton-text slot="placeholder"></dotquilt-skeleton-text><p role="alert">It failed. <button>Try again</button></p></dotquilt-region>';
+    const region = stage.firstElementChild as HTMLElement;
+    region.querySelector('button')?.addEventListener('click', async () => {
+      region.setAttribute('state', 'refreshing');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      region.querySelector('[role=alert]')?.remove();
+      region.insertAdjacentHTML('beforeend', '<p>Mira Holt</p>');
+      region.setAttribute('state', 'ready');
+    });
+  });
+  const region = page.getByRole('group', { name: 'Team' });
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await expect(region.getByText('Mira Holt')).toBeVisible();
+  await expect(region).toBeFocused();
+});
+
+test("a padded table's marks start the handoff where they were", async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const starts = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    const start = async (padding: string) => {
+      stage.innerHTML = `<dotquilt-region style="width:400px" state="pending" aria-label="Orders">
+        <dotquilt-table-loader slot="placeholder" rows="3" style="box-sizing:border-box;padding:${padding}"></dotquilt-table-loader>
+      </dotquilt-region>`;
+      const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+        update(options: object): void;
+      };
+      for (let i = 0; i < 20; i++) await frame();
+      region.insertAdjacentHTML(
+        'beforeend',
+        '<table style="width:100%"><tr><td>Globex</td><td>$480</td></tr><tr><td>Initech</td><td>$90</td></tr><tr><td>Umbrella</td><td>$70</td></tr></table>',
+      );
+      region.update({ state: 'ready', timing: { duration: 3000 } });
+      let marks: Element[] = [];
+      for (let i = 0; i < 60 && !marks.length; i++) {
+        await frame();
+        marks = [
+          ...(region.shadowRoot?.querySelectorAll(
+            '[data-dotquilt-morph] > circle[cx]',
+          ) ?? []),
+        ];
+      }
+      const least = (name: string) =>
+        Math.min(...marks.map((mark) => Number(mark.getAttribute(name))));
+      return [least('cx'), least('cy')];
+    };
+    return { bare: await start('0'), padded: await start('6px 0 0 16px') };
+  });
+  const [x = 0, y = 0] = starts.bare,
+    [paddedX = 0, paddedY = 0] = starts.padded;
+  expect(Math.abs(paddedX - x - 16)).toBeLessThan(2.5);
+  expect(Math.abs(paddedY - y - 6)).toBeLessThan(2.5);
 });

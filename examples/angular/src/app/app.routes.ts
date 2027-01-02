@@ -7,6 +7,7 @@ import { PeopleSearch } from './docs/people-search';
 import { Places } from './docs/places';
 import { TeamFilter } from './docs/team-filter';
 import { DocsPage } from './docs-page';
+import { LatePage } from './late-page';
 import { LookPage } from './look-page';
 import { MarksPage } from './marks-page';
 import { PanelPage } from './panel-page';
@@ -24,6 +25,7 @@ export const routes: Routes = [
   { path: 'docs', component: DocsPage },
   { path: 'marks', component: MarksPage },
   { path: 'look', component: LookPage },
+  { path: 'late', component: LatePage },
   { path: 'panel', component: PanelPage },
   // The long lists guide's Angular example; tests/angular answers its requests.
   { path: 'directory', component: PeopleList },

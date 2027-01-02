@@ -14,6 +14,7 @@ export const comparisons = [
 ];
 const guides = [
   'react',
+  'react-router',
   'vue',
   'svelte',
   'angular',
@@ -31,6 +32,7 @@ const guides = [
   'search',
   'long-lists',
   'images',
+  'calendars',
   'dialogs-and-drawers',
   'testing',
   'other-frameworks',

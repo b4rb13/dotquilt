@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ChartLoader, LoadingRegion } from '@dotquilt/vue';
-import type { TargetProvider } from 'dotquilt/chart';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
-import { linePath, linePoints } from './data';
+import { linePath } from './data';
 
 // Use it as <RevenueChart :year="2026" />; it loads again whenever year changes.
 const props = defineProps<{ year: number }>();
@@ -41,17 +40,6 @@ function load(year: number) {
 onMounted(() => load(props.year));
 watch(() => props.year, load);
 onUnmounted(() => latest?.abort());
-
-// Where the real line will be, in the loader's own size: the marks glide
-// onto it before the chart draws in.
-const target: TargetProvider = ({ width, height }) =>
-  result.value.status === 'done'
-    ? {
-        kind: 'line',
-        points: linePoints(result.value.series, width, height),
-        baseline: height,
-      }
-    : null;
 </script>
 
 <template>
@@ -59,12 +47,10 @@ const target: TargetProvider = ({ width, height }) =>
     :aria-label="`Revenue in ${year}`"
     :state="result.status === 'loading' ? 'pending' : 'ready'"
     :cycle="String(year)"
-    :timing="result.status === 'failed' ? { duration: 0 } : undefined"
   >
     <template #placeholder>
       <ChartLoader
         variant="line"
-        :target-provider="target"
         style="height: 160px"
       />
     </template>
@@ -77,6 +63,7 @@ const target: TargetProvider = ({ width, height }) =>
       :aria-label="`Revenue in ${year}, by month`"
     >
       <path
+        class="line"
         :d="linePath(result.series, 320, 160)"
         fill="none"
         stroke="currentColor"

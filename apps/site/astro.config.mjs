@@ -138,6 +138,10 @@ export default defineConfig({
           label: 'Frameworks',
           items: [
             { label: 'React and Next.js', slug: 'docs/guides/react' },
+            {
+              label: 'React and TanStack Router',
+              slug: 'docs/guides/react-router',
+            },
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
@@ -159,6 +163,7 @@ export default defineConfig({
             { label: 'Search and lists', slug: 'docs/guides/search' },
             { label: 'Long lists', slug: 'docs/guides/long-lists' },
             { label: 'Images', slug: 'docs/guides/images' },
+            { label: 'Calendars and boards', slug: 'docs/guides/calendars' },
             {
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',

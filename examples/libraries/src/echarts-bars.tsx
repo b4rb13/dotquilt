@@ -1,5 +1,4 @@
 import { ChartLoader, LoadingRegion } from '@dotquilt/react';
-import { bars } from 'dotquilt/animations/chart';
 import type { TargetProvider } from 'dotquilt/chart';
 import { BarChart } from 'echarts/charts';
 import { GridComponent } from 'echarts/components';
@@ -9,9 +8,6 @@ import { useLayoutEffect, useRef } from 'react';
 import type { Month } from './months';
 
 register([BarChart, GridComponent, CanvasRenderer]);
-
-// The skeleton shows bars while it waits.
-const animations = { idle: bars() };
 
 export function EChartsBars({ data }: { data?: Month[] | undefined }) {
   const box = useRef<HTMLDivElement>(null);
@@ -65,7 +61,7 @@ export function EChartsBars({ data }: { data?: Month[] | undefined }) {
       placeholder={
         <ChartLoader
           variant="bar"
-          animations={animations}
+          bars={6}
           targetProvider={target}
           style={{ height: 240 }}
         />

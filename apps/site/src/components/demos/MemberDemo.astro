@@ -30,7 +30,7 @@ const requests = [
         <p data-field="bio">Draws the things people press.</p>
       </div>
     </div>
-    <div class="error" data-error hidden>
+    <div class="error" role="alert" data-error hidden>
       <p>We couldn’t load this member.</p>
       <button type="button" data-load="jonas">Try again</button>
     </div>
@@ -86,7 +86,7 @@ const requests = [
       const request = members[id];
       if (!request) return;
       const cycle = `load-${++loads}`;
-      region.update({ state: 'pending', cycle, timing: undefined });
+      region.update({ state: 'pending', cycle });
       demo.dataset.state = 'loading';
       status.textContent = 'Loading';
       await new Promise((resolve) => setTimeout(resolve, request.after));
@@ -99,10 +99,7 @@ const requests = [
         }
       card.hidden = !member;
       error.hidden = Boolean(member);
-      region.update({
-        state: 'ready',
-        timing: member ? undefined : { duration: 0 },
-      });
+      region.update({ state: 'ready' });
       demo.dataset.state = member ? 'ready' : 'failed';
       status.textContent = member ? 'Ready' : 'Failed';
     };

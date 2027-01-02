@@ -47,7 +47,7 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
   };
   const owner = {
     state: load.ready ? ('ready' as const) : ('pending' as const),
-    cycle: String(load.cycle),
+    cycle: load.cycle,
     timing:
       settings.duration === 'auto'
         ? undefined

@@ -12,7 +12,7 @@ import {
   registerLoadingRegion,
 } from 'dotquilt/region';
 import { Children, forwardRef, type ReactNode, useState } from 'react';
-import { useHost } from './host.js';
+import { useHost, useRegisterFirst } from './host.js';
 import { reactRegionStyles } from './region-styles.js';
 import {
   initialPolicy,
@@ -27,17 +27,53 @@ export interface LoadingRegionProps
   children?: ReactNode;
   placeholder?: ReactNode;
   refreshIndicator?: ReactNode;
+  /**
+   * Whether the content is loading: `pending` shows the placeholder,
+   * `refreshing` keeps the content usable with a quiet cue, `ready` hands over.
+   * @default 'ready'
+   */
   state?: LoadingState | undefined;
+  /**
+   * Names the current request, so your code can tell a late answer from the
+   * latest one. A new name also ends a handoff that is still playing.
+   */
   cycle?: string | number | undefined;
-  /** Milliseconds to wait before showing the placeholder. */
+  /**
+   * Milliseconds to wait before showing the placeholder, so fast loads don't
+   * flicker. Up to 10000.
+   * @default 0
+   */
   delay?: number | undefined;
-  /** Milliseconds a placeholder stays once shown. */
+  /**
+   * Once a placeholder shows, keep it at least this many milliseconds, so it
+   * never flashes. Up to 10000.
+   * @default 0
+   */
   minDisplay?: number | undefined;
-  /** `changes` shows which values changed when a refresh lands. */
+  /**
+   * What shows when a refresh lands. `changes` draws a short run of marks where
+   * a value changed, and the new value comes in as they leave; everything else
+   * stays still.
+   * @default 'none'
+   */
   refreshEffect?: RefreshEffect | undefined;
+  /**
+   * The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing`
+   * changes the curve of chart and custom handoffs; the default one has its
+   * own.
+   */
   timing?: Timing | undefined;
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   animations?: Pick<Animations<'region'>, 'handoff'> | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: RegionPreset | undefined;
+  /**
+   * Parts of the content that settle in turn under a custom handoff, or a
+   * TableLoader with a `targetProvider`.
+   */
   revealTargets?: readonly RevealTarget[] | undefined;
 }
 
@@ -72,6 +108,7 @@ export const LoadingRegion = /* @__PURE__ */ forwardRef<
     policy: initialPolicy(stylePolicy),
     state,
   }));
+  useRegisterFirst(registerLoadingRegion);
   const nonce = useStyleNonce(initial.policy, 'region');
   const host = useHost(
     ref,

@@ -44,7 +44,6 @@ $effect(() => {
   aria-label="Thread"
   state={!waiting ? 'ready' : list ? 'refreshing' : 'pending'}
   cycle={id}
-  timing={failed ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
     <SkeletonText lines={3} />

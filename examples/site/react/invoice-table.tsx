@@ -30,7 +30,6 @@ export function InvoiceTable() {
     <LoadingRegion
       aria-label="Invoices"
       state={ready ? 'ready' : 'pending'}
-      timing={failed ? { duration: 0 } : undefined}
       placeholder={
         <TableLoader rows={5} rowHeight={40} columns={invoiceColumns} />
       }

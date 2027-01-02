@@ -29,7 +29,7 @@ In plain HTML, the elements show nothing until they are registered: call `regist
 
 ### `width`, `height` or `loading` does nothing
 
-Props from other skeleton libraries have no meaning here, and in plain JavaScript nothing tells you. With `loading` instead of `state`, a region shows its content at once.
+Props from other skeleton libraries have no meaning here, and up to version 0.5.0 nothing tells you in plain JavaScript (from 0.6.0 the console does). With `loading` instead of `state`, a region shows its content at once.
 
 | You wrote | Write |
 | --- | --- |
@@ -73,13 +73,21 @@ Give the TextLoader a [`mask`](#missing-mask).
 
 ### A number shows a plain grid of marks
 
-TextLoader draws the characters of one line of text; for anything else it shows a plain grid in the text's place. In plain HTML, versions up to 0.5.0 also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
+TextLoader draws the characters of plain text, up to 256 of them; for anything else it shows a plain grid in the text's place. Versions up to 0.5.0 draw one line only. In plain HTML, they also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
 
 ```html
 <dotquilt-text-loader mask="$00,000" aria-label="Revenue">$48,210</dotquilt-text-loader>
 ```
 
-In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
+In React, Vue, Svelte and Angular it doesn't matter. In MDX it does: a value on a line of its own gets a `<p>` around it.
+
+A heading goes around the loader, not inside it, so the placeholder has the heading's size:
+
+```html
+<h2><dotquilt-text-loader mask="Title of the page" aria-label="Title"></dotquilt-text-loader></h2>
+```
+
+Up to 0.5.0, accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
 
 ### The page jumps when the content arrives
 
@@ -128,9 +136,11 @@ For `mark`, the name must be `dot`, `dash`, `square` or one you made with `defin
 
 `update()` got a key that isn't an option of this element, often a typo or an option that belongs to another loader. The key is ignored.
 
+From 0.6.0 you also see it for [props that other skeleton libraries use](#width-height-or-loading-does-nothing).
+
 ### invalid-columns
 
-TableLoader's `columns` needs a non-empty array, with a `kind` of `text`, `number`, `badge` or `date` and, if set, a `width` above 0. The default columns are used.
+TableLoader's `columns` needs a non-empty array (from 0.6.0 also [text or a number](/docs/components/table-loader/#columns-in-short)), with a `kind` of `text`, `number`, `badge` or `date` and, if set, a `width` above 0 and an `align` of `start` or `end`. The default columns are used.
 
 ### invalid-widths
 
@@ -202,6 +212,17 @@ A `pending` TextLoader has no `mask` and no text, so it has nothing to draw and 
 
 ```js
 region.revealTargets = rows.map((row, index) => ({ id: `row-${index}`, element: row }));
+```
+
+### ignored-content
+
+Your content is inside a loader that only draws marks, so it never shows (from 0.6.0 the console says so). Of the loaders, only TextLoader wraps its text. For the others, put the loader and the content side by side in a region:
+
+```html
+<dotquilt-region state="pending" aria-label="Invoices">
+  <dotquilt-table-loader slot="placeholder" rows="5"></dotquilt-table-loader>
+  <table>…</table>
+</dotquilt-region>
 ```
 
 ## Animations
@@ -290,7 +311,7 @@ These are limits and fallbacks that work as designed, so the console stays quiet
 
 | `code` | What happened |
 | --- | --- |
-| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
+| `generic-text-fallback` | TextLoader holds more than plain text, or text longer than 256 characters. Up to 0.5.0, also characters it can't draw. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
 | `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws: 4,096 for a loader and 16,384 for the page's loaders on screen. The rest use a simpler drawing, and nothing breaks. For the full effect, set `--dotquilt-dot-gap` higher on a very large loader, or split it. |
 | `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
 | `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |

@@ -1,12 +1,13 @@
-import type { Animations } from 'dotquilt';
+import type { Animations, MarkName } from 'dotquilt';
 import type { PointerResponse, SkeletonPreset } from 'dotquilt/skeleton';
 import { wrapperPolicy, wrapperPolicyAttributes } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   type Host,
+  type HostProps,
   hostProps,
   loaderEmits,
-  markProp,
   markSheet,
   sheet,
   staticDrawing,
@@ -14,14 +15,44 @@ import {
   useStaticMark,
 } from './host.js';
 
+/** What every skeleton shape takes. Named for the same reason as `HostProps`. */
+export type OwnShapeProps = {
+  /**
+   * The shape of each mark. Dashes suit text lines and table rows; squares
+   * stay crisp at small sizes. Or the name of a mark defined with
+   * `defineMark` from `dotquilt/marks`.
+   * @default 'dot'
+   */
+  mark: PropType<MarkName>;
+  /**
+   * How fast the idle motion runs, from above 0 up to 4.
+   * @default 1
+   */
+  speed: NumberConstructor;
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
+  pointerResponse: PropType<PointerResponse>;
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
+  animations: PropType<Animations<'skeleton'>>;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
+  preset: PropType<SkeletonPreset>;
+};
+export type ShapeProps = HostProps & OwnShapeProps;
 export const shapeProps = {
   ...hostProps,
-  mark: markProp,
+  mark: String as ShapeProps['mark'],
   speed: Number,
-  pointerResponse: String as PropType<PointerResponse>,
-  animations: Object as PropType<Animations<'skeleton'>>,
-  preset: Object as PropType<SkeletonPreset>,
-};
+  pointerResponse: String as ShapeProps['pointerResponse'],
+  animations: Object as ShapeProps['animations'],
+  preset: Object as ShapeProps['preset'],
+} as ShapeProps;
 
 export function shape<E extends Host>(
   name: string,
@@ -67,8 +98,7 @@ export function shape<E extends Host>(
             motion: 'paused',
             speed: initial.speed,
             'pointer-response': initial.pointerResponse,
-            // As an attribute: clearing the property would set an empty, invalid mark.
-            '^mark': props.mark,
+            ...asAttributes({ mark: props.mark }),
             ref: host,
           },
           [

@@ -14,7 +14,9 @@ export type StylePolicy =
   | Readonly<{ mode: 'inline'; nonce?: string }>
   | Readonly<{ mode: 'external'; href: string }>;
 export interface Timing {
+  /** Milliseconds. 0 swaps at once; over 4,000 the handoff is skipped. */
   readonly duration?: number;
+  /** For chart and custom handoffs; the default one has its own curves. */
   readonly easing?: string;
 }
 export interface HandoffDetail {

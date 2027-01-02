@@ -7,13 +7,15 @@ import type {
 import { brand } from './binding.js';
 import { morphTiming } from './marks.js';
 import { clamp } from './math.js';
-import { glyph } from './text-glyphs.js';
+import { alphabetOf, glyph, showsUnset } from './text-glyphs.js';
 import { textMorphDefinition } from './text-morph.js';
 import { createTextHandoff, createTextRunner } from './text-playback.js';
 
 export interface TextDraw {
   readonly surface: AnimationSurface<'text'>;
   readonly timeMs: number;
+  /** How far ahead of `timeMs` this loader scrambles; see `GLOW`. */
+  readonly ahead?: number;
   dot(value: Dot): void;
 }
 export interface TextReveal<P = unknown> extends TextDraw {
@@ -58,26 +60,54 @@ export function textBinding<P extends 'idle' | 'handoff', O extends object>(
 }
 export const noise = (seed: number) =>
   Math.abs(Math.sin(seed * 127.1) * 43758.5453) % 1;
-/** Another character of the same kind; `from` 1 leaves out a zero or an A. */
+/** The letters a character of another alphabet scrambles through. */
+const letters = (character: string) => {
+  const [, , first, count] = alphabetOf(character) ?? [];
+  return first
+    ? String.fromCharCode(...Array.from({ length: count }, (_, i) => first + i))
+    : character;
+};
+/** Small letters that take about the same room: narrow, wide, tall, and so on. */
+const shapes = ['fijlrt', 'mw', 'bdhk', 'gpqy', 'aceosunvxz'];
+/**
+ * Another character of the same kind, so that a waiting word has the outline of
+ * the real one; `from` 1 leaves out a zero.
+ */
 export const randomCharacter = (character: string, seed: number, from = 0) => {
-  const pool = /[0-9]/.test(character)
+  // An accented letter is drawn as the one under its accent.
+  const plain = character.normalize('NFD')[0] ?? character;
+  let pool = /[0-9]/.test(character)
     ? '0123456789'
-    : /[a-z]/i.test(character)
+    : /[A-Z]/.test(plain)
       ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
       : /[٠-٩]/.test(character)
         ? '٠١٢٣٤٥٦٧٨٩'
         : /[۰-۹]/.test(character)
           ? '۰۱۲۳۴۵۶۷۸۹'
-          : character;
+          : (shapes.find((letters) => letters.includes(plain)) ??
+            letters(character));
+  if (character !== character.toUpperCase()) pool = pool.toLowerCase();
   return (
     pool[from + Math.floor(noise(seed) * (pool.length - from))] ?? character
   );
 };
 function still(context: TextDraw): undefined {
   if (context.surface.input.precise)
+    // The marks of a number are smaller than a skeleton's, so they need more
+    // ink to look as strong: the smaller the text, the more.
     for (const cell of context.surface.input.mask)
-      glyph(cell, cell.character, context.dot, 0.4);
+      glyph(
+        cell,
+        cell.character,
+        context.dot,
+        clamp(16 / cell.bounds.height, 0.45, 0.75),
+      );
 }
+/**
+ * One pass of the glow, in ms. Loaders side by side start whole passes apart:
+ * the glow crosses them together, but equal masks don't show equal characters.
+ */
+export const GLOW = 2800;
 export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   family: 'text' as const,
   phase: 'idle' as const,
@@ -94,18 +124,22 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
   frame(context: TextDraw, options: ScrambleOptions): undefined {
     const { surface } = context;
     if (!surface.input.precise) return;
-    const time = context.timeMs,
+    const time = context.timeMs + (context.ahead ?? 0),
       period = 1000 / options.changesPerSecond,
-      glowAt = -0.5 + 2 * sineInOut((time / 2800) % 1),
+      glowAt = -0.5 + 2 * sineInOut((time / GLOW) % 1),
       width = Math.max(1, surface.width),
       leading = surface.input.mask.findIndex((cell) =>
         /[0-9٠-٩۰-۹]/.test(cell.character),
       );
+    // Drawn last: between the others, each would push the marks after it into
+    // the next element as the glow moves, and all of them would be redrawn.
+    const lit: Dot[] = [];
+    const unset = showsUnset(surface.input.mask);
     surface.input.mask.forEach((cell, i) => {
       const own = period * (0.75 + ((i * 7) % 5) / 10),
         step = Math.floor(time / own),
         k = sineInOut(clamp((time - step * own) / Math.min(200, own * 0.4)));
-      const unit = leading >= 0 && /[a-z]/i.test(cell.character);
+      const unit = leading >= 0 && /\p{L}/u.test(cell.character);
       const random = (step: number) =>
         unit
           ? cell.character
@@ -124,20 +158,18 @@ export const scrambleDefinition = /* @__PURE__ */ Object.freeze({
           opacity: (prior?.opacity ?? 0) + dot.opacity * weight,
         });
       };
-      glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, true);
-      glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, true);
+      if (k < 1)
+        glyph(cell, random(step - 1), (dot) => add(dot, 1 - k), 1, 0, 1, unset);
+      glyph(cell, random(step), (dot) => add(dot, k), 1, 0, 1, unset);
       for (const dot of pixels.values()) {
         context.dot(dot);
         const d = ((dot.x / width) * 0.8 + 0.1 - glowAt) / 0.2,
           glow = d < -3.2 || d > 3.2 ? 0 : Math.exp(-d * d);
         if (glow * dot.opacity >= 0.02)
-          context.dot({
-            ...dot,
-            opacity: glow * dot.opacity,
-            tone: 'accent',
-          });
+          lit.push({ ...dot, opacity: glow * dot.opacity, tone: 'accent' });
       }
     });
+    lit.forEach(context.dot);
   },
 });
 export const labelPulseDefinition = /* @__PURE__ */ definition(

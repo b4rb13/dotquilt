@@ -14,6 +14,7 @@ import {
   remaining,
 } from './internal/element.js';
 import { handoff } from './internal/marks.js';
+import { setOwn } from './internal/own-attributes.js';
 import {
   answerPointer,
   isPointerResponse,
@@ -60,6 +61,10 @@ export class SkeletonBlock extends ManagedElement {
     'speed',
     'pointer-response',
   ];
+  /**
+   * How fast the idle motion runs, from above 0 up to 4.
+   * @default 1
+   */
   get speed(): number {
     const n = +(this.getAttribute('speed') ?? this.preset?.speed ?? 1);
     return n > 0 && Number.isFinite(n) ? Math.min(4, n) : 1;
@@ -91,6 +96,7 @@ export class SkeletonBlock extends ManagedElement {
   #bindings: Animations<'skeleton'> = {};
   #runner: import('./internal/runner.js').Runner | undefined;
   #factory: ReturnType<typeof definitionOf>['runner'];
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   get animations(): Animations<'skeleton'> {
     return this.#bindings;
   }
@@ -106,6 +112,12 @@ export class SkeletonBlock extends ManagedElement {
     }
     this.requestRender();
   }
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   get pointerResponse(): PointerResponse {
     return pointerResponseOf(this, this.preset?.pointerResponse);
   }
@@ -157,7 +169,7 @@ export class SkeletonBlock extends ManagedElement {
   }
   override connectedCallback(): void {
     super.connectedCallback();
-    this.setAttribute('data-dotquilt-surface', '');
+    setOwn(this, 'data-dotquilt-surface', '');
     if (!this.shadowRoot) {
       const root = this.attachStyledShadow(this.styles, true);
       root.append(
@@ -179,8 +191,7 @@ export class SkeletonBlock extends ManagedElement {
         }),
       );
     }
-    if (!this.hasAttribute('aria-hidden'))
-      this.setAttribute('aria-hidden', 'true');
+    setOwn(this, 'aria-hidden', 'true');
     this.whenStyled(() => {
       for (const fallback of this.querySelectorAll(
         ':scope > [data-dotquilt-static],:scope > [data-dotquilt-style]',
@@ -218,7 +229,7 @@ export class SkeletonBlock extends ManagedElement {
     const activity = owner?.activity ?? this.ownActivity;
     const moving =
       this.allowed(activity) && (!owner || owner.presentation === 'pending');
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     this.#paintMark();
     if (moving) this.arm(activity);
     if (owner && owner.presentation !== 'pending') {

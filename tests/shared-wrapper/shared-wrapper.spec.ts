@@ -305,12 +305,15 @@ for (const framework of ['native', 'react']) {
       expect(before).toBeTruthy();
       await ready(page);
       await presentation(page, 'handoff');
-      expect(
-        await page
-          .locator(`#${family}`)
-          .locator('[data-dotquilt-painter]')
-          .count(),
-      ).toBe(1);
+      // A chart's marks go to its target with the block's, in the region's own
+      // drawing. A table with a provider paints them itself.
+      await expect(
+        page.locator(
+          family === 'chart'
+            ? '#owner [data-dotquilt-morph]'
+            : `#${family} [data-dotquilt-painter]`,
+        ),
+      ).toHaveCount(1);
       await contentAvailable(page);
       await expect(page.locator('#block')).not.toHaveAttribute('data-moving');
       await page.clock.runFor(1200);

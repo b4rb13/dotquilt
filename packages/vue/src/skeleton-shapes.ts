@@ -20,6 +20,7 @@ import {
 } from 'dotquilt/wrapper';
 import { defineComponent, h, type PropType } from 'vue';
 import {
+  asAttributes,
   lineMark,
   loaderEmits,
   markSheet,
@@ -27,6 +28,7 @@ import {
   staticDrawing,
   useHost,
   useStaticMark,
+  withProps,
 } from './host.js';
 import { shape, shapeProps } from './shape.js';
 
@@ -51,13 +53,25 @@ export const SkeletonCircle = /* @__PURE__ */ shape<NativeSkeletonCircle>(
 export const SkeletonText = /* @__PURE__ */ defineComponent({
   name: 'SkeletonText',
   inheritAttrs: false,
-  props: {
-    ...shapeProps,
+  props: /* @__PURE__ */ withProps(shapeProps, {
+    /**
+     * How many lines, up to 50.
+     * @default 3
+     */
     lines: Number,
-    /** `text`: each line is as tall as a line of the text around it. */
+    /**
+     * `text` makes each line as tall as a line of the text around it, so the
+     * placeholder is exactly as tall as that many lines of text. A heading gets
+     * more rows of marks than body text.
+     * @default 'none'
+     */
     fit: String as PropType<TextFit>,
+    /**
+     * Each line's length as a share of the width, from above 0 to 1. The last
+     * line is shorter by default.
+     */
     widths: Array as PropType<readonly number[]>,
-  },
+  }),
   emits: loaderEmits,
   setup(props, { attrs, emit, expose }) {
     const policy = wrapperPolicy(props.stylePolicy);
@@ -96,9 +110,7 @@ export const SkeletonText = /* @__PURE__ */ defineComponent({
           speed: initial.speed,
           'pointer-response': initial.pointerResponse,
           lines: initial.count,
-          // As an attribute: clearing the property would set an empty, invalid mark.
-          '^mark': props.mark,
-          '^fit': props.fit,
+          ...asAttributes({ mark: props.mark, fit: props.fit }),
           ref: host,
         },
         [

@@ -9,7 +9,6 @@ head:
 import { Code } from '@astrojs/starlight/components';
 import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import teamSvelte from '../../../../../../../examples/sveltekit/src/lib/TeamList.svelte?raw';
-import threadSvelte from '../../../../../../../examples/sveltekit/src/lib/Thread.svelte?raw';
 import totalSvelte from '../../../../../../../examples/sveltekit/src/lib/RevenueTotal.svelte?raw';
 import invoicesSvelte from '../../../../../../../examples/sveltekit/src/routes/invoices/+page.svelte?raw';
 import invoicesServer from '../../../../../../../examples/sveltekit/src/routes/invoices/+page.server.ts?raw';
@@ -50,7 +49,7 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 - **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
-- **On an error**, show your message with `state="ready"` and `timing={{ duration: 0 }}`, so it replaces the placeholder at once.
+- **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
 <Code code={teamSvelte} lang="svelte" title="src/lib/TeamList.svelte" />
 
@@ -89,11 +88,56 @@ The components render on the server too: the placeholder is in the first HTML, b
 
 ### Streamed promises
 
-Data that `load` awaits is already in the first HTML, so its region renders `ready`. For slow data, return the promise without awaiting it: the page arrives at once and the answer follows. An `{#await}` block can show a placeholder while it waits, but it swaps to the answer with no handoff. For the handoff, keep the answer in `$state`:
+Data that `load` awaits is already in the first HTML, so its region renders `ready`. For slow data, return the promise without awaiting it: the page arrives at once and the answer follows. An `{#await}` block can show a placeholder while it waits, but it swaps to the answer with no handoff. `AwaitRegion` (from 0.6.0) hands over:
 
-<Code code={threadSvelte} lang="svelte" title="src/lib/Thread.svelte" />
+```svelte title="src/routes/reports/[id]/+page.svelte"
+<script lang="ts">
+  import { AwaitRegion, SkeletonText } from '@dotquilt/svelte';
+  import { invalidate } from '$app/navigation';
 
-Pass it the promise from the page: `<Thread id={data.id} messages={data.messages} />`. Every form action and every `invalidateAll()` gives it a new promise: the messages stay, and are `refreshing`, until the newer ones are there. Only another `id` shows the placeholder again.
+  let { data } = $props();
+</script>
+
+<AwaitRegion promise={data.notes} aria-label="Notes">
+  {#snippet placeholder()}
+    <SkeletonText lines={2} />
+  {/snippet}
+  {#snippet children(notes)}
+    {#each notes as note (note)}
+      <p>{note}</p>
+    {/each}
+  {/snippet}
+  {#snippet failed(error)}
+    <p role="alert">
+      We couldn't load this report.
+      <button onclick={() => invalidate('report:notes')}>Try again</button>
+    </p>
+  {/snippet}
+</AwaitRegion>
+```
+
+`invalidate` runs every `load` that depends on that name, and `load` makes a new promise:
+
+```ts title="src/routes/reports/[id]/+page.server.ts"
+export const load = ({ params, depends }) => {
+  depends('report:notes');
+  const notes = notesOf(params.id);
+  // Without this, an early failure would stop the server.
+  notes.catch(() => {});
+  return { notes };
+};
+```
+
+It asks again for everything that `load` returns. To leave the page's other parts alone, load them in another `load`, such as the layout's.
+
+`notes` has the type of the answer. The other props are those of a `LoadingRegion`, without `state` and `cycle`:
+
+- **A new promise**, such as the next page's, brings the placeholder back, and an answer to the old one is dropped. With `keep`, the old answer stays on screen as a refresh until the new one is there; after a failure there is none to keep, so the placeholder returns. That suits `invalidateAll()` and form actions, which give you a new promise for the same page. When another `id` should start over, put the region in `{#key data.id}`.
+- **Already there:** a promise that has resolved, or a plain value, shows without a placeholder.
+- **A failure** shows the `failed` snippet at once, without the handoff. Without that snippet the region is left empty, and the failure stays an unhandled rejection, as with `{#await}`.
+- **Words that repeat the question**, such as "Nothing matches …", belong in the answer, or they change before it does. Return both from `load`: `items: find(q).then((items) => ({ q, items }))`.
+
+Without JavaScript the answer never shows, so `await` in `load` what has to be there in any case. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/sveltekit/src/routes/await) has both files, and they are tested.
 
 To see it work, use `vite dev` or your real server: `vite preview` [holds the page back](/docs/guides/troubleshooting/#a-streamed-page-shows-no-placeholder) until the answer is there.
 
@@ -103,7 +147,7 @@ Keep the page and the order in the URL, and return the rows without awaiting the
 
 <Code code={invoicesServer} lang="ts" title="src/routes/invoices/+page.server.ts" />
 
-The first visit shows the placeholder. After that the old rows and the header stay while the next ones load:
+The first visit shows the placeholder. With `keep`, the old rows and the header stay after that while the next ones load:
 
 <Code code={invoicesSvelte} lang="svelte" title="src/routes/invoices/+page.svelte" />
 
@@ -117,15 +161,15 @@ A `TextLoader`'s value is a snippet, whose text the server can't read ahead of t
 
 ## Charts
 
-Put a `<ChartLoader>` in the placeholder, at the chart's height. A `targetProvider` says where your line will be, and the marks glide onto it: the Svelte example in [ChartLoader](/docs/components/chart-loader/) has the code. A chart on a canvas needs one too, and the [Chart.js guide](/docs/guides/chartjs/#a-line-chart) has the Svelte code.
-
-From 0.5.0, a chart drawn in SVG needs no code for this: `target` names the shapes it draws. In 0.4.0 `target` is a type error.
+Put a `<ChartLoader>` in the placeholder, at the chart's height. The marks find the line your chart draws in SVG and glide onto it:
 
 ```svelte
 {#snippet placeholder()}
-  <ChartLoader variant="line" target=".chart path" style="height: 160px" />
+  <ChartLoader variant="line" style="height: 160px" />
 {/snippet}
 ```
+
+For a chart on a canvas, a [`targetProvider`](/docs/components/chart-loader/#charts-on-a-canvas) says where the line will be, and the [Chart.js guide](/docs/guides/chartjs/#a-line-chart) has the Svelte code.
 
 ## shadcn-svelte
 

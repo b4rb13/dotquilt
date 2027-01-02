@@ -49,7 +49,7 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 - **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
-- **On an error**, show your message with `state="ready"` and `:timing="{ duration: 0 }"`, so it replaces the placeholder at once.
+- **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
 The examples on this page run in Nuxt, whose `$fetch` returns the parsed answer. In a plain Vue app write `fetch(url).then((response) => response.json())` instead.
 
@@ -64,7 +64,7 @@ With TanStack Query you don't need to work these out for each request: the dashb
 - **`<Suspense>`** removes its fallback before the content appears, so a region in `#fallback` can't hand over to it: the content simply replaces it. Use a skeleton such as `<SkeletonText />` there. For a handoff, let the component own its request and its region, as above, instead of using `await` in its setup.
 - **`<KeepAlive>`** keeps the region as it was: coming back to a page that has loaded doesn't play the handoff again.
 - **Vue Router:** a page that leaves while it's loading takes its region with it. Nothing needs cleaning up.
-- **In an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
+- **Before 0.6.0, in an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
 
 ## Nuxt
 
@@ -99,11 +99,11 @@ For paging and sorting the old rows are worth keeping. Read both from the URL, a
 
 While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
 
-Functions such as `target-provider` and custom animations stay in the browser, so a chart's marks can glide onto the real line once it's there:
+A chart's marks glide onto the real line, which the loader finds in the SVG your chart draws:
 
 <Code code={chartVue} lang="vue" title="components/RevenueChart.vue" />
 
-From 0.5.0, a chart drawn in SVG can do without the function: `<ChartLoader target=".chart path" />` names its shapes. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+With several lines, [name one in `target`](/docs/components/chart-loader/#name-the-shapes-yourself). For a chart on a canvas, pass a `target-provider` function; like custom animations, it stays in the browser. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 

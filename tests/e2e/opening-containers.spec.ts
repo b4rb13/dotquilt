@@ -127,7 +127,11 @@ const entrances = {
     '#box { overflow: hidden; animation: enter 300ms } @keyframes enter { from { height: 0 } }',
 };
 
-/** Pixels that clearly differ: smoothing at an edge may change by a shade. */
+/**
+ * Pixels that clearly differ: smoothing at an edge may change by a shade. The
+ * darker the marks, the larger that shade, so it is a share of their contrast
+ * with the page: Firefox's reaches 23%.
+ */
 const difference = (page: Page, a: Buffer, b: Buffer) =>
   page.evaluate(
     async (sources) => {
@@ -145,7 +149,9 @@ const difference = (page: Page, a: Buffer, b: Buffer) =>
         }),
       );
       if (!one || one.length !== two?.length) return Number.POSITIVE_INFINITY;
-      return one.filter((value, i) => Math.abs(value - (two[i] ?? 0)) > 12)
+      const darkest = two.reduce((least, value) => Math.min(least, value), 255);
+      const shade = Math.max(12, (255 - darkest) / 4);
+      return one.filter((value, i) => Math.abs(value - (two[i] ?? 0)) > shade)
         .length;
     },
     [a.toString('base64'), b.toString('base64')],
@@ -181,6 +187,13 @@ for (const kind of kinds)
     // The picture holds marks: hiding the loader changes it.
     await page.evaluate(() => {
       window.e2e.decoration.style.visibility = 'hidden';
+    });
+    expect(await difference(page, await shot(), expected)).toBeGreaterThan(20);
+    // And their place counts: half a pixel away is another picture.
+    await page.evaluate(() => {
+      const { style } = window.e2e.decoration;
+      style.visibility = '';
+      style.translate = '0.5px 0.5px';
     });
     expect(await difference(page, await shot(), expected)).toBeGreaterThan(20);
     // WebKit can need more than five frames to redraw on a busy machine.
@@ -282,10 +295,10 @@ test('text-loader draws the same marks when a zoom moves on while it measures', 
     // An animation, held: a style change would make the loader measure again.
     const zoom = box.animate([{ transform: 'scale(0.5)' }, {}], 300);
     zoom.pause();
-    const read = Range.prototype.getBoundingClientRect;
+    const read = Range.prototype.getClientRects;
     let steps = 0;
     let moved = false;
-    Range.prototype.getBoundingClientRect = function () {
+    Range.prototype.getClientRects = function () {
       // Once per task, after its first few characters.
       if (!moved && this.startOffset === 3) {
         moved = true;
@@ -299,7 +312,7 @@ test('text-loader draws the same marks when a zoom moves on while it measures', 
     (window.e2e.decoration as HTMLElement & { refresh(): void }).refresh();
     for (let i = 0; i < 5; i++)
       await new Promise((resolve) => requestAnimationFrame(resolve));
-    Range.prototype.getBoundingClientRect = read;
+    Range.prototype.getClientRects = read;
     zoom.finish();
     return steps;
   });

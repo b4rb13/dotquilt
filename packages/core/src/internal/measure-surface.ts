@@ -1,5 +1,6 @@
 import { customMark } from './custom-marks.js';
 import { type LocalBox, localBox } from './local-box.js';
+import { blockPitch } from './marks.js';
 
 /** The offset of a repeating tile of `tile` px placed at `position` in `box` px. */
 function gridOffset(position: string, box: number, tile: number): number {
@@ -69,12 +70,21 @@ export function measureSurface(
   const box = localBox(surface, bounds);
   const css = win.getComputedStyle(surface);
   // The tile is the pitch across and down; dashes have different ones.
-  const [across = Number.NaN, down = across] = css.backgroundSize
+  let [across = Number.NaN, down = across] = css.backgroundSize
     .split(/\s+/)
     .map(parseFloat);
+  const size = dotSize(css);
+  // A block's tile depends on its size (`--t` in dotGrid). Computed styles leave
+  // it as `min(9px, 100%, max(33.3333%, …))`, where the first length is the pitch.
+  if (Number.isNaN(across)) {
+    const pitch = parseFloat(css.backgroundSize.slice(4));
+    [across, down] = [box.width, box.height].map((side) =>
+      blockPitch(pitch, side, size),
+    ) as [number, number];
+  }
   const repeat = css.backgroundRepeat.split(/\s+/);
   return {
-    size: dotSize(css) || across / 2,
+    size: size || across / 2,
     x: box.left - bounds.left,
     y: box.top - bounds.top,
     width: box.width,

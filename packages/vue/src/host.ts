@@ -14,6 +14,7 @@ import {
   wrapperStyleSlot,
 } from 'dotquilt/wrapper';
 import {
+  getCurrentInstance,
   h,
   onMounted,
   onUnmounted,
@@ -24,6 +25,34 @@ import {
   type VNode,
   watch,
 } from 'vue';
+
+/**
+ * `delay` holds back a placeholder the browser adds, not one already on the
+ * page from the server. The element tells them apart by being defined first.
+ * While Vue hydrates, the vnode has its server element already.
+ */
+export function registerFirst(register: () => void): void {
+  if (!getCurrentInstance()?.vnode.el)
+    try {
+      register();
+    } catch {
+      /* On a server; and useHost reports a failure once the page has content. */
+    }
+}
+
+/**
+ * Sets these as attributes: clearing the property would set an empty, invalid
+ * mark. Vue's `^` says so in the browser. On the server everything is an
+ * attribute, and Vue before 3.5.27 wrote the `^` into the HTML.
+ */
+export function asAttributes(
+  values: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  if (typeof document === 'undefined') return values;
+  return Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [`^${name}`, value]),
+  );
+}
 
 /** Native events, and the Vue events they become. */
 const events = {
@@ -49,11 +78,42 @@ export const loaderEmits = {
  */
 export const markProp = String as PropType<MarkName>;
 
-/** Props every component takes. */
-export const hostProps = {
-  stylePolicy: Object as PropType<StylePolicy>,
-  motion: String as PropType<'system' | 'paused'>,
+/**
+ * Props every component takes. A named type, so their descriptions reach the
+ * published types: TypeScript drops them from an object it copies.
+ */
+export type HostProps = {
+  // Passed on to the element. Only their types are here: with
+  // `strictTemplates`, Vue refuses an attribute that isn't declared.
+  id: PropType<string>;
+  role: PropType<string>;
+  'aria-label': PropType<string>;
+  'aria-labelledby': PropType<string>;
+  'aria-describedby': PropType<string>;
+  'aria-hidden': PropType<boolean | 'true' | 'false'>;
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
+  stylePolicy: PropType<StylePolicy>;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
+  motion: PropType<'system' | 'paused'>;
 };
+export const hostProps = {
+  stylePolicy: Object as HostProps['stylePolicy'],
+  motion: String as HostProps['motion'],
+} as HostProps;
+
+/** A component's own props with the shared ones, which keep their own type. */
+export const withProps = <Shared extends object, Own extends object>(
+  shared: Shared,
+  own: Own,
+): Shared & Own => ({ ...shared, ...own });
 
 export type Host = HTMLElement & { update(patch: object): void };
 

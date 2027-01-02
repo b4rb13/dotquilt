@@ -24,9 +24,24 @@ import {
 } from './host.svelte.js';
 
 interface Props extends HostProps<NativeSkeletonLine>, MarkProps {
+  /**
+   * How fast the idle motion runs, from above 0 up to 4.
+   * @default 1
+   */
   speed?: number | undefined;
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   pointerResponse?: PointerResponse | undefined;
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   animations?: Animations<'skeleton'> | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: SkeletonPreset | undefined;
 }
 let {

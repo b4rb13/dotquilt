@@ -144,6 +144,6 @@ Keep the `Card` and its heading outside the region: they are there already, and 
 />
 ```
 
-The padding is the cells' own 16 px less 4, so the marks stand under the words of the header. To keep the header still while the rows load, give it a table of its own: [the TableLoader page shows how](/docs/components/table-loader/#line-up-with-a-header-above).
+The padding is the cells' own 16 px less 4, so the marks stand under the words of the header. To keep the header still while the rows load, show it in the placeholder too: [the TableLoader page shows how](/docs/components/table-loader/#keep-the-headings-on-screen).
 
 Paging with `TablePagination` and TanStack Query's `keepPreviousData` keeps the old rows until the new ones arrive. That is `state="refreshing"`; only the first load is `pending`.

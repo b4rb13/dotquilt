@@ -15,6 +15,7 @@ import {
   type RefreshHost,
   styleRefresh,
 } from './dom.js';
+import { ownAttributes, restoreOwn } from './own-attributes.js';
 import type { Preset, PresetKind } from './preset.js';
 import { subscribe } from './services.js';
 export interface Activity {
@@ -63,7 +64,7 @@ interface Hold {
 export abstract class ManagedElement<
   K extends PresetKind = 'skeleton',
 > extends BaseElement {
-  static observedAttributes = ['motion', 'mark'];
+  static observedAttributes = ['motion', 'mark', ...ownAttributes];
   protected policy: StylePolicy = { mode: 'inline' };
   protected ownActivity: Activity = { started: undefined };
   protected resources: ReturnType<typeof subscribe> | undefined;
@@ -79,6 +80,8 @@ export abstract class ManagedElement<
   #unwatchMarks: (() => void) | undefined;
   // Cached between environment changes so animation frames don't walk ancestors.
   #restricted: boolean | undefined;
+  /** Whether what is inside the element shows; most loaders only draw marks. */
+  protected readonly showsContent: boolean = false;
   #owner: { value: unknown } | undefined;
   #preset: Preset<K> | undefined;
   protected abstract capturePreset(value: Preset<K>): Preset<K>;
@@ -317,8 +320,36 @@ export abstract class ManagedElement<
       },
     });
     this.#motionChanged();
+    queueMicrotask(() => this.#checkUse());
   }
   protected abstract upgrade(): void;
+  /** Habits from other skeleton libraries that would do nothing, in silence. */
+  #checkUse(): void {
+    // TypingDots does have a `count`.
+    for (const name of this.getAttributeNames())
+      if (
+        /^((is-?)?loading|width|height|size|count)$/.test(name) &&
+        !(name in this)
+      )
+        this.report('unknown-option', name);
+    // Content put inside a loader that only draws marks would never show.
+    if (this.showsContent) return;
+    // Server markup brings its own drawing, which a framework may wrap.
+    if (this.querySelector('[data-dotquilt-static]')) return;
+    for (const child of this.childNodes)
+      if (
+        child.nodeType === 1
+          ? child.nodeName !== 'STYLE'
+          : child.nodeType === 3 && child.nodeValue?.trim()
+      ) {
+        this.report(
+          'ignored-content',
+          'children',
+          'what is inside this loader never shows',
+        );
+        return;
+      }
+  }
 
   disconnectedCallback(): void {
     this.forget();
@@ -339,6 +370,10 @@ export abstract class ManagedElement<
     old: string | null,
     value: string | null,
   ): void {
+    if (ownAttributes.includes(name)) {
+      if (value === null) restoreOwn(this, name);
+      return;
+    }
     this.forget();
     if (
       name === 'motion' &&

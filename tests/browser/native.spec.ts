@@ -263,7 +263,7 @@ test('a region loads its reveal only once its placeholder shows', async ({
   );
   await expect.poll(() => requests.length).toBe(1);
 });
-test('data that arrives before the reveal has loaded dissolves, and later cycles take shape', async ({
+test('data that arrives before the reveal has loaded wipes in, and later cycles take shape', async ({
   page,
 }) => {
   let release = () => {};
@@ -282,7 +282,7 @@ test('data that arrives before the reveal has loaded dissolves, and later cycles
     page.evaluate(() =>
       window.events.filter((e) => e.type === 'start').map((e) => e.animation),
     );
-  expect(await starts()).toEqual(['dotquilt/dissolve']);
+  expect(await starts()).toEqual(['dotquilt/wipe']);
   expect(
     await page.evaluate(() => window.events.map((e) => e.reason ?? e.type)),
   ).toEqual(['start', 'complete']);
@@ -297,8 +297,77 @@ test('data that arrives before the reveal has loaded dissolves, and later cycles
   );
   await expect(page.locator(r)).toHaveAttribute('data-presentation', 'pending');
   await ready(page, 600);
-  expect(await starts()).toEqual(['dotquilt/dissolve', 'dotquilt/morph']);
+  expect(await starts()).toEqual(['dotquilt/wipe', 'dotquilt/morph']);
 });
+for (const dir of ['ltr', 'rtl'])
+  test(`no marks lie over content that arrives before the reveal (${dir})`, async ({
+    page,
+  }) => {
+    await page.route(`**${reveal}`, (route) => route.abort());
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await boot(page);
+    await page.evaluate((dir) => {
+      const stage = document.createElement('div');
+      stage.id = 'early';
+      stage.dir = dir;
+      stage.style.cssText =
+        'position:fixed;inset:0;z-index:9;background:#fff;color:#000';
+      const region = document.createElement('dotquilt-region');
+      region.ariaLabel = 'Card';
+      region.style.cssText = 'width:300px;height:100px';
+      const block = document.createElement('dotquilt-skeleton-block');
+      block.slot = 'placeholder';
+      const content = document.createElement('div');
+      content.style.cssText = 'height:100px;background:#f00';
+      block.style.height = '100px';
+      region.append(block, content);
+      region.update({ state: 'pending' });
+      stage.append(region);
+      document.body.append(stage);
+    }, dir);
+    await page.waitForTimeout(200);
+    const box = await page.evaluate(async () => {
+      const region = document.querySelector('#early > *') as LoadingRegion;
+      region.update({ state: 'ready' });
+      while (region.dataset.presentation !== 'handoff')
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Held halfway, where the front is in the middle.
+      for (const animation of region.shadowRoot?.getAnimations() ?? []) {
+        animation.pause();
+        animation.currentTime =
+          Number(animation.effect?.getComputedTiming().duration) / 2;
+      }
+      const { x, y, width, height } = region.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    const picture = (await page.screenshot({ clip: box })).toString('base64');
+    // The page's own rules allow no data: images.
+    const blank = await page.context().newPage();
+    const red = await blank.evaluate(async (picture) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${picture}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+      context.drawImage(image, 0, 0);
+      // How much of a third of the card is the content's own plain red.
+      return [0, 2 / 3].map((from) => {
+        const { data } = context.getImageData(
+          Math.ceil(image.width * from) + 4,
+          4,
+          Math.floor(image.width / 3) - 8,
+          image.height - 8,
+        );
+        let plain = 0;
+        for (let i = 0; i < data.length; i += 4)
+          if ((data[i] ?? 0) > 220 && (data[i + 1] ?? 0) < 40) plain++;
+        return plain / (data.length / 4);
+      });
+    }, picture);
+    expect(red).toEqual(dir === 'ltr' ? [1, 0] : [0, 1]);
+  });
 test('a requested handoff longer than the 4-second motion limit is skipped', async ({
   page,
 }) => {

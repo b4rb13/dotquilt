@@ -24,12 +24,10 @@ interface Member {
     <section>
       <h2>Members</h2>
       <button type="button" (click)="reload()">Reload</button>
-      <!-- An error replaces the placeholder at once, without the handoff. -->
       <dotquilt-region
         aria-label="Team members"
         [state]="status() === 'loading' ? 'pending' : 'ready'"
-        [cycle]="cycle().toString()"
-        [timing]="status() === 'failed' ? { duration: 0 } : undefined"
+        [cycle]="cycle()"
         (handoffEnd)="handovers.set(handovers() + 1)"
       >
         <div dotquiltPlaceholder>

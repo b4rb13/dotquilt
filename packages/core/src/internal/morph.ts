@@ -9,6 +9,7 @@ import { dotRadius, markBox, morphTiming, restOpacity } from './marks.js';
 import { clamp } from './math.js';
 import {
   type Kind,
+  type Landing,
   type MarkSource,
   morphMarks,
   type Part,
@@ -48,6 +49,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const svgns = 'http://www.w3.org/2000/svg';
 
 interface Atom {
+  readonly element?: Element;
   readonly kind: Kind | 'run';
   readonly box: Box;
   /** A box with text in it: a card, a badge, a button. */
@@ -66,25 +68,38 @@ interface Travel {
   readonly appears?: boolean;
   /** 0 at the front's start, 1 at its end: when this mark sets off. */
   readonly order: number;
+  /** A chart's mark on its line, bars or points: how strong it is there. */
+  readonly lands?: Landing;
   /** The placeholder card it is in, and moves with. */
   readonly card?: Element | undefined;
 }
 
 const centre = (box: Box) => [box.x + box.w / 2, box.y + box.h / 2] as const;
 
+// An alpha of 0: the fourth number with commas, or the one after a slash. The
+// 0 that ends `rgb(0, 0, 0)` is black's blue.
 const transparent = (value: string) =>
-  value === 'transparent' || /[,/]\s*0\)$/.test(value);
+  value === 'transparent' || /((,[^,]+){2},|\/)\s*0\)$/.test(value);
 /** Has a background, a shadow or a full border: something you can see as a shape. */
 function visual(css: CSSStyleDeclaration): boolean {
   return (
-    css.backgroundImage !== 'none' ||
-    !transparent(css.backgroundColor) ||
+    // A gradient in the letters themselves is text, not a shape behind it.
+    (css.backgroundClip !== 'text' &&
+      (css.backgroundImage !== 'none' || !transparent(css.backgroundColor))) ||
     css.boxShadow !== 'none' ||
     ['top', 'right', 'bottom', 'left'].every(
       (side) => parseFloat(css.getPropertyValue(`border-${side}-width`)) > 0,
     )
   );
 }
+/** Hides what is behind it: no alpha in its colour. */
+const opaque = (element: Element) =>
+  !/^rgba|\/|^transparent/.test(getComputedStyle(element).backgroundColor);
+/** Comes after `element`, so it lies on top where they overlap. */
+const follows = (other: Element, element: Element) =>
+  element.compareDocumentPosition(other) === Node.DOCUMENT_POSITION_FOLLOWING;
+const lies = (cover: Atom, shape: Atom) =>
+  !!cover.element && !!shape.element && follows(cover.element, shape.element);
 /** The region's content nodes: everything not slotted elsewhere. */
 function contentNodes(region: HTMLElement): Node[] {
   return [...region.childNodes].filter(
@@ -123,6 +138,8 @@ interface Clip {
   readonly own: Edges | undefined;
   /** Its padding box, on the axes where `overflow` clips its content. */
   readonly content: Edges | undefined;
+  /** The corner radius it clips its content to. */
+  readonly r: number;
   readonly position: string;
   /** Positioned or transformed: absolutely positioned content stays inside it. */
   readonly anchors: boolean;
@@ -191,6 +208,11 @@ function clipOf(element: Element, win: Window, origin: LocalBox): Clip {
       right: left + element.clientLeft + element.clientWidth,
       bottom: top + element.clientTop + element.clientHeight,
     };
+    // Text cut with an ellipsis ends before the padding.
+    if (x && css.textOverflow.includes('ellipsis')) {
+      padding.left += parseFloat(css.paddingLeft);
+      padding.right -= parseFloat(css.paddingRight);
+    }
     content = {
       left: x ? padding.left : unclipped.left,
       top: y ? padding.top : unclipped.top,
@@ -201,6 +223,13 @@ function clipOf(element: Element, win: Window, origin: LocalBox): Clip {
   return {
     own,
     content,
+    r: content
+      ? radiusOf(
+          css,
+          content.right - content.left,
+          content.bottom - content.top,
+        )
+      : 0,
     position,
     anchors: position !== 'static' || transformed,
     transformed,
@@ -256,6 +285,7 @@ function clipCache(
   const none: Clip = {
     own: undefined,
     content: undefined,
+    r: 0,
     position: 'static',
     anchors: false,
     transformed: false,
@@ -270,17 +300,84 @@ function clipCache(
   };
 }
 
-/** `root` and everything in it, without the subtrees in `skip`. */
+/**
+ * Still hidden in the frame its region shows it, as it animates every change:
+ * shadcn/ui's buttons have `transition: all`.
+ */
+function appearing(element: Element): boolean {
+  for (
+    let up: Element | null = element;
+    up && up.localName !== 'dotquilt-region';
+    up = up.parentElement
+  )
+    if (
+      up
+        .getAnimations?.()
+        .some((it) => (it as CSSTransition).transitionProperty === 'visibility')
+    )
+      return true;
+  return false;
+}
+
+/**
+ * Folded away, as the answer of a closed `<details>` is: it has a box all the
+ * same. An element with `display: contents` has none, but what it holds does.
+ * Or a control that shows on hover: other things you can't see yet, such as a
+ * photo or a card, may be fading in.
+ */
+function folded(node: Node): boolean {
+  if (node instanceof Element)
+    return (
+      node.checkVisibility?.({
+        opacityProperty: node.matches('button,[role=button]'),
+        visibilityProperty:
+          node.matches('button,[role=button],a') && !appearing(node),
+      }) === false && getComputedStyle(node).display !== 'contents'
+    );
+  const parent = node.parentElement;
+  return (
+    !!parent &&
+    (parent.matches('details:not([open])') ||
+      getComputedStyle(parent).contentVisibility === 'hidden')
+  );
+}
+
+/** `root` and everything in it you can see, without the subtrees in `skip`. */
 function* walk(root: Node, skip: ReadonlySet<Node>): Generator<Node> {
-  if (skip.has(root)) return;
+  if (skip.has(root) || folded(root)) return;
   yield root;
   const walker = root.ownerDocument?.createTreeWalker(
     root,
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
     (node) =>
-      skip.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      skip.has(node) || folded(node)
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
   );
   while (walker?.nextNode()) yield walker.currentNode;
+}
+
+/**
+ * Whether text stands beside two or more lines of other text, as a drop cap
+ * does. It is a shape of its own then, or it would join those lines into one.
+ */
+function besideLines(rect: Edges, rects: readonly Edges[]): boolean {
+  const height = rect.bottom - rect.top;
+  const lines = rects.filter((line) => {
+    const tall = line.bottom - line.top;
+    return (
+      height >= 1.5 * tall &&
+      Math.min(rect.bottom, line.bottom) - Math.max(rect.top, line.top) >=
+        0.5 * tall &&
+      Math.max(line.left - rect.right, rect.left - line.right) <= 0.6 * height
+    );
+  });
+  // One line below another: their boxes overlap a little when they are tight.
+  return lines.some((above) =>
+    lines.some(
+      (below) => below.top >= above.bottom - 0.3 * (above.bottom - above.top),
+    ),
+  );
 }
 
 /** Lines of text, as runs of words that sit together, in reading order. */
@@ -293,23 +390,49 @@ function textRuns(
 ): Box[] {
   const doc = nodes[0]?.ownerDocument;
   if (!doc) return [];
-  const rects: (Edges & { lead: number })[] = [];
+  const rects: (Edges & { lead: number; words: string })[] = [];
   const range = doc.createRange();
+  // More than fits on a screen: the rest needs no marks.
+  const full = () => rects.length > 600;
   const collect = (text: Text) => {
-    if (!/\S/.test(text.data) || rects.length > 600) return;
+    if (!/\S/.test(text.data) || full()) return;
     const parent = text.parentElement;
-    if (parent?.closest('[aria-hidden=true] svg, script, style')) return;
-    // NaN for `normal`.
-    let lead: number | undefined;
-    range.selectNodeContents(text);
-    for (const rect of range.getClientRects()) {
-      const shown = visiblePart(localRect(rect, origin), parent, region, clips);
-      if (!shown) continue;
-      lead ??= parent
-        ? Number.parseFloat(getComputedStyle(parent).lineHeight)
-        : Number.NaN;
-      rects.push({ ...shown, lead: lead || rect.height });
+    if (
+      parent?.closest('[aria-hidden=true] svg, script, style, textarea, select')
+    )
+      return;
+    let css: CSSStyleDeclaration | undefined;
+    const add = () => {
+      for (const rect of range.getClientRects()) {
+        if (full()) return;
+        const shown = visiblePart(
+          localRect(rect, origin),
+          parent,
+          region,
+          clips,
+        );
+        if (!shown) continue;
+        css ??= parent ? getComputedStyle(parent) : undefined;
+        // NaN for `normal`.
+        const lead = Number.parseFloat(css?.lineHeight ?? '');
+        rects.push({ ...shown, lead: lead || rect.height, words: text.data });
+      }
+    };
+    // Code keeps its indents, and a line's box includes them: the marks don't.
+    if (parent && /^[ \t]+\S/m.test(text.data)) {
+      css = getComputedStyle(parent);
+      if (/^(pre|pre-wrap|break-spaces)$/.test(css.whiteSpace)) {
+        for (const { 0: line, index } of text.data.matchAll(/\S.*/g)) {
+          if (full()) return;
+          range.setStart(text, index);
+          range.setEnd(text, index + line.length);
+          add();
+        }
+        return;
+      }
     }
+    range.selectNodeContents(text);
+    add();
   };
   for (const node of nodes) {
     if (node instanceof Text) collect(node);
@@ -322,12 +445,31 @@ function textRuns(
       Math.round((a.top + a.bottom) / 8) - Math.round((b.top + b.bottom) / 8) ||
       a.left - b.left,
   );
-  const runs: { l: number; t: number; r: number; b: number; lead: number }[] =
-    [];
+  const runs: {
+    l: number;
+    t: number;
+    r: number;
+    b: number;
+    lead: number;
+    alone: boolean;
+    pieces: Box[];
+    words: string;
+  }[] = [];
   for (const rect of rects) {
     const height = rect.bottom - rect.top;
+    const alone = besideLines(rect, rects);
+    const piece: Box = {
+      x: rect.left - origin.left,
+      y: rect.top - origin.top,
+      w: rect.right - rect.left,
+      h: height,
+      r: 0,
+      lead: rect.lead,
+    };
     const run = runs.find(
       (run) =>
+        !alone &&
+        !run.alone &&
         Math.min(run.b, rect.bottom) - Math.max(run.t, rect.top) >=
           0.5 * Math.min(run.b - run.t, height) &&
         rect.left - run.r <= 0.6 * height &&
@@ -335,6 +477,25 @@ function textRuns(
         run.l - rect.right <= 0.6 * height,
     );
     if (run) {
+      const last = run.pieces.at(-1);
+      // A large figure and a small note, or a gap wider than a space.
+      if (
+        last &&
+        (Math.max(last.h, height) > 1.6 * Math.min(last.h, height) ||
+          piece.x - last.x - last.w > 0.4 * height)
+      )
+        run.pieces.push(piece);
+      else if (last) {
+        const x = Math.min(last.x, piece.x),
+          y = Math.min(last.y, piece.y);
+        run.pieces[run.pieces.length - 1] = {
+          ...last,
+          x,
+          y,
+          w: Math.max(last.x + last.w, piece.x + piece.w) - x,
+          h: Math.max(last.y + last.h, piece.y + piece.h) - y,
+        };
+      }
       run.l = Math.min(run.l, rect.left);
       run.r = Math.max(run.r, rect.right);
       run.t = Math.min(run.t, rect.top);
@@ -346,7 +507,10 @@ function textRuns(
         t: rect.top,
         r: rect.right,
         b: rect.bottom,
-        lead: rect.lead,
+        lead: alone ? height : rect.lead,
+        alone,
+        pieces: [piece],
+        words: rect.words.trim(),
       });
   }
   return runs.slice(0, 240).map((run) => ({
@@ -356,8 +520,14 @@ function textRuns(
     h: run.b - run.t,
     r: 0,
     lead: run.lead,
+    pieces: run.pieces,
+    words: run.words,
   }));
 }
+
+/** Big enough to become: a picture or badge, or a thin bar such as progress. */
+const sizable = (width: number, height: number) =>
+  width >= 12 && (height >= 12 || (height >= 4 && width >= 8 * height));
 
 /** Images, avatars, badges: boxes in the content a block or circle can become. */
 function contentBoxes(
@@ -367,6 +537,7 @@ function contentBoxes(
   region: Element,
   clips: (element: Element) => Clip,
   skip: ReadonlySet<Node>,
+  blocks: readonly Box[],
 ): Atom[] {
   const win = nodes[0]?.ownerDocument?.defaultView;
   if (!win) return [];
@@ -378,13 +549,31 @@ function contentBoxes(
       if (++seen > 1200) return atoms;
       if (element.parentElement?.closest('svg')) continue;
       const rect = localBox(element, origin);
-      if (rect.width < 14 || rect.height < 14) continue;
+      if (!sizable(rect.width, rect.height)) continue;
       // A container around most of the content is not a shape to become.
-      const text = /\S/.test(element.textContent ?? '');
-      if (text && rect.width * rect.height > 0.6 * area) continue;
+      // A field is one, as an input is: what it holds is not the page's text.
+      const text =
+        !element.matches('textarea,select') &&
+        /\S/.test(element.textContent ?? '');
+      if (
+        text &&
+        rect.width * rect.height > 0.6 * area &&
+        // Unless a block stands for all of it: a picture with words on top.
+        !blocks.some(
+          ({ x, y, w, h }) =>
+            Math.abs(rect.left - origin.left - x) +
+              Math.abs(rect.top - origin.top - y) +
+              Math.abs(rect.width - w) +
+              Math.abs(rect.height - h) <
+            0.15 * (w + h),
+        )
+      )
+        continue;
       const css = win.getComputedStyle(element);
       if (
         !element.matches('img,svg,video,canvas,iframe,object') &&
+        // Checkboxes and sliders paint themselves. A switch may hide its own.
+        !(element.matches('input,progress,meter') && css.opacity !== '0') &&
         !visual(css)
       )
         continue;
@@ -392,8 +581,23 @@ function contentBoxes(
       if (!shown) continue;
       const width = shown.right - shown.left,
         height = shown.bottom - shown.top;
-      if (width < 14 || height < 14) continue;
-      const r = radiusOf(css, width, height);
+      if (!sizable(width, height)) continue;
+      let r = radiusOf(css, width, height);
+      // An avatar is often a square picture that a round box around it clips.
+      for (
+        let up = element.parentElement;
+        up && up !== region;
+        up = up.parentElement
+      ) {
+        const { content, r: corner } = clips(up);
+        if (
+          content &&
+          Math.abs(content.right - content.left - width) < 2 &&
+          Math.abs(content.bottom - content.top - height) < 2
+        )
+          r = Math.max(r, corner);
+        else if (corner) break;
+      }
       const box: Box = {
         x: shown.left - origin.left,
         y: shown.top - origin.top,
@@ -402,6 +606,7 @@ function contentBoxes(
         r,
       };
       atoms.push({
+        element,
         kind: round(box) ? 'round' : 'box',
         box,
         text,
@@ -464,16 +669,38 @@ function layout(atom: Atom, part: Part): { x: number; y: number }[] {
       }
     return points;
   }
-  const rows = Math.max(1, Math.floor((box.h - 2 * r) / pitch) + 1);
-  const step = rows > 1 ? (box.h - 2 * r) / (rows - 1) : 0;
-  const count = Math.max(1, Math.floor((box.w - 2 * r) / pitch) + 1);
-  const stepX = count > 1 ? (box.w - 2 * r) / (count - 1) : 0;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < count; i++) {
-      const x = box.x + r + i * stepX,
-        y = box.y + r + j * step;
-      if (inside(box, x, y, r * 0.15)) points.push({ x, y });
+  // Two rows in a pill, such as a switch, would lose half their marks.
+  const kept = (x: number, y: number, rows: number) =>
+    rows < 3 || inside(box, x, y, r * 0.15);
+  // A block that keeps its size keeps every mark where it is. Browsers round
+  // the grid in their own ways, so its marks are the only exact answer.
+  const from = part.box;
+  if (
+    part.kind !== 'round' &&
+    Math.abs(box.w - from.w) < 0.5 &&
+    Math.abs(box.h - from.h) < 0.5
+  ) {
+    for (const seed of part.seeds) {
+      const x = seed.x + box.x - from.x,
+        y = seed.y + box.y - from.y;
+      if (kept(x, y, box.h / pitch)) points.push({ x, y });
     }
+    return points;
+  }
+  // Otherwise the grid a SkeletonBlock of this size draws (`dotGrid`), so boxes
+  // side by side stay apart.
+  const axis = (length: number) => {
+    const tile = Math.min(pitch, length, Math.max(length / 3, r * 3.16)),
+      count = Math.max(1, Math.floor(length / tile + 1e-6));
+    return Array.from({ length: count }, (_, i) =>
+      count > 1 ? tile / 2 + (i * (length - tile)) / (count - 1) : length / 2,
+    );
+  };
+  const rows = axis(box.h);
+  for (const y of rows)
+    for (const x of axis(box.w))
+      if (kept(box.x + x, box.y + y, rows.length))
+        points.push({ x: box.x + x, y: box.y + y });
   return points;
 }
 
@@ -501,6 +728,56 @@ function pair<A, B>(
   return pairs;
 }
 
+/** Boxes under one another from top to bottom, or undefined if any overlap. */
+function stacked<T>(items: readonly T[], boxOf: (item: T) => Box) {
+  const sorted = [...items].sort((a, b) => boxOf(a).y - boxOf(b).y);
+  return sorted.every((item, i) => {
+    const above = sorted[i - 1],
+      box = boxOf(item);
+    return !above || centre(box)[1] > boxOf(above).y + boxOf(above).h;
+  })
+    ? sorted
+    : undefined;
+}
+
+/**
+ * Pairs two columns without ever crossing: every item of the shorter one gets
+ * its cheapest partner that keeps the order.
+ */
+function pairInOrder<A, B>(
+  from: readonly A[],
+  to: readonly B[],
+  cost: (a: A, b: B) => number,
+): Map<A, B> {
+  if (from.length > to.length)
+    return new Map(
+      [...pairInOrder(to, from, (b, a) => cost(a, b))].map(([b, a]) => [a, b]),
+    );
+  // The cheapest way to place the items so far among the first ones of `to`.
+  interface Way {
+    readonly cost: number;
+    readonly pairs: readonly (readonly [A, B])[];
+  }
+  let ways: (Way | undefined)[] = [undefined, ...to].map(() => ({
+    cost: 0,
+    pairs: [],
+  }));
+  for (const a of from) {
+    let best: Way | undefined;
+    ways = ways.map((_, j) => {
+      const before = ways[j - 1],
+        b = to[j - 1];
+      if (before && b) {
+        const next = before.cost + cost(a, b);
+        if (!best || next < best.cost)
+          best = { cost: next, pairs: [...before.pairs, [a, b]] };
+      }
+      return best;
+    });
+  }
+  return new Map(ways.at(-1)?.pairs);
+}
+
 /** A card or bubble that grows into the content's own. */
 interface Shell {
   /** The placeholder item it is the card of: its marks move with it. */
@@ -526,7 +803,13 @@ export interface MorphPlan {
   /** Loaders the overlay draws; the others keep their own marks. */
   readonly drawn: readonly HTMLElement[];
   /** Blocks that keep their own marks, as there are too many to move. */
-  readonly kept: readonly { surface: HTMLElement; order: number }[];
+  readonly kept: readonly {
+    host: HTMLElement;
+    surface: HTMLElement;
+    order: number;
+    /** How far it goes, in one piece, to a picture of its size. */
+    by: readonly [x: number, y: number];
+  }[];
   /** Placeholder items with no real item, which fade where they are. */
   readonly spare: readonly HTMLElement[];
   readonly ghosts: readonly Ghost[];
@@ -548,6 +831,45 @@ function partsOf(participant: HTMLElement, origin: LocalBox): readonly Part[] {
   return [];
 }
 
+/** The marks of `parts` inside `shown`, which an ancestor's overflow leaves. */
+function cropped(
+  parts: readonly Part[],
+  shown: Edges | undefined,
+  origin: LocalBox,
+): readonly Part[] {
+  if (!shown) return [];
+  const x = shown.left - origin.left,
+    y = shown.top - origin.top,
+    view = {
+      x,
+      y,
+      w: shown.right - shown.left,
+      h: shown.bottom - shown.top,
+      r: 0,
+    };
+  return parts.flatMap((part) => {
+    const { box } = part;
+    const seeds = part.seeds.filter((seed) =>
+      inside(view, seed.x, seed.y, -0.4 * seed.r),
+    );
+    if (seeds.length === part.seeds.length) return part;
+    if (!seeds.length) return [];
+    const left = Math.max(box.x, x),
+      top = Math.max(box.y, y);
+    return {
+      ...part,
+      seeds,
+      box: {
+        ...box,
+        x: left,
+        y: top,
+        w: Math.min(box.x + box.w, x + view.w) - left,
+        h: Math.min(box.y + box.h, y + view.h) - top,
+      },
+    };
+  });
+}
+
 /** What becomes what: the marks of `parts` and the shapes they turn into. */
 interface Group {
   /** The placeholder card these marks are in. */
@@ -563,18 +885,111 @@ interface Job {
   readonly shared?: boolean;
 }
 
+/**
+ * How far apart two thin bars are. A label of another length beside one moves
+ * its middle, so along the row a quarter of its width doesn't count.
+ */
+const offset = (a: Box, b: Box) => {
+  const [ax0, ay0] = centre(a),
+    [bx0, by0] = centre(b);
+  return Math.hypot(
+    Math.max(0, Math.abs(ax0 - bx0) - Math.max(a.w, b.w) / 4),
+    ay0 - by0,
+  );
+};
+
 /** How far apart two boxes are, edge to edge, along the farther axis. */
 const gap = (a: Box, b: Box) =>
   Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
 
-/** Gives every shape and line in one group a part of the placeholder. */
-function match({ parts, runs, boxes }: Group): Job[] {
+/**
+ * What is left of a line of text beside a shape with marks of its own, such as
+ * the name before a tag: nothing of it when the shape holds the whole line.
+ */
+function beside(run: Box, shape: Box): Box[] {
+  const middle = run.y + run.h / 2,
+    end = run.x + run.w,
+    shapeEnd = shape.x + shape.w;
+  if (
+    middle < shape.y ||
+    middle > shape.y + shape.h ||
+    end <= shape.x ||
+    run.x >= shapeEnd
+  )
+    return [run];
+  const space = run.h / 4;
+  return [
+    { ...run, w: shape.x - space - run.x },
+    { ...run, x: shapeEnd + space, w: end - shapeEnd - space },
+  ].filter(({ w }) => w > run.h / 2);
+}
+
+/**
+ * Gives every shape and line in one group a part of the placeholder. `covers`
+ * are panels on top of other shapes: their words are not on those shapes.
+ */
+function match(
+  { parts, runs: whole, boxes }: Group,
+  covers: readonly Atom[],
+): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
-  const shapes = parts.filter((part) => part.kind !== 'row');
+  // A block too thin to tell from a line is one too, such as a tag, a checkbox
+  // or a slider, when a box is there in its place. So is a line, when the box
+  // has no text and no words are nearer.
+  const ratioOf = (part: Part, atom: Atom) =>
+    (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
+  const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
+    boxes.length ? Math.min(...boxes.map((box) => box[key])) : 0;
+  // Each real row a little taller than its placeholder moves the next one
+  // further down, so "in its place" is measured from the top of the item too.
+  const down =
+    edge([...whole, ...boxes.map((atom) => atom.box)], 'y') -
+    edge(
+      parts.map((part) => part.box),
+      'y',
+    );
+  // A figure and its note are one line, unless two lines wait side by side.
+  const runs = whole.flatMap((run) => {
+    const { pieces = [] } = run;
+    if (pieces.length < 2) return [run];
+    let end = Number.NEGATIVE_INFINITY;
+    const level = parts
+      .filter(({ kind, box }) => {
+        const by = centre(box)[1] - centre(run)[1];
+        return (
+          kind === 'row' &&
+          Math.min(Math.abs(by), Math.abs(by + down)) < run.h / 2
+        );
+      })
+      .sort((a, b) => a.box.x - b.box.x)
+      .filter(({ box }) => {
+        if (box.x < end) return false;
+        end = box.x + box.w;
+        return true;
+      });
+    return level.length < pieces.length ? [run] : pieces;
+  });
+  const off = ({ box }: Part, to: Box) =>
+    Math.min(offset(box, to), offset({ ...box, y: box.y + down }, to));
+  const shapes = parts.filter(
+    (part) =>
+      part.kind !== 'row' ||
+      boxes.some(
+        (atom) =>
+          off(part, atom.box) < 16 &&
+          Math.abs(Math.log(ratioOf(part, atom))) < 1 &&
+          (part.block ||
+            (!atom.text &&
+              !runs.some((run) => off(part, run) < off(part, atom.box)))),
+      ),
+  );
   const shapePairs = pair(shapes, boxes, (part, atom) => {
-    const ratio = (atom.box.w * atom.box.h) / (part.box.w * part.box.h);
+    const ratio = ratioOf(part, atom);
     if (ratio < 0.12 || ratio > 8) return Number.POSITIVE_INFINITY;
+    // An avatar never stretches into a tag: its dense marks would fill it.
+    if (part.kind === 'round' && atom.text && atom.box.w > 2.5 * atom.box.h)
+      return Number.POSITIVE_INFINITY;
     const mismatch = (part.kind === 'round') !== (atom.kind === 'round');
     return (
       distance(part.box, atom.box) +
@@ -582,43 +997,71 @@ function match({ parts, runs, boxes }: Group): Job[] {
       (mismatch ? 120 : 0)
     );
   });
-  const covered = [...shapePairs.values()].map((atom) => atom.box);
+  const covered = [...shapePairs.values()];
   const free = runs
-    .filter(
-      (run) =>
-        !covered.some((box) => inside(box, ...centre(run), 0) && box !== run),
-    )
+    .flatMap((run) => {
+      const panel = covers.find(({ box }) => inside(box, ...centre(run)));
+      return covered
+        .filter((shape) => !panel || !lies(panel, shape))
+        .reduce(
+          (pieces, { box }) => pieces.flatMap((it) => beside(it, box)),
+          [run],
+        );
+    })
     .map((box): Atom => ({ kind: 'run', box }));
+  // A block may stand for a figure or a heading: about as tall, in its place.
+  // Otherwise a spare line would take the figure, and the block fade under it.
+  for (const part of shapes) {
+    if (part.kind !== 'box' || shapePairs.has(part)) continue;
+    const { x, y, w, h } = part.box;
+    const at = free.findIndex(
+      ({ box: { lead, ...run } }) =>
+        h > 0.6 * run.h &&
+        h < 1.8 * (lead ?? run.h) &&
+        run.x < x + w &&
+        x < run.x + run.w &&
+        Math.min(
+          Math.abs(y + h / 2 - run.y - run.h / 2),
+          Math.abs(y + down + h / 2 - run.y - run.h / 2),
+        ) <
+          h / 2,
+    );
+    const [atom] = at < 0 ? [] : free.splice(at, 1);
+    if (atom) shapePairs.set(part, atom);
+  }
   // Lines become text lines: the nearest in height first, then along the line.
   // The two blocks are aligned first, so a placeholder that sits lower or
   // further in than its content still pairs its lines in reading order.
-  const rows = parts.filter((part) => part.kind === 'row');
-  const edge = (boxes: readonly Box[], key: 'x' | 'y') =>
-    boxes.length ? Math.min(...boxes.map((box) => box[key])) : 0;
+  const rows = parts.filter(
+    (part) => part.kind === 'row' && !shapePairs.has(part),
+  );
   const lines = free.map((atom) => atom.box),
     marks = rows.map((part) => part.box);
   const dx = edge(lines, 'x') - edge(marks, 'x'),
     dy = edge(lines, 'y') - edge(marks, 'y');
-  const rowPairs = pair(rows, free, (part, atom) => {
+  const cost = (part: Part, atom: Atom) => {
     const [, py] = centre(part.box),
       [, ay0] = centre(atom.box);
     return (
       Math.abs(py + dy - ay0) + 0.4 * Math.abs(part.box.x + dx - atom.box.x)
     );
-  });
+  };
+  // Lines in one column, such as a heading and a paragraph, never cross.
+  const column = stacked(rows, (part) => part.box),
+    text = stacked(free, (atom) => atom.box);
+  const rowPairs =
+    column && text ? pairInOrder(column, text, cost) : pair(rows, free, cost);
 
   // Every destination gets a source part: its pair, or the nearest part.
   const jobs: Job[] = [];
   for (const [part, atom] of shapePairs) jobs.push({ part, atom });
   for (const [part, atom] of rowPairs) jobs.push({ part, atom });
   const paired = new Set([...rowPairs.values()]);
-  const sources = parts.filter(
-    (part) => part.kind === 'row' || !shapePairs.has(part),
-  );
+  const sources = parts.filter((part) => !shapePairs.has(part));
   for (const atom of free) {
     if (paired.has(atom) || !parts.length) continue;
     const nearest = (sources.length ? sources : parts).reduce((best, part) =>
-      distance(part.box, atom.box) < distance(best.box, atom.box) ? part : best,
+      gap(part.box, atom.box) < gap(best.box, atom.box) ? part : best,
     );
     jobs.push({ part: nearest, atom, shared: true });
   }
@@ -676,6 +1119,9 @@ function shellOf(element: Element | undefined): HTMLElement | undefined {
   return undefined;
 }
 
+const isChart = (participant: Element) =>
+  participant.localName === 'dotquilt-chart-loader';
+
 /**
  * Reads the placeholder and the content and decides where every mark goes.
  * With `light`, blocks keep their own marks inside their card instead of
@@ -705,64 +1151,220 @@ export function planMorph(
   const clips = clipCache(region, origin);
   const picture = 'dotquilt-skeleton-block,dotquilt-skeleton-circle';
   // Lines that aren't a list on the other side are a paragraph, not items, and
-  // so are rows with a picture, unless a message took their place.
+  // so are rows with a picture, or two buttons, unless a message took their
+  // place.
   if (
     list &&
     !list.to.length &&
-    !list.from.some((item) => item.matches('dotquilt-skeleton-block')) &&
     !shellOf(list.from[0]) &&
     !(
-      list.from.every((item) => item.querySelector(picture)) &&
+      list.from.every(
+        (item) => item.matches(picture) || item.querySelector(picture),
+      ) &&
       textRuns(nodes, origin, region, clips, new Set()).length <
         list.from.length
     )
   )
     list = undefined;
+  // Words the placeholder already shows, such as a field's label, stay put.
+  const said = textRuns(roots, origin, region, clips, new Set(participants));
+  // A table's headings too, when its columns take other widths with the data.
+  const same = (a: Box, b: Box) =>
+    Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3 &&
+    Math.abs(a.x - b.x) < (Math.abs(a.w - b.w) < 0.5 ? 80 : 3);
+  // The same words may also move down, as a label does under a longer name.
+  const shownBefore = (run: Box) =>
+    said.some(
+      (other) =>
+        same(run, other) ||
+        (run.words === other.words &&
+          Math.abs(run.w - other.w) < 0.5 &&
+          Math.abs(run.x - other.x) < 80 &&
+          Math.abs(run.y - other.y) < 80),
+    );
+  // So does a button or a logo it shows, but not a frame around a loader.
+  const framed = contentBoxes(
+    roots,
+    origin,
+    Number.POSITIVE_INFINITY,
+    region,
+    clips,
+    new Set(participants),
+    [],
+  );
+  const frames = framed.filter(({ element }) =>
+    participants.some((loader) => element?.contains(loader)),
+  );
+  const shapes = framed.filter((shape) => !frames.includes(shape));
+  // A panel with loaders of its own, on top of another, such as a list on a map.
+  const panels = frames.filter(
+    ({ element }) =>
+      element &&
+      opaque(element) &&
+      participants.some((loader) => follows(element, loader)),
+  );
+  const stays = (box: Box) =>
+    shapes.some(
+      ({ box: other }) => same(box, other) && Math.abs(box.h - other.h) < 3,
+    );
   // A table loader is one element, so its rows pair by where they are drawn.
   const table = list ? undefined : tableLoader(participants);
   const rows = table
     ? tableRows(
         elements,
         (row) => !!visiblePart(boxOf(row), row, region, clips, true),
-      )
+      ).filter((row) => {
+        // Headings the placeholder shows itself are no row of the loader's.
+        const words = said.length
+          ? textRuns([row], origin, region, clips, new Set())
+          : [];
+        return !words.length || !words.every(shownBefore);
+      })
     : [];
-  const loaderRows = table ? byRow(partsOf(table, origin)) : [];
+  // A carousel's next cards are there, past its edge, and draw nothing.
+  const partsIn = (participant: HTMLElement) =>
+    cropped(
+      partsOf(participant, origin),
+      visiblePart(boxOf(participant), participant, region, clips, true),
+      origin,
+    ).flatMap((part) => {
+      const seeds = part.seeds.filter(
+        ({ x, y }) =>
+          !panels.some(
+            ({ element, box }) =>
+              element &&
+              follows(element, participant) &&
+              inside(box, x, y, part.radius),
+          ),
+      );
+      return seeds.length ? { ...part, seeds } : [];
+    });
+  const loaderRows = table ? byRow(partsIn(table)) : [];
   const drawnRows = rows.length ? loaderRows : [];
   const real = list?.to ?? rows;
-  const count = Math.min(list?.from.length ?? drawnRows.length, real.length);
+  const count = list?.paired ?? Math.min(drawnRows.length, real.length);
   const far = new Set<Node>(real.filter((item) => !near(place(item))));
 
   const area = Math.max(1, width * origin.height);
-  const runs = textRuns(nodes, origin, region, clips, far).filter(near);
-  const boxes = contentBoxes(nodes, origin, area, region, clips, far).filter(
-    (atom) => near(atom.box),
-  );
+  // A chart's dots stay until the real chart wipes in over them, and go along
+  // when a longer text pushes it down. Nothing in its place, such as a bar or
+  // an axis label, asks for marks.
+  const taken: Element[] = [];
+  const charts = participants.filter(isChart).map((chart) => {
+    const index = list?.from.findIndex((item) => item.contains(chart)) ?? -1;
+    const from = place(chart);
+    let to = from,
+      found: Element | undefined,
+      best = 0.25 * (from.w + from.h);
+    for (const element of list?.to[index] ? [list.to[index]] : elements)
+      for (const other of [
+        element,
+        ...element.querySelectorAll('*:not(svg *)'),
+      ]) {
+        const box = place(other),
+          off =
+            Math.abs(box.w - from.w) +
+            Math.abs(box.h - from.h) +
+            Math.abs(box.x - from.x) +
+            Math.abs(box.y - from.y) / 4;
+        if (off >= best || taken.some((was) => was.contains(other))) continue;
+        best = off;
+        to = box;
+        found = other;
+      }
+    if (found) taken.push(found);
+    return { chart, card: list?.from[index], from, to };
+  });
+  const open = (box: Box) =>
+    near(box) && !charts.some(({ to }) => inside(to, ...centre(box), 0));
+  const runs = textRuns(nodes, origin, region, clips, far).filter(open);
+  const boxes = contentBoxes(
+    nodes,
+    origin,
+    area,
+    region,
+    clips,
+    far,
+    participants
+      .filter((other) => other.localName === 'dotquilt-skeleton-block')
+      .map(place),
+  ).filter((atom) => open(atom.box) && !stays(atom.box));
+
+  // The panels of the content, when the placeholder has one too: what they cover
+  // stays empty.
+  const covers = panels.length
+    ? boxes.filter(({ element, text }) => text && element && opaque(element))
+    : [];
 
   // Fewer lines than the table had rows: a message took its place.
   const emptied = !!table && !rows.length && runs.length < loaderRows.length;
   const spare = (list?.from.slice(count) ?? []) as HTMLElement[];
 
   // Each pair of items is a group of its own, and so is whatever is left.
-  const drawn = participants.filter(
+  const needed = participants.filter(
+    (participant) => !spare.some((item) => item.contains(participant)),
+  );
+  const drawn = needed.filter(
     (participant) =>
-      !spare.some((item) => item.contains(participant)) &&
-      !(light && participant.localName === 'dotquilt-skeleton-block'),
+      !(
+        light &&
+        (isChart(participant) ||
+          participant.localName === 'dotquilt-skeleton-block')
+      ),
   );
+  // A block with too many marks to send one by one still goes to its picture.
+  const moved = pair(
+    needed.filter(
+      (participant) =>
+        !drawn.includes(participant) &&
+        participant.localName === 'dotquilt-skeleton-block',
+    ),
+    boxes,
+    (block, { box }) => {
+      const from = place(block);
+      return Math.abs(box.w - from.w) < 0.1 * from.w &&
+        Math.abs(box.h - from.h) < 0.1 * from.h
+        ? distance(from, box)
+        : Number.POSITIVE_INFINITY;
+    },
+  );
+  const reached = new Set(moved.values());
   const partsBy = new Map(
-    drawn.map((participant) => [participant, partsOf(participant, origin)]),
+    drawn.map((participant) => [participant, partsIn(participant)]),
   );
+  // Words on such a picture, a tag for one, get no marks unless a line of the
+  // placeholder is on it too: the nearest would cross the whole picture.
+  const onPicture = (box: Box) => {
+    for (const [block, { box: picture }] of moved) {
+      const from = place(block);
+      if (
+        inside(picture, ...centre(box), 0) &&
+        ![...partsBy.values()]
+          .flat()
+          .some((part) => inside(from, ...centre(part.box), 0))
+      )
+        return true;
+    }
+    return false;
+  };
   const spots = real.map((item) => ({ item, box: place(item) }));
+  // The smallest one it is in: a board's column holds its cards.
   const holder = (box: Box) =>
-    spots.findIndex(
-      (spot) => near(spot.box) && inside(spot.box, ...centre(box), 1),
-    );
+    spots.reduce((best, { box: spot }, i) => {
+      if (!near(spot) || !inside(spot, ...centre(box), 1)) return best;
+      const other = spots[best]?.box;
+      return other && other.w * other.h <= spot.w * spot.h ? best : i;
+    }, -1);
   const groups = spots.map((): { runs: Box[]; boxes: Atom[] } => ({
     runs: [],
     boxes: [],
   }));
   const rest = { runs: [] as Box[], boxes: [] as Atom[] };
-  for (const run of runs) (groups[holder(run)] ?? rest).runs.push(run);
+  for (const run of runs)
+    if (!shownBefore(run) && !onPicture(run))
+      (groups[holder(run)] ?? rest).runs.push(run);
   for (const atom of boxes) {
+    if (reached.has(atom) || onPicture(atom.box)) continue;
     const index = holder(atom.box),
       spot = spots[index];
     // The item's own card is its shell, not a shape inside it.
@@ -770,18 +1372,21 @@ export function planMorph(
       spot &&
       atom.text &&
       atom.box.w * atom.box.h > 0.6 * spot.box.w * spot.box.h;
-    const block = list?.from[index]?.localName.startsWith('dotquilt-');
+    const block =
+      index < count && list?.from[index]?.localName.startsWith('dotquilt-');
     if (!own || block) (groups[index] ?? rest).boxes.push(atom);
   }
   const plans: Group[] = [];
-  const loose = new Set(drawn);
+  const loose = new Set(drawn.filter((participant) => !isChart(participant)));
   for (let i = 0; i < count; i++) {
     const item = list?.from[i],
       row = drawnRows[i],
       group = groups[i];
     if (group && row) plans.push({ parts: row, ...group });
     if (!item || !group) continue;
-    const inItem = drawn.filter((participant) => item.contains(participant));
+    const inItem = [...loose].filter((participant) =>
+      item.contains(participant),
+    );
     for (const participant of inItem) loose.delete(participant);
     plans.push({
       card: item,
@@ -802,31 +1407,77 @@ export function planMorph(
   const span = Math.max(1, front(width, height));
   const used = new Set<Seed>();
   const travels: Travel[] = [];
+  // A long text has hundreds of marks for hundreds of places, so whole rows
+  // that are too far away are skipped.
+  const seedRows = new Map<Part, Map<number, Seed[]>>();
   const nearestSeed = (part: Part, x: number, y: number) => {
-    let best = part.seeds[0] as Seed,
-      d = Number.POSITIVE_INFINITY;
-    for (const seed of part.seeds) {
-      const e = (seed.x - x) ** 2 + (seed.y - y) ** 2;
-      if (e < d) {
-        d = e;
-        best = seed;
+    let rows = seedRows.get(part);
+    if (!rows) {
+      rows = new Map();
+      seedRows.set(part, rows);
+      for (const seed of part.seeds) {
+        const row = rows.get(seed.y);
+        if (row) row.push(seed);
+        else rows.set(seed.y, [seed]);
       }
     }
+    let best = part.seeds[0] as Seed,
+      d = Number.POSITIVE_INFINITY,
+      near = best.y;
+    for (const at of rows.keys())
+      if (Math.abs(at - y) < Math.abs(near - y)) near = at;
+    const look = (at: number) => {
+      const down = (at - y) ** 2;
+      if (down < d)
+        for (const seed of rows.get(at) ?? []) {
+          const e = (seed.x - x) ** 2 + down;
+          if (e < d) {
+            d = e;
+            best = seed;
+          }
+        }
+    };
+    look(near);
+    for (const at of rows.keys()) look(at);
     return best;
   };
-  const kept = participants.flatMap((participant) => {
+  const kept = needed.flatMap((participant) => {
     const surface =
       !drawn.includes(participant) &&
-      !spare.some((item) => item.contains(participant)) &&
       participant.shadowRoot?.querySelector<HTMLElement>('.surface');
     if (!surface) return [];
     const [x, y] = centre(place(participant));
-    return [{ surface, order: clamp(along(x, y) / span) }];
+    const [toX, toY] = centre(
+      moved.get(participant)?.box ?? place(participant),
+    );
+    return [
+      {
+        host: participant,
+        surface,
+        order: clamp(along(x, y) / span),
+        by: [toX - x, toY - y] as const,
+      },
+    ];
   });
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
-    for (const { part, atom, shared } of match(group)) {
-      const points = layout(atom, part);
+    const jobs = match(group, covers);
+    const drawnShapes = group.boxes.filter((box) =>
+      jobs.some(({ atom }) => atom === box),
+    );
+    for (const { part, atom, shared } of jobs) {
+      // What a later shape covers stays empty, such as the corner of a cover
+      // photo behind an avatar: two grids in one place read as noise.
+      const above =
+        atom.kind === 'run'
+          ? []
+          : [
+              ...drawnShapes.slice(drawnShapes.indexOf(atom) + 1),
+              ...covers.filter((cover) => lies(cover, atom)),
+            ];
+      const points = layout(atom, part).filter(
+        ({ x, y }) => !above.some(({ box }) => inside(box, x, y, part.radius)),
+      );
       // Such as a time at the far end of a row of text. Under the row's own
       // line it takes the marks there; with nothing near, its marks appear in
       // place. Sent from the text, they would cross the card on their own.
@@ -851,6 +1502,12 @@ export function planMorph(
         continue;
       }
       destinations.set(part, [...(destinations.get(part) ?? []), ...points]);
+      // A shape that goes far goes as one. Mark by mark it would be squeezed on
+      // the way, such as an avatar sent to the other end of its row.
+      const [mx, my] = centre(atom.box);
+      const together =
+        atom.kind !== 'run' &&
+        distance(part.box, atom.box) > 2 * Math.max(atom.box.w, atom.box.h);
       for (const point of points) {
         // The source mark at the same place, relative to each shape.
         const u = (point.x - atom.box.x) / Math.max(1, atom.box.w),
@@ -858,33 +1515,51 @@ export function planMorph(
         const seed = nearestSeed(
           part,
           over ? point.x : part.box.x + u * part.box.w,
-          part.box.y + v * part.box.h,
+          shared ? point.y : part.box.y + v * part.box.h,
         );
+        // A line without a part, such as a paragraph's fourth when the
+        // placeholder had three, unfolds straight up or down from the nearest
+        // edge, so several never fan out of one short line.
+        const apart = shared && !over;
         travels.push({
-          from: seed,
+          from: apart ? { ...seed, x: point.x } : seed,
           x: point.x,
           y: point.y,
           r: part.radius,
-          born: used.has(seed),
+          born: apart || used.has(seed),
           dies: false,
           card: group.card,
-          order: clamp(along(point.x, point.y) / span),
+          order: clamp(
+            (together ? along(mx, my) : along(point.x, point.y)) / span,
+          ),
         });
-        used.add(seed);
+        if (!apart) used.add(seed);
       }
     }
-    // Marks nobody needs fold into the nearest destination and fade: their own
-    // part's, or for a spare line any line's in its group, so the whole
-    // skeleton becomes the content. A spare block or circle stays put until
-    // the front passes.
+    // Marks nobody needs fold into the nearest destination of their own part
+    // and fade. A spare line fades where it is, ahead of the front: folded into
+    // a line above, several would fan out. A spare block or circle stays put
+    // until the front passes.
     const everywhere = [...destinations.values()].flat();
     for (const part of group.parts) {
-      const points =
-        destinations.get(part) ??
-        (part.kind === 'row' ? everywhere : undefined);
+      const points = destinations.get(part);
+      const fades = !points && part.kind === 'row' && everywhere.length > 0;
+      // Words that land on a spare shape take its place.
+      const under = new Set(
+        points
+          ? []
+          : part.seeds.filter((seed) =>
+              everywhere.some(
+                ({ x, y }) => Math.hypot(x - seed.x, y - seed.y) < 10,
+              ),
+            ),
+      );
       for (const seed of part.seeds) {
         if (used.has(seed)) continue;
-        let to: { x: number; y: number } | undefined;
+        let to: { x: number; y: number } | undefined =
+          fades || under.has(seed) || under.size * 4 > part.seeds.length
+            ? seed
+            : undefined;
         let d = Number.POSITIVE_INFINITY;
         for (const point of points ?? []) {
           const e = (point.x - seed.x) ** 2 + (point.y - seed.y) ** 2;
@@ -907,6 +1582,27 @@ export function planMorph(
       }
     }
   }
+
+  for (const { chart, card, from: old, to } of charts)
+    for (const { seeds } of partsBy.get(chart) ?? [])
+      for (const from of seeds) {
+        const lands = from.to,
+          // Nothing in the real chart for it: it fades where it is.
+          dies = !!lands && lands.opacity < 0.02;
+        travels.push({
+          from,
+          x: dies ? from.x : (lands?.x ?? from.x + to.x - old.x),
+          y: dies ? from.y : (lands?.y ?? from.y + to.y - old.y),
+          r: from.r,
+          born: false,
+          dies,
+          ...(lands ? { lands } : { holds: true }),
+          card,
+          order: lands
+            ? clamp(along(from.x + (lands.turn ?? 0), from.y) / span)
+            : 0,
+        });
+      }
 
   // Rows the real table doesn't have fade where they are.
   for (const seed of (emptied ? loaderRows : drawnRows)
@@ -953,10 +1649,36 @@ export function planMorph(
     )
       shells.push({ item, element, target, from, to });
   };
-  if (list)
-    for (let i = 0; i < count; i++)
-      grow(list.from[i], cardOf(list.from[i]), cardOf(list.to[i]));
-  else if (
+  const inPlace = (from: Element, to: Element) =>
+    Math.abs(place(from).x - place(to).x) +
+      Math.abs(place(from).y - place(to).y) <
+    2;
+  if (list) {
+    for (let i = 0; i < count; i++) {
+      const from = list.from[i],
+        to = list.to[i];
+      // A board's column grows only with a frame of its own, in its place: its
+      // cards move inside it.
+      if (i < (list.cards ?? count)) grow(from, cardOf(from), cardOf(to));
+      else if (
+        from &&
+        to &&
+        shellOf(from) === from &&
+        shellOf(to) === to &&
+        inPlace(from, to)
+      )
+        grow(from, shellOf(from), shellOf(to));
+    }
+    // And so does the card around a whole list, which stays where it is.
+    const around = (item: Element | undefined) => {
+      let outer: HTMLElement | null | undefined = item?.parentElement;
+      while (outer && shellOf(outer) !== outer) outer = outer.parentElement;
+      return outer && region.contains(outer) ? outer : undefined;
+    };
+    const from = around(list.from[0]),
+      to = around(list.to[0]);
+    if (from && to && inPlace(from, to)) grow(from, from, to);
+  } else if (
     elements.length === 1 &&
     !nodes.some((node) => node instanceof Text && /\S/.test(node.data))
   )
@@ -964,7 +1686,9 @@ export function planMorph(
 
   // Real items without a placeholder: the marks the first item would have
   // sent there, already in place.
-  const models = [...partsBy.values()].flat();
+  const models = drawn
+    .filter((participant) => !isChart(participant))
+    .flatMap((participant) => partsBy.get(participant) ?? []);
   const model = (kind: Atom['kind']) =>
     models.find((part) => part.kind === (kind === 'run' ? 'row' : kind)) ??
     models[0];
@@ -1037,16 +1761,17 @@ function overlay(parent: ParentNode & Node, travels: readonly Travel[]) {
     const entry = doc.createElementNS(
       svgns,
       typeof mark !== 'string' ? 'path' : mark === 'dot' ? 'circle' : 'rect',
-    ) as SVGElement & { k?: string };
+    ) as SVGElement;
     // A custom mark travels as its own shape, its path set once.
     if (typeof mark !== 'string') {
       entry.setAttribute('d', mark.path);
       entry.setAttribute('fill-rule', mark.fillRule);
     }
     svg.append(entry);
-    return entry;
+    return { entry, written: new Map<string, number | string>() };
   });
   return {
+    /** Writes only what changed, in steps too small to see: it is per frame. */
     place(
       index: number,
       x: number,
@@ -1055,30 +1780,34 @@ function overlay(parent: ParentNode & Node, travels: readonly Travel[]) {
       opacity: number,
       accent: boolean,
     ) {
-      const entry = entries[index],
+      const mine = entries[index],
         travel = travels[index];
-      if (!entry || !travel) return;
+      if (!mine || !travel) return;
+      const { entry, written } = mine;
+      const put = (name: string, value: number | string) => {
+        const next =
+          typeof value === 'number' ? Math.round(value * 20) / 20 : value;
+        if (written.get(name) === next) return;
+        written.set(name, next);
+        entry.setAttribute(name, String(next));
+      };
       const mark = travel.from.mark;
-      const fill = accent ? travel.from.accent : travel.from.fill;
-      const key = `${x.toFixed(2)} ${y.toFixed(2)} ${r.toFixed(2)} ${opacity.toFixed(3)} ${fill}`;
-      if (entry.k === key) return;
-      entry.k = key;
       if (typeof mark !== 'string')
-        entry.setAttribute('transform', mark.transform(x, y, r / dotRadius));
+        put('transform', mark.transform(x, y, r / dotRadius));
       else if (mark === 'dot') {
-        entry.setAttribute('cx', x.toFixed(2));
-        entry.setAttribute('cy', y.toFixed(2));
-        entry.setAttribute('r', r.toFixed(2));
+        put('cx', x);
+        put('cy', y);
+        put('r', r);
       } else {
         const box = markBox(mark, r);
-        entry.setAttribute('x', (x - box.width / 2).toFixed(2));
-        entry.setAttribute('y', (y - box.height / 2).toFixed(2));
-        entry.setAttribute('width', box.width.toFixed(2));
-        entry.setAttribute('height', box.height.toFixed(2));
-        entry.setAttribute('rx', box.radius.toFixed(2));
+        put('x', x - box.width / 2);
+        put('y', y - box.height / 2);
+        put('width', box.width);
+        put('height', box.height);
+        put('rx', box.radius);
       }
-      entry.setAttribute('opacity', opacity.toFixed(3));
-      entry.setAttribute('fill', fill);
+      put('opacity', opacity.toFixed(2));
+      put('fill', accent ? travel.from.accent : travel.from.fill);
     },
     dispose() {
       svg.remove();
@@ -1266,13 +1995,18 @@ export function createMorph(
     const css = doc.defaultView?.getComputedStyle(shell.element);
     return {
       ...shell,
+      // A board's column waits for its spare cards to go before it closes.
+      wait: plan.spare.some((item) => shell.element.contains(item)) ? 0.2 : 0,
       right: parseFloat(css?.marginRight ?? '') || 0,
       bottom: parseFloat(css?.marginBottom ?? '') || 0,
       draw: createEffect(shell.element, own),
     };
   });
-  const kept = plan.kept.map(({ surface, order }) => ({
+  const kept = plan.kept.map(({ host, surface, order, by }) => ({
     order,
+    by,
+    // The host, as it cuts off what leaves it.
+    go: by[0] || by[1] ? createEffect(host, own) : undefined,
     ink: createEffect(surface, own),
   }));
   // The region's own height: spare items are gone before it closes over them,
@@ -1320,12 +2054,27 @@ export function createMorph(
   });
   const stretch = createEffect(region, own);
   const origin = hostBox(region);
-  const leaving = plan.spare.map((element) => {
+  const leaving = plan.spare.map((element, i, { length }) => {
     const { top, height } = localBox(element, origin);
+    const bottom = Math.min(top - origin.top + height, before);
+    // The last one leaves first, as the list closes up.
+    const wait = 0.1 * (1 - (i + 1) / length) + (plan.replaced ? 0.08 : 0);
+    // Gone before a closing region's edge would cut its marks: `glide` turned
+    // around gives the moment the edge is a little way into it.
+    const reached =
+      (before - bottom + Math.min(height / 4, 12)) / (before - after);
+    const end = Math.min(
+      wait + (plan.replaced ? 0.36 : 0.24),
+      after < before
+        ? glide.start +
+            (glide.span * Math.acos(1 - 2 * clamp(reached))) / Math.PI
+        : 1,
+    );
     return {
       fade: createEffect(element, own),
-      bottom: top - origin.top + height,
-      size: Math.max(1, height),
+      end,
+      // A card the edge reaches early starts early, so it never blinks out.
+      begin: clamp(Math.min(wait, end - 0.2)),
     };
   });
   const offset = (element: HTMLElement) => {
@@ -1353,20 +2102,23 @@ export function createMorph(
     // on the first frame, once the controller owns this handoff's animations.
     if (!hidden) {
       hidden = true;
+      // Not the loader itself: a border or a background of its own stays until
+      // the content wipes in.
       for (const participant of plan.drawn)
-        own(
-          participant.animate(
-            { visibility: ['hidden', 'hidden'] },
-            { duration, fill: 'both' },
-          ),
-        );
+        for (const part of participant.shadowRoot?.children ?? [])
+          own(
+            part.animate(
+              { visibility: ['hidden', 'hidden'] },
+              { duration, fill: 'both' },
+            ),
+          );
     }
     const reach =
       grew === undefined
         ? span
         : front(region.offsetWidth, content.offsetHeight);
     const at =
-      -edge + (reach + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
+      -edge + (reach + 3 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
       `linear-gradient(${plan.rtl ? 256 : 104}deg,${from} ${(at - edge - shift).toFixed(1)}px,${to} ${(at - shift).toFixed(1)}px)`;
     progress = p;
@@ -1383,27 +2135,20 @@ export function createMorph(
         height: `${(height + frame).toFixed(1)}px`,
       });
     reveal(wipe('#000', '#0000', contentOffset));
-    conceal(wipe('#0000', '#000', placeholderOffset), {
+    // The placeholder goes an edge later: where both show the same heading, one
+    // of them is always there in full, so it never gets paler.
+    conceal(wipe('#0000', '#000', placeholderOffset + edge), {
       ...apart(room),
       clipPath: `inset(-40px -40px ${(before + room - height - 40 * Number(height >= before)).toFixed(1)}px)`,
     });
-    extras.draw(p, height + frame, wipe('#0000', '#000', 0));
-    leaving.forEach(({ fade, bottom, size }, i) => {
-      // The last one leaves first, as the list closes up.
-      const wait =
-        0.1 * (1 - (i + 1) / leaving.length) + (plan.replaced ? 0.08 : 0);
-      // Gone before a closing region's edge would cut its marks.
-      const cut = Math.min(bottom, before) - height;
-      fade({
-        opacity:
-          (1 - sine((p - wait) / (plan.replaced ? 0.36 : 0.24))) *
-          clamp(1 - cut / Math.min(size / 4, 12)),
-      });
-    });
+    extras.draw(p, height + frame, wipe('#0000', '#000', edge));
+    for (const { fade, begin, end } of leaving)
+      fade({ opacity: 1 - sine((p - begin) / (end - begin)) });
     for (const shell of shells) {
-      const q = opening
-        ? sine((p - opening.start) / opening.span)
-        : settle(p / (wipeStart + 0.1));
+      const q =
+        opening || shell.wait
+          ? sine((p - Math.max(shell.wait, glide.start)) / glide.span)
+          : settle(p / (wipeStart + 0.1));
       const { from, to, target } = shell;
       const grown = grew !== undefined;
       const w = mix(from.w, grown ? target.offsetWidth : to.w, q),
@@ -1414,7 +2159,11 @@ export function createMorph(
       shell.draw({
         width: `${w.toFixed(1)}px`,
         height: `${h.toFixed(1)}px`,
+        // Limits of its own, tighter than the content's, would stop it short.
+        minWidth: '0px',
+        maxWidth: 'none',
         minHeight: '0px',
+        maxHeight: 'none',
         // Its neighbours keep their places: the margins take up the change.
         marginRight: `${(shell.right + from.w - w).toFixed(1)}px`,
         marginBottom: `${(shell.bottom + from.h - h).toFixed(1)}px`,
@@ -1423,10 +2172,13 @@ export function createMorph(
       });
     }
     // Marks that stay in their block darken like the ones that travel.
-    for (const { order, ink } of kept)
-      ink({
-        opacity: mix(restOpacity, arrive, sine((p - stagger * order) / travel)),
+    for (const { order, by, go, ink } of kept) {
+      const q = sine((p - stagger * order) / travel);
+      ink({ opacity: mix(restOpacity, arrive, q) });
+      go?.({
+        translate: `${(by[0] * q).toFixed(1)}px ${(by[1] * q).toFixed(1)}px`,
       });
+    }
     plan.travels.forEach((item, index) => {
       const q = sine((p - stagger * item.order) / travel);
       let x = mix(item.from.x, item.x, q),
@@ -1448,7 +2200,8 @@ export function createMorph(
         ? start
         : item.dies
           ? mix(start, 0, clamp(q * 1.4))
-          : mix(start, arrive, q);
+          : mix(start, item.lands?.opacity ?? arrive, q) *
+            (item.lands?.crosses ? Math.abs(1 - 2 * q) : 1);
       // Ahead of the front a mark stays; inside the soft edge it gives way.
       const stay = clamp(
         (front(plan.rtl ? plan.width - x : x, y) - at + edge) / edge,
@@ -1466,7 +2219,8 @@ export function createMorph(
         mix(item.from.r, item.r, q),
         opacity * stay * room * held,
         // Lit while travelling, as if the idle glow carried it; ink on arrival.
-        !item.holds && q > 0.08 && q < 0.82,
+        // On a chart's line it stays lit: the line draws in over it.
+        item.lands ? q > 0.3 : !item.holds && q > 0.08 && q < 0.82,
       );
     });
   };

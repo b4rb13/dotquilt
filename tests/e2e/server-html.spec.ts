@@ -101,6 +101,33 @@ for (const mode of ['external', 'inline'] as const)
     expect(blocked).toEqual([]);
   });
 
+test('a mask with line breaks is as tall in the server HTML', async ({
+  page,
+}) => {
+  const policy: StylePolicy = {
+    mode: 'external',
+    href: '/plain/dist/text.css',
+  };
+  await open(
+    page,
+    renderStatic({
+      kind: 'text-loader',
+      state: 'pending',
+      mask: 'Name Surname\nStreet and number\nPostcode, city',
+      stylePolicy: policy,
+    }),
+    policy,
+  );
+  const height = () =>
+    page
+      .locator('dotquilt-text-loader')
+      .evaluate((loader) => Math.round(loader.getBoundingClientRect().height));
+  const before = await height();
+  expect(before).toBe(72);
+  await register(page);
+  expect(await height()).toBe(before);
+});
+
 test('a cycle set as a number reads back as one', async ({ page }) => {
   await open(
     page,

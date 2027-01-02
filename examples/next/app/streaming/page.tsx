@@ -29,12 +29,12 @@ export default async function StreamingPage() {
     <div className="report">
       <h1>Report</h1>
       <section aria-label="Summary">
-        <Suspense fallback={<SkeletonText lines={1} />}>
+        <Suspense fallback={<SkeletonText fit="text" lines={1} />}>
           <Summary />
         </Suspense>
       </section>
       <section aria-label="Notes">
-        <Suspense fallback={<SkeletonText lines={2} />}>
+        <Suspense fallback={<SkeletonText fit="text" lines={2} />}>
           <Notes />
         </Suspense>
       </section>

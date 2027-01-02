@@ -28,12 +28,23 @@ export interface HostProps<E extends HTMLElement>
     >,
     LoaderEvents {
   style?: DotquiltStyle | undefined;
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
   stylePolicy?: StylePolicy | undefined;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
   motion?: Motion | undefined;
   /**
-   * The shape the loader draws (design/SPEC.md): a built-in mark or the name
-   * of one defined with `defineMark` from `dotquilt/marks`. Passed as the
-   * `mark` attribute.
+   * The shape of each mark. Dashes suit text lines and table rows; squares stay
+   * crisp at small sizes. Or the name of a mark defined with `defineMark` from
+   * `dotquilt/marks`.
+   * @default 'dot'
    */
   mark?: MarkName | undefined;
 }

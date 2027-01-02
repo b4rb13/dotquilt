@@ -69,6 +69,17 @@ test('options become first-render attributes, never serialized objects', () => {
   expect(markup.match(/<path /g)).toHaveLength(layout.parts.length);
 });
 
+test('a table takes its columns in their short form', () => {
+  const markup = html(TableLoader, { rows: 2, columns: 'text:2 date' });
+  expect(markup).toContain('<path ');
+  expect(markup).toBe(
+    html(TableLoader, {
+      rows: 2,
+      columns: [{ kind: 'text', width: 2 }, { kind: 'date' }],
+    }),
+  );
+});
+
 test('a pending region shows its placeholder slot, inert and hidden', () => {
   const markup = html(LoadingRegion, {
     state: 'pending',

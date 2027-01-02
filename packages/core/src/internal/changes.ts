@@ -115,8 +115,8 @@ export function kept(before: string | undefined, after: string): number {
 }
 
 /**
- * The element a mask can uncover a figure's new digits in: it shows nothing
- * besides them. A TextLoader's own layer stands in for it, as its marks are
+ * The element a mask can uncover a figure's new digits in: nothing lies behind
+ * them that the mask would hide too. A TextLoader's own layer stands in for it, as its marks are
  * drawn inside the loader.
  */
 function maskable(
@@ -130,8 +130,7 @@ function maskable(
     !host.childElementCount &&
     css.direction === 'ltr' &&
     css.backgroundImage === 'none' &&
-    /^(transparent|rgba\(.+, 0\))$/.test(css.backgroundColor) &&
-    !/[1-9]/.test(css.borderWidth)
+    /^(transparent|rgba\(.+, 0\))$/.test(css.backgroundColor)
     ? host
     : undefined;
 }
@@ -256,12 +255,22 @@ export function play(region: HTMLElement, before: Shown): () => void {
     if (mask && first) {
       const origin = hostBox(region);
       const box = localRect(mask.getBoundingClientRect(), origin);
-      const size = (to: number) => `${(to + 1).toFixed(1)}px 100%`;
-      const x = size(origin.left + first.x - box.left);
+      const left = origin.left + first.x - box.left;
+      const right = left + first.width + 4;
+      const top = origin.top + first.y - box.top;
+      const bottom = top + first.height - 1;
+      // A hole over the new digits only. Above, below and after them, all
+      // stays: a cell has borders there.
+      const solid = 'linear-gradient(#000,#000)';
+      const size = (to: number) =>
+        `${to + 1}px 100%,100% ${top + 1}px,100% calc(100% - ${bottom}px),calc(100% - ${right}px)`;
+      const x = size(left);
       const all = leave + timing.letters + timing.wave + 60;
       const still = {
-        maskImage: 'linear-gradient(90deg,#000 calc(100% - 4px),#0000)',
+        maskImage: `linear-gradient(90deg,#000 calc(100% - 4px),#0000),${solid},${solid},${solid}`,
+        maskPosition: `0 0,0 0,0 ${bottom}px,${right}px 0`,
         maskRepeat: 'no-repeat',
+        maskOrigin: 'border-box',
       };
       animations.push(
         mask.animate(
@@ -273,7 +282,7 @@ export function play(region: HTMLElement, before: Shown): () => void {
               offset: (leave + timing.letters) / all,
               easing: curves.sine,
             },
-            { ...still, maskSize: size(box.width + 3) },
+            { ...still, maskSize: size(right) },
           ],
           { duration: all },
         ),

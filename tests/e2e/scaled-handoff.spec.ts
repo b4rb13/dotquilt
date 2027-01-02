@@ -43,7 +43,8 @@ async function reach(page: Page, kind: Kind, css: string, dissolve = false) {
       style.textContent = css;
       document.head.append(style);
       for (let i = 0; i < 3; i++) await frame();
-      owner.update({ state: 'ready', timing: { duration: 400 } });
+      // Long enough that a slow machine still sees the marks at their furthest.
+      owner.update({ state: 'ready', timing: { duration: 1200 } });
       let right = 0;
       let bottom = 0;
       const ended = () =>

@@ -208,12 +208,11 @@ const comments = [
         slot="placeholder"
         variant={recipe.variant ?? 'line'}
         mark={mark}
-        data-chart={recipe.variant ?? 'line'}
-        data-values={recipe.chart && JSON.stringify(values)}
+        target={`.chart ${{ line: 'path', bar: 'rect', scatter: 'circle' }[recipe.variant ?? 'line']}`}
       />
       <svg
         class="chart"
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={recipe.variant === 'scatter' ? undefined : `0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
         aria-label={
@@ -224,23 +223,15 @@ const comments = [
           bars.map((bar) => (
             <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="2" />
           ))}
-        {/* Lines of no length with round ends: circles would be stretched. */}
-        {recipe.variant === 'scatter' && (
-          <path
-            d={scatter.map(({ x, y }) => `M${x} ${y}h0`).join('')}
-            stroke="currentColor"
-            stroke-width="8"
-            stroke-linecap="round"
-            vector-effect="non-scaling-stroke"
-          />
-        )}
-        {area && (
-          <path
-            d={`${line}L${width} ${height}L0 ${height}Z`}
-            fill="currentColor"
-            opacity=".22"
-          />
-        )}
+        {recipe.variant === 'scatter' &&
+          scatter.map((point) => (
+            // In percent, without a viewBox: a stretched drawing makes ovals.
+            <circle
+              cx={`${((point.x / width) * 100).toFixed(1)}%`}
+              cy={`${((point.y / height) * 100).toFixed(1)}%`}
+              r="3.5"
+            />
+          ))}
         {(recipe.variant ?? 'line') === 'line' && (
           <path
             d={line}
@@ -248,6 +239,14 @@ const comments = [
             stroke="currentColor"
             stroke-width="2"
             vector-effect="non-scaling-stroke"
+          />
+        )}
+        {/* After the line: the loader's target is the first path. */}
+        {area && (
+          <path
+            d={`${line}L${width} ${height}L0 ${height}Z`}
+            fill="currentColor"
+            opacity=".22"
           />
         )}
       </svg>
@@ -513,7 +512,7 @@ const comments = [
   .chart {
     color: var(--dq-accent);
   }
-  .chart rect {
+  .chart :is(rect, circle) {
     fill: var(--dq-accent);
   }
   .mini-table {

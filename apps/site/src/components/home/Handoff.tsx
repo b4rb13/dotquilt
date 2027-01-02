@@ -114,7 +114,7 @@ export function Handoff() {
             <LoadingRegion
               aria-label="Message"
               state={state}
-              cycle={String(cycle)}
+              cycle={cycle}
               refreshEffect="changes"
               timing={{ duration: SPEEDS[speed] }}
               placeholder={

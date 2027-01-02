@@ -1,10 +1,8 @@
 import { ChartLoader, TableLoader, TextLoader } from '@dotquilt/react';
-import { useRef } from 'react';
 import { Line, LineChart, XAxis, YAxis } from 'recharts';
 import type { Invoice } from './invoices';
 import type { Month } from './months';
 import { Panel, type Result, stateOf } from './panel';
-import { lineTarget } from './svg-target';
 
 export function Dashboard({
   total,
@@ -15,7 +13,6 @@ export function Dashboard({
   months: Result<Month[]>;
   invoices: Result<Invoice[]>;
 }) {
-  const chart = useRef<HTMLDivElement>(null);
   return (
     <>
       <section>
@@ -27,6 +24,7 @@ export function Dashboard({
           state={stateOf(total)}
           delay={150}
           minDisplay={500}
+          refreshEffect="changes"
         >
           {total.data ?? (total.failed ? 'Unavailable' : '')}
         </TextLoader>
@@ -36,18 +34,10 @@ export function Dashboard({
         label="Revenue by month"
         result={months}
         empty="No revenue yet."
-        placeholder={
-          <ChartLoader
-            targetProvider={lineTarget(
-              () => chart.current,
-              '.recharts-line-curve',
-            )}
-            style={{ height: 240 }}
-          />
-        }
+        placeholder={<ChartLoader style={{ height: 240 }} />}
       >
         {(data) => (
-          <div ref={chart} style={{ height: 240 }}>
+          <div style={{ height: 240 }}>
             <LineChart
               responsive
               data={data}

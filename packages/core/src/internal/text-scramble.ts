@@ -5,7 +5,7 @@ import {
   scrambleDefinition,
   type TextDraw,
 } from './text-definitions.js';
-import { glyph } from './text-glyphs.js';
+import { glyph, showsUnset } from './text-glyphs.js';
 
 // Optional recipes share the existing glyph renderer, runner and still frame.
 // Only their glyph-selection cadence differs; no additional clocks or state.
@@ -31,7 +31,9 @@ function scramble(sequentialWords: boolean) {
             boundary = false;
           }
         }
-      const time = (context.timeMs * options.changesPerSecond) / 1000;
+      const time =
+        ((context.timeMs + (context.ahead ?? 0)) * options.changesPerSecond) /
+        1000;
       let word = -1;
       boundary = true;
       cells.forEach((cell, i) => {
@@ -50,7 +52,7 @@ function scramble(sequentialWords: boolean) {
           0.65,
           0,
           1,
-          true,
+          showsUnset(cells),
         );
       });
     },

@@ -42,12 +42,10 @@ onUnmounted(() => latest?.abort());
   <section>
     <h2>Members</h2>
     <button type="button" @click="reload">Reload</button>
-    <!-- An error replaces the placeholder at once, without the handoff. -->
     <LoadingRegion
       aria-label="Team members"
       :state="status === 'loading' ? 'pending' : 'ready'"
       :cycle="String(cycle)"
-      :timing="status === 'failed' ? { duration: 0 } : undefined"
       @handoff-end="handovers++"
     >
       <template #placeholder>

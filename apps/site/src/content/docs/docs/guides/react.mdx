@@ -12,6 +12,7 @@ import invoicesPageTsx from '../../../../../../../examples/next/app/invoices/pag
 import invoicesTsx from '../../../../../../../examples/next/app/invoices/invoices.tsx?raw';
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
 import pageTsx from '../../../../../../../examples/site/react/next-page.tsx?raw';
+import teamPanelTsx from '../../../../../../../examples/next/app/suspense/team-panel.tsx?raw';
 import summaryTsx from '../../../../../../../examples/next/app/summary/summary.tsx?raw';
 
 To show a skeleton loader in React, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
@@ -49,7 +50,7 @@ A region needs only two things from you: whether the data is `pending`, `refresh
 
 - **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
-- **On an error**, show your message with `state="ready"` and `timing={{ duration: 0 }}`, so it replaces the placeholder at once.
+- **On an error**, show your message with `state="ready"` and `role="alert"`. From 0.6.0 an alert replaces the placeholder at once, without the handoff.
 
 With TanStack Query or SWR you don't need to work these out for each request. The dashboard guide has [a small `Panel` component, and a function that turns a query into its props](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
@@ -67,7 +68,56 @@ Keep functions such as `targetProvider` and custom animations inside client comp
 
 ### Suspense
 
-Suspense and a loading region do different jobs. Suspense waits for server-side work before sending HTML; a region shows a placeholder while the browser loads data. If you stream a server component through Suspense, you can use a Dotquilt placeholder as its fallback without a region:
+With `use()`, [a router's `<Await>`](/docs/guides/react-router/) or a Server Component that streams, the content suspends instead of setting a state. Wrap it in a `SuspenseRegion` (from 0.6.0). It has the Suspense boundary inside, and hands over when the content arrives:
+
+```tsx
+import { SkeletonText, SuspenseRegion } from '@dotquilt/react';
+
+<SuspenseRegion aria-label="Summary" placeholder={<SkeletonText lines={3} />}>
+  <RevenueSummary />
+</SuspenseRegion>
+```
+
+It takes the props of a `LoadingRegion`, without `state`:
+
+- **Streamed from the server:** the placeholder is in the first HTML. Content that arrives before your scripts shows at once, as with plain Suspense; content that arrives later gets the handoff.
+- **Already there:** with data in a cache, there is no placeholder and no animation.
+- **A new request:** when the content suspends again, the placeholder comes back. Start the request in a transition to keep the old content, and pass `isPending` as `refreshing` to show that new content is on its way:
+
+```tsx
+const [isPending, startTransition] = useTransition();
+
+<SuspenseRegion refreshing={isPending} placeholder={<SkeletonText lines={3} />}>
+  <Notes notes={notes} />
+</SuspenseRegion>
+```
+
+- **Another page of the same route:** when a link goes from one project to the next, a transition keeps the old one on screen. To show the placeholder instead, give the region a `key`, such as `key={projectId}`.
+
+For a figure, put a `TextLoader` with a `mask` in the placeholder. Its waiting characters are as wide as the real ones, and your content is a plain element:
+
+```tsx
+<SuspenseRegion
+  aria-label="Revenue"
+  placeholder={<TextLoader className="figure" state="pending" mask="$00,000" />}
+>
+  <Revenue />
+</SuspenseRegion>
+```
+
+#### Errors, and trying again
+
+Put an error boundary inside the region, around the content, so an error message takes the placeholder's place, at once if it is a `role="alert"`. For a Server Component, `catchError` from `next/error` (Next.js 16.3 or later) makes the boundary, and its `retry` asks the server again:
+
+<Code code={teamPanelTsx} lang="tsx" title="components/team-panel.tsx" />
+
+The message stays until the answer is there. With `refreshing`, the region then takes the focus that the button had, so someone using a keyboard carries on from the same place.
+
+The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
+
+#### A placeholder as the fallback
+
+A placeholder also works as a plain fallback, without a region. React then swaps it for the content without a handoff:
 
 ```tsx
 <Suspense fallback={<SkeletonText lines={3} />}>
@@ -77,7 +127,7 @@ Suspense and a loading region do different jobs. Suspense waits for server-side 
 
 The same goes for a route's `loading.tsx`, which Next.js shows until the page starts to arrive.
 
-Give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) has a tested page that does all three.
+Either way, give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. A [second example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) does all three.
 
 A placeholder on its own is decoration, hidden from assistive technology. If the wait matters, say so in your own words nearby.
 

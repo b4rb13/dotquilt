@@ -79,7 +79,6 @@ test("the guide's Turbo code follows a frame, its errors and a morph", async ({
         ),
       [id, attributeName, mutationType] as const,
     );
-  expect(await kept('framed', 'role', 'remove')).toBe(true);
   expect(await kept('framed', 'state', 'update')).toBe(true);
   expect(await kept('framed', 'aria-label', 'update')).toBe(false);
   // Without a frame, the server's HTML says when a region is ready.

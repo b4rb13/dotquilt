@@ -37,7 +37,7 @@ export const reactSkeletonStyles: readonly string[] =
         beforeUpgrade('dotquilt-skeleton-block'),
       )}${beforeUpgrade('dotquilt-skeleton-block')}[hidden]{display:none}`,
   ]);
-export { reactRegionStyles } from './region-styles.js';
+export { reactRegionStyles, suspenseRegionStyles } from './region-styles.js';
 
 import {
   staticCircleStyles,

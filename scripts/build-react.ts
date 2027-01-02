@@ -8,6 +8,7 @@ import {
   reactRegionStyles,
   reactSkeletonMarkStyles,
   reactSkeletonStyles,
+  suspenseRegionStyles,
 } from '../packages/react/src/server';
 import { sharedSheet } from './shared-sheet.js';
 import { skeletonSheet } from './skeleton-sheet.js';
@@ -37,7 +38,7 @@ await writeFile(
 );
 await writeFile(
   resolve(cwd, 'dist/region.css'),
-  [...regionStyles, ...reactRegionStyles].join('\n'),
+  [...regionStyles, ...reactRegionStyles, ...suspenseRegionStyles].join('\n'),
 );
 
 const nativeCatalog = await import('../packages/core/src/catalog-styles.js');
@@ -90,8 +91,8 @@ for (const [name, native, fallback, marks] of [
 await writeFile(
   resolve(cwd, 'dist/skeleton-family.css'),
   skeletonSheet(
-    skeletonStyles,
     [
+      ['dotquilt-skeleton-block', skeletonStyles],
       ['dotquilt-skeleton-line', nativeCatalog.skeletonLineStyles],
       ['dotquilt-skeleton-circle', nativeCatalog.skeletonCircleStyles],
       ['dotquilt-skeleton-text', nativeCatalog.skeletonTextStyles],

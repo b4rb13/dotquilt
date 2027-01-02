@@ -26,7 +26,7 @@ export default function ChecksPage() {
         data-check="region"
         aria-label="Check region"
         state="pending"
-        placeholder={<SkeletonText lines={3} />}
+        placeholder={<SkeletonText fit="text" lines={3} />}
       >
         <ul className="check-list" />
       </LoadingRegion>

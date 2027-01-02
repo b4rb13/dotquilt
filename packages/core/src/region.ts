@@ -34,43 +34,56 @@ export class LoadingRegion extends LoadingController<'region'> {
     }
     return this.#thread;
   }
-  /** The row of marks leaves softly. */
+  /**
+   * The cue leaves softly, from wherever it had eased in to. A refresh shorter
+   * than `delay` never showed it.
+   */
   protected override refreshLanded(
     layer: HTMLElement,
     remove: () => void,
   ): void {
-    if (!this.canAnimate()) {
-      remove();
-      return;
-    }
     try {
-      const leaving = layer.animate(
-        { opacity: [1, 0], visibility: ['visible', 'visible'] },
-        { duration: 240, easing: curves.fade },
-      );
-      leaving.onfinish = () => {
-        if (this.state !== 'refreshing') remove();
-      };
+      if (this.canAnimate() && +getComputedStyle(layer).opacity) {
+        layer.animate(
+          { opacity: 0, visibility: ['visible', 'visible'] },
+          { duration: 240, easing: curves.fade },
+        ).onfinish = () => {
+          if (this.state !== 'refreshing') remove();
+        };
+        return;
+      }
     } catch {
-      remove();
       this.report('animation-failed', 'animations');
     }
+    remove();
   }
-  /** It eases in, and the glow drifts along it once (2.8 s, under the 4 s limit). */
-  protected override refreshStarted(cue: Element): void {
+  /**
+   * It eases in after `delay`, and the glow drifts along it once (2.8 s, under
+   * the 4 s limit). Without motion it still waits, then shows at once.
+   */
+  protected override refreshStarted(layer: HTMLElement, cue: Element): void {
     for (const animation of this.#pass.splice(0)) animation.cancel();
-    if (!this.canAnimate()) return;
-    try {
+    const { delay } = this;
+    const moves = this.canAnimate();
+    const play = (
+      target: Element,
+      frames: PropertyIndexedKeyframes,
+      duration: number,
+      easing: string,
+    ) =>
       this.#pass.push(
-        cue.animate(
-          { opacity: [0, 1] },
-          { duration: 320, easing: curves.settle },
-        ),
-        (cue.lastElementChild as Element).animate(
-          { maskPosition: ['-70% 0', '170% 0'] },
-          { duration: 2800, easing: curves.sine },
-        ),
+        target.animate(frames, { delay, duration, easing, fill: 'backwards' }),
       );
+    try {
+      if (moves || delay)
+        play(layer, { opacity: [0, 1] }, moves ? 320 : 0, curves.settle);
+      if (moves)
+        play(
+          cue.lastElementChild as Element,
+          { maskPosition: ['-70% 0', '170% 0'] },
+          2800,
+          curves.sine,
+        );
     } catch {
       this.report('animation-failed', 'animations');
     }
@@ -87,6 +100,35 @@ export class LoadingRegion extends LoadingController<'region'> {
     this.refresh();
   }
   protected override settled(): void {}
+  /**
+   * A React SuspenseRegion marks the end of its content. Content from the
+   * server is there before React hydrates it and sets the state. React hides
+   * the marker with an inline style while the content suspends again.
+   */
+  protected override arrived(): boolean {
+    return (
+      this.state === 'pending' &&
+      !!this.querySelector(':scope > [data-dotquilt-shown]:not([style*=none])')
+    );
+  }
+  /**
+   * The content starts with an alert: nothing visible comes before it. One that
+   * is always there, empty until something fails or hidden from view in a
+   * pixel, doesn't count.
+   */
+  protected override failed(): boolean {
+    let element: HTMLElement | undefined = this;
+    do
+      element = ([...element.children] as HTMLElement[]).find(
+        (child) =>
+          !child.slot &&
+          child.ariaHidden !== 'true' &&
+          child.offsetHeight > 2 &&
+          (child.textContent?.trim() || !child.matches('[role=alert]')),
+      );
+    while (element && !element.matches('[role=alert]'));
+    return !!element;
+  }
   protected override makeRoom(
     placeholder: HTMLElement,
     duration: number,
@@ -139,11 +181,12 @@ export class LoadingRegion extends LoadingController<'region'> {
         chartHandoff in participant,
     );
     const chart = rich[0];
-    // A table hands over like every other placeholder (morph.ts) unless a
-    // chart is in the placeholder or anyone picks an animation.
+    // A table hands over like every other placeholder (morph.ts), and so does
+    // what surrounds a chart. Not a chart on its own, nor when anyone picks an
+    // animation or says where the chart's line will be.
     const morph =
-      !rich.some(
-        (participant) => participant.localName === 'dotquilt-chart-loader',
+      participants.some(
+        (participant) => participant.localName !== 'dotquilt-chart-loader',
       ) &&
       !this.animations.handoff &&
       !this.preset?.animations?.handoff &&

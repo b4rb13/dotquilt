@@ -12,6 +12,7 @@ import {
   remaining,
 } from './internal/element.js';
 import { curves } from './internal/marks.js';
+import { setOwn } from './internal/own-attributes.js';
 import type { Preset } from './internal/preset.js';
 import { typingPreset } from './internal/preset.js';
 import { capturePresetData } from './internal/preset-data.js';
@@ -37,6 +38,10 @@ export class TypingDots extends ManagedElement<'typing'> {
   #effects: Animation[] = [];
   #count = 0;
   #phase = 0;
+  /**
+   * How many dots, up to 8.
+   * @default 3
+   */
   get count(): number {
     const value = +(this.getAttribute('count') ?? this.preset?.count ?? 3);
     return Number.isInteger(value) && value > 0 ? Math.min(8, value) : 3;
@@ -45,6 +50,10 @@ export class TypingDots extends ManagedElement<'typing'> {
     if (value === undefined) this.removeAttribute('count');
     else this.setAttribute('count', String(value));
   }
+  /**
+   * How fast the wave moves, up to 4.
+   * @default 1
+   */
   get speed(): number {
     const value = +(this.getAttribute('speed') ?? this.preset?.speed ?? 1);
     return value > 0 && Number.isFinite(value) ? Math.min(4, value) : 1;
@@ -80,10 +89,9 @@ export class TypingDots extends ManagedElement<'typing'> {
     }
     super.connectedCallback();
     upgradeProperties(this, ['count']);
-    this.setAttribute('data-dotquilt-surface', '');
+    setOwn(this, 'data-dotquilt-surface', '');
     if (!this.shadowRoot) this.attachStyledShadow(typingStyles, true);
-    if (!this.hasAttribute('aria-hidden'))
-      this.setAttribute('aria-hidden', 'true');
+    setOwn(this, 'aria-hidden', 'true');
     this.whenStyled(() => {
       for (const fallback of this.querySelectorAll(
         ':scope > [data-dotquilt-static],:scope > [data-dotquilt-style]',
@@ -163,7 +171,7 @@ export class TypingDots extends ManagedElement<'typing'> {
     const activity = owner?.activity ?? this.ownActivity;
     const moving =
       this.allowed(activity) && (!owner || owner.presentation === 'pending');
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     if (!moving) {
       this.#stop();
       return;

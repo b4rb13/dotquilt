@@ -96,7 +96,7 @@ Two options matter:
 
 ## A bar chart
 
-Pass `variant="bar"` and the `bars` animation, so that the skeleton shows bars while it waits. From version 0.5.0 `variant="bar"` is enough. This is in React; elsewhere, change the line chart's code in the same three places: the loader's `variant` and animation, the chart's type and what it registers, and `barTarget` instead of `lineTarget`.
+Pass `variant="bar"`, and as `bars` how many your chart has, so that the skeleton waits with the same number of bars. This is in React; elsewhere, change the line chart's code in the same three places: the loader's `variant` and `bars`, the chart's type and what it registers, and `barTarget` instead of `lineTarget`.
 
 <Code code={barsTsx} lang="tsx" title="chartjs-bars.tsx" />
 

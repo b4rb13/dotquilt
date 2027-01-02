@@ -32,21 +32,63 @@ export const typingSize = 'var(--dotquilt-dot-size,8px)';
 export const typingGap = 'var(--dotquilt-dot-gap,6px)';
 
 /** A line placeholder is two rows of marks tall, as in the spec's mockup. */
+/**
+ * Fills the container as a plain block does, less its own margins and insets,
+ * also where a block would shrink. Every engine knows the prefixed name of
+ * `stretch`; Firefox knows only that one.
+ */
+export const fillWidth = 'width:100%;width:-webkit-fill-available';
 export const lineHeight = `calc(2*(${markSize} + ${markGap}))`;
+/** How much of a line's last row may be missing, in px: no mark reaches into it. */
+export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;
+
+/**
+ * Where a surface lays its marks: a chart's field and a line from the top
+ * left, a block and a circle (the default) from the middle.
+ */
+type Start = 'field' | 'line' | 'block';
+const centred = (start?: Start) => !start || start === 'block';
 
 /**
  * A grid of round marks painted with CSS, used by static and skeleton surfaces.
  * By default only whole marks are drawn (`space`): blocks and circles of any
  * size spread the leftover evenly instead of clipping half a row at an edge.
- * Lines, exactly two rows tall, pass `0 0` and repeat from the left so their
+ * Lines, exactly two rows tall, pass `line` and repeat from the left so their
  * columns line up. The 1 px soft edge keeps small marks round at 1× density.
+ *
+ * In a small block the tile (`--t`) shrinks when one more mark then fits: three
+ * in 24 px instead of two in its corners, four in a 16 px icon instead of a
+ * single dot, and five in a 44 px picture instead of four far apart. It never
+ * gets too small for its mark, so a thin bar keeps its one row. blockPitch
+ * works it out again in numbers. 14.28% is just under a seventh, so rounding
+ * can't turn exactly seven tiles into six.
  */
-export function dotGrid(position?: string): string {
-  const place = position
-    ? `${position}/var(--g) var(--g)`
-    : 'center/var(--g) var(--g) space';
-  return `--s:${markSize};--g:calc(var(--s) + ${markGap});background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
+export function dotGrid(start?: Start): string {
+  const place = centred(start)
+    ? 'center/var(--t) var(--t) space'
+    : '0 0/var(--g) var(--g)';
+  const tile = !centred(start)
+    ? ''
+    : '--t:min(var(--g),100%,max(100%/3,var(--s)*1.58),max(14.28%,var(--s)*1.8));';
+  return `--s:${markSize};--g:calc(var(--s) + ${markGap});${tile}background:radial-gradient(circle,${markColor} calc(var(--s)/2 - .5px),#0000 calc(var(--s)/2 + .5px)) ${place}`;
 }
+
+/** The tile of `dotGrid` along one side of a block, in px. */
+export const blockPitch = (pitch: number, side: number, size: number) =>
+  Math.min(
+    pitch,
+    side,
+    Math.max(side / 3, size * 1.58),
+    Math.max(side * 0.1428, size * 1.8),
+  );
+
+/**
+ * What forced colours (Windows contrast themes) draw in place of the marks. It
+ * is a hairline, so unlike the marks it is at full strength, and it follows the
+ * host's corners, which would cut it. The marks' shapes stay out of forced
+ * colours: the mask of a square or a dash would erase the outline.
+ */
+export const outline = 'border:1px dotted;border-radius:inherit;opacity:1';
 
 /**
  * The alternative marks (design/SPEC.md): width, height and the pitch across
@@ -84,8 +126,8 @@ interface Shape {
 function maskGrid(
   mark: keyof typeof shapes,
   shape: Shape,
-  place: { position: string; repeat: string; trim?: boolean },
-  color: string,
+  place?: string,
+  repeat = 'space',
 ): string {
   const { width, height, across, down } = shape;
   const x = (across - width) / 2,
@@ -103,56 +145,65 @@ function maskGrid(
           band(x + height / 2, x + width - height / 2, '90deg,'),
         ];
   const composite = mark === 'square' ? 'intersect' : 'add,add,intersect';
-  if (place.trim) {
-    // A line ends on its last whole mark: one more layer, on top, keeps only
-    // whole tiles from the left (lineTrim).
-    const n = layers.length;
-    const size = `${px(across)} ${px(down)}`;
-    return `mask-image:linear-gradient(#000 0 0),${layers.join(',')};mask-size:round(down,100%,${px(across)})${`,${size}`.repeat(n)};mask-position:0${`,${place.position}`.repeat(n)};mask-repeat:no-repeat${`,${place.repeat}`.repeat(n)};mask-composite:intersect,${composite}`;
-  }
   const size = `${px(across)} ${px(down)}`;
   // Every layer shares one tile. The fill carries it too, so code that reads
   // the grid from the background (the dissolve, the chart and table fields)
   // finds the same marks.
-  return `background:${color} ${place.position}/${size} ${place.repeat};mask:${layers.join(',')};mask-size:${size};mask-position:${place.position};mask-repeat:${place.repeat};mask-composite:${composite}`;
+  // From the top left, which needs no `place`, `mask` has set the rest.
+  return `background:${markColor} ${place ?? '0 0'}/${size}${place ? ` ${repeat}` : ''};mask:${layers.join(',')};mask-size:${size};${place ? `mask-position:${place};mask-repeat:${repeat};` : ''}mask-composite:${composite}`;
 }
 
 /**
- * Squares or dashes for a skeleton or chart surface. `position` works like
- * dotGrid's: `space` (whole marks only) unless a position is given.
+ * Squares or dashes for a skeleton or chart surface: whole marks only, spread
+ * evenly, unless they start at the left, in a chart's field or in a line.
+ *
+ * A line needs its pitch in `--g` (lineTrim) and a block in `--t`
+ * (wholeBlock). WebKit draws tiles a whole number of screen pixels wide, so
+ * there a pitch of 8.5 px drifts along the surface and the trim would cut its
+ * last square: in lines and blocks it is 9 px.
  */
-export function shapeGrid(
-  mark: keyof typeof shapes,
-  position?: string,
-): string {
-  return maskGrid(
-    mark,
-    shapes[mark],
-    position
-      ? { position, repeat: 'repeat' }
-      : { position: 'center', repeat: 'space' },
-    markColor,
-  );
+export function shapeGrid(mark: keyof typeof shapes, start?: Start): string {
+  if (start !== 'line' && start !== 'block')
+    return maskGrid(mark, shapes[mark], start ? undefined : 'center');
+  const across = Math.ceil(shapes[mark].across);
+  if (start === 'line')
+    return `--g:${across}px;${maskGrid(mark, { ...shapes[mark], across })}`;
+  const down = Math.ceil(shapes[mark].down);
+  const size = `--t:${across}px;${down === across ? '' : `--y:${down}px;`}`;
+  return size + maskGrid(mark, { ...shapes[mark], across, down }, 'center');
 }
 
 /**
- * Lines end on their last whole mark instead of a mark cut in half: a mask
- * keeps whole tiles from the left. It needs CSS round(); without it a line
- * looks as before. Forced colours draw an outline, so they keep no mask.
+ * The dots' pitch in whole pixels. WebKit draws tiles a whole number of screen
+ * pixels wide: any other pitch drifts along the surface, and the trim cuts its
+ * last dots. Squares and dashes have whole pitches already (shapeGrid).
  */
-export function lineTrim(
-  host: (mark?: keyof typeof shapes) => string,
-  surface: string,
-  marks: readonly Mark[] = ['dot', 'square', 'dash'],
-): string {
-  const rules = marks
-    .map((mark) =>
-      mark === 'dot'
-        ? `${host()} ${surface}{mask:linear-gradient(#000 0 0) 0/round(down,100%,var(--g)) no-repeat}`
-        : `${host(mark)} ${surface}{${maskGrid(mark, shapes[mark], { position: '0 0', repeat: 'repeat', trim: true }, markColor)}}`,
-    )
-    .join('');
-  return `@supports (width:round(down,1px,1px)){@media(forced-colors:none){${rules}}}`;
+const wholePitch = `--g:round(var(--s) + ${markGap},1px)`;
+
+/**
+ * Lines end on their last whole mark instead of a mark cut in half. It needs
+ * CSS mod(); without it a line looks as before. Forced colours draw an
+ * outline, so there nothing is cut. A custom mark's line trims itself, and its
+ * rules (customLine, customTextLines) undo these.
+ *
+ * What is left over is at the end of the line. Text that runs right to left
+ * ends at the left, so there the line moves over by as much.
+ */
+export function lineTrim(host: string, surface: string, below = '0'): string {
+  const line = `${host} ${surface}`;
+  return `@supports (width:mod(1px,1px)){@media(forced-colors:none){${line}{${wholePitch};clip-path:inset(0 mod(100%,var(--g)) ${below} 0)}${line}:dir(rtl){translate:mod(100%,var(--g))}}}`;
+}
+
+/**
+ * `lineTrim` for a SkeletonLine, which can have any height: it ends on its last
+ * whole row as well. A row may lose the empty space under its marks
+ * (`spareRow`), which also forgives a height the browser rounded down. Only the
+ * outline that forced colours draw has round ends: they would cut the corner
+ * marks.
+ */
+export function lineRows(host: string, surface: string): string {
+  const spare = `var(--e,clamp(.5px,${markGap}/2,${spareRow.dot}px))`;
+  return `@media(forced-colors:active){${host}{border-radius:999px}}${lineTrim(host, surface, `max(0px,mod(100% + ${spare},var(--h,var(--g))) - ${spare})`)}`;
 }
 
 /**
@@ -246,7 +297,7 @@ export function wholeCircle(
     `${host}{container-type:size;overflow:visible;--d:1;--i:.001;--o:.01;--k:1;mask-image:radial-gradient(closest-side,#000 calc(100% - ${markSize}*.7 + ${edge}),#0000 calc(100% + ${edge}))}`,
     // After the grid's own `--s` and `--g`; squares, dashes and custom marks
     // set theirs over it.
-    `${dots}{--s:min(${markSize},10cqmin);--g:1lh}`,
+    `${dots}{--s:min(${markSize},10cqmin);--g:1lh;--t:1lh}`,
     `${overlay ? `${dots},${host}>${overlay}` : dots}{line-height:${circlePitch()};--k:clamp(0,${cssNumber(`100cqmin - 5*(${markSize} + ${markGap})`)}*99,1);--e:${pitches(`min(${markSize},10cqmin)/2`)}}`,
     circleBoxes(overlay ? `${dots},${host}>${overlay}` : dots),
     `${dots}{background-position:${circlePlace};background-repeat:repeat}`,
@@ -276,7 +327,7 @@ export function wholeCircleMarks(
     `${both('dash')}{line-height:${dash.across}px;--d:${dash.down / dash.across};--i:${(dash.width / 2 - dash.radius) / dash.across};--e:${dash.radius / dash.across};--k:1}`,
     ...marks.map(
       (mark) =>
-        `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], { position: circlePlace, repeat: 'repeat' }, markColor)}}`,
+        `${host(mark)} ${surface}{background-color:#0000;background-position:${circlePlace};background-repeat:repeat;mask:var(--m)}${host(mark)} ${surface}:before{content:"";position:absolute;inset:0;${maskGrid(mark, shapes[mark], circlePlace, 'repeat')}}`,
     ),
     `${custom}{mask:none}`,
     // A custom mark's tiles are their own svg, one pitch to the em. How much
@@ -298,6 +349,14 @@ const textShapes = {
 } as const;
 
 /**
+ * Ends TextLoader's plain grid on its last whole mark across and down. All its
+ * marks share one 6 px tile, whose empty edge (0.9 px after a dash, 2 px under
+ * a dot) may be cut. Browsers without CSS round() ignore the rule.
+ */
+export const wholeTextMarks =
+  'clip-path:inset(0 calc(100% - max(6px,round(down,100% + .9px,6px))) calc(100% - max(6px,round(down,100% + 2px,6px))) 0)';
+
+/**
  * Rules that draw TextLoader's placeholder with squares or dashes, in the
  * mark colour: the placeholder's own text is transparent, so `currentColor`
  * would draw nothing.
@@ -308,8 +367,7 @@ export function textMarkShapes(
 ): string {
   return (['square', 'dash'] as const)
     .map(
-      (mark) =>
-        `${host(mark)} ${surface}{${maskGrid(mark, textShapes[mark], { position: '0 0', repeat: 'repeat' }, markColor)}}`,
+      (mark) => `${host(mark)} ${surface}{${maskGrid(mark, textShapes[mark])}}`,
     )
     .join('');
 }
@@ -387,10 +445,10 @@ export function markBox(
 export function markShapes(
   host: (mark: keyof typeof shapes) => string,
   surface: string,
-  position?: string,
+  start?: Start,
 ): string {
   return (['square', 'dash'] as const)
-    .map((mark) => `${host(mark)} ${surface}{${shapeGrid(mark, position)}}`)
+    .map((mark) => `${host(mark)} ${surface}{${shapeGrid(mark, start)}}`)
     .join('');
 }
 
@@ -401,7 +459,7 @@ export function markLineHeights(
   return (['square', 'dash'] as const)
     .map(
       (mark) =>
-        `${host(mark)}{--h:${shapes[mark].down}px;height:calc(2*var(--h))}`,
+        `${host(mark)}{--h:${shapes[mark].down}px;--e:${spareRow[mark]}px;height:calc(2*var(--h))}`,
     )
     .join('');
 }
@@ -417,13 +475,16 @@ export function markLineHeights(
  * svg fills the surface. A surface drawing one is marked `data-mark`; its
  * own dots go.
  *
- * The tiles are centred (blocks, circles); `customStart` lays them from the
- * top left instead. In forced colours the svg goes, as the dots do.
+ * The tiles start where `start` lays a surface's marks. In forced colours the svg goes, as
+ * the dots do.
  */
-export function customTiles(surface: string): string {
+export function customTiles(surface: string, start?: Start): string {
   const svg = `${surface}>svg[data-dotquilt-mark]`;
   const whole = 'max(1em,round(down,100%,1em))';
-  return `${surface}[data-mark]{background:none;mask:none}${svg}{position:absolute;left:50%;top:50%;translate:-50% -50%;overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
+  const place = centred(start)
+    ? 'left:50%;top:50%;translate:-50% -50%'
+    : 'left:0;top:0';
+  return `${surface}[data-mark]{${start === 'block' ? '--t:1px;--y:1px;' : ''}background:none;mask:none}${svg}{position:absolute;${place};overflow:hidden;width:100%;height:100%;width:${whole};height:${whole};fill:${markColor}}@media(forced-colors:active){${svg}{display:none}}`;
 }
 
 /**
@@ -449,9 +510,19 @@ export function wholeField(
   return `@media(forced-colors:none){${rules}}`;
 }
 
-/** Custom-mark tiles laid from the surface's top left, as lines and fields lay their marks. */
-export function customStart(surface: string): string {
-  return `${surface}>svg[data-dotquilt-mark]{left:0;top:0;translate:none}`;
+/**
+ * WebKit rounds the space it spreads between tiles to whole screen pixels, so
+ * a block of most sizes ended on a column or row of cut marks. There the
+ * surface is trimmed to whole tiles instead, in the middle of its host: with
+ * nothing left to spread, nothing is rounded. Only WebKit knows
+ * `hanging-punctuation`, and it has no forced colours. Without a `surface` the
+ * rule is for nesting inside the surface's own.
+ */
+export function wholeBlock(surface = ''): string {
+  // Half of what whole tiles leave over, on both sides of the box.
+  const spare = (tile: string) => `calc(mod(100%,${tile})/2)`;
+  const rule = `${wholePitch};inset:${spare('var(--y,var(--t))')} ${spare('var(--t)')}`;
+  return `@supports (hanging-punctuation:last){${surface ? `${surface}{${rule}}` : rule}}`;
 }
 
 /**
@@ -464,17 +535,17 @@ export function customStart(surface: string): string {
  */
 export function customLine(host: string, surface: string): string {
   const row = `${host} ${surface}>svg[data-dotquilt-mark]`;
-  return `${host}{height:auto;border-radius:0}${host} ${surface}[data-mark]{position:relative;inset:auto}${row}{position:relative;display:block;height:1em}@media(forced-colors:active){${row}{visibility:hidden}}`;
+  return `${host}{height:auto;border-radius:0}${host} ${surface}[data-mark]{position:relative;inset:auto;clip-path:none;translate:none}${row}{position:relative;display:block;height:1em}@media(forced-colors:active){${row}{visibility:hidden}}`;
 }
 
 /**
  * A SkeletonText line drawing a custom mark: the line is itself an svg, with
  * the mark's pitch as its font size and the tiles inside. It is one row tall
- * and ends on its last whole mark, showing at least one. In forced colours it keeps only the
- * outline, as dot lines do.
+ * and ends on its last whole mark, showing at least one. In forced colours it
+ * keeps only the outline, whole, as dot lines do.
  */
 export function customTextLines(line: string): string {
-  return `${line}[data-mark]{height:1em;border-radius:0;background:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}@media(forced-colors:active){${line}[data-mark]>*{display:none}}`;
+  return `${line}[data-mark]{height:1em;border-radius:0;background:none;clip-path:none;fill:${markColor};mask:none;mask:linear-gradient(#000 0 0) 0 0/max(1em,round(down,100%,1em)) 100% no-repeat}${line}[data-mark]:dir(rtl){translate:mod(100%,1em)}@media(forced-colors:active){${line}[data-mark]{mask:none}${line}[data-mark]>*{display:none}}`;
 }
 
 /**
@@ -492,7 +563,7 @@ export function customTextLines(line: string): string {
  */
 export function fitLines(host: string, lines: string, line: string): string {
   const pitch = 'var(--h,var(--g))';
-  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:min(${markSize} + ${markGap},round(.37lh,1px));height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
+  return `@supports (height:round(1lh,1px)){${host} ${lines}{grid-auto-rows:1lh;align-items:center;gap:0}${host} ${line}{--s:min(${markSize},.18lh);--g:round(min(${markSize} + ${markGap},.37lh),1px);height:max(2*${pitch},round(min(1.2em,1lh - ${pitch},5*${pitch}),${pitch}));border-radius:0}}`;
 }
 
 /**
@@ -554,6 +625,8 @@ export const morphTiming = {
   wipeStart: 0.46,
   /** Width of the soft front, in px. */
   edge: 36,
+  /** The wipe on its own, in ms, while the morph hasn't loaded. */
+  plain: 700,
   /** Opacity of a mark that has arrived. */
   arrive: 0.62,
 } as const;

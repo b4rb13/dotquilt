@@ -482,7 +482,16 @@ const api = {
     mark('active:end');
     measuring = false;
     cancelAnimationFrame(request);
-    if (phase === 'handoff') await frames();
+    if (phase === 'handoff') {
+      await frames();
+      // A busy computer ends its handoffs later than their own duration.
+      const limit = performance.now() + 5000;
+      while (
+        [...regions, ...texts].some((host) => host.presentation !== 'ready') &&
+        performance.now() < limit
+      )
+        await frames();
+    }
     collectShifts(observer.takeRecords());
     return {
       windowMs,

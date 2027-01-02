@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ChartLoader, LoadingRegion } from '@dotquilt/vue';
-import type { TargetProvider } from 'dotquilt/chart';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-/** Where each value sits in a box of `width` × `height`. */
-function linePoints(values: readonly number[], width: number, height: number) {
+/** An SVG line through the values, in a box of 320 × 160. */
+function linePath(values: readonly number[]) {
   const top = Math.max(...values) * 1.15;
-  return values.map((value, i) => ({
-    x: (i / Math.max(1, values.length - 1)) * width,
-    y: height - (value / top) * height,
-  }));
+  return values
+    .map((value, i) => {
+      const x = (i / Math.max(1, values.length - 1)) * 320;
+      const y = 160 - (value / top) * 160;
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
 }
 
 const series = ref<number[] | null>(null);
@@ -23,24 +25,7 @@ onMounted(() => {
 });
 onUnmounted(() => request.abort());
 
-// Where the real line will be, in the loader's own size: the marks glide
-// onto it before the chart draws in.
-const target: TargetProvider = ({ width, height }) =>
-  series.value
-    ? {
-        kind: 'line',
-        points: linePoints(series.value, width, height),
-        baseline: height,
-      }
-    : null;
-
-const path = computed(() =>
-  series.value
-    ? linePoints(series.value, 320, 160)
-        .map(({ x, y }, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`)
-        .join(' ')
-    : '',
-);
+const path = computed(() => (series.value ? linePath(series.value) : ''));
 </script>
 
 <template>
@@ -49,7 +34,7 @@ const path = computed(() =>
     :state="series ? 'ready' : 'pending'"
   >
     <template #placeholder>
-      <ChartLoader variant="line" :target-provider="target" style="height: 160px" />
+      <ChartLoader variant="line" style="height: 160px" />
     </template>
     <svg
       v-if="series"
@@ -60,6 +45,7 @@ const path = computed(() =>
       aria-label="Revenue by month"
     >
       <path
+        class="line"
         :d="path"
         fill="none"
         stroke="currentColor"

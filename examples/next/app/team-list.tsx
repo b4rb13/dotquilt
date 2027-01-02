@@ -54,9 +54,7 @@ export function TeamList() {
       <LoadingRegion
         aria-label="Team members"
         state={result.status === 'loading' ? 'pending' : 'ready'}
-        cycle={String(cycle)}
-        // An error replaces the placeholder at once, without the handoff.
-        timing={result.status === 'failed' ? { duration: 0 } : undefined}
+        cycle={cycle}
         placeholder={[0, 1, 2].map((row) => (
           <div className="member-skeleton" key={row}>
             <SkeletonCircle />

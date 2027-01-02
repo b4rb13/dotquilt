@@ -90,7 +90,7 @@ This one, in React, has a KPI, a [Recharts](/docs/guides/recharts/) line chart a
 
 <Code code={dashboardTsx} lang="tsx" title="dashboard.tsx" />
 
-`svg-target.ts` is in the [Recharts guide](/docs/guides/recharts/#tell-the-dots-where-to-go), and the whole app is in [`examples/libraries`](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries).
+The chart's `target` is explained in the [Recharts guide](/docs/guides/recharts/#tell-the-dots-where-to-go), and the whole app is in [`examples/libraries`](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries).
 
 ## Keep the layout still
 
@@ -103,7 +103,7 @@ A dashboard jumps when a panel changes height as its data arrives, and everythin
 
 ## Refresh without a skeleton
 
-When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data.
+When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data. On a region or a TextLoader, `refreshEffect="changes"` also shows which figures are new (from 0.5.0).
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
@@ -273,7 +273,7 @@ The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/librar
 
 Cached data often arrives in a few milliseconds. With a `delay` of 150, a load shorter than 150 ms never shows the skeleton. With a `minDisplay` of 500, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
 
-In an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
+Before 0.6.0, in an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
 
 ## Empty is not loading
 

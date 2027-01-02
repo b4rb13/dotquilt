@@ -36,10 +36,23 @@ export interface Seed {
   readonly mark: MarkShape;
   readonly fill: string;
   readonly accent: string;
+  /** Where a chart's mark lands on the real chart, when that is known. */
+  readonly to?: Landing | undefined;
+}
+export interface Landing {
+  readonly x: number;
+  readonly y: number;
+  readonly opacity: number;
+  /** It crosses the chart's line on its way, so it goes out and comes back. */
+  readonly crosses?: boolean;
+  /** How far its turn is from its own place: a bar's marks move together. */
+  readonly turn?: number;
 }
 export type Kind = 'row' | 'box' | 'round';
 export interface Part {
   readonly kind: Kind;
+  /** A thin block: a row of marks that may stand for a tag or a bar. */
+  readonly block?: boolean;
   readonly box: Box;
   readonly seeds: readonly Seed[];
   /** Pitch and radius of the marks it lays out at its destination. */
@@ -104,22 +117,38 @@ export function denseParts(
   host: HTMLElement,
   origin: LocalBox,
   marks: readonly Dot[],
+  landings: readonly Landing[] = [],
 ): Part[] {
   const win = host.ownerDocument.defaultView;
   if (!win || !marks.length) return [];
-  const look = colours(host, win.getComputedStyle(host));
+  const css = win.getComputedStyle(host),
+    look = colours(host, css);
   const box = localBox(host, origin);
-  const seeds = marks
-    .filter((mark) => mark.tone !== 'accent' && mark.opacity > 0.02)
-    .map(
-      (mark): Seed => ({
-        x: box.left - origin.left + mark.x,
-        y: box.top - origin.top + mark.y,
+  // Its marks are painted inside its padding.
+  const left =
+      box.left - origin.left + host.clientLeft + parseFloat(css.paddingLeft),
+    top = box.top - origin.top + host.clientTop + parseFloat(css.paddingTop);
+  const seeds = marks.flatMap((mark, i): Seed[] => {
+    // The glow is a second mark right after the one it lights. A bar's top is
+    // teal too, and its only mark.
+    const before = marks[i - 1];
+    if (
+      mark.opacity <= 0.02 ||
+      (mark.tone === 'accent' && before?.x === mark.x && before.y === mark.y)
+    )
+      return [];
+    const to = landings[i];
+    return [
+      {
+        x: left + mark.x,
+        y: top + mark.y,
         r: mark.size,
         o: mark.opacity,
         ...look,
-      }),
-    );
+        to: to && { ...to, x: left + to.x, y: top + to.y },
+      },
+    ];
+  });
   if (!seeds.length) return [];
   // The pitch: the usual distance to the next mark along a row.
   const sorted = [...seeds].sort((a, b) => a.y - b.y || a.x - b.x);

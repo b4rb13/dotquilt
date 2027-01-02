@@ -4,6 +4,7 @@ import { defineAnimation, definePreset } from '../src/animations.js';
 import { definitionOf } from '../src/internal/binding.js';
 import type { HandoffPaint, IdlePaint } from '../src/internal/paint.js';
 import { tableCellStyles } from '../src/internal/table-factory.js';
+import { tableField } from '../src/internal/table-field.js';
 import {
   tableCells,
   tableColumns,
@@ -63,6 +64,96 @@ test('table admits columns first, clamps rows/product and never reads excess col
   );
   expect(huge.cells[0]?.bounds.width).toBe(160);
 });
+test('a column says which side its content sits on', () => {
+  const errors: string[] = [];
+  const read = (columns: Parameters<typeof tableColumns>[0]) =>
+    tableColumns(columns, (code) => errors.push(code));
+  expect(read('text:2:end number:start badge')).toEqual([
+    { kind: 'text', width: 2, align: 'end' },
+    { kind: 'number', width: 1, align: 'start' },
+    { kind: 'badge', width: 1 },
+  ]);
+  expect(errors).toEqual([]);
+  for (const wrong of ['text:middle', 'text:end:2', 'text:1:2', 'text:'])
+    read(wrong);
+  expect(errors).toEqual(Array(4).fill('invalid-columns'));
+  expect(
+    renderStatic({
+      kind: 'table-loader',
+      columns: [{ kind: 'text', align: 'end' }, { kind: 'number' }],
+    }),
+  ).toContain(' columns="text:end number"');
+});
+
+test('columns read from their short form, and the server writes it', () => {
+  expect(tableColumns('text:2 number, date')).toEqual([
+    { kind: 'text', width: 2 },
+    { kind: 'number', width: 1 },
+    { kind: 'date', width: 1 },
+  ]);
+  const errors: string[] = [];
+  for (const wrong of ['', 'text price', 'text:wide', 'text:-1'])
+    expect(tableColumns(wrong, (code) => errors.push(code))).toHaveLength(3);
+  expect(errors).toEqual(Array(4).fill('invalid-columns'));
+  const columns = [
+    { kind: 'text' as const, width: 1.5 },
+    { kind: 'badge' as const },
+  ];
+  const html = renderStatic({ kind: 'table-loader', columns });
+  expect(html).toContain(' columns="text:1.5 badge"');
+  expect(
+    renderStatic({ kind: 'table-loader', columns: 'text:1.5 badge' }),
+  ).toBe(html);
+  expect(renderStatic({ kind: 'table-loader' })).not.toContain(' columns=');
+});
+test('a count alone makes that many columns of text', () => {
+  const errors: string[] = [];
+  const read = (columns: Parameters<typeof tableColumns>[0]) =>
+    tableColumns(columns, (code) => errors.push(code));
+  const two = [
+    { kind: 'text', width: 1 },
+    { kind: 'text', width: 1 },
+  ];
+  expect(read(2)).toEqual(two);
+  expect(read(' 2 ')).toEqual(two);
+  expect(errors).toEqual([]);
+  for (const wrong of [0, -1, 2.5, Number.NaN, '2 number'])
+    expect(read(wrong)).toHaveLength(3);
+  expect(errors).toEqual(Array(5).fill('invalid-columns'));
+  expect(read(1e9)).toHaveLength(20);
+  expect(errors.at(-1)).toBe('table-limit');
+  expect(renderStatic({ kind: 'table-loader', columns: 2 })).toContain(
+    ' columns="text text"',
+  );
+});
+test('a number and the date after it read as two columns', () => {
+  const kinds = ['text', 'number', 'date'] as const;
+  for (const width of [220, 340, 480]) {
+    const { cells } = tableCells(
+      width,
+      1,
+      32,
+      tableColumns(kinds.map((kind) => ({ kind, width: 1 }))),
+    );
+    const at = new Set<number>();
+    tableField(
+      { input: { kind: 'table', cells }, width, height: 32 } as never,
+      { cadenceMs: 600, cellStyle: 'auto' } as never,
+      0,
+      true,
+      (dot) => at.add(dot.x),
+      true,
+    );
+    const xs = [...at].sort((a, b) => a - b);
+    const edge = cells[2]?.bounds.x ?? 0;
+    const gaps = xs.slice(1).map((x, i) => [x, x - (xs[i] ?? 0)] as const);
+    const between = gaps.find(([x]) => x >= edge)?.[1] ?? 0;
+    const within = Math.max(
+      ...gaps.filter(([x]) => x >= edge).map(([, gap], i) => (i ? gap : 0)),
+    );
+    expect(between).toBeGreaterThan(within);
+  }
+});
 test('semantic geometry is copied/frozen, null alone permits a second attempt and legacy inputs remain accepted', () => {
   let calls = 0;
   const s = tableProjection(
@@ -90,7 +181,7 @@ test('semantic geometry is copied/frozen, null alone permits a second attempt an
 test('malformed, unsupported, async and oversized nested geometry fail once before copying excess data', () => {
   const invalid = [
     Promise.resolve(sample),
-    { kind: 'table', cells: [{ ...sample.cells[0], text: '漢字' }] },
+    { kind: 'table', cells: [{ ...sample.cells[0], text: 5 }] },
     { kind: 'table', cells: Array(1001).fill(sample.cells[0]) },
     {
       kind: 'table',

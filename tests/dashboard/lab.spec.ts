@@ -59,6 +59,20 @@ test('keeps every case loading, then plays them all', async ({ page }) => {
   await settled(page);
 });
 
+test('titles, names and addresses wait as characters', async ({ page }) => {
+  await choose(page, 'Data takes', 'hold');
+  const words = page.getByRole('region', { name: 'Words', exact: true });
+  const loaders = words.locator('dotquilt-text-loader');
+  await expect(loaders).toHaveCount(8);
+  await expect(
+    words.locator('dotquilt-text-loader[data-dotquilt-glyphs]'),
+  ).toHaveCount(8);
+  await choose(page, 'Data takes', '300');
+  await settled(page);
+  await expect(words.getByText('The quiet art of waiting well')).toBeVisible();
+  await expect(words.getByRole('link', { name: 'Mina Park' })).toBeVisible();
+});
+
 test('sets the mark, the width and the text direction', async ({ page }) => {
   await choose(page, 'Data takes', 'hold');
   await choose(page, 'Mark', 'dash');

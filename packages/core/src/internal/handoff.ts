@@ -28,6 +28,8 @@ export interface HandoffDriver {
   draw?: ((linear: number, eased?: number) => void) | undefined;
   /** Set when the driver paints both layers itself, so the controller only keeps time. */
   readonly paints?: boolean | undefined;
+  /** Set when the controller wipes the content in, with no marks travelling. */
+  readonly wipes?: boolean | undefined;
   /** Hands a painting driver the layers' clock animations, to style per frame. */
   attach?: ((outgoing: Animation, incoming: Animation) => void) | undefined;
   /** True once it has nothing left to draw, which ends it before its time. */

@@ -903,6 +903,33 @@ test('the search guide keeps results while searching, and recovers from an error
   expect(errors).toEqual([]);
 });
 
+test("the calendar guide's days stay in place while other events load", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/docs/guides/calendars/');
+  const demo = page.locator('[data-calendar-demo]');
+  await demo.scrollIntoViewIfNeeded();
+  await expect(demo).toHaveAttribute('data-state', 'ready');
+  const month = demo.locator('[data-month] .month');
+  await expect(month.locator('.day').nth(1)).toHaveText(/^2\s*Sync$/);
+  const height = (await demo.boundingBox())?.height;
+  const day = month.locator('.day').nth(7);
+  await expect(day).toBeVisible();
+  const spot = await day.boundingBox();
+
+  await demo.getByRole('button', { name: 'Replay' }).click();
+  await expect(demo).toHaveAttribute('data-state', 'loading');
+  const waiting = demo.locator('[slot=placeholder] .day').nth(7);
+  expect((await waiting.boundingBox())?.x).toBeCloseTo(spot?.x ?? 0, 0);
+  expect((await waiting.boundingBox())?.y).toBeCloseTo(spot?.y ?? 0, 0);
+  // The second answer has an event on a day without a placeholder.
+  await expect(day).toHaveText(/^8\s*Sync$/);
+  await expect(day).toBeVisible();
+  expect((await demo.boundingBox())?.height).toBeCloseTo(height ?? 0, 0);
+  expect(errors).toEqual([]);
+});
+
 test('the long lists guide loads the next page at the end, and a failed page keeps the rest', async ({
   page,
 }) => {

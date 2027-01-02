@@ -68,7 +68,7 @@ To try Dotquilt on a page with no build step, import every element from a CDN as
 </script>
 ```
 
-`dotquilt@0` is the newest 0.x release; put an exact version there in production, such as `dotquilt@0.4.0`. If your site has a Content Security Policy, allow the CDN in `script-src`, or serve the files yourself.
+`dotquilt@0` is the newest 0.x release; put an exact version there in production, such as `dotquilt@0.5.0`. If your site has a Content Security Policy, allow the CDN in `script-src`, or serve the files yourself.
 
 ### From your own server
 
@@ -106,7 +106,7 @@ Load Ana, then Jonas while Ana is still on the way: only Jonas shows, because An
 - **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
 - **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With [htmx](#with-htmx), target the content element.
 - **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
-- **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
+- **Errors swap at once.** Show your message with `state: 'ready'` and `role="alert"`: from 0.6.0 an alert shows without the handoff. For a message that is no alert, add `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
 
 ## With htmx
 
@@ -211,15 +211,14 @@ for (const failed of ['turbo:fetch-request-error', 'turbo:frame-missing'])
     region.update({ state: 'ready', timing: { duration: 0 } });
   });
 
-// A morphing refresh keeps what the loaders added to themselves, and the
-// state of a region whose frame has its own requests.
+// A morphing refresh leaves the state of a region whose frame has its own
+// requests.
 document.addEventListener('turbo:before-morph-attribute', (event) => {
   const { target, detail } = event;
-  if (!target.localName.startsWith('dotquilt-')) return;
-  const framed = target.querySelector('turbo-frame');
   if (
-    detail.mutationType === 'remove' ||
-    (framed && detail.attributeName === 'state')
+    target.localName === 'dotquilt-region' &&
+    target.querySelector('turbo-frame') &&
+    detail.attributeName === 'state'
   )
     event.preventDefault();
 });
@@ -229,13 +228,15 @@ A `TextLoader` needs its value from your own code, so a frame can't fill it. For
 
 The last part is for pages that refresh by [morphing](https://turbo.hotwired.dev/handbook/page_refreshes), where Turbo makes the page match the server's HTML. There the region is still pending, although its frame is already full. A region without a frame does follow that HTML, so a background job can hand one over: render it `pending` until the job is done, then `ready` with its content, and broadcast a refresh.
 
+LiveView, Livewire and htmx's morph change a page in the same way, and the same pattern works with them: render the region `pending`, then `ready` with its content. Morphing also removes attributes the server didn't send, and from 0.6.0 the elements put back the ones they need; before that, tell the library to keep every attribute that `dotquilt-` elements add.
+
 Under a strict Content Security Policy, the browser reports one blocked style on every page. It is Turbo's own progress bar, not Dotquilt: give Turbo your nonce with `<meta name="csp-nonce" content="…">`. For Dotquilt's styles, see [Content Security Policy](/docs/guides/csp/).
 
 Going back to a page that Turbo has cached needs nothing more: a region comes back full, or its frame loads again.
 
 ## Attributes and properties
 
-Strings and numbers can be written as attributes in your HTML: `state`, `aria-label`, a skeleton's `lines`, a region's `delay`. Objects, such as a table's `columns` or a region's `timing`, are properties: set them on the element, or several at once with `update()`. `document.querySelector('dotquilt-region')` is typed as the element, so TypeScript checks what you pass.
+Strings and numbers can be written as attributes in your HTML: `state`, `aria-label`, a skeleton's `lines`, a region's `delay` and, from 0.6.0, a table's `columns="text:2 number date"`. Objects, such as a region's `timing`, are properties: set them on the element, or several at once with `update()`. `document.querySelector('dotquilt-region')` is typed as the element, so TypeScript checks what you pass.
 
 The [API reference](/docs/api/) lists every element's attributes, properties, events, slots, CSS parts and custom properties.
 
@@ -298,7 +299,7 @@ By default each element adds its own styles. If your site has a Content Security
 
 The package describes every element in `custom-elements.json` (the Custom Elements Manifest) and `web-types.json`. JetBrains IDEs read `web-types.json` and complete the tags and attributes in your HTML; tools that read the Custom Elements Manifest find the other.
 
-VS Code and editors built on it need one line in the project's `.vscode/settings.json` (from 0.5.0):
+VS Code and editors built on it need one line in the project's `.vscode/settings.json`:
 
 ```json title=".vscode/settings.json"
 {

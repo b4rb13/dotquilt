@@ -17,7 +17,7 @@ import feedAngular from '../../../../../../../examples/angular/src/app/docs/acti
 import feedHtml from '../../../../../../../examples/site/native/activity-feed.html?raw';
 import feedTs from '../../../../../../../examples/site/native/activity-feed.ts?raw';
 
-A loading region decides when to switch from Dotquilt's placeholder to your content. It shows its placeholder while your data is pending, keeps your content visible while it refreshes, and hands over when it's ready. Every loader except TextLoader lives inside one.
+A loading region decides when to switch from Dotquilt's placeholder to your content. It shows its placeholder while your data is pending, keeps your content visible while it refreshes, and hands over when it's ready. Every loader lives inside one, except TextLoader, which can also stand on its own.
 
 <Preview label="A feed loading and refreshing" mode="refresh" values={['Northwind paid $4,200', 'Acme Labs opened an invoice']}>
   <dotquilt-region state="pending" refresh-effect="changes" aria-label="Recent activity">
@@ -35,6 +35,87 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 </Preview>
 
 ## Usage
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Recent activity"
+      state={items ? 'ready' : 'pending'}
+      placeholder={<SkeletonText lines={3} />}
+    >
+      {items && <ActivityFeed items={items} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { LoadingRegion, SkeletonText } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Recent activity" :state="items ? 'ready' : 'pending'">
+        <template #placeholder>
+          <SkeletonText :lines="3" />
+        </template>
+        <ActivityFeed v-if="items" :items="items" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { LoadingRegion, SkeletonText } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Recent activity" state={items ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <SkeletonText lines={3} />
+      {/snippet}
+      {#if items}<ActivityFeed {items} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <!-- imports: [DotquiltPlaceholder, LoadingRegion, SkeletonText] -->
+    <dotquilt-region aria-label="Recent activity" [state]="items() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <dotquilt-skeleton-text [lines]="3" />
+      </div>
+      @if (items(); as items) {
+        <app-activity-feed [items]="items" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Recent activity">
+      <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerSkeletonText } from 'dotquilt/skeleton';
+
+      registerLoadingRegion();
+      registerSkeletonText();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -138,7 +219,7 @@ Not every request needs a loading state. Two kinds are better without one, with 
 
 ### Errors and trying again
 
-A load that failed is `ready` too, with your message as the content. Set `timing` to `{ duration: 0 }` for it, so the message is there at once, and put a button beside it:
+A load that failed is `ready` too, with your message as the content. Give the message `role="alert"`: screen readers then read it out, and from 0.6.0 a region whose content starts with an alert shows it at once, without the handoff. Put a button beside it:
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -146,7 +227,6 @@ A load that failed is `ready` too, with your message as the content. Set `timing
     <LoadingRegion
       aria-label="Team"
       state={loading ? 'pending' : 'ready'}
-      timing={failed ? { duration: 0 } : undefined}
       placeholder={<SkeletonText lines={3} />}
     >
       {failed ? (
@@ -165,7 +245,6 @@ A load that failed is `ready` too, with your message as the content. Set `timing
     <LoadingRegion
       aria-label="Team"
       :state="loading ? 'pending' : 'ready'"
-      :timing="failed ? { duration: 0 } : undefined"
     >
       <template #placeholder><SkeletonText :lines="3" /></template>
       <p v-if="failed" role="alert">
@@ -181,7 +260,6 @@ A load that failed is `ready` too, with your message as the content. Set `timing
     <LoadingRegion
       aria-label="Team"
       state={loading ? 'pending' : 'ready'}
-      timing={failed ? { duration: 0 } : undefined}
     >
       {#snippet placeholder()}<SkeletonText lines={3} />{/snippet}
       {#if failed}
@@ -200,7 +278,6 @@ A load that failed is `ready` too, with your message as the content. Set `timing
     <dotquilt-region
       aria-label="Team"
       [state]="loading() ? 'pending' : 'ready'"
-      [timing]="failed() ? { duration: 0 } : undefined"
     >
       <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="3" /></div>
       @if (failed()) {
@@ -216,7 +293,9 @@ A load that failed is `ready` too, with your message as the content. Set `timing
   </TabItem>
 </Tabs>
 
-The button disappears when the load starts again. From 0.5.0 the region takes the focus then, so someone using a keyboard carries on from the same place, and you don't have to move focus yourself. In 0.4.0 the focus falls to the top of the page: move it when the button is pressed, such as to the panel's heading with `tabindex="-1"`. The dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state) in React, Vue, Svelte and Angular.
+For any other content that should show at once, or before 0.6.0, set `timing` to `{ duration: 0 }`. A `duration` you set yourself always counts, for an alert too.
+
+The button disappears when the load starts again. From 0.5.0 the region takes the focus then, so someone using a keyboard carries on from the same place, and you don't have to move focus yourself. From 0.6.0 it does so too when the button goes as a refresh lands. In 0.4.0 the focus falls to the top of the page: move it when the button is pressed, such as to the panel's heading with `tabindex="-1"`. The dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state) in React, Vue, Svelte and Angular.
 
 ### Load more
 
@@ -262,7 +341,7 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing` changes the curve of chart and [custom](/docs/guides/custom-animations/) handoffs; the default one has its own. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length. `{ duration: 0 }` swaps at once, as an error does by itself. `easing` changes the curve of chart and [custom](/docs/guides/custom-animations/) handoffs; the default one has its own. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
 
@@ -286,7 +365,7 @@ Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-
 | `detail.reason` | What happened |
 | --- | --- |
 | `complete` | the animation ran to its end |
-| `immediate` | the content swapped in without animating: the visitor prefers reduced motion or uses forced colours, `motion` is `paused`, the region or the browser tab is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion or uses forced colours, `motion` is `paused`, the region or the browser tab is out of view, the content starts with a `role="alert"` (from 0.6.0), focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
 | `focus` | someone tabbed or clicked into the content, so the rest was skipped |
 | `restricted` | motion was switched off, or the region or the tab left the view, partway through |
 | `targets-changed`, `geometry-changed` | the `revealTargets` changed, the content of a chart or custom handoff changed, or `refresh()` was called, partway through |

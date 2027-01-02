@@ -13,7 +13,12 @@ import { boundedCount, lineWidths } from './internal/count.js';
 import { type CustomMark, customMark } from './internal/custom-marks.js';
 import { patternId } from './internal/custom-surface.js';
 import { capturePreset, type Preset } from './internal/preset.js';
-import { staticTableLayout, tableMarksMarkup } from './internal/table-model.js';
+import {
+  columnsText,
+  staticTableLayout,
+  tableColumns,
+  tableMarksMarkup,
+} from './internal/table-model.js';
 import {
   staticCircleMarkStyles,
   staticCircleStyles,
@@ -89,7 +94,8 @@ type Decoration =
       preset?: Preset<'table'>;
       rows?: number;
       rowHeight?: number;
-      columns?: readonly import('./table.js').TableColumn[];
+      /** A list, or the attribute's short form: `text:2 number date`. */
+      columns?: readonly import('./table.js').TableColumn[] | string | number;
       mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>
@@ -331,7 +337,11 @@ function renderDescription(description: StaticDescription): string {
                 .join(' ')}></path>`,
           )
           .join('');
-    return `<dotquilt-table-loader rows="${rows}" row-height="${rowHeight}" aria-hidden="true" data-dotquilt-surface>${style(staticTableStyles, description.stylePolicy)}<svg data-dotquilt-static width="100%" height="${height}"${marks ? ` font-size="${marks.pitch}"` : ` viewBox="0 0 100 ${height}" preserveAspectRatio="none"`} fill="none" stroke="currentColor" opacity=".25">${drawn}</svg></dotquilt-table-loader>`;
+    // The element keeps these columns once its script has loaded.
+    const columns = description.columns
+      ? ` columns="${columnsText(tableColumns(description.columns))}"`
+      : '';
+    return `<dotquilt-table-loader rows="${rows}" row-height="${rowHeight}"${columns} aria-hidden="true" data-dotquilt-surface>${style(staticTableStyles, description.stylePolicy)}<svg data-dotquilt-static width="100%" height="${height}"${marks ? ` font-size="${marks.pitch}"` : ` viewBox="0 0 100 ${height}" preserveAspectRatio="none"`} fill="none" stroke="currentColor" opacity=".25">${drawn}</svg></dotquilt-table-loader>`;
   }
   if (description.kind === 'chart-loader') {
     const variant = description.variant ?? preset?.variant ?? 'line';

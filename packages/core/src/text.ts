@@ -15,6 +15,7 @@ import {
 import type { HandoffSource } from './internal/handoff.js';
 import { documentDots } from './internal/ledger.js';
 import { LoadingController } from './internal/loading-controller.js';
+import { setOwn } from './internal/own-attributes.js';
 import {
   answerPointer,
   isPointerResponse,
@@ -30,8 +31,36 @@ import {
   defaultTextHandoff as handoff,
   defaultTextIdle as idle,
 } from './internal/text-definitions.js';
-import { canDraw, isDirectionMark } from './internal/text-glyphs.js';
+import {
+  isBlock,
+  isDirectionMark,
+  matrixOf,
+  showsUnset,
+  standsAlone,
+} from './internal/text-glyphs.js';
 import { textStyles } from './text-styles.js';
+
+/** A `<br>` in the text. */
+const BREAK = '\u2028';
+
+/** The text in the letters the page's `text-transform` shows. */
+function asShown({ data, parentElement: parent }: Text): string {
+  const how =
+    parent?.ownerDocument.defaultView?.getComputedStyle(parent).textTransform;
+  const shown =
+    how === 'lowercase'
+      ? data.toLowerCase()
+      : data.replace(
+          how === 'uppercase'
+            ? /./gs
+            : how === 'capitalize'
+              ? /(?<![\p{L}\p{N}'’])\p{L}/gu
+              : /^$/,
+          (letter) => letter.toUpperCase(),
+        );
+  // Some letters become two, such as ß: then no character has its own box.
+  return shown.length === data.length ? shown : data;
+}
 
 export type TextPreset = import('./internal/preset.js').Preset<'text'>;
 export class TextLoader extends LoadingController<'text'> {
@@ -47,6 +76,7 @@ export class TextLoader extends LoadingController<'text'> {
     'mask',
     'speed',
     'pointer-response',
+    'class',
   ];
   protected override get family(): 'text' {
     return 'text';
@@ -94,6 +124,7 @@ export class TextLoader extends LoadingController<'text'> {
   protected override get optionNames(): readonly string[] {
     return [...super.optionNames, 'mask', 'speed', 'pointerResponse'];
   }
+  /** The shape the placeholder shows. Defaults to the text itself. */
   get mask(): string | undefined {
     return this.getAttribute('mask') ?? undefined;
   }
@@ -101,6 +132,10 @@ export class TextLoader extends LoadingController<'text'> {
     if (value === undefined) this.removeAttribute('mask');
     else this.setAttribute('mask', String(value));
   }
+  /**
+   * How fast the characters change, up to 4.
+   * @default 1
+   */
   get speed(): number {
     const n = Number(this.getAttribute('speed') ?? this.preset?.speed ?? 1);
     return Number.isFinite(n) && n > 0 ? Math.min(4, n) : 1;
@@ -109,6 +144,12 @@ export class TextLoader extends LoadingController<'text'> {
     if (value === undefined) this.removeAttribute('speed');
     else this.setAttribute('speed', String(value));
   }
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   get pointerResponse(): PointerResponse {
     return pointerResponseOf(this, this.preset?.pointerResponse);
   }
@@ -148,6 +189,7 @@ export class TextLoader extends LoadingController<'text'> {
           'aria-hidden': 'true',
         });
         placeholderLayer.append(this.#mask);
+        this.#clamp();
         // A surface measured before the mask existed has no mask glyphs, and
         // the geometry may not change again to replace it: measure anew.
         this.#surface = undefined;
@@ -160,6 +202,7 @@ export class TextLoader extends LoadingController<'text'> {
       content.removeAttribute('inert');
     }
     this.listen(this.ownerDocument.fonts, 'loadingdone', this.#fontChanged);
+    this.listen(this.ownerDocument.defaultView, 'resize', this.#clamp);
     this.listen(this.shadowRoot, 'load', this.#fontChanged, true);
   }
   override disconnectedCallback(): void {
@@ -229,11 +272,34 @@ export class TextLoader extends LoadingController<'text'> {
   // only if this text's geometry changed, so an unrelated font doesn't end a
   // handoff in flight.
   #fontChanged = () => this.environmentChanged();
+  // `line-clamp` counts the lines of the box it is on, and the text is two
+  // boxes further in: those take it over. The page can change it at a
+  // breakpoint, or with a class, as a "Read more" button does.
+  #clamp = (): void => {
+    const lines = this.ownerDocument.defaultView
+      ?.getComputedStyle(this)
+      .getPropertyValue('-webkit-line-clamp');
+    const cut = !!lines && lines !== 'none';
+    for (const box of this.shadowRoot?.querySelectorAll<HTMLElement>(
+      '.c,.mask',
+    ) ?? [])
+      Object.assign(box.style, {
+        display: cut ? '-webkit-box' : '',
+        webkitBoxOrient: cut ? 'vertical' : '',
+        webkitLineClamp: cut ? lines : '',
+        overflow: cut ? 'hidden' : '',
+      });
+  };
   override attributeChangedCallback(
     name: string,
     old: string | null,
     value: string | null,
   ): void {
+    if (name === 'class') {
+      // Once for a whole task, so many loaders don't each force a style pass.
+      queueMicrotask(this.#clamp);
+      return;
+    }
     if (old !== value && name === 'mask') this.#surface = undefined;
     if (
       value !== null &&
@@ -262,6 +328,24 @@ export class TextLoader extends LoadingController<'text'> {
     this.#source = [];
     this.#surface = undefined;
   }
+  /**
+   * A text, or those an element such as `<strong>` holds. What is hidden, or a
+   * box of its own, doesn't read as part of the line.
+   */
+  #words(node: ChildNode): ChildNode[] {
+    return node instanceof Element &&
+      node.childNodes.length < 257 &&
+      (node.hasAttribute('data-dotquilt-text-content') ||
+        (/^(a|abbr|b|code|data|em|kbd|mark|small|span|strong|su[bp]|time)$/.test(
+          node.localName,
+        ) &&
+          /^(inline|contents)$/.test(
+            this.ownerDocument.defaultView?.getComputedStyle(node).display ??
+              '',
+          )))
+      ? [...node.childNodes].flatMap((child) => this.#words(child))
+      : [node];
+  }
   #plain(): [nodes: Text[], value: string, precise: boolean] {
     const nodes: Text[] = [];
     if (this.childNodes.length > 258) return [nodes, '', false];
@@ -275,15 +359,21 @@ export class TextLoader extends LoadingController<'text'> {
           child.hasAttribute('data-dotquilt-style'))
       )
         continue;
-      if (child.childNodes.length > 256) return [nodes, '', false];
-      const contents =
-        child instanceof Element &&
-        child.hasAttribute('data-dotquilt-text-content')
-          ? child.childNodes
-          : [child];
-      for (const content of contents) {
+      for (const content of this.#words(child)) {
         if (content.nodeType !== 3) {
-          if (content.nodeType !== 8) precise = false;
+          if (content.nodeName === 'BR') {
+            // Some breaks show on wide screens only.
+            if (
+              this.ownerDocument.defaultView?.getComputedStyle(
+                content as Element,
+              ).display !== 'none'
+            )
+              value += BREAK;
+          } else if (content.nodeType !== 8) {
+            precise = false;
+            // The plain grid is as long as all of the text.
+            value = (value + content.textContent).slice(0, 256);
+          }
           continue;
         }
         const text = content as Text;
@@ -295,7 +385,19 @@ export class TextLoader extends LoadingController<'text'> {
         value += text.data;
       }
     }
-    return [nodes, value, precise && canDraw(value)];
+    // Line breaks around the value in the HTML: the browser collapses them,
+    // unless the page's CSS keeps them.
+    if (
+      /[\t\n\r]/.test(value) &&
+      /^(normal|nowrap)$/.test(
+        this.ownerDocument.defaultView?.getComputedStyle(this).whiteSpace ?? '',
+      )
+    )
+      value = value
+        .replace(/[ \t\n\r]+/g, ' ')
+        .replace(/ ?\u2028 ?/g, BREAK)
+        .trim();
+    return [nodes, value, precise];
   }
   [readSurface](
     _family: 'text',
@@ -307,9 +409,23 @@ export class TextLoader extends LoadingController<'text'> {
     this.#nodes = nodes;
     this.#value = value;
     const mask = this.mask ?? value;
-    const displayMask = mask.length <= 256 ? mask : '';
-    if (this.#mask && this.#mask.textContent !== displayMask)
+    const displayMask = mask.length <= 256 ? mask.replaceAll(BREAK, '\n') : '';
+    if (this.#mask && this.#mask.textContent !== displayMask) {
       this.#mask.textContent = displayMask;
+      // One element for the whole mask, so a break is a character in it.
+      this.#mask.style.setProperty(
+        'white-space-collapse',
+        displayMask.includes('\n') ? 'preserve-breaks' : '',
+      );
+      // A number holds its width, like the text it becomes. Anything that
+      // could wrap, such as words or Japanese, may still shrink.
+      (this.#mask.parentElement as HTMLElement).style.minWidth =
+        /^[\p{N}\p{P}\p{S}a-z\u00a0\u202f]+$/iu.test(displayMask) ? 'auto' : '';
+    }
+    this.#clamp();
+    const clips =
+      this.ownerDocument.defaultView?.getComputedStyle(this).overflowX !==
+      'visible';
     let rect = this.getBoundingClientRect();
     let scale = this.#scale();
     const measure = (texts: readonly Text[]): readonly GlyphCell[] => {
@@ -321,20 +437,43 @@ export class TextLoader extends LoadingController<'text'> {
         height: number;
       }[] = [];
       const range = this.ownerDocument.createRange();
-      for (const text of texts)
+      for (const text of texts) {
+        const shown = asShown(text);
         for (let i = 0; i < text.length; i++) {
           if (isDirectionMark(text.data[i] ?? '')) continue;
           range.setStart(text, i);
           range.setEnd(text, i + 1);
-          const b = range.getBoundingClientRect();
+          // Where a word is hyphenated, a letter has a rect on each line. A
+          // vowel sign may have no width, but it does have a place.
+          const [first = new DOMRect(), ...more] = range.getClientRects();
+          const b = more.reduce((a, b) => (b.width > a.width ? b : a), first);
+          const character = (shown[i] ?? '').replace(/[\t\n\r]/, ' ');
+          // Collapsed: it takes no room.
+          if (character === ' ' && !b.width) continue;
+          // A word no letter of which can be drawn is one block.
+          const joins =
+            i > 0 &&
+            [character, shown[i - 1] ?? ''].every(
+              (one) => isBlock(one) && !standsAlone(one),
+            );
+          const last = joins ? boxes.at(-1) : undefined;
+          const x = (b.x - rect.x) / scale.x;
+          const width = b.width / scale.x;
+          if (last && Math.abs(x - last.x) < last.width + width + 1) {
+            const end = Math.max(last.x + last.width, x + width);
+            last.x = Math.min(last.x, x);
+            last.width = end - last.x;
+            continue;
+          }
           boxes.push({
-            character: text.data[i] ?? '',
-            x: (b.x - rect.x) / scale.x,
+            character,
+            x,
             y: (b.y - rect.y + b.height * 0.13) / scale.y,
-            width: b.width / scale.x,
+            width,
             height: (b.height * 0.74) / scale.y,
           });
         }
+      }
       // WebKit (Safari too) rounds each character's rect out to whole
       // pixels, so neighbours overlap by up to a pixel and their marks run
       // into each other. Neighbours split the overlap.
@@ -353,8 +492,17 @@ export class TextLoader extends LoadingController<'text'> {
           b.x = middle;
         }
       }
+      // Where the loader cuts its text, a letter shows whole or not at all.
+      const shownBoxes = clips
+        ? boxes.filter(
+            ({ x, y, width, height }) =>
+              x > -1 &&
+              x + width < rect.width / scale.x + 1 &&
+              y + height < rect.height / scale.y + 1,
+          )
+        : boxes;
       return Object.freeze(
-        boxes.map(({ character, ...bounds }) =>
+        shownBoxes.map(({ character, ...bounds }) =>
           Object.freeze({ character, bounds: Object.freeze(bounds) }),
         ),
       );
@@ -362,7 +510,6 @@ export class TextLoader extends LoadingController<'text'> {
     const supported =
       plain &&
       mask.length <= 256 &&
-      canDraw(mask) &&
       // Brackets may be mirrored there, which their boxes don't say.
       !(
         /[()<>[\]{}]/.test(mask + value) &&
@@ -385,27 +532,36 @@ export class TextLoader extends LoadingController<'text'> {
       rect = now;
       scale = this.#scale();
     }
-    // A character from a fallback font, often a currency sign, sits a little
-    // higher or lower than the rest; one on another line sits much lower.
-    const singleLine = ([first, ...rest]: readonly GlyphCell[]) =>
-      rest.every(
-        ({ bounds }) =>
-          !!first &&
-          Math.abs(bounds.y - first.bounds.y) < first.bounds.height / 2,
+    // A letter sets at most 20 of its 35 marks (₪, @ and two more signs, up to
+    // 23). The rest shows, faintly, only
+    // while a short text waits.
+    const marks = (cells: readonly GlyphCell[], unset = false) =>
+      cells.reduce(
+        (sum, cell) =>
+          sum +
+          (unset || isBlock(cell.character)
+            ? matrixOf(cell).columns * 7
+            : cell.character === ' '
+              ? 0
+              : 20),
+        0,
       );
     const count = Math.max(
-      maskCells.length * 35,
-      valueCells.length * 35 + this.#source.length,
+      marks(maskCells, showsUnset(maskCells)),
+      marks(valueCells) + this.#source.length,
     );
     const precise =
       !!supported &&
-      singleLine(maskCells) &&
-      singleLine(valueCells) &&
       count <= 4096 &&
       documentDots(this.ownerDocument) + count <= 16384 &&
       rect.width > 0 &&
       rect.height > 0;
-    this.toggleAttribute('data-dotquilt-glyphs', precise);
+    // Characters that waited leave as they are, also when there are too many to
+    // travel: no grid takes their place.
+    this.toggleAttribute(
+      'data-dotquilt-glyphs',
+      precise || this.#source.length > 0,
+    );
     // Content that isn't plain text reports again only after it was plain.
     if (!plain) this.report('generic-text-fallback', 'children');
     else this.accept('children');
@@ -431,7 +587,7 @@ export class TextLoader extends LoadingController<'text'> {
       this.#runnerDefinition = undefined;
     }
     this.clearDeadline();
-    this.removeAttribute('data-moving');
+    setOwn(this, 'data-moving', undefined);
     answerPointer(this);
   }
   #drawIdle = (): void => {
@@ -444,7 +600,9 @@ export class TextLoader extends LoadingController<'text'> {
       return;
     }
     const surface = this[readSurface]('text');
-    if (!this.mask && !this.#value) this.report('missing-mask', 'mask');
+    // Text that is too long has a field of its own, and its own message.
+    if (!this.mask && !this.#value && this.#plain()[2])
+      this.report('missing-mask', 'mask');
     if (
       !surface.input.precise ||
       !surface.input.mask.length ||
@@ -466,7 +624,7 @@ export class TextLoader extends LoadingController<'text'> {
       this.#runnerDefinition = definition;
     }
     const moving = this.allowed(this.activity);
-    this.toggleAttribute('data-moving', moving);
+    setOwn(this, 'data-moving', moving ? '' : undefined);
     // The response answers the visitor, not the clock: it goes on for as long
     // as the placeholder shows, after the idle motion has stopped too.
     answerPointer(

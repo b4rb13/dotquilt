@@ -28,7 +28,7 @@ ChartLoader is Dotquilt's chart loading skeleton: it holds the place of a line, 
 
 ## When to use it
 
-Use it for a line, area, bar or scatter chart that waits for its data, on a dashboard or in a report. It keeps the chart's place, so there is no layout shift when the data arrives, and it works in front of any chart library that can tell you where it drew each value. For the panels around the chart, see [Dashboard loading states](/docs/guides/dashboard-loading/).
+Use it for a line, area, bar or scatter chart that waits for its data, on a dashboard or in a report. It keeps the chart's place, so there is no layout shift when the data arrives, and it works in front of any chart library. For the panels around the chart, see [Dashboard loading states](/docs/guides/dashboard-loading/).
 
 It has no pie or donut shape: use a [skeleton circle](/docs/components/skeleton/) there. When a chart that is already on screen gets new data, keep it visible with the region's [`refreshing` state](/docs/components/loading-region/#states).
 
@@ -40,7 +40,88 @@ Set `variant` to `line`, `bar` or `scatter`, so the marks already have the chart
 
 ## Usage
 
-Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. Give it a **target provider**: a function that says where your real line will be, in the loader's own size. The marks glide onto it during the handoff.
+Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. During the handoff the marks find your chart's line and glide onto it. (Before 0.6.0, name the line yourself with [`target`](#name-the-shapes-yourself).)
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { ChartLoader, LoadingRegion } from '@dotquilt/react';
+
+    <LoadingRegion
+      aria-label="Revenue"
+      state={revenue ? 'ready' : 'pending'}
+      placeholder={<ChartLoader style={{ height: 240 }} />}
+    >
+      {revenue && <RevenueChart revenue={revenue} />}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { ChartLoader, LoadingRegion } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Revenue" :state="revenue ? 'ready' : 'pending'">
+        <template #placeholder>
+          <ChartLoader style="height: 240px" />
+        </template>
+        <RevenueChart v-if="revenue" :revenue="revenue" />
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { ChartLoader, LoadingRegion } from '@dotquilt/svelte';
+    </script>
+
+    <LoadingRegion aria-label="Revenue" state={revenue ? 'ready' : 'pending'}>
+      {#snippet placeholder()}
+        <ChartLoader style="height: 240px" />
+      {/snippet}
+      {#if revenue}<RevenueChart {revenue} />{/if}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <!-- imports: [ChartLoader, DotquiltPlaceholder, LoadingRegion] -->
+    <dotquilt-region aria-label="Revenue" [state]="revenue() ? 'ready' : 'pending'">
+      <div dotquiltPlaceholder>
+        <dotquilt-chart-loader style="height: 240px" />
+      </div>
+      @if (revenue(); as revenue) {
+        <app-revenue-chart [revenue]="revenue" />
+      }
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Revenue">
+      <dotquilt-chart-loader slot="placeholder" style="height: 240px"></dotquilt-chart-loader>
+      <!-- your content -->
+    </dotquilt-region>
+
+    <script type="module">
+      import { registerLoadingRegion } from 'dotquilt/region';
+      import { registerChartLoader } from 'dotquilt/chart';
+
+      registerLoadingRegion();
+      registerChartLoader();
+      // When the data arrives, fill in your content, then:
+      // document.querySelector('dotquilt-region').update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -66,17 +147,44 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
   </TabItem>
 </Tabs>
 
-Without a target, or if the provider returns `null`, the chart fades in over the marks instead.
+## In a card
+
+A chart often sits under a title or a total. Put them all in one placeholder, and each takes the shape of its own part: the text becomes text, and the chart lands on the line (up to 0.5.0, only the chart does that, and the text wipes in).
+
+```tsx
+<LoadingRegion
+  aria-label="Sales"
+  state={sales ? 'ready' : 'pending'}
+  placeholder={
+    <>
+      <SkeletonText lines={1} fit="text" widths={[0.3]} />
+      <ChartLoader style={{ height: 180 }} />
+    </>
+  }
+>
+```
 
 ## Charts from a library
 
-The example draws its own line. When a library draws yours as SVG, name the shapes with a selector in `target`, and the loader finds them by itself (from version 0.5.0):
+The example draws its own line. When a library draws yours as SVG, nothing changes. The loader looks inside its region once the content is there, and measures what the library really drew, so there are no scales, margins or axis widths to repeat. It looks for:
+
+| `variant` | What it finds |
+| --- | --- |
+| `line` | one open line across most of the chart, also on top of an area |
+| `bar` | bars of one width that stand on one foot, side by side |
+| `scatter` | points of one size |
+
+When nothing is plain to see, the chart fades in over the marks.
+
+### Name the shapes yourself
+
+When a chart has several lines, stacked bars or something the loader can't tell apart, say which shapes to use. `target` is a CSS selector for what the library draws:
 
 ```tsx
-<ChartLoader target=".recharts-line-curve" style={{ height: 240 }} />
+<ChartLoader target=".revenue .recharts-line-curve" style={{ height: 240 }} />
 ```
 
-The loader looks inside its region once the content is there, and measures what the library really drew, so there are no scales, margins or axis widths to repeat. For a line it takes the first match; for bars and points, every match.
+For a line it takes the first match; for bars and points, every match. Before 0.6.0 every chart needs one, and it works from 0.5.0.
 
 | Chart | `variant` | `target` |
 | --- | --- | --- |
@@ -88,13 +196,36 @@ The loader looks inside its region once the content is there, and measures what 
 
 Under a line, the dots stop at the area's edge, the axis or the lowest grid line, whichever the chart draws.
 
-For a bar chart, also say how many bars it has, if you know: `<ChartLoader variant="bar" bars={6} target="…" />`. Then the skeleton already has the right shape, and each of its bars becomes one of yours.
+For a bar chart, also say how many bars it has, if you know: `<ChartLoader variant="bar" bars={6} />`. Then the skeleton already has the right shape, and each of its bars becomes one of yours.
 
-Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
+Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If a `target` finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
 
-A chart on a canvas, such as Chart.js or ECharts, has no shapes to select: give it a target provider. The [Chart.js and ECharts guide](/docs/guides/chartjs/) has them ready to copy, and the [Recharts guide](/docs/guides/recharts/) has whole examples for SVG, shadcn/ui charts included.
+The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
 
-## Target geometry
+## Charts on a canvas
+
+A chart on a canvas, such as Chart.js or ECharts, has no shapes to select. Give the loader a **target provider** instead: a function that says where your line will be, in the loader's own size. The [Chart.js and ECharts guide](/docs/guides/chartjs/) has them ready to copy.
+
+```tsx
+<ChartLoader
+  targetProvider={({ width, height }) =>
+    data
+      ? {
+          kind: 'line',
+          points: data.map((value, i) => ({
+            x: (i / (data.length - 1)) * width,
+            y: height - (value / max) * height,
+          })),
+          baseline: height,
+        }
+      : null
+  }
+/>
+```
+
+If it returns `null`, the chart fades in.
+
+### Target geometry
 
 The provider receives the loader's `width` and `height` and returns one of these, in the same pixels:
 
@@ -111,7 +242,7 @@ Try them in the [playground](/playground/?component=chart): the code follows eve
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. It shapes the skeleton and the handoff. Before 0.5.0 every variant waited as a line, unless given the `bars` or `scatter` [animation](#animations). |
-| `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. See [Charts from a library](#charts-from-a-library). |
+| `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. From 0.6.0 a plain chart is found without one. See [Charts from a library](#charts-from-a-library). |
 | `bars` | `bars` | 1–40 | `10` | From 0.5.0: how many bars `variant="bar"` draws, or groups of points for `scatter`. Give it your chart's number and each bar becomes a real one. A narrow chart draws fewer. |
 | | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. |
@@ -129,7 +260,7 @@ Import alternatives from `dotquilt/animations/chart` and pass them as `animation
 
 | Phase | Default | Also available |
 | --- | --- | --- |
-| Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter, with `holdMs: 1000` to reach all three within the [four seconds](/docs/guides/motion/#the-four-second-limit) |
+| Idle | `ridge`: a soft line drifting through the field; `bars` or `scatter` for those variants | `scan`: a band sweeps across the line; `terrain`: the field below the line is shaded like land; `cycle`: moves between line, bars and scatter, all three within the [four seconds](/docs/guides/motion/#the-four-second-limit) (before 0.6.0, with `holdMs: 1000`) |
 | Handoff | `morphWipe`: marks glide onto the line, then the chart draws in | |
 
 Before 0.5.0, a bar or scatter chart waits as a line unless you pass its animation:
@@ -151,5 +282,5 @@ Each takes options, for example `scan({ bandWidth: 48 })`:
 | `terrain` | `amplitude` 0–0.4 (0.24), `relief` 0.4–1.4 (1) |
 | `bars` | `sway` 0–0.12 (0.07) |
 | `scatter` | `radius` 6–24 px (13), `spread` 0.1–0.35 (0.24), `sway` 0–0.1 (0.045) |
-| `cycle` | `holdMs` 800–3200 (3200), `blendMs` 200–600 (460) |
+| `cycle` | `holdMs` 800–3200 (1000; 3200 before 0.6.0), `blendMs` 200–600 (460) |
 | `morphWipe` | `morphEnd` 0.55–0.95 (0.55), `wipeStart` 0.15–0.6 (0.48), `edge` 4–80 px (40) |

@@ -27,9 +27,12 @@ import type { Motion, StylePolicy } from './types.js';
 export type { Rect } from './animations.js';
 
 export type TableCellKind = 'text' | 'number' | 'badge' | 'date';
+export type TableCellAlign = 'start' | 'end';
 export interface TableColumn {
   readonly kind: TableCellKind;
   readonly width?: number;
+  /** The side its content sits on: `end` for a number, `start` otherwise. */
+  readonly align?: TableCellAlign | undefined;
 }
 export interface TableCell {
   readonly bounds: Rect;
@@ -40,6 +43,7 @@ export interface TableCell {
   readonly rowIndex: number;
   readonly columnIndex: number;
   readonly kind: TableCellKind;
+  readonly align?: TableCellAlign | undefined;
   readonly glyphs: readonly import('./animations.js').GlyphCell[];
 }
 export interface TableInput {
@@ -62,6 +66,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     ...DenseLoader.observedAttributes,
     'rows',
     'row-height',
+    'columns',
   ];
   protected readonly family = 'table';
   protected readonly styles = tableStyles;
@@ -115,11 +120,20 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
   get columns(): readonly TableColumn[] {
     return this.#columns;
   }
-  set columns(value: readonly TableColumn[] | undefined) {
-    this.#columns = tableColumns(value, (code) => this.report(code, 'columns'));
+  /** A list, its short form (`text:2 number date`), or a count of text columns. */
+  set columns(value: readonly TableColumn[] | string | number | undefined) {
+    this.#columns = tableColumns(
+      value ?? this.getAttribute('columns') ?? undefined,
+      (code) => this.report(code, 'columns'),
+    );
     this.#updateStatic();
     this.refresh();
   }
+  /**
+   * How many rows to show, counting the header row if the real table has one.
+   * Up to 100, and up to 1,000 cells.
+   * @default 5
+   */
   get rows(): number {
     return tableRows(
       Number(this.getAttribute('rows') ?? 5),
@@ -130,6 +144,10 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     if (value === undefined) this.removeAttribute('rows');
     else this.setAttribute('rows', String(value));
   }
+  /**
+   * Row height in pixels.
+   * @default 32
+   */
   get rowHeight(): number {
     return tableHeight(Number(this.getAttribute('row-height') ?? 32));
   }
@@ -159,6 +177,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
       this.clearSurface();
       this.#updateStatic();
     }
+    if (old !== value && name === 'columns') this.columns = undefined;
     super.attributeChangedCallback(name, old, value);
   }
   override connectedCallback(): void {
@@ -177,7 +196,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     patch: Readonly<{
       rows?: number | undefined;
       rowHeight?: number | undefined;
-      columns?: readonly TableColumn[] | undefined;
+      columns?: readonly TableColumn[] | string | number | undefined;
       speed?: number | undefined;
       pointerResponse?: PointerResponse | undefined;
       animations?: Animations<'table'> | undefined;

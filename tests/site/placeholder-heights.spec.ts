@@ -57,7 +57,7 @@ for (const path of ['/', '/docs/components/table-loader/'])
     });
     const { background, lines } = await region.evaluate((element) => ({
       background: getComputedStyle(element).backgroundImage,
-      lines: [...element.querySelectorAll('tr')].map((row) =>
+      lines: [...element.querySelectorAll('tr:not([slot] *)')].map((row) =>
         Math.round(
           row.getBoundingClientRect().bottom -
             element.getBoundingClientRect().top,

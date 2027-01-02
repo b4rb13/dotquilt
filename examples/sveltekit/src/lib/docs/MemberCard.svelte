@@ -37,12 +37,10 @@ $effect(() => {
 });
 </script>
 
-<!-- An error replaces the placeholder at once, without the handoff. -->
 <LoadingRegion
   aria-label="Team member"
   state={result.status === 'loading' ? 'pending' : 'ready'}
   cycle={id}
-  timing={result.status === 'failed' ? { duration: 0 } : undefined}
 >
   {#snippet placeholder()}
     <div class="member-skeleton">

@@ -47,7 +47,6 @@ async function fetchPage(number: number, signal: AbortSignal) {
         <dotquilt-region
           [attr.aria-label]="'People, page ' + page.number"
           [state]="page.people || page.failed ? 'ready' : 'pending'"
-          [timing]="page.failed ? { duration: 0 } : undefined"
         >
           <ul dotquiltPlaceholder class="people">
             @for (row of [1, 2, 3, 4, 5]; track row) {

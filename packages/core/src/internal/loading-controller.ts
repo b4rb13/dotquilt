@@ -22,8 +22,9 @@ import {
   type HandoffSource,
   runHandoff,
 } from './handoff.js';
-import { curves, handoff } from './marks.js';
+import { curves, handoff, morphTiming } from './marks.js';
 import { clamp } from './math.js';
+import { setOwn } from './own-attributes.js';
 import type { Preset } from './preset.js';
 import { regionPreset } from './preset.js';
 import { capturePresetData } from './preset-data.js';
@@ -61,6 +62,7 @@ interface RunningHandoff {
 export abstract class LoadingController<
   F extends 'region' | 'text' = 'region',
 > extends EventElement<F> {
+  protected override readonly showsContent = true;
   protected override upgrade(): void {
     upgradeProperties(this, [
       'stylePolicy',
@@ -88,8 +90,8 @@ export abstract class LoadingController<
   protected refreshCue(): Element | undefined {
     return undefined;
   }
-  /** Called once each time refreshing starts with the built-in cue. */
-  protected refreshStarted(_cue: Element): void {}
+  /** Called once each time refreshing starts, with the cue's layer and the built-in cue. */
+  protected refreshStarted(_layer: HTMLElement, _cue: Element): void {}
   /** Called when new content replaces the refreshed; `remove` takes the cue away. */
   protected refreshLanded(_layer: HTMLElement, remove: () => void): void {
     remove();
@@ -297,15 +299,24 @@ export abstract class LoadingController<
       this.#batching = false;
     }
     if (
-      this.state !== priorState ||
+      (this.state !== priorState && !this.#alreadyReady()) ||
       this.getAttribute('cycle') !== priorCycle
-    ) {
-      this.#revision++;
-      this.#finish('cancel', 'superseded');
-      ManagedElement.newCycle(this);
-    }
+    )
+      this.#supersede();
     this.#settleTargets();
     this.requestRender();
+  }
+  /**
+   * Whether `ready` is no news: the content arrived before the state said so,
+   * and its handoff is playing.
+   */
+  #alreadyReady(): boolean {
+    return !!this.#work && this.state === 'ready';
+  }
+  #supersede(): void {
+    this.#revision++;
+    this.#finish('cancel', 'superseded');
+    ManagedElement.newCycle(this);
   }
   protected override get optionNames(): readonly string[] {
     return [
@@ -344,12 +355,9 @@ export abstract class LoadingController<
     if (
       !this.#batching &&
       old !== value &&
-      (name === 'state' || name === 'cycle')
-    ) {
-      this.#revision++;
-      this.#finish('cancel', 'superseded');
-      ManagedElement.newCycle(this);
-    }
+      ((name === 'state' && !this.#alreadyReady()) || name === 'cycle')
+    )
+      this.#supersede();
     super.attributeChangedCallback(name, old, value);
   }
   override connectedCallback(): void {
@@ -358,7 +366,7 @@ export abstract class LoadingController<
       ':scope > [data-dotquilt-placeholder]',
     ))
       placeholder.removeAttribute('hidden');
-    if (!this.hasAttribute('role')) this.setAttribute('role', 'group');
+    setOwn(this, 'role', 'group');
     if (!this.shadowRoot) {
       // Layers are slots that never receive nodes, so until their stylesheet
       // gives them boxes they render as `display: contents`: the light DOM
@@ -494,17 +502,13 @@ export abstract class LoadingController<
     if (event.type === 'focusin' && this.#work && activeWithin(this))
       this.#finish('end', 'focus');
   };
-  /**
-   * Whether focus would be lost with the content: it is inside, or its control
-   * was removed as the load began, as a Retry button often is.
-   */
-  #losesFocus(content: HTMLElement): boolean {
+  /** Whether focus was lost with its control, as with a Retry button. */
+  #lostFocus(): boolean {
     const { activeElement, body } = this.ownerDocument;
     return (
-      activeWithin(content) ||
-      (!!this.#focused &&
-        !this.#focused.isConnected &&
-        (!activeElement || activeElement === body))
+      !!this.#focused &&
+      !this.#focused.isConnected &&
+      (!activeElement || activeElement === body)
     );
   }
   #releaseTabIndex(): void {
@@ -522,9 +526,9 @@ export abstract class LoadingController<
     if (!w) return;
     const [content, placeholder, refresh] = w;
     const revision = this.#revision;
-    const requested = this.state;
     const attribute = this.getAttribute('state');
-    const invalid = attribute !== null && attribute !== requested;
+    const invalid = attribute !== null && attribute !== this.state;
+    const requested = this.arrived?.() ? 'ready' : this.state;
     const waiting = this.hasAttribute('data-dotquilt-waiting');
     const first = !this.#rendered;
     this.#rendered = true;
@@ -568,9 +572,14 @@ export abstract class LoadingController<
       return;
     }
     if (
-      state === 'pending' &&
-      this.#previous !== 'pending' &&
-      this.#losesFocus(content)
+      state === 'pending'
+        ? // Whatever has focus in the content is about to be hidden.
+          this.#previous !== 'pending' &&
+          (activeWithin(content) || this.#lostFocus())
+        : // The new content may not have the control that started the refresh.
+          state === 'ready' &&
+          this.#previous === 'refreshing' &&
+          this.#lostFocus()
     ) {
       // A permanent negative tabindex also excludes slotted controls from Tab.
       if (!this.hasAttribute('tabindex')) {
@@ -625,7 +634,7 @@ export abstract class LoadingController<
       const cue = state === 'refreshing' ? this.refreshCue() : undefined;
       if (cue) {
         if (indicator.firstChild !== cue) indicator.replaceChildren(cue);
-        if (prior !== 'refreshing') this.refreshStarted(cue);
+        if (prior !== 'refreshing') this.refreshStarted(refresh, cue);
       } else if (indicator.firstChild) {
         const remove = () => indicator.replaceChildren();
         if (prior === 'refreshing' && state === 'ready')
@@ -686,6 +695,10 @@ export abstract class LoadingController<
       task();
     }, ms);
   }
+  /** Whether the content is there, though `state` doesn't say so yet. */
+  protected arrived?(): boolean;
+  /** Whether what arrived is an error message, which shows at once. */
+  protected failed?(): boolean;
   #start(revision: number, [content, placeholder]: Layers): void {
     const timing = this.timing;
     const easing = timing.easing ?? 'ease-out';
@@ -702,7 +715,7 @@ export abstract class LoadingController<
         content,
         placeholder,
         targets: this.#targets,
-        duration: timing.duration,
+        duration: timing.duration ?? (this.failed?.() ? 0 : undefined),
         shownHeight: this.resources?.shownHeight(),
         current: () => this.#work?.revision === revision,
         own: (animation) => {
@@ -738,7 +751,12 @@ export abstract class LoadingController<
       cycle: this.cycle,
       handoffId: ++this.#serial,
       animation:
-        binding?.id ?? (driver?.paints ? 'dotquilt/morph' : source.animation),
+        binding?.id ??
+        (driver?.paints
+          ? 'dotquilt/morph'
+          : driver?.wipes
+            ? 'dotquilt/wipe'
+            : source.animation),
     };
     this.#work = {
       revision,
@@ -770,27 +788,34 @@ export abstract class LoadingController<
     try {
       const { outgoing, incoming, extra } = driver?.paints
         ? this.#heldHandoff(placeholder, content, duration)
-        : !binding &&
-            (source.animation === 'dotquilt/dissolve' ||
-              source.animation === 'dotquilt/fade')
-          ? this.#specHandoff(placeholder, content, duration, source.animation)
-          : {
-              // Custom and dense sources keep one shared clock: they draw in
-              // step with the content's progress. They draw their own marks,
-              // and the chart's leave where its line wipes in, so the layer
-              // holds at full strength and only lets go at the very end
-              // (fading it all the way, marks landed at half strength). The
-              // hold is in time, so the easing only shapes the last step.
-              outgoing: placeholder.animate(
-                { opacity: [1, 1, 0], offset: [0, 0.9, 1], easing },
-                { duration, fill: 'both' },
-              ),
-              incoming: content.animate(
-                { opacity: [0, 1] },
-                { duration, easing, fill: 'both' },
-              ),
-              extra: [],
-            };
+        : driver?.wipes
+          ? this.#wipeHandoff(placeholder, content, duration)
+          : !binding &&
+              (source.animation === 'dotquilt/dissolve' ||
+                source.animation === 'dotquilt/fade')
+            ? this.#specHandoff(
+                placeholder,
+                content,
+                duration,
+                source.animation,
+              )
+            : {
+                // Custom and dense sources keep one shared clock: they draw in
+                // step with the content's progress. They draw their own marks,
+                // and the chart's leave where its line wipes in, so the layer
+                // holds at full strength and only lets go at the very end
+                // (fading it all the way, marks landed at half strength). The
+                // hold is in time, so the easing only shapes the last step.
+                outgoing: placeholder.animate(
+                  { opacity: [1, 1, 0], offset: [0, 0.9, 1], easing },
+                  { duration, fill: 'both' },
+                ),
+                incoming: content.animate(
+                  { opacity: [0, 1] },
+                  { duration, easing, fill: 'both' },
+                ),
+                extra: [],
+              };
       this.#work.animations.push(outgoing, incoming, ...extra);
       if (!driver?.paints)
         this.#work.animations.push(...this.makeRoom(placeholder, duration));
@@ -848,6 +873,39 @@ export abstract class LoadingController<
     return {
       outgoing: placeholder.animate({ opacity: [1, 1] }, timing),
       incoming: content.animate({ opacity: [1, 1] }, timing),
+      extra: [],
+    };
+  }
+  /**
+   * The end of the morph on its own, for data that arrives before morph.ts
+   * has: one soft front crosses both layers, and marks leave where it passes.
+   */
+  #wipeHandoff(
+    placeholder: HTMLElement,
+    content: HTMLElement,
+    duration: number,
+  ) {
+    const rtl = getComputedStyle(content).direction === 'rtl';
+    const { edge } = morphTiming;
+    // Twice the layer and the front's own width, so the front starts just
+    // outside one side and ends just outside the other. The placeholder's is
+    // `late`: where both show the same heading, it doesn't get paler.
+    const wipe = (from: string, to: string, late = 0) => ({
+      opacity: [1, 1],
+      maskImage: Array(2).fill(
+        `linear-gradient(${rtl ? 270 : 90}deg,${from} calc(50% - ${edge + late}px),${to} calc(50% - ${late}px))`,
+      ),
+      maskSize: Array(2).fill(`calc(200% + ${3 * edge}px) 100%`),
+      maskPosition: rtl ? ['0 0', '100% 0'] : ['100% 0', '0 0'],
+    });
+    const timing = {
+      duration,
+      easing: this.timing.easing ?? curves.sine,
+      fill: 'both' as const,
+    };
+    return {
+      outgoing: placeholder.animate(wipe('#0000', '#000', edge / 2), timing),
+      incoming: content.animate(wipe('#000', '#0000'), timing),
       extra: [],
     };
   }

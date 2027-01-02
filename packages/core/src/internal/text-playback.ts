@@ -8,10 +8,11 @@ import type { HandoffFactory } from './handoff.js';
 import { createPainter, type Painter } from './painter.js';
 import type { Runner } from './runner.js';
 import { readSurface } from './surface.js';
-import type {
-  TextDraw,
-  TextReveal,
-  TextRevealFrame,
+import {
+  GLOW,
+  type TextDraw,
+  type TextReveal,
+  type TextRevealFrame,
 } from './text-definitions.js';
 
 // Type-erased private recipe views. Public factories validate the family/phase
@@ -25,6 +26,7 @@ interface HandoffRecipe {
   prepare(surface: TextDraw['surface'], options: object): unknown;
   frame(context: TextReveal, options: object): undefined;
 }
+let loaders = 0;
 // First-party recipes use the same bounded painter and document scheduler as
 // author callbacks. Their fixed capabilities need no custom-target collection.
 export function createTextRunner(
@@ -37,6 +39,7 @@ export function createTextRunner(
     phase = 0,
     previousSpeed = 1,
     failed = false;
+  const ahead = GLOW * loaders++;
   const dispose = () => {
     release?.();
     release = undefined;
@@ -74,6 +77,7 @@ export function createTextRunner(
           const context: TextDraw = {
             surface: (host as TextLoader)[readSurface]('text'),
             timeMs: phase,
+            ahead,
             dot,
           };
           (still ? definition.still : definition.frame)(
@@ -104,6 +108,20 @@ export const createTextHandoff: HandoffFactory = (
     requestedDuration ?? definition.duration(surface, binding.options);
   const prepared = definition.prepare(surface, binding.options);
   const reveal = createEffect(content, own);
+  // The plain grid leaves where the front passes it.
+  const grid =
+    !surface.input.precise &&
+    host.shadowRoot?.querySelector<HTMLElement>('.mask');
+  const recede = grid && createEffect(grid, own);
+  // How far the grid's leading edge is from the loader's, unscaled.
+  const inset = () => {
+    if (!grid) return 0;
+    const outer = host.getBoundingClientRect(),
+      inner = grid.getBoundingClientRect();
+    const gap = rtl ? outer.right - inner.right : inner.left - outer.left;
+    return outer.width ? (gap * surface.width) / outer.width : 0;
+  };
+  let start: number | undefined;
   const rtl =
     host.ownerDocument.defaultView?.getComputedStyle(host).direction === 'rtl';
   let painter: Painter | undefined, release: (() => void) | undefined;
@@ -123,6 +141,12 @@ export const createTextHandoff: HandoffFactory = (
             if (!current()) return;
             // A soft front: opaque behind it, clear ahead, `edge` px between.
             const { front, edge = 0 } = frame;
+            const wipe = (behind: string, ahead: string, at: number) =>
+              `linear-gradient(${frame.rtl ? 270 : 90}deg,${behind} ${(at - edge).toFixed(1)}px,${ahead} ${at.toFixed(1)}px)`;
+            if (recede && front !== undefined) {
+              start ??= inset();
+              recede({ maskImage: wipe('#0000', '#000', front - start) });
+            }
             reveal({
               opacity: frame.opacity,
               translate: `0 ${frame.translateY ?? 0}px`,
@@ -131,7 +155,7 @@ export const createTextHandoff: HandoffFactory = (
                     clipPath: `inset(0 ${(1 - (frame.clipStart ?? 1)) * 100}% 0 0)`,
                   }
                 : {
-                    maskImage: `linear-gradient(${frame.rtl ? 270 : 90}deg,#000 ${(front - edge).toFixed(1)}px,#0000 ${front.toFixed(1)}px)`,
+                    maskImage: wipe('#000', '#0000', front),
                   }),
             });
           },

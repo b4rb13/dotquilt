@@ -40,9 +40,10 @@ Your app owns the request; the region only needs to know whether the data is `pe
 | Component | Use it for |
 | --- | --- |
 | `LoadingRegion` | Wraps content: a placeholder while pending, a refresh cue while refreshing, a handoff when ready |
+| `SuspenseRegion` | The same for content that suspends: `use()`, a router's `<Await>`, a streamed Server Component |
 | `SkeletonBlock`, `SkeletonLine`, `SkeletonCircle`, `SkeletonText` | Images, lines, avatars and paragraphs |
 | `TextLoader` | Numbers and short labels that take shape in marks, then hand over |
-| `ChartLoader` | Line, bar and scatter charts; give it a `target` selector so marks glide onto your data |
+| `ChartLoader` | Line, bar and scatter charts; its marks glide onto your data |
 | `TableLoader` | Tables: each cell's marks gather into its real text |
 | `TypingDots` | A reply that is being written |
 
@@ -53,7 +54,7 @@ Every loader but `TextLoader` can draw a mark of your own, such as your product'
 ## Server rendering and hydration
 
 - Render the same `state` on the server and in the first client render, so hydration matches.
-- Without JavaScript, or if it fails, a pending region keeps its still placeholder and your content stays visible and usable. To hide pending content instead, render it with `hidden` and `inert` yourself.
+- Without JavaScript, or if it fails, a pending region keeps its still placeholder, and content that came with the page stays visible and usable. Streamed content needs JavaScript to appear. To hide pending content instead, render it with `hidden` and `inert` yourself.
 - **Next.js App Router:** import your client component from a server component as usual; don't turn off SSR. Keep custom animations, refs, callbacks and reveal targets in client code, because they can't cross the server boundary.
 
 ## Strict CSP

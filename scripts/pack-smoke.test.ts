@@ -52,6 +52,7 @@ beforeAll(async () => {
     resolve(work, 'consumer.ts'),
   );
   await cp(resolve(root, 'tests/vue/consumer.ts'), resolve(work, 'vue.ts'));
+  await cp(resolve(root, 'tests/types/jsx.tsx'), resolve(work, 'jsx.tsx'));
   await writeFile(
     resolve(work, 'consumer.tsx'),
     (await readFile(resolve(root, 'tests/react/consumer.tsx'), 'utf8')).replace(
@@ -187,9 +188,15 @@ for (const [name, rule] of Object.entries(rules)) {
   test.skipIf(rule.runs === false)(
     `${name}: every JavaScript export imports in Node and Bun; private paths do not`,
     async () => {
-      const subpaths = Object.keys(manifest.exports)
-        .filter((key) => !key.includes('*') && !key.endsWith('.css'))
-        .map((key) => key.slice(1));
+      const subpaths = Object.entries(manifest.exports)
+        .filter(
+          ([key, entry]) =>
+            !key.includes('*') &&
+            !key.endsWith('.css') &&
+            // `dotquilt/jsx` has types only.
+            Object.keys(entry as object).some((name) => name !== 'types'),
+        )
+        .map(([key]) => key.slice(1));
       const script = resolve(work, `import-${name}.mjs`);
       await writeFile(
         script,
@@ -214,7 +221,7 @@ test('consumer types check on TypeScript 7 and 5.7 with Bundler and NodeNext res
   const runs = [];
   for (const compiler of ['typescript', 'typescript-min'])
     for (const mode of ['Bundler', 'NodeNext'])
-      for (const file of ['consumer.ts', 'consumer.tsx', 'vue.ts'])
+      for (const file of ['consumer.ts', 'consumer.tsx', 'vue.ts', 'jsx.tsx'])
         runs.push(
           run([
             'node',
@@ -228,7 +235,10 @@ test('consumer types check on TypeScript 7 and 5.7 with Bundler and NodeNext res
             '--lib',
             'ES2022,DOM,DOM.Iterable',
             '--jsx',
-            'react-jsx',
+            ...(file === 'jsx.tsx'
+              ? // A framework with JSX of its own, and its own `h`.
+                ['preserve', '--jsxFactory', 'h']
+              : ['react-jsx']),
             // Only React's types; the repo's Bun types would clash with DOM.
             '--types',
             'react',

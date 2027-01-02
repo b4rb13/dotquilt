@@ -5,16 +5,12 @@ import {
   Chart as ChartJs,
   LinearScale,
 } from 'chart.js';
-import { bars } from 'dotquilt/animations/chart';
 import { useRef } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { barTarget } from './chartjs-target';
 import type { Month } from './months';
 
 ChartJs.register(BarElement, CategoryScale, LinearScale);
-
-// The skeleton shows bars while it waits.
-const animations = { idle: bars() };
 
 export function ChartJsBars({ data }: { data?: Month[] | undefined }) {
   const chart = useRef<ChartJs<'bar'>>(null);
@@ -25,7 +21,7 @@ export function ChartJsBars({ data }: { data?: Month[] | undefined }) {
       placeholder={
         <ChartLoader
           variant="bar"
-          animations={animations}
+          bars={6}
           targetProvider={() => barTarget(chart.current)}
           style={{ height: 240 }}
         />

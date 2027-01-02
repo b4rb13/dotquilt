@@ -15,16 +15,15 @@ export function revenueCard(revenue: string | null, nonce?: string): string {
   // The same policy as your Content-Security-Policy header, for the region
   // and its placeholder alike.
   const stylePolicy = { mode: 'inline' as const, ...(nonce ? { nonce } : {}) };
-  const region = renderStatic({
+  return renderStatic({
     kind: 'region',
     state: revenue === null ? 'pending' : 'ready',
     label: 'Revenue this month',
     placeholder: { kind: 'skeleton-text', lines: 2, stylePolicy },
+    // Your own HTML, so escape what you put in it.
+    content: `<article class="card"><h2>Revenue</h2><p>${escapeHtml(
+      revenue ?? '',
+    )}</p></article>`,
     stylePolicy,
   });
-  const content = `<article class="card"><h2>Revenue</h2><p>${escapeHtml(
-    revenue ?? '',
-  )}</p></article>`;
-  // Your content goes inside the region, after the placeholder.
-  return region.replace('</dotquilt-region>', `${content}</dotquilt-region>`);
 }

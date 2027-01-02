@@ -104,6 +104,23 @@ test('text cut with an ellipsis gets one set of marks', async ({ page }) => {
   expect(marks.length).toBeLessThanOrEqual(60);
 });
 
+test('text cut in a padded cell gets no marks in the padding', async ({
+  page,
+}) => {
+  const frames = await film(
+    page,
+    `<style>#stage{width:250px}p{margin:0;padding:0 30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style><dotquilt-region state="pending" aria-label="Mail"><div slot="placeholder" style="padding:0 30px"><dotquilt-skeleton-text lines="1"></dotquilt-skeleton-text></div><p>I moved the budget table to the end and cut two pages.</p></dotquilt-region>`,
+  );
+  const left = await page
+    .locator('#stage dotquilt-region')
+    .evaluate((region) => region.getBoundingClientRect().left);
+  const marks = frames.flatMap(({ marks }) => marks);
+  expect(marks.length).toBeGreaterThan(40);
+  // The text shows from 30 to 220px. A mark is drawn from its middle.
+  expect(Math.max(...marks.map(({ x }) => x)) - left).toBeLessThan(221);
+  expect(Math.min(...marks.map(({ x }) => x)) - left).toBeGreaterThan(29);
+});
+
 test('a grid of pictures too large to move darkens as one', async ({
   page,
 }) => {
@@ -136,4 +153,106 @@ test('padding on a table loader stays inside its width', async ({ page }) => {
     return [loader, frame].map((box) => box?.getBoundingClientRect().width);
   });
   expect(widths).toEqual([500, 476]);
+});
+
+test('every kind of field in a form gets its marks, and its label none', async ({
+  page,
+}) => {
+  const style =
+    '<style>#stage{width:360px}.row{margin:0 0 16px}label,.label{display:block;font:14px/20px sans-serif;margin:0 0 4px}input,textarea,select{box-sizing:border-box;display:block;width:100%;height:40px;margin:0;border:1px solid #ccc;resize:none}textarea{height:96px}</style>';
+  const fields = [
+    ['Name', 40, '<input value="Ada Kline">'],
+    ['Bio', 96, '<textarea>Works on billing.</textarea>'],
+    [
+      'Zone',
+      40,
+      '<select><option>Europe/Paris</option><option>Asia/Tokyo</option></select>',
+    ],
+  ] as const;
+  const placeholder = fields.map(
+    ([label, height]) =>
+      `<div class="row"><span class="label">${label}</span><dotquilt-skeleton-block style="height:${height}px"></dotquilt-skeleton-block></div>`,
+  );
+  const real = fields.map(
+    ([label, , field]) =>
+      `<div class="row"><label>${label}</label>${field}</div>`,
+  );
+  const frames = await film(
+    page,
+    `${style}<dotquilt-region state="pending" aria-label="Settings"><div slot="placeholder">${placeholder.join('')}</div><form>${real.join('')}</form></dotquilt-region>`,
+  );
+  const boxes = (selector: string) =>
+    page
+      .locator(`form ${selector}`)
+      .evaluateAll((all) =>
+        all.map((element) => element.getBoundingClientRect().toJSON()),
+      );
+  const labels = await boxes('label');
+  const inputs = await boxes('input, form textarea, form select');
+  expect(inputs).toHaveLength(3);
+  const drawn = frames.filter(({ marks }) => marks.length);
+  expect(drawn.length).toBeGreaterThan(10);
+  const within = (box: DOMRect, inset: number) => (mark: Frame['marks'][0]) =>
+    mark.y > box.top + inset && mark.y < box.bottom - inset;
+  for (const { marks } of drawn)
+    for (const label of labels)
+      expect(marks.filter(within(label, 2))).toEqual([]);
+  // As the marks settle, each field is covered from edge to edge.
+  const settled = drawn[Math.floor(drawn.length * 0.4)]?.marks ?? [];
+  for (const box of inputs) {
+    const across = settled.filter(within(box, 0)).map((mark) => mark.x);
+    expect(Math.min(...across)).toBeLessThan(box.left + 12);
+    expect(Math.max(...across)).toBeGreaterThan(box.right - 12);
+  }
+});
+
+test('a checkbox, a switch and a slider keep their marks on the way', async ({
+  page,
+}) => {
+  const style =
+    '<style>#stage{width:360px}.row{display:flex;align-items:center;gap:10px;margin:0 0 16px;font:14px/20px sans-serif}input{margin:0;flex:none}[type=checkbox]{width:18px;height:18px}[type=range]{width:240px;height:20px}.name{box-sizing:border-box;width:240px;height:40px}button{position:relative;flex:none;box-sizing:border-box;width:36px;height:20px;padding:0;border:0;border-radius:99px;background:teal}button i{position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}button + input{position:absolute;opacity:0;pointer-events:none}</style>';
+  // The last row differs: rows from one template are a list, not a form.
+  const rows = [
+    ['Email', 18, 18, '<input class="to" type="checkbox" checked>'],
+    [
+      'Dark',
+      36,
+      20,
+      '<button class="to" type="button" role="switch" aria-checked="true"><i></i></button><input type="checkbox" checked aria-hidden="true" tabindex="-1">',
+    ],
+    ['Volume', 240, 20, '<input class="to" type="range">'],
+  ] as const;
+  const placeholder = rows.map(
+    ([label, width, height]) =>
+      `<div class="row"><dotquilt-skeleton-block style="flex:none;width:${width}px;height:${height}px"></dotquilt-skeleton-block><span>${label}</span></div>`,
+  );
+  const real = rows.map(
+    ([label, , , control]) =>
+      `<div class="row">${control}<label>${label}</label></div>`,
+  );
+  const frames = await film(
+    page,
+    `${style}<dotquilt-region state="pending" aria-label="Settings"><div slot="placeholder">${placeholder.join('')}<p class="row"><dotquilt-skeleton-block style="width:240px;height:40px"></dotquilt-skeleton-block></p></div><form>${real.join('')}<p class="row"><input class="to name" value="Ada"></p></form></dotquilt-region>`,
+  );
+  const controls = await page
+    .locator('form .to')
+    .evaluateAll((all) =>
+      all.map((element) => element.getBoundingClientRect().toJSON()),
+    );
+  expect(controls).toHaveLength(4);
+  const drawn = frames.filter(({ marks }) => marks.length);
+  const settled = drawn[Math.floor(drawn.length * 0.4)]?.marks ?? [];
+  for (const box of controls) {
+    const own = settled.filter(
+      (mark) =>
+        mark.x > box.left - 1 &&
+        mark.x < box.right + 1 &&
+        mark.y > box.top - 1 &&
+        mark.y < box.bottom + 1,
+    );
+    expect(own.length).toBeGreaterThanOrEqual(4);
+    const across = own.map((mark) => mark.x);
+    expect(Math.min(...across)).toBeLessThan(box.left + 8);
+    expect(Math.max(...across)).toBeGreaterThan(box.right - 8);
+  }
 });

@@ -58,8 +58,8 @@ export async function writeWrapperStyles(dist: string): Promise<void> {
   await writeFile(
     resolve(dist, 'skeleton-family.css'),
     skeletonSheet(
-      skeletonStyles,
       [
+        ['dotquilt-skeleton-block', skeletonStyles],
         ['dotquilt-skeleton-line', catalog.skeletonLineStyles],
         ['dotquilt-skeleton-circle', catalog.skeletonCircleStyles],
         ['dotquilt-skeleton-text', catalog.skeletonTextStyles],

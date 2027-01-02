@@ -10,6 +10,7 @@ import { lease } from './ledger.js';
 import { boxChanged, hostBox, type LocalBox } from './local-box.js';
 import { curves, shapes as markShapes, restOpacity } from './marks.js';
 import { measureSurface } from './measure-surface.js';
+import { setOwn } from './own-attributes.js';
 import type { Departure } from './skeleton-handoff.js';
 
 /** Each band of marks takes this share of the handoff; later bands start later. */
@@ -94,7 +95,7 @@ export function dissolveSkeleton(
     closed = true;
     resize?.disconnect();
     svg.remove();
-    host.removeAttribute('data-custom');
+    setOwn(host, 'data-custom', undefined);
     budget.close();
   };
   const check = () => {
@@ -220,7 +221,7 @@ export function dissolveSkeleton(
       svg.append(field);
     }
     root.append(svg);
-    host.setAttribute('data-custom', '');
+    setOwn(host, 'data-custom', '');
     resize = new win.ResizeObserver(check);
     resize.observe(host);
     for (const surface of surfaces) resize.observe(surface);

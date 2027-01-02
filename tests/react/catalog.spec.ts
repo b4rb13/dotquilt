@@ -461,3 +461,19 @@ for (const mode of ['hash', 'nonce', 'external']) {
     }
   });
 }
+
+test('every placeholder says it is hidden in words a screen reader knows', async ({
+  page,
+}) => {
+  await open(page);
+  // React writes `aria-hidden` on a custom element as an empty string, which
+  // counts as not set.
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-dotquilt-surface]')].map((loader) => [
+      loader.localName,
+      loader.getAttribute('aria-hidden'),
+    ]),
+  );
+  expect(hidden.length).toBeGreaterThan(5);
+  expect(hidden).toEqual(hidden.map(([name]) => [name, 'true']));
+});

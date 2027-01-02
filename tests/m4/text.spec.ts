@@ -64,6 +64,8 @@ test('reentrant fallback diagnostics release idle work and keep the generic outg
     });
     const bold = document.createElement('b');
     bold.textContent = ' preserved';
+    // A box of its own isn't plain text.
+    bold.style.display = 'inline-block';
     host.append(bold);
   });
   await expect(page.locator('#text')).toHaveAttribute(
@@ -560,8 +562,8 @@ test('text glyph measurement is cached between frames and refreshStyles invalida
   await expect(page.locator('#text')).toHaveAttribute('data-moving', '');
   await page.evaluate(() => {
     Reflect.set(window, 'rangeReads', 0);
-    const original = Range.prototype.getBoundingClientRect;
-    Range.prototype.getBoundingClientRect = function () {
+    const original = Range.prototype.getClientRects;
+    Range.prototype.getClientRects = function () {
       Reflect.set(window, 'rangeReads', Reflect.get(window, 'rangeReads') + 1);
       return original.call(this);
     };
@@ -882,7 +884,7 @@ test('normal-speed rich variants complete and release all owned resources', asyn
       ['labelPulse', 'lock'],
       ['labelPulse', 'printText'],
     ] as const) {
-      for (const value of ['42.50', 'Loading', 'مرحبا 👋🏽']) {
+      for (const value of ['42.50', 'Loading', 'مرحبا 👋🏽', 'A'.repeat(300)]) {
         await page.evaluate(
           ({ idle, handoff, value }) => {
             window.m4Text.text(value);
@@ -902,7 +904,7 @@ test('normal-speed rich variants complete and release all owned resources', asyn
         );
         expect(
           await page.evaluate(() => window.m4Text.surface().input.precise),
-        ).toBe(value !== 'مرحبا 👋🏽');
+        ).toBe(value.length < 300);
         await page.waitForTimeout(420);
         await page.evaluate(() => window.m4Text.update({ state: 'ready' }));
         await expect(page.locator('#text')).toHaveAttribute(

@@ -250,7 +250,8 @@ const markColours: readonly CssPropertySpec[] = [
   {
     name: '--dotquilt-accent-color',
     default: 'light-dark(#4f8f93, #8dc4c5)',
-    description: 'The idle glow and the chart handoff.',
+    description:
+      'The idle glow, the marks on their way in a handoff, and what changed in a refresh.',
   },
 ];
 const markSize = (size: string, gap: string): readonly CssPropertySpec[] => [
@@ -326,7 +327,7 @@ const controllerProperties: readonly PropertySpec[] = [
     attribute: 'cycle',
     type: 'string | number',
     description:
-      'Names one load. A new name starts a new load, even when the state stays the same.',
+      'Names the current request, so your code can tell a late answer from the latest one. A new name also ends a handoff that is still playing.',
   },
   {
     name: 'delay',
@@ -356,7 +357,7 @@ const controllerProperties: readonly PropertySpec[] = [
     name: 'timing',
     type: 'Timing',
     description:
-      "The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors.",
+      "The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing` changes the curve of chart and custom handoffs; the default one has its own.",
   },
   {
     name: 'revealTargets',
@@ -518,7 +519,8 @@ export const elements: readonly ElementSpec[] = [
       { name: 'placeholder', description: 'The placeholder layer.' },
       { name: 'refresh-indicator', description: 'The refresh cue layer.' },
     ],
-    cssProperties: marksCss,
+    // Its marks take their size from the text.
+    cssProperties: markColours,
   },
   {
     tag: 'dotquilt-chart-loader',
@@ -594,7 +596,7 @@ export const elements: readonly ElementSpec[] = [
         type: 'number',
         default: '5',
         description:
-          'How many rows to show, counting the header row if the real table has one. Up to 100.',
+          'How many rows to show, counting the header row if the real table has one. Up to 100, and up to 1,000 cells.',
       },
       {
         name: 'rowHeight',
@@ -605,9 +607,10 @@ export const elements: readonly ElementSpec[] = [
       },
       {
         name: 'columns',
-        type: 'readonly TableColumn[]',
+        attribute: 'columns',
+        type: 'readonly TableColumn[] | string | number',
         description:
-          'What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20; three text columns by default.',
+          'What each column holds (`text`, `number`, `badge` or `date`) its share of the width and, as `align`, the side it sits on: `end` for a number, `start` otherwise. As an attribute, `columns="text:2 number date:end"`: the kinds in order, each with its width and side after colons. A number alone makes that many text columns. Up to 20; three text columns by default.',
       },
       {
         name: 'targetProvider',

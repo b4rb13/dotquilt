@@ -40,6 +40,7 @@ import {
 } from '../packages/core/src/text-styles.js';
 import {
   customElementsManifest,
+  jsxTypes,
   vscodeData,
   webTypes,
 } from './element-manifest.js';
@@ -103,11 +104,12 @@ for (const [name, css] of Object.entries({
 }))
   await writeFile(resolve(cwd, `dist/${name}.css`), sharedSheet(css));
 
+await writeFile(resolve(cwd, 'dist/jsx.d.ts'), jsxTypes(elements));
 await writeFile(
   resolve(cwd, 'dist/skeleton-family.css'),
   skeletonSheet(
-    skeletonStyles,
     [
+      ['dotquilt-skeleton-block', skeletonStyles],
       ['dotquilt-skeleton-line', skeletonLineStyles],
       ['dotquilt-skeleton-circle', skeletonCircleStyles],
       ['dotquilt-skeleton-text', skeletonTextStyles],

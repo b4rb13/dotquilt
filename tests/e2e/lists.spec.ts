@@ -18,7 +18,7 @@ async function handOver(page: Page, options: Options) {
   return page.evaluate(
     async ({ from, to, look = 'cards', rtl }) => {
       const frame = () =>
-        new Promise((resolve) => requestAnimationFrame(resolve));
+        new Promise<number>((resolve) => requestAnimationFrame(resolve));
       const stage = document.getElementById('stage') as HTMLElement;
       if (rtl) document.documentElement.dir = 'rtl';
       const style = document.createElement('style');
@@ -65,6 +65,10 @@ async function handOver(page: Page, options: Options) {
         ...region.querySelectorAll<HTMLElement>('[slot=placeholder] > *'),
       ];
       const faded = new Set<number>();
+      // The quickest any card goes from 90% visible to 10%, in ms. A dropped
+      // frame can only make a fade look longer, so a busy computer is no blink.
+      const whole = items.map(() => 0);
+      let fade = Number.POSITIVE_INFINITY;
       let unfolded = 0;
       let strays = 0;
       const began = performance.now();
@@ -72,11 +76,17 @@ async function handOver(page: Page, options: Options) {
         !events.some((event) => event.startsWith('handoff-end')) &&
         performance.now() - began < 8000
       ) {
-        await frame();
+        const now = await frame();
         tops.push(top());
         items.forEach((item, i) => {
-          if (item.isConnected && Number(getComputedStyle(item).opacity) < 0.05)
-            faded.add(i);
+          if (!item.isConnected) return;
+          const opacity = Number(getComputedStyle(item).opacity);
+          if (opacity < 0.05) faded.add(i);
+          if (opacity >= 0.9) whole[i] = now;
+          else if (opacity <= 0.1 && whole[i]) {
+            fade = Math.min(fade, now - (whole[i] ?? 0));
+            whole[i] = 0;
+          }
         });
         unfolded = Math.max(
           unfolded,
@@ -104,6 +114,7 @@ async function handOver(page: Page, options: Options) {
         between: new Set(tops.map(Math.round)).size,
         last: tops.at(-1) ?? 0,
         faded: [...faded],
+        fade,
         unfolded,
         strays,
         left:
@@ -146,6 +157,16 @@ test('spare placeholder cards fade where they are', async ({ page }) => {
   expect(seen.faded).toEqual(expect.arrayContaining([2, 3, 4, 5]));
   expect(seen.faded).not.toContain(0);
   expect(seen.unfolded).toBe(0);
+});
+
+test('cards that make way for a message fade, they never blink out', async ({
+  page,
+}) => {
+  const seen = await handOver(page, { from: 12, to: 0 });
+  expect(seen.faded).toHaveLength(12);
+  // A fade takes at least a fifth of the 1600 ms, most of it between these two.
+  expect(seen.fade).toBeGreaterThan(120);
+  expect(seen.fade).toBeLessThan(1600);
 });
 
 test('cards beyond the placeholders open in their own place', async ({
@@ -432,7 +453,7 @@ test('a message in place of a list with avatars leaves no marks behind', async (
     const row =
       '<li style="display:flex;gap:12px;padding:6px 0"><dotquilt-skeleton-circle style="width:40px;height:40px"></dotquilt-skeleton-circle><dotquilt-skeleton-text lines="2" style="width:200px"></dotquilt-skeleton-text></li>';
     stage.style.width = '600px';
-    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team"><ul slot="placeholder" style="list-style:none;margin:0;padding:0;height:auto">${row.repeat(6)}</ul></dotquilt-region><footer style="height:300px"></footer>`;
+    stage.innerHTML = `<dotquilt-region state="pending" aria-label="Team"><ul slot="placeholder" style="list-style:none;margin:0;padding:0;height:auto">${row.repeat(6)}</ul></dotquilt-region><footer style="height:900px"></footer>`;
   });
   const pictures: string[] = [];
   await page.waitForTimeout(400);
@@ -449,7 +470,8 @@ test('a message in place of a list with avatars leaves no marks behind', async (
   for (let i = 0; i < 6; i++) {
     await page.waitForTimeout(150);
     // What follows only moves up, so all below its edge now is white by the
-    // time of the picture.
+    // time of the picture. The footer is tall, so the fixture's own mark
+    // under it stays out.
     const edge = await page.locator('footer').boundingBox();
     if (!edge) throw new Error('no footer');
     last = edge.y;

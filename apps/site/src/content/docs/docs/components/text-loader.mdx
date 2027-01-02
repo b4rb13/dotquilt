@@ -27,11 +27,89 @@ TextLoader is Dotquilt's loading placeholder for a number or a short label, such
 
 ## When to use it
 
-Use it for one short value that waits for data: a KPI or metric on a dashboard, a price, a balance, a count. For a paragraph or a name in a card, use [Skeleton](/docs/components/skeleton/) lines. For a page of KPIs, charts and tables, see [Dashboard loading states](/docs/guides/dashboard-loading/).
+Use it for one short value that waits for data: a KPI or metric on a dashboard, a price, a balance, a count. From 0.6.0 it suits a title, a name or an address as well. For a paragraph, or a card that arrives as a whole, use [Skeleton](/docs/components/skeleton/) lines in a [LoadingRegion](/docs/components/loading-region/). For a page of KPIs, charts and tables, see [Dashboard loading states](/docs/guides/dashboard-loading/).
 
 ## Usage
 
-TextLoader is its own loading region: set its state, and put the value in as plain text. Inside an element such as `<span>`, it only fades in, and its characters don't take shape. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+TextLoader is its own loading region: set its state, and put the value in as its text. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    import { TextLoader } from '@dotquilt/react';
+
+    <TextLoader
+      aria-label="Revenue this month"
+      mask="$00,000"
+      state={total ? 'ready' : 'pending'}
+    >
+      {total}
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    import { TextLoader } from '@dotquilt/vue';
+    </script>
+
+    <template>
+      <TextLoader
+        aria-label="Revenue this month"
+        mask="$00,000"
+        :state="total ? 'ready' : 'pending'"
+      >{{ total }}</TextLoader>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    import { TextLoader } from '@dotquilt/svelte';
+    </script>
+
+    <TextLoader
+      aria-label="Revenue this month"
+      mask="$00,000"
+      state={total ? 'ready' : 'pending'}
+    >{total}</TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <!-- imports: [TextLoader] -->
+    <dotquilt-text-loader
+      aria-label="Revenue this month"
+      mask="$00,000"
+      [state]="total() ? 'ready' : 'pending'"
+      >{{ total() }}</dotquilt-text-loader
+    >
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-text-loader
+      state="pending"
+      mask="$00,000"
+      aria-label="Revenue this month"
+    ></dotquilt-text-loader>
+
+    <script type="module">
+      import { registerTextLoader } from 'dotquilt/text';
+
+      registerTextLoader();
+      // When the value arrives:
+      // const total = document.querySelector('dotquilt-text-loader');
+      // total.textContent = '$48,210';
+      // total.update({ state: 'ready' });
+    </script>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole component
+
+With its request, an error message, and what happens when it loads again:
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -54,7 +132,7 @@ TextLoader is its own loading region: set its state, and put the value in as pla
 
 ### In a row of cards
 
-Columns of `1fr` grow when a long number needs more room. Let the loader ask for that room too, or on a phone the number runs over the next card:
+Columns of `1fr` grow when a long number needs more room, and from 0.6.0 the loader asks for that room as plain text does. Before that, ask for it yourself, or on a phone the number runs over the next card:
 
 ```css
 .cards dotquilt-text-loader {
@@ -139,6 +217,113 @@ A TextLoader needs a name that is already known. If a card's label, value and ch
 
 The three then arrive together, as one card.
 
+### Names, titles and addresses
+
+From 0.6.0 words load as words. A small letter changes only into small letters of about its own shape, so a name waits with the outline of a name.
+
+<Preview label="A delivery address loading">
+  <dotquilt-text-loader state="pending" aria-label="Delivery address" mask={'Name Surname\nStreet and number\nPostcode, city'}><a style="color: var(--dq-accent)" href="#names-titles-and-addresses">Lilit Sargsyan</a><br />Abovyan Street 12<br />0001 Yerevan</dotquilt-text-loader>
+</Preview>
+
+The value may sit inside `<strong>`, `<span>`, `<code>`, a link and similar, and a `<br>` starts a new line. In the mask, a line break does the same. Before 0.6.0, such a value only fades in.
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <TextLoader
+      aria-label="Delivery address"
+      mask={'Name Surname\nStreet and number\nPostcode, city'}
+      state={order ? 'ready' : 'pending'}
+    >
+      {order && (
+        <>
+          <a href={order.customerUrl}>{order.name}</a>
+          <br />
+          {order.street}
+          <br />
+          {order.city}
+        </>
+      )}
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue-html
+    <TextLoader
+      aria-label="Delivery address"
+      :mask="'Name Surname\nStreet and number\nPostcode, city'"
+      :state="order ? 'ready' : 'pending'"
+    >
+      <template v-if="order">
+        <a :href="order.customerUrl">{{ order.name }}</a><br>
+        {{ order.street }}<br>
+        {{ order.city }}
+      </template>
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <TextLoader
+      aria-label="Delivery address"
+      mask={'Name Surname\nStreet and number\nPostcode, city'}
+      state={order ? 'ready' : 'pending'}
+    >
+      {#if order}
+        <a href={order.customerUrl}>{order.name}</a><br />
+        {order.street}<br />
+        {order.city}
+      {/if}
+    </TextLoader>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```angular-html
+    <dotquilt-text-loader
+      aria-label="Delivery address"
+      [mask]="'Name Surname\nStreet and number\nPostcode, city'"
+      [state]="order() ? 'ready' : 'pending'"
+    >
+      @if (order(); as order) {
+        <a [href]="order.customerUrl">{{ order.name }}</a><br />
+        {{ order.street }}<br />
+        {{ order.city }}
+      }
+    </dotquilt-text-loader>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-text-loader
+      state="pending"
+      aria-label="Delivery address"
+      mask="Name Surname&#10;Street and number&#10;Postcode, city"
+    ></dotquilt-text-loader>
+    ```
+  </TabItem>
+</Tabs>
+
+### Long text that is cut
+
+From 0.6.0, give the TextLoader itself the class that cuts its text, such as Tailwind's `truncate` or `line-clamp-2`:
+
+```tsx
+<h3>
+  <TextLoader
+    className="line-clamp-2"
+    aria-label="Product"
+    mask="Product name with size and colour"
+    state={product ? 'ready' : 'pending'}
+  >
+    {product?.name}
+  </TextLoader>
+</h3>
+```
+
+It waits on as many lines as its `mask` takes, up to the cut, and ends in "…" once it has loaded. On the heading around it the class cuts the text without the "…", because the loader is a box of its own there. Take the class away, as a "Read more" button does, and all of the text shows.
+
+Write the mask as a sample of the value, not as a sentence about it. With reduced motion, and after four seconds of waiting, the letters stand still and the mask can be read.
+
 ### Show that it changed
 
 When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. First digits that didn't change stay: from `$48,215` to `$48,920`, the marks cover `920`. The same value again shows nothing.
@@ -160,7 +345,7 @@ Try them in the [playground](/playground/?component=text): type a text of your o
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows that the value changed when a refresh lands. |
-| `mask` | `mask` | string | the text | The shape the placeholder shows. |
+| `mask` | `mask` | string | the text | The shape the placeholder shows. From 0.6.0, a new line (`\n`) in it starts a new line. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | Squares make a clean pixel font. Dashes read as hatching here. TextLoader draws text out of marks, so it keeps these three: a [custom mark](/docs/guides/custom-marks/)'s name draws dots. |
 | `speed` | `speed` | number | `1` | How fast the characters change. |
 | `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
@@ -188,7 +373,21 @@ Import alternatives from `dotquilt/animations/text` and pass them as `animations
 
 ## Languages and long text
 
-The character effect draws unaccented Latin letters, digits and punctuation on a single line, up to about 80 characters. It also draws what `Intl.NumberFormat` writes for most amounts: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, plus the en dash and °. Arabic and Persian digits are drawn too, with their separators and percent sign, and amounts keep their order on right-to-left pages. Anything else still gets a placeholder: accented or non-Latin letters, brackets on a right-to-left page, text that wraps, or longer text all show a plain field of marks in the text's place, and the value fades in when it arrives. Wider character support may come in a later release.
+The character effect draws:
+
+- **Latin letters, digits and punctuation**, on one line of up to about 80 characters.
+- **Amounts** as `Intl.NumberFormat` writes most of them: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, the en dash and °.
+- **Arabic and Persian digits**, with their separators and percent sign. Amounts keep their order on right-to-left pages.
+
+From 0.6.0 it also draws:
+
+- **Titles that wrap**, line by line, up to about 200 characters. A `<br>` keeps its lines.
+- **Accented letters**, as the letter under the accent, so “José” and “Łódź” load like any other name.
+- **Greek, Cyrillic, Armenian, Georgian and Hebrew letters**, from the reader's own fonts.
+- **Signs beside a figure:** arrows and triangles (`▲ 12.4%`), stars, ticks, maths signs such as `≈` and `±`, and more currencies, such as ₺, ₽, ₩ and ֏.
+- **Every other script, as words:** each Arabic, Hindi or Thai word waits as a small block, and so does each Chinese, Japanese or Korean character and each emoji. In `¥123万` or `Maria 🎉`, the digits and letters beside them wait as themselves.
+
+Anything else waits as a plain field of marks in the text's place: brackets on a right-to-left page, icons and other elements inside, or text over 256 characters. The value fades in when it arrives; from 0.6.0 it wipes in, as characters do.
 
 ## Accessibility
 

@@ -1,6 +1,6 @@
 /**
  * Shared by the examples gallery and the playground: animations by name. For
- * the gallery, also wiring a demo's loaders (chart geometry, table columns)
+ * the gallery, also giving a demo's tables their columns
  * and running a simulated load.
  */
 import {
@@ -23,11 +23,9 @@ import {
   scrambleCharacters,
   scrambleWords,
 } from 'dotquilt/animations/text';
-import type { ChartLoader } from 'dotquilt/chart';
 import type { LoadingRegion } from 'dotquilt/region';
 import type { TableColumn, TableLoader } from 'dotquilt/table';
 import type { TextLoader } from 'dotquilt/text';
-import { linePoints, revenue } from '../../../../../examples/site/data';
 
 /** Every animation a recipe can name, by name, taking its options. */
 type Options = Readonly<Record<string, number | string>>;
@@ -107,43 +105,8 @@ export function animate(scope: ParentNode, idle?: string, handoff?: string) {
   }
 }
 
-/** Chart geometry, table columns and row targets for the demos in `scope`. */
+/** Table columns for the demos in `scope`. */
 export function wire(scope: ParentNode) {
-  for (const chart of scope.querySelectorAll<ChartLoader>('[data-chart]')) {
-    const kind = chart.dataset.chart;
-    const values: readonly number[] = chart.dataset.values
-      ? JSON.parse(chart.dataset.values)
-      : revenue;
-    chart.targetProvider = ({ width, height }) => {
-      if (kind === 'bar') {
-        const top = Math.max(...revenue) * 1.15;
-        const slot = width / revenue.length;
-        return {
-          kind: 'bar',
-          baseline: height,
-          bars: revenue.map((value, i) => ({
-            x: i * slot + slot * 0.2,
-            y: height - (value / top) * height,
-            width: slot * 0.6,
-            height: (value / top) * height,
-          })),
-        };
-      }
-      if (kind === 'scatter')
-        return {
-          kind: 'scatter',
-          points: deals.map(([x = 0, y = 0]) => ({
-            x: (x / 320) * width,
-            y: height - (y / 180) * height,
-          })),
-        };
-      return {
-        kind: 'line',
-        points: linePoints(values, width, height),
-        baseline: height,
-      };
-    };
-  }
   for (const table of scope.querySelectorAll<TableLoader>('[data-columns]'))
     table.columns = columns[table.dataset.columns ?? ''] ?? columns.invoices;
 }

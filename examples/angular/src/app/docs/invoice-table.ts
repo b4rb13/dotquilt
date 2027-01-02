@@ -27,7 +27,6 @@ async function fetchInvoices(signal: AbortSignal): Promise<Invoice[]> {
     <dotquilt-region
       aria-label="Invoices"
       [state]="failed() || invoices() !== null ? 'ready' : 'pending'"
-      [timing]="failed() ? { duration: 0 } : undefined"
     >
       <div dotquiltPlaceholder>
         <dotquilt-table-loader

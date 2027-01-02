@@ -79,14 +79,58 @@ Read https://dotquilt.dev/upgrade-prompt.md and follow it to upgrade Dotquilt in
 
 Only what may need your attention. Coming from further back? Start here and read on down to your version. The [changelog](/docs/changelog/) has everything.
 
+### From 0.5 to 0.6
+
+Your code can stay as it is. With a strict Content Security Policy or external stylesheets, one thing has to be done:
+
+- **Refresh the hashes and the stylesheets,** as in [step 2](#upgrade). With the old ones the loaders lose their styles: most placeholders don't show.
+
+#### May need a look
+
+- **Error messages show at once.** When the content of a region starts with a `role="alert"`, there is no handoff, and `dotquilt-handoff-end` gives the reason `immediate`. To have an alert arrive with the handoff as before, give the region a duration: `timing={{ duration: 1100 }}`.
+- **`delay` holds back more.** It now also counts for the first region and the first `TextLoader` a page adds in the browser, and for the marks that show during a refresh. A test that expects one of them at once has to wait for the delay. And as on later loads, an answer that beats the delay has no handoff, so `dotquilt-handoff-start` and `-end` aren't sent: don't use them to learn that the content is there.
+- **A new console message, `ignored-content`,** points at content inside a loader that never shows it, such as a `<table>` in a `TableLoader`. If your tests fail on any warning, follow its link.
+
+#### Looks different by itself
+
+Snapshots of these loading states change.
+
+- **Names in more alphabets wait as characters:** accented Latin, Greek, Cyrillic, Armenian, Georgian and Hebrew. They used to wait as a plain grid of marks.
+- **Figures with a sign wait as characters:** `▲ 12.4%`, `★ 4.8`, `≈ 1,000`, `₺450`. One such character used to turn the whole figure into a plain grid.
+- **Waiting words look like words:** small letters change into small letters of about the same shape. They used to change through capitals.
+- **Titles that wrap wait line by line:** every line shows its own characters or words, and an empty TextLoader holds the height its `mask` will take. Only the first line used to have marks, in a plain grid. Text over 256 characters, which showed nothing while it waited, has a plain grid over all its lines. A `<br>` keeps its lines too.
+- **Long text can be cut:** put `truncate` or `line-clamp-2` on the TextLoader itself, and it ends in "…" and keeps to its lines. In Safari a clamp left only the first line.
+- **Every script waits as words:** a title in Arabic, Hindi or Thai waits as one small block per word, and Chinese, Japanese or Korean as one per character, in place of a plain grid. Beside them, as in `¥123万`, `₹12 लाख` or `Maria 🎉`, digits and letters wait as themselves.
+- **A `TextLoader` at rest is easier to see,** and figures side by side no longer show the same digits.
+- **A `TextLoader`'s value inside `<strong>`, `<span>`, `<code>` or a link** takes shape character by character. It used to fade in. In React its type accepts elements too, not only a string or a number.
+- **Small blocks look like their shape.** With the default dots, a 16 px `SkeletonBlock` is four dots, was one.
+- **Black, orange and other strong backgrounds** hand over as shapes, where only their words had marks.
+- **Lines, boxes and cards keep their places** in the handoff: marks no longer cross from one to another, and lines the text doesn't need fade where they are.
+- **Number cells in a `TableLoader`** keep a cell's padding on their right.
+
+#### Code you can delete
+
+All optional: what you have keeps working.
+
+| Search for | What to do |
+| --- | --- |
+| `duration: 0` next to an error | Remove it if the region's content starts with a `role="alert"` when it fails. Keep it for a `TextLoader` and for messages that aren't alerts. |
+| `registerLoadingRegion()` before your app renders | Remove it if it was there for the first placeholder's `delay`. |
+| `overflow: clip` on a region in a row that scrolls | Remove it if it was there for dots past the row's edge. |
+| A stub of `Range.prototype.getBoundingClientRect` in tests | Not needed any more: `TextLoader` runs in jsdom without it. |
+| React: a loader in `<Suspense fallback>` | [`SuspenseRegion`](/docs/guides/react/#suspense) hands over to the content, where a fallback is swapped out. |
+| Svelte: `{#await}` around a region, or state set from `.then()` | [`AwaitRegion`](/docs/guides/svelte/#streamed-promises) takes the promise itself. |
+| A declaration file that lists `dotquilt-` elements | Import the types from [`dotquilt/jsx`](/docs/guides/other-frameworks/) (Preact, Solid and React 18). |
+
 ### From 0.4 to 0.5
 
-Most apps have nothing to change. Three things can need a look: tests that fail on console warnings, a strict Content Security Policy, and types.
+Most apps have nothing to change. A strict Content Security Policy or external stylesheets need one thing done, and tests that fail on console warnings and types can need a look.
+
+- **Refresh the hashes and the stylesheets,** as in [step 2](#upgrade). With the old ones the loaders lose their styles.
 
 #### May need a look
 
 - **Mistakes now show in the console.** An invalid option or a missing placeholder used to only dispatch a `dotquilt-error` event. If your tests fail on any warning, they may now point at a real mistake: follow its link.
-- **Content Security Policy hashes and external stylesheets** changed. Refresh them as in [step 2](#upgrade): with the old ones the loaders lose their styles.
 - **TypeScript:** `cycle` can be a number now, so `region.cycle` and an event's `detail.cycle` have the type `string | number | undefined`. If you store one as a string, wrap it in `String()`.
 - **Vue:** the slots of `LoadingRegion` are typed, so `vue-tsc` now reports a misspelt slot name. That slot never showed.
 

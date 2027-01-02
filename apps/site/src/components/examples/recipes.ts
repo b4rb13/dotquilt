@@ -147,7 +147,6 @@ export const recipes: readonly Recipe[] = [
     title: 'Bar chart',
     text: 'Bars of marks that sway, then become your bars.',
     variant: 'bar',
-    idle: 'bars',
     mark: 'square',
     delay: 2600,
   },
@@ -188,7 +187,6 @@ export const recipes: readonly Recipe[] = [
     title: 'Scatter plot',
     text: 'A drifting cloud that settles onto your points.',
     variant: 'scatter',
-    idle: 'scatter',
     delay: 2600,
   },
   {
@@ -232,7 +230,38 @@ export const recipes: readonly Recipe[] = [
     text: 'Marks light up around the pointer while the card waits.',
     pointer: 'lift',
     member: { initials: 'TS', name: 'Tomás Silva', role: 'Engineer, Porto' },
-    delay: 3200,
+    delay: 6000,
+  },
+  {
+    id: 'hover-ripple',
+    family: 'skeleton',
+    demo: 'article',
+    title: 'Hover to ripple',
+    text: 'Rings spread from the pointer, as from a finger in water.',
+    pointer: 'ripple',
+    delay: 6000,
+  },
+  {
+    id: 'hover-part',
+    family: 'chart',
+    demo: 'chart',
+    title: 'Hover to part',
+    text: 'Marks step aside for the pointer, then close behind it.',
+    pointer: 'part',
+    chart: {
+      label: 'Sessions by day',
+      values: [30, 46, 41, 28, 35, 52, 60, 49],
+    },
+    delay: 6000,
+  },
+  {
+    id: 'hover-trail',
+    family: 'skeleton',
+    demo: 'comments',
+    title: 'Hover to draw',
+    text: 'The pointer leaves a path of light that fades away.',
+    pointer: 'trail',
+    delay: 6000,
   },
   {
     id: 'chart-scan',
@@ -451,10 +480,6 @@ interface Shape {
   content: string;
   /** What the component works out before it returns. */
   setup?: string;
-  /** Types and helpers above the component. */
-  helpers?: string;
-  /** The native loader's own setup, once the elements are registered. */
-  script?: string;
   /** The native placeholder markup. */
   html: string;
   /** The loaders that take the recipe's animations, as a CSS selector. */
@@ -462,61 +487,16 @@ interface Shape {
   label: string;
 }
 
-/** Each chart's data, and the function that places it in the loader's box. */
-const geometry = {
-  line: {
-    type: 'number[]',
-    helper: (typed: boolean) => `
-/** Each value's place in the chart: use your own chart's scale. */
-function linePoints(${typed ? 'values: number[], width: number, height: number' : 'values, width, height'}) {
-  const top = Math.max(...values) * 1.15;
-  return values.map((value, i) => ({
-    x: (i / (values.length - 1)) * width,
-    y: height - (value / top) * height,
-  }));
-}
-`,
-    target: `{
-      kind: 'line',
-      points: linePoints(data, width, height),
-      baseline: height,
-    }`,
-  },
-  bar: {
-    type: 'number[]',
-    helper: (typed: boolean) => `
-/** Each bar's place in the chart: use your own chart's scale. */
-function barRects(${typed ? 'values: number[], width: number, height: number' : 'values, width, height'}) {
-  const top = Math.max(...values) * 1.15;
-  const slot = width / values.length;
-  return values.map((value, i) => ({
-    x: (i + 0.2) * slot,
-    y: height - (value / top) * height,
-    width: 0.6 * slot,
-    height: (value / top) * height,
-  }));
-}
-`,
-    target: `{
-      kind: 'bar',
-      bars: barRects(data, width, height),
-      baseline: height,
-    }`,
-  },
+/** Each kind of chart: its data, its component and the shapes it draws. */
+const charts = {
+  line: { type: 'number[]', name: 'Line', shape: 'path' },
+  bar: { type: 'number[]', name: 'Bars', shape: 'rect' },
   scatter: {
     type: '{ x: number; y: number }[]',
-    helper: (typed: boolean) => `
-/** Each point's place in the chart, from shares of its width and height. */
-function place(${typed ? 'data: { x: number; y: number }[], width: number, height: number' : 'data, width, height'}) {
-  return data.map(({ x, y }) => ({ x: x * width, y: (1 - y) * height }));
-}
-`,
-    target: `{
-      kind: 'scatter',
-      points: place(data, width, height),
-    }`,
+    name: 'Points',
+    shape: 'circle',
   },
-};
+} as const;
 
 function shape(recipe: Recipe): Shape {
   const p = reactProps(recipe);
@@ -584,30 +564,20 @@ function shape(recipe: Recipe): Shape {
         label: 'Comments',
       };
     case 'chart': {
-      const { type, helper, target } = geometry[recipe.variant ?? 'line'];
+      const { type, name, shape } = charts[recipe.variant ?? 'line'];
       return {
         imports: ['ChartLoader'],
         signature: `Revenue({ data }: { data: ${type} | null })`,
         ready: 'data',
         placeholder: element(
           'ChartLoader',
-          [...p, 'targetProvider={target}'],
+          [...p, `target=".chart ${shape}"`],
           '        ',
         ),
-        helpers: `import type { TargetProvider } from 'dotquilt/chart';\n${helper(true)}`,
-        setup: `  // Where your real chart is: the marks glide onto it.
-  const target: TargetProvider = ({ width, height }) =>
-    data && ${target};
-
-`,
-        script: `${helper(false).trim()}
-
-let data = null;
-// Where your real chart is: the marks glide onto it.
-region.querySelector('dotquilt-chart-loader').targetProvider = ({ width, height }) =>
-  data && ${target.replaceAll('\n  ', '\n')};`,
-        content: `{data && <${recipe.variant === 'bar' ? 'Bars' : recipe.variant === 'scatter' ? 'Points' : recipe.chart?.area ? 'Area' : 'Line'} data={data} />}`,
-        html: `<dotquilt-chart-loader slot="placeholder"${h}></dotquilt-chart-loader>`,
+        setup:
+          '  // `target` finds the shapes in your own <svg className="chart">.\n',
+        content: `{data && <${recipe.chart?.area ? 'Area' : name} data={data} />}`,
+        html: `<dotquilt-chart-loader slot="placeholder"${h} target=".chart ${shape}"></dotquilt-chart-loader>`,
         selector: 'dotquilt-chart-loader',
         label: 'Revenue',
       };
@@ -727,7 +697,7 @@ export function ${name}({ value }: { value: string | null }) {
       ? `import type { TableColumn } from 'dotquilt/table';\n\nconst invoiceColumns: TableColumn[] = [\n  { kind: 'text', width: 1.6 },\n  { kind: 'number' },\n  { kind: 'badge' },\n];\n`
       : `import type { TableColumn } from 'dotquilt/table';\n\nconst teamColumns: TableColumn[] = [\n  { kind: 'text', width: 1.4 },\n  { kind: 'text' },\n  { kind: 'date' },\n];\n`;
   return `import { LoadingRegion, ${s.imports.join(', ')} } from '@dotquilt/react';
-${animationImport(recipe)}${markImport(recipe)}${columns}${s.helpers ?? ''}${markDefinition(recipe)}
+${animationImport(recipe)}${markImport(recipe)}${columns}${markDefinition(recipe)}
 export function ${s.signature} {
 ${s.setup ?? ''}  return (
     <LoadingRegion
@@ -776,8 +746,7 @@ export function htmlCode(recipe: Recipe): string {
   ${scriptSetup(recipe)}
   registerAll();
   const region = document.querySelector('dotquilt-region');${animationScript(recipe, s.selector).replaceAll('\n', '\n  ')}${recipe.duration === undefined ? '' : `\n  region.timing = { duration: ${recipe.duration} };`}
-${s.script ? `\n  ${s.script.replaceAll('\n', '\n  ')}` : ''}
-  // When your data arrives${s.script ? ', set `data`, draw it, then' : ''}:
+  // When your data arrives, fill in your content, then:
   // region.update({ state: 'ready' });
 </script>`.replace('\n  \n', '\n');
 }

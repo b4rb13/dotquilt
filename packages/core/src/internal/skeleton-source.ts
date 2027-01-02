@@ -4,7 +4,7 @@ import { definitionOf } from './binding.js';
 import { dissolveSkeleton } from './dissolve.js';
 import { media } from './dom.js';
 import type { HandoffDriver, HandoffSource } from './handoff.js';
-import { handoff } from './marks.js';
+import { handoff, morphTiming } from './marks.js';
 import {
   type SkeletonExit,
   type SkeletonParticipant,
@@ -16,7 +16,8 @@ import { targetChanges } from './target-changes.js';
  * The morph (morph.ts) is about a third of the region's code and runs only
  * when data arrives, so it loads on its own: the first time a region shows
  * its placeholder (owner decision, 2026-11-20). A region that becomes ready
- * before it has loaded hands over with the spec's dissolve or fade instead.
+ * before it has loaded wipes its content in instead: no marks travel, and
+ * none lie over the content.
  */
 let morph: typeof import('./morph.js') | undefined;
 let requested = false;
@@ -27,7 +28,7 @@ export function loadMorph(): void {
     (module) => {
       morph = module;
     },
-    // A failed load leaves the dissolve and fade in place.
+    // A failed load leaves the plain wipe in place.
     () => {},
   );
 }
@@ -85,7 +86,7 @@ export function createSkeletonSource(
       const { targets, duration: requestedDuration, current, own } = request;
       // With no animation chosen anywhere, the placeholder takes the content's
       // shape and then hands over (morph.ts). Anything it can't read, or a
-      // morph that hasn't loaded yet, falls back to the spec's dissolve.
+      // morph that hasn't loaded yet, falls back to a plain wipe.
       const win = owner.ownerDocument.defaultView;
       // Only for Dotquilt placeholders: a region around anything else fades.
       if (
@@ -105,6 +106,7 @@ export function createSkeletonSource(
             requestedDuration ?? handoff.duration,
           );
         } catch {}
+      const wipes = !binding && participants.length > 0;
       const definition = binding && definitionOf(binding);
       const driver = binding && definition?.handoff?.(binding, request);
       // The controller validates a missing/malformed custom fade driver and settles
@@ -114,14 +116,15 @@ export function createSkeletonSource(
         driver?.duration ??
         requestedDuration ??
         (binding?.options as { duration?: number } | undefined)?.duration ??
-        handoff.duration;
+        (wipes ? morphTiming.plain : handoff.duration);
       const releases: (() => void)[] = [];
       return {
         duration,
+        wipes,
         targetsChanged: targetChanges(targets),
         draw: driver?.draw,
         activate(callback) {
-          if (!definition || definition.dissolve) {
+          if (!wipes && (!definition || definition.dissolve)) {
             for (const [skeleton, exit] of exits) {
               releases.push(
                 launch(skeleton, exit, duration, easing, own, () =>

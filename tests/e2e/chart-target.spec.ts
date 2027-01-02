@@ -131,6 +131,82 @@ test('points land on the middle of each shape', async ({ page }) => {
   });
 });
 
+// Without a selector, the chart that is plain to see is the target.
+const wave = '<path d="M40 80L140 50L240 20" fill="none" stroke="teal"/>';
+const columns = [
+  [20, 40],
+  [80, 20],
+  [140, 70],
+]
+  .map(
+    ([x, y]) =>
+      `<rect x="${x}" y="${y}" width="30" height="${100 - Number(y)}"/>`,
+  )
+  .join('');
+for (const [name, variant, shapes, count] of [
+  [
+    'a line among its axis, grid and area',
+    'line',
+    `<path d="M40 100H260" stroke="gray" fill="none"/><path d="M40 20H260M40 60H260" stroke="gray" fill="none"/><path d="M40 80L240 20V100H40Z" fill="teal"/>${wave}`,
+    65,
+  ],
+  ['bars of one width on one foot', 'bar', columns, 3],
+  [
+    'points of one size',
+    'scatter',
+    [50, 110, 170]
+      .map((x) => `<circle cx="${x}" cy="${x / 2}" r="4"/>`)
+      .join(''),
+    3,
+  ],
+  // Nothing of these is the chart's own line, bars or points for certain.
+  [
+    'no axis or grid',
+    'line',
+    '<path d="M0 100H300M0 50H300" stroke="gray" fill="none"/><path d="M0 110H300" stroke="gray" fill="none"/>',
+    0,
+  ],
+  [
+    'no small icon',
+    'line',
+    '<path d="M4 20L12 4L20 20" stroke="teal" fill="none"/>',
+    0,
+  ],
+  [
+    'no stacked bars',
+    'bar',
+    `${columns}<rect x="20" y="20" width="30" height="20"/><rect x="80" y="5" width="30" height="15"/>`,
+    0,
+  ],
+  ['no single box', 'bar', '<rect width="300" height="120"/>', 0],
+] as const)
+  test(`without a target, a chart finds ${name}`, async ({ page }) => {
+    const { input, codes } = await inputOf(page, {
+      variant,
+      target: '',
+      svg: svg(shapes),
+    });
+    const { points, bars } = input as { points?: unknown[]; bars?: unknown[] };
+    expect((points ?? bars)?.length).toBe(count);
+    expect(codes).toEqual([]);
+  });
+
+test('bars of two series keep their order from side to side', async ({
+  page,
+}) => {
+  const { input } = await inputOf(page, {
+    variant: 'bar',
+    target: '',
+    svg: svg(
+      [20, 120, 50, 150]
+        .map((x) => `<rect x="${x}" y="40" width="28" height="60"/>`)
+        .join(''),
+    ),
+  });
+  const { bars } = input as { bars: { x: number }[] };
+  expect(bars.map(({ x }) => x)).toEqual([20, 50, 120, 150]);
+});
+
 test('a selector that finds nothing in a drawn chart says so', async ({
   page,
 }) => {
@@ -255,4 +331,135 @@ test.describe('bars', () => {
       codes: ['invalid-option'],
     });
   });
+});
+
+for (const [name, attributes, provided] of [
+  ['the selector finds', 'target=".curve"', false],
+  ['a provider gives', '', true],
+  ['it finds by itself', '', false],
+  ['the selector finds, in a padded box', 'target=".curve" data-padded', false],
+] as const)
+  test(`beside a line of text, a chart's marks land on the line ${name}`, async ({
+    page,
+  }) => {
+    await page.goto('/?component=region');
+    await page.waitForFunction(() => document.body.dataset.ready === 'true');
+    const seen = await page.evaluate(
+      async ({ attributes, provided }) => {
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve));
+        const stage = document.getElementById('stage') as HTMLElement;
+        stage.innerHTML = `<style>
+          #stage dotquilt-region { width: 300px; font: 15px/22px sans-serif }
+          #stage [data-padded] { box-sizing: border-box; padding: 10px 20px }
+        </style><dotquilt-region state="pending" aria-label="Sales"><div slot="placeholder">
+          <dotquilt-skeleton-text lines="1" fit="text"></dotquilt-skeleton-text>
+          <dotquilt-chart-loader ${attributes} style="height:120px"></dotquilt-chart-loader>
+        </div></dotquilt-region>`;
+        const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+          update(options: object): void;
+        };
+        if (provided)
+          Object.assign(
+            region.querySelector('dotquilt-chart-loader') as HTMLElement,
+            {
+              targetProvider: () => ({
+                kind: 'line',
+                points: [
+                  { x: 40, y: 80 },
+                  { x: 240, y: 20 },
+                ],
+                baseline: 100,
+              }),
+            },
+          );
+        for (let i = 0; i < 20; i++) await frame();
+        region.insertAdjacentHTML(
+          'beforeend',
+          '<p style="margin:0">18,420 in total</p><svg width="300" height="120" style="display:block"><path class="curve" d="M40 80L240 20" fill="none" stroke="teal"/><path d="M0 100H300" stroke="gray"/></svg>',
+        );
+        region.update({ state: 'ready', timing: { duration: 2000 } });
+        const top =
+          (region.querySelector('svg') as Element).getBoundingClientRect().top -
+          region.getBoundingClientRect().top;
+        const look = () => {
+          const marks = [
+            ...(region.shadowRoot?.querySelectorAll(
+              '[data-dotquilt-morph] > circle',
+            ) ?? []),
+          ].map((mark) => ({
+            x: Number(mark.getAttribute('cx')),
+            y: Number(mark.getAttribute('cy')) - top,
+            o: Number(mark.getAttribute('opacity')),
+          }));
+          return {
+            words: marks.filter(({ y, o }) => y < 0 && o > 0.3).length,
+            crest: marks
+              .filter(({ x, y, o }) => y > 0 && x > 120 && o > 0.6)
+              .map(({ x, y }) => Math.abs(y - (80 - ((x - 40) * 60) / 200))),
+            low: marks.filter(({ y, o }) => y > 101 && o > 0.06).length,
+          };
+        };
+        const off = ({ crest }: ReturnType<typeof look>) =>
+          crest.length > 8 ? Math.max(...crest) : Number.POSITIVE_INFINITY;
+        // Around halfway every mark has arrived and little has wiped in yet.
+        // A slow machine gets there later, so take the moment they are closest.
+        const start = performance.now();
+        while (performance.now() - start < 800) await frame();
+        let best = look();
+        while (performance.now() - start < 1500) {
+          await frame();
+          const now = look();
+          if (off(now) < off(best)) best = now;
+        }
+        return best;
+      },
+      { attributes, provided },
+    );
+    // The words still take shape, and the bright marks are on the line.
+    expect(seen.words).toBeGreaterThan(8);
+    expect(seen.crest.length).toBeGreaterThan(8);
+    expect(Math.max(...seen.crest)).toBeLessThan(2);
+    expect(seen.low).toBe(0);
+  });
+
+test('beside a line of text, a bar chart keeps the top of its bars', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  const gaps = await page.evaluate(async () => {
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML = `<dotquilt-region style="width:300px" state="pending" aria-label="Sales"><div slot="placeholder">
+      <dotquilt-skeleton-text lines="1"></dotquilt-skeleton-text>
+      <dotquilt-chart-loader variant="bar" bars="4" style="height:180px"></dotquilt-chart-loader>
+    </div></dotquilt-region>`;
+    const region = stage.querySelector('dotquilt-region') as HTMLElement & {
+      update(options: object): void;
+    };
+    for (let i = 0; i < 20; i++) await frame();
+    region.insertAdjacentHTML(
+      'beforeend',
+      '<p>Sales</p><div style="height:180px"></div>',
+    );
+    region.update({ state: 'ready', timing: { duration: 3000 } });
+    for (let i = 0; i < 5; i++) await frame();
+    const columns = new Map<string, number[]>();
+    for (const mark of region.shadowRoot?.querySelectorAll(
+      '[data-dotquilt-morph] > circle',
+    ) ?? []) {
+      const x = mark.getAttribute('cx') ?? '',
+        y = Number(mark.getAttribute('cy'));
+      if (y > 40) columns.set(x, [...(columns.get(x) ?? []), y]);
+    }
+    return [...columns.values()].map((ys) => {
+      ys.sort((a, b) => a - b);
+      return Math.max(...ys.slice(1).map((y, i) => y - (ys[i] as number)));
+    });
+  });
+  expect(gaps.length).toBeGreaterThan(20);
+  // Every column of marks is whole, from the top of the field to the bottom.
+  expect(Math.max(...gaps)).toBeLessThan(11);
 });

@@ -61,23 +61,16 @@ function Summary({ id }: { id: string }) {
 }
 ```
 
-TypeScript learns the elements from a declaration file. Add the ones you use:
+TypeScript learns every element from one declaration file (from 0.6.0; [before that](#typescript-before-060), you list them yourself):
 
 ```ts title="dotquilt-jsx.d.ts"
+import type { DotquiltElements } from 'dotquilt/jsx';
 import type { HTMLAttributes } from 'preact';
 
 declare module 'preact' {
   namespace JSX {
-    interface IntrinsicElements {
-      'dotquilt-region': HTMLAttributes<HTMLElement> & {
-        state?: 'pending' | 'refreshing' | 'ready';
-        cycle?: string | number;
-        delay?: number;
-      };
-      'dotquilt-skeleton-text': HTMLAttributes<HTMLElement> & {
-        lines?: number;
-      };
-    }
+    interface IntrinsicElements
+      extends DotquiltElements<HTMLAttributes<HTMLElement>> {}
   }
 }
 ```
@@ -110,20 +103,13 @@ function Summary(props: { id: string }) {
 `createResource` already drops a late answer. For TypeScript:
 
 ```ts title="dotquilt-jsx.d.ts"
+import type { DotquiltElements } from 'dotquilt/jsx';
 import 'solid-js';
 
 declare module 'solid-js' {
   namespace JSX {
-    interface IntrinsicElements {
-      'dotquilt-region': HTMLAttributes<HTMLElement> & {
-        state?: 'pending' | 'refreshing' | 'ready';
-        cycle?: string | number;
-        delay?: number;
-      };
-      'dotquilt-skeleton-text': HTMLAttributes<HTMLElement> & {
-        lines?: number;
-      };
-    }
+    interface IntrinsicElements
+      extends DotquiltElements<HTMLAttributes<HTMLElement>> {}
   }
 }
 ```
@@ -238,9 +224,27 @@ document.addEventListener('alpine:init', () => {
 `@dotquilt/react` needs React 19. In React 18 the elements themselves work, in the same component as for [Preact](#preact), with the hooks imported from `react`. For TypeScript:
 
 ```ts title="dotquilt-jsx.d.ts"
+import type { DotquiltElements } from 'dotquilt/jsx';
 import type { HTMLAttributes } from 'react';
 
 declare global {
+  namespace JSX {
+    interface IntrinsicElements
+      extends DotquiltElements<HTMLAttributes<HTMLElement>> {}
+  }
+}
+```
+
+React 18 writes every prop as an attribute, so strings and numbers work and objects don't. Set `timing`, or a table's `columns`, through a ref: `ref.current.timing = { duration: 500 }`. React 18 has no props for the elements' events either: listen with `addEventListener`.
+
+## TypeScript before 0.6.0
+
+`dotquilt/jsx` is new in 0.6.0. In an earlier version, write down the elements you use. For Preact; in Solid and React 18 only the first lines differ, as above:
+
+```ts title="dotquilt-jsx.d.ts"
+import type { HTMLAttributes } from 'preact';
+
+declare module 'preact' {
   namespace JSX {
     interface IntrinsicElements {
       'dotquilt-region': HTMLAttributes<HTMLElement> & {
@@ -255,8 +259,6 @@ declare global {
   }
 }
 ```
-
-React 18 writes every prop as an attribute, so strings and numbers work and objects don't. Set `timing`, or a table's `columns`, through a ref: `ref.current.timing = { duration: 500 }`. React 18 has no props for the elements' events either: listen with `addEventListener`.
 
 ## Options that are objects
 

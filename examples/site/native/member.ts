@@ -16,7 +16,7 @@ export async function showMember(id: string): Promise<void> {
   if (!region || !card || !error) return;
   // Each request is a new cycle; the placeholder shows until it settles.
   // Each load starts with the default handoff; an error below swaps at once.
-  region.update({ state: 'pending', cycle: id, timing: undefined });
+  region.update({ state: 'pending', cycle: id });
   try {
     const response = await fetch(`/api/members/${id}`);
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -32,8 +32,8 @@ export async function showMember(id: string): Promise<void> {
     if (region.cycle !== id) return;
     card.hidden = true;
     error.hidden = false;
-    // An error replaces the placeholder at once, without the handoff.
-    region.update({ state: 'ready', timing: { duration: 0 } });
+    // An alert replaces the placeholder at once, without the handoff.
+    region.update({ state: 'ready' });
   }
 }
 

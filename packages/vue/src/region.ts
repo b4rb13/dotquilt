@@ -24,7 +24,14 @@ import {
   type SlotsType,
   type VNode,
 } from 'vue';
-import { hostProps, loaderEmits, sheet, useHost } from './host.js';
+import {
+  hostProps,
+  loaderEmits,
+  registerFirst,
+  sheet,
+  useHost,
+  withProps,
+} from './host.js';
 
 /**
  * Wraps content that loads: shows the `placeholder` slot while pending,
@@ -35,24 +42,59 @@ import { hostProps, loaderEmits, sheet, useHost } from './host.js';
 export const LoadingRegion = /* @__PURE__ */ defineComponent({
   name: 'LoadingRegion',
   inheritAttrs: false,
-  props: {
-    ...hostProps,
-    state: {
-      type: String as PropType<LoadingState>,
-      default: 'ready',
-    },
+  props: /* @__PURE__ */ withProps(hostProps, {
+    /**
+     * Whether the content is loading: `pending` shows the placeholder,
+     * `refreshing` keeps the content usable with a quiet cue, `ready` hands
+     * over.
+     * @default 'ready'
+     */
+    state: String as PropType<LoadingState>,
+    /**
+     * Names the current request, so your code can tell a late answer from the
+     * latest one. A new name also ends a handoff that is still playing.
+     */
     cycle: [String, Number],
-    /** Milliseconds to wait before showing the placeholder. */
+    /**
+     * Milliseconds to wait before showing the placeholder, so fast loads don't
+     * flicker. Up to 10000.
+     * @default 0
+     */
     delay: Number,
-    /** Milliseconds a placeholder stays once shown. */
+    /**
+     * Once a placeholder shows, keep it at least this many milliseconds, so it
+     * never flashes. Up to 10000.
+     * @default 0
+     */
     minDisplay: Number,
-    /** `changes` shows which values changed when a refresh lands. */
+    /**
+     * What shows when a refresh lands. `changes` draws a short run of marks
+     * where a value changed, and the new value comes in as they leave;
+     * everything else stays still.
+     * @default 'none'
+     */
     refreshEffect: String as PropType<RefreshEffect>,
+    /**
+     * The handoff's length. `{ duration: 0 }` swaps at once, for errors.
+     * `easing` changes the curve of chart and custom handoffs; the default one
+     * has its own.
+     */
     timing: Object as PropType<Timing>,
+    /**
+     * The idle and handoff animations, built-in or from `defineAnimation()`.
+     */
     animations: Object as PropType<Pick<Animations<'region'>, 'handoff'>>,
+    /**
+     * A named bundle of options from `definePreset()`. Explicit options win
+     * over it.
+     */
     preset: Object as PropType<RegionPreset>,
+    /**
+     * Parts of the content that settle in turn under a custom handoff, or a
+     * TableLoader with a `targetProvider`.
+     */
     revealTargets: Array as PropType<readonly RevealTarget[]>,
-  },
+  }),
   emits: loaderEmits,
   // Lets vue-tsc and the editor catch a misspelt slot name.
   slots: Object as SlotsType<{
@@ -61,12 +103,13 @@ export const LoadingRegion = /* @__PURE__ */ defineComponent({
     'refresh-indicator'?: Record<string, never>;
   }>,
   setup(props, { attrs, emit, expose, slots }) {
+    registerFirst(registerLoadingRegion);
     const policy = wrapperPolicy(props.stylePolicy);
-    const initialState = props.state;
+    const initialState = props.state ?? 'ready';
     const host = useHost<NativeLoadingRegion>(
       registerLoadingRegion,
       () => ({
-        state: props.state,
+        state: props.state ?? 'ready',
         cycle: props.cycle,
         delay: props.delay,
         minDisplay: props.minDisplay,

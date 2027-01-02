@@ -1,5 +1,6 @@
 ---
 /** Two real Chart.js charts behind their skeletons. */
+import { months } from '../../../../../examples/libraries/src/months';
 import DemoFrame from '../DemoFrame.astro';
 
 const charts = [
@@ -15,7 +16,10 @@ const charts = [
         <div>
           <p class="label">{label}</p>
           <dotquilt-region state="pending" aria-label={label} data-kind={kind}>
-            <dotquilt-chart-loader slot="placeholder" variant={kind} />
+            <dotquilt-chart-loader slot="placeholder"
+              variant={kind}
+              bars={kind === 'bar' ? months.length : undefined}
+            />
             <div class="box">
               <canvas role="img" aria-label={label} />
             </div>
@@ -28,7 +32,6 @@ const charts = [
 
 <script>
   import type { Chart } from 'chart.js';
-  import { bars } from 'dotquilt/animations/chart';
   import { type ChartLoader, registerChartLoader } from 'dotquilt/chart';
   import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
   import {
@@ -123,7 +126,6 @@ const charts = [
     for (const region of regions) {
       const loader = region.querySelector<ChartLoader>('dotquilt-chart-loader');
       if (!loader) continue;
-      if (region.dataset.kind === 'bar') loader.animations = { idle: bars() };
       loader.targetProvider = () =>
         region.dataset.kind === 'bar'
           ? barTarget(drawn.get(region) as Chart<'bar'> | undefined)

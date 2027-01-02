@@ -1,27 +1,16 @@
 import { ChartLoader, LoadingRegion } from '@dotquilt/react';
-import { useRef } from 'react';
 import { Line, LineChart, XAxis, YAxis } from 'recharts';
 import type { Month } from './months';
-import { lineTarget } from './svg-target';
 
 export function RevenueLine({ data }: { data?: Month[] | undefined }) {
-  const chart = useRef<HTMLDivElement>(null);
   return (
     <LoadingRegion
       aria-label="Revenue by month"
       state={data ? 'ready' : 'pending'}
-      placeholder={
-        <ChartLoader
-          targetProvider={lineTarget(
-            () => chart.current,
-            '.recharts-line-curve',
-          )}
-          style={{ height: 240 }}
-        />
-      }
+      placeholder={<ChartLoader style={{ height: 240 }} />}
     >
       {data && (
-        <div ref={chart} style={{ height: 240 }}>
+        <div style={{ height: 240 }}>
           <LineChart
             responsive
             data={data}

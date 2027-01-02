@@ -17,7 +17,7 @@ type Message =
   | { id: number; role: 'user'; text: string }
   | { id: number; role: 'assistant'; text?: string; tool?: ToolResult };
 
-function Tool({ tool, cycle }: { tool: ToolResult; cycle: string }) {
+function Tool({ tool, cycle }: { tool: ToolResult; cycle: number }) {
   if (tool.kind === 'chart')
     return (
       <ChartCard
@@ -157,9 +157,9 @@ export function Chat() {
             </li>
           ) : (
             <li key={message.id} className="grid gap-3">
-              <ChatReply reply={message.text} cycle={String(message.id)} />
+              <ChatReply reply={message.text} cycle={message.id} />
               {message.tool ? (
-                <Tool tool={message.tool} cycle={String(message.id)} />
+                <Tool tool={message.tool} cycle={message.id} />
               ) : null}
             </li>
           ),

@@ -146,7 +146,7 @@ export function Agent() {
             <LoadingRegion
               aria-label="Invoices"
               state={failed ? 'ready' : choice}
-              cycle={String(cycle)}
+              cycle={cycle}
               error={failed ? loadError : undefined}
               onReload={reload}
               timing={failed ? { duration: 0 } : undefined}

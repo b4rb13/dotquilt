@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from 'bun:test';
 import { defineMark } from 'dotquilt/marks';
 import { staticTableLayout } from 'dotquilt/wrapper';
-import { createSSRApp, h } from 'vue';
+import { type ComponentInternalInstance, createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import {
   ChartLoader,
@@ -66,6 +66,17 @@ test('options become first-render attributes, never serialized objects', async (
   expect(html.match(/<path /g)).toHaveLength(layout.parts.length);
 });
 
+test('a table takes its columns in their short form', async () => {
+  const table = (
+    columns: string | { kind: 'text' | 'date'; width?: number }[],
+  ) => render(() => h(TableLoader, { rows: 2, columns }));
+  const html = await table('text:2 date');
+  expect(html).toContain('<path ');
+  expect(html).toBe(
+    await table([{ kind: 'text', width: 2 }, { kind: 'date' }]),
+  );
+});
+
 test('a pending region shows its placeholder slot, inert and hidden', async () => {
   const html = await render(() =>
     h(
@@ -102,6 +113,17 @@ test('a pending text loader hides its value and masks with the slot text', async
     h(TextLoader, { state: 'ready' }, { default: () => '$12,400' }),
   );
   expect(ready).toMatch(/<span data-dotquilt-text-content>\$12,400<\/span>/);
+});
+
+test('a line break in the slot breaks the mask too', async () => {
+  const html = await render(() =>
+    h(
+      TextLoader,
+      { state: 'pending' },
+      { default: () => [h('b', 'Abovyan 12'), h('br'), 'Yerevan'] },
+    ),
+  );
+  expect(html).toContain('mask="Abovyan 12\nYerevan"');
 });
 
 test('a style policy reaches the styles and the host', async () => {
@@ -206,4 +228,31 @@ test('cycle takes a page or a counter as it is', async () => {
   await render(() => h(TextLoader, { state: 'pending', cycle: 2 }));
   expect(warn).not.toHaveBeenCalled();
   warn.mockRestore();
+});
+
+test('the server’s attributes need no newer Vue', async () => {
+  // Vue before 3.5.27 writes a `^` key as it is, so `mark` never arrived.
+  const instances: ComponentInternalInstance[] = [];
+  const app = createSSRApp({
+    render: () => [
+      h(SkeletonText, { mark: 'dash', fit: 'text' }),
+      h(SkeletonBlock, { mark: 'dash' }),
+      h(ChartLoader, { mark: 'dash', target: '.chart', bars: 4 }),
+      h(TableLoader, { mark: 'dash' }),
+      h(TextLoader, { mark: 'dash', state: 'pending' }),
+      h(TypingDots, { mark: 'dash' }),
+    ],
+  });
+  app.mixin({
+    created() {
+      instances.push(this.$);
+    },
+  });
+  const html = await renderToString(app);
+  expect(html.match(/ mark="dash"/g)).toHaveLength(6);
+  const keys = instances.flatMap(({ subTree }) =>
+    Object.keys(subTree?.props ?? {}),
+  );
+  expect(keys).toContain('mark');
+  expect(keys.filter((key) => key.startsWith('^'))).toEqual([]);
 });
