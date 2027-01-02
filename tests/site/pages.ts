@@ -58,6 +58,7 @@ export const pages = [
   '/pricing/',
   '/examples/',
   '/playground/',
+  '/skeleton-generator/',
   '/articles/',
   '/articles/placeholders-that-hand-over/',
   ...components.map((name) => `/docs/components/${name}/`),

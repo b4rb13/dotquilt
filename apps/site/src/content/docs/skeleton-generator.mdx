@@ -1,0 +1,40 @@
+---
+title: Skeleton generator
+description: Paste your HTML or JSX, with Tailwind classes or plain CSS, and get a skeleton loader that fits it. Watch it load and hand over, then copy the code for React, Vue, Svelte, Angular or HTML.
+head:
+  - tag: title
+    content: 'Skeleton loader generator from HTML or Tailwind | Dotquilt'
+template: splash
+hero:
+  title: Paste your HTML. Get its skeleton.
+  tagline: The page measures your markup, draws a placeholder that fits it, and shows the two hand over. Nothing you paste leaves your browser.
+---
+
+import '../../styles/ui.css';
+import { Generator } from '../../components/generator/Generator';
+
+<div class="ui not-content"><Generator client:load /></div>
+
+## Where to get the HTML
+
+In your browser's developer tools, right-click the element and choose **Copy**, then **Copy outerHTML**. That has real text in it, so lines get their real length. JSX works too: an expression such as `{member.name}` counts as a few words, and loops and conditions are best left out.
+
+- **Tailwind CSS:** classes work as they are, with Tailwind 4's default theme and the colour names of shadcn/ui. Classes of your own theme have no effect here, but stay in the code.
+- **Plain CSS:** put the rules in a `<style>` element with the HTML.
+
+## What it makes
+
+Boxes keep their element and classes, so your layout and spacing stay yours. What they hold becomes a loader:
+
+| In your HTML | In the skeleton |
+| --- | --- |
+| Text | [`SkeletonText`](/docs/components/skeleton/) with as many lines, each as tall as yours |
+| Pictures, buttons, fields, badges | `SkeletonBlock` of the same size and corners |
+| Round pictures and initials | `SkeletonCircle` |
+| A badge or button on top of a picture | Nothing: it waits as part of the picture |
+| A `<table>` | [`TableLoader`](/docs/components/table-loader/) with its rows and column widths |
+| A large `<svg>` or a `<canvas>` | [`ChartLoader`](/docs/components/chart-loader/) |
+
+Three or more items that look alike become one item and a count.
+
+It's a start, not a rule: change what you like. [Installation](/docs/installation/#show-a-placeholder) shows where the code goes, and the [playground](/playground/) has the marks, colours and animations.
