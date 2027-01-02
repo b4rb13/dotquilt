@@ -185,6 +185,12 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   --sl-tab-color-border: var(--dq-faint);
   color: var(--dq-ink);
 }
+/* All five frameworks fit a phone 360 pixels wide. */
+@media (width < 30rem) {
+  starlight-tabs .tab > [role="tab"] {
+    padding-inline: 0.6rem;
+  }
+}
 /* One line that glides to the chosen tab. Browsers that can't tie it to the tab
    keep the tab's own. */
 @supports (position-anchor: --tab) and (left: anchor(left)) {
