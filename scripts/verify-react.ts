@@ -330,7 +330,7 @@ const report = {
   environment: {
     ...native.environment,
     verifierBun: Bun.version,
-    compilerLines: ['7.0.2', '5.7.3'],
+    compilerLines: ['7.1.2', '5.7.3'],
   },
   accounting:
     'Matched production bundles with React/DOM/JSX peers external. Default inline and nonce modes share the embedded JS closure. External mode additionally counts each unique family stylesheet response at gzip level 9; static/SSR repeated output is a separate gate. availableSlice covers two implemented exports, not the future complete catalog.',
