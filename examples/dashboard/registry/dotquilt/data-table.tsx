@@ -80,9 +80,10 @@ export function DataTable<Row extends Record<string, ReactNode>>({
         <>
           <Table>{header}</Table>
           {/* The cells' 8px, less the 4px marks start in; they end 10px in.
-              Rows are 37px, and the last one has no line below it. */}
+              Rows are 37px, with the line between them in the last pixel; the
+              last one has no line below it. */}
           <TableLoader
-            className="box-border ps-1"
+            className="box-border bg-[linear-gradient(transparent_36px,var(--border)_0)] bg-size-[100%_37px] ps-1"
             rows={placeholderRows}
             rowHeight={37 - 1 / placeholderRows}
             columns={shape}

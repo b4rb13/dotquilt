@@ -40,9 +40,11 @@ export function MemberCard({ member, bio = true, cycle }: MemberCardProps) {
           placeholder={
             <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">
               <SkeletonCircle className="row-span-2 size-12" />
-              <SkeletonLine />
-              <SkeletonLine className="w-3/5" />
-              {bio ? <SkeletonLine className="col-span-2 mt-2 h-5" /> : null}
+              <SkeletonLine className="w-1/2" />
+              <SkeletonLine className="w-2/5" />
+              {bio ? (
+                <SkeletonLine className="col-span-2 mt-2 h-5 w-5/6" />
+              ) : null}
             </div>
           }
         >

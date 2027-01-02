@@ -79,9 +79,10 @@ test('placeholders have their Tailwind sizes before any JavaScript', async ({
     width: 48,
     height: 48,
   });
-  const whole = await size('dotquilt-skeleton-line', 0);
-  const short = await size('dotquilt-skeleton-line', 1);
-  expect(short.width / whole.width).toBeCloseTo(0.6, 1);
+  const first = await size('dotquilt-skeleton-line', 0);
+  const second = await size('dotquilt-skeleton-line', 1);
+  // `w-1/2` and `w-2/5`.
+  expect(second.width / first.width).toBeCloseTo(0.8, 1);
   await page.close();
 });
 
