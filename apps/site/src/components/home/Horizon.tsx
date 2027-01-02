@@ -87,14 +87,14 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
       <div className="horizon-view sticky top-(--sl-nav-height) h-[calc(100svh-var(--sl-nav-height))] overflow-hidden">
         <div
           ref={panel}
-          className="horizon-panel absolute inset-0 grid place-items-center px-4 py-6 md:px-8"
+          className="horizon-panel absolute inset-0 grid place-items-center px-4 py-6 short:py-3 md:px-8"
           style={{ opacity: 0 }}
           inert
           data-panel
         >
-          <div className="grid w-full max-w-300 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid w-full max-w-300 gap-4 short:gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
             <p
-              className="display grid text-2xl md:text-3xl lg:col-span-2"
+              className="display grid text-2xl short:text-xl md:text-3xl lg:col-span-2"
               data-caption
             >
               {[
@@ -110,11 +110,15 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
               ))}
             </p>
             <Tile title="Revenue" note="Last 12 weeks, example data">
-              <p className="mb-5 text-4xl font-medium tracking-tight md:text-5xl">
-                <Total {...load} value="$431,000" label="Revenue" />
-              </p>
-              <div ref={chart}>
-                <Line {...load} values={WEEKS} height="min(36svh, 340px)" />
+              {/* The scene is pinned, so on a phone held sideways the total
+                  stands beside the chart: what doesn't fit is never seen. */}
+              <div className="short:flex short:items-center short:gap-6">
+                <p className="mb-5 text-4xl font-medium tracking-tight short:mb-0 short:text-3xl md:text-5xl">
+                  <Total {...load} value="$431,000" label="Revenue" />
+                </p>
+                <div ref={chart} className="min-w-0 short:flex-1">
+                  <Line {...load} values={WEEKS} height="min(36svh, 340px)" />
+                </div>
               </div>
             </Tile>
             <div className="grid gap-4 max-lg:hidden">
@@ -135,23 +139,23 @@ export function Horizon({ title, lead }: { title: string; lead: string }) {
         </div>
         <div
           ref={copy}
-          className="absolute inset-x-0 top-[8svh] z-10 px-4 md:px-8"
+          className="absolute inset-x-0 top-[8svh] z-10 short:top-4 px-4 md:px-8"
         >
           <h1
             id="_top"
             data-page-title
-            className="display max-w-[12ch] text-[clamp(min(2.875rem,14.5vw),8.4vw,7.5rem)]"
+            className="display max-w-[12ch] text-[clamp(min(2.875rem,14.5vw),8.4vw,7.5rem)] short:max-w-none short:text-[clamp(2rem,7vw,3.25rem)]"
           >
             {title}
           </h1>
-          <div className="mt-7 flex flex-wrap items-end justify-between gap-6">
+          <div className="mt-7 flex flex-wrap short:mt-4 short:gap-4 items-end justify-between gap-6">
             {/* The landscape fades behind the small text, so no dot crosses it. */}
             <div
               className="relative max-w-[40ch] before:absolute before:-inset-x-8 before:-inset-y-5 before:-z-10 before:bg-background before:blur-lg"
               data-lead
             >
               <p className="text-lg/7 text-muted-foreground">{lead}</p>
-              <p className="mt-3 text-sm/6">
+              <p className="mt-3 text-sm/6 short:mt-1">
                 Free and MIT licensed. For React, Vue, Svelte, Angular and plain
                 HTML.
               </p>
