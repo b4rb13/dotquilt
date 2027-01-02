@@ -71,8 +71,8 @@ const rows = [
   }
   .headings-demo dotquilt-table-loader {
     box-sizing: border-box;
-    /* The cells' padding less 4px: marks start 4px in. */
-    padding-inline: calc(0.75rem - 4px);
+    /* The cells' padding, less the 4px marks start and the 10px they end in. */
+    padding-inline: calc(0.75rem - 4px) calc(0.75rem - 10px);
   }
   @media (max-width: 30rem) {
     .headings-demo .wide {
@@ -83,7 +83,7 @@ const rows = [
       font-size: 0.8125rem;
     }
     .headings-demo dotquilt-table-loader {
-      padding-inline: 2px;
+      padding-inline: 2px 0;
     }
   }
 </style>

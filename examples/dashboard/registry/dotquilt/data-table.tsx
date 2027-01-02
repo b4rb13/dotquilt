@@ -79,10 +79,10 @@ export function DataTable<Row extends Record<string, ReactNode>>({
       placeholder={
         <>
           <Table>{header}</Table>
-          {/* The cells' padding less 4px: marks start 4px in. Rows are 37px,
-              and the last one has no line below it. */}
+          {/* The cells' 8px, less the 4px marks start in; they end 10px in.
+              Rows are 37px, and the last one has no line below it. */}
           <TableLoader
-            className="box-border px-1"
+            className="box-border ps-1"
             rows={placeholderRows}
             rowHeight={37 - 1 / placeholderRows}
             columns={shape}

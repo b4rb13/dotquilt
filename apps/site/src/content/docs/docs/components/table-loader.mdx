@@ -261,7 +261,7 @@ const head = (
 ```
 
 - **Widths:** give the table `width: 100%` and `table-layout: fixed`, so that the columns don't move when the rows arrive.
-- **Padding:** for marks that start under the headings' words, give the loader `box-sizing: border-box` and your cells' side padding less 4 px.
+- **Padding:** for marks that start and end where the headings do, give the loader `box-sizing: border-box` and your cells' side padding, less 4 px at the start and 10 px at the end: `padding-inline: 12px 6px` for cells with 16 px.
 - **`rows`:** count only the rows of data.
 - **Screen readers** skip the placeholder, so nobody hears the headings twice.
 
@@ -293,8 +293,8 @@ When the header stays put above the region, give the loader about the padding yo
 ```css
 dotquilt-table-loader {
   box-sizing: border-box;
-  /* 4px less than the cells' padding: marks start 4px in. */
-  padding-inline: 12px;
+  /* For cells with 16px: marks start 4px in, and end 10px in. */
+  padding-inline: 12px 6px;
   border-top: 1px solid var(--border);
 }
 ```
