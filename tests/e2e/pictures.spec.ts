@@ -482,3 +482,64 @@ test('a picture with a badge on it is a picture beside plain ones', async ({
   // The third one starts at 200.
   expect(found.marks.filter(({ x }) => x > 200).length).toBeGreaterThan(40);
 });
+
+test('a panel on a map keeps the dots of the map out', async ({ page }) => {
+  const panel = (rows: string) =>
+    `<div style="position: absolute; left: 20px; top: 20px; width: 160px; padding: 8px; box-sizing: border-box; background: #fff; display: grid; gap: 8px">${rows}</div>`;
+  const map = 'display: block; width: 300px; height: 180px';
+  const line =
+    '<dotquilt-skeleton-line style="width: 90px"></dotquilt-skeleton-line>';
+  const found = await marks(
+    page,
+    `<div style="position: relative"><dotquilt-skeleton-block style="${map}"></dotquilt-skeleton-block>${panel(line + line)}</div>`,
+    `<div style="position: relative"><i class="picture" style="${map}"></i>${panel('<div>Old Mill</div><div>Bakery</div>')}</div>`,
+  );
+  // Right of the words, the panel is empty.
+  const empty = ({ x, y }: { x: number; y: number }) =>
+    x > 125 && x < 176 && y > 24 && y < 80;
+  expect(found.halfway.filter(empty)).toEqual([]);
+  expect(found.marks.filter(empty)).toEqual([]);
+  // The words and the rest of the map have theirs.
+  expect(
+    found.halfway.filter(({ x, y }) => x > 20 && x < 100 && y > 24 && y < 80)
+      .length,
+  ).toBeGreaterThan(8);
+  expect(found.halfway.filter(({ x }) => x > 190).length).toBeGreaterThan(100);
+});
+
+test('labels the placeholder shows stay clear of marks when they move down', async ({
+  page,
+}) => {
+  const stats = (name: string, values: string[]) =>
+    `${name}<div style="display: flex; gap: 24px">${['Posts', 'Followers']
+      .map(
+        (label, i) =>
+          `<div style="width: 100px"><div class="label">${label}</div><div>${values[i]}</div></div>`,
+      )
+      .join('')}</div>`;
+  const line = (width: number) =>
+    `<dotquilt-skeleton-line style="width: ${width}px"></dotquilt-skeleton-line>`;
+  const found = await marks(
+    page,
+    stats(line(130), [line(40), line(40)]),
+    stats('<div style="font-size: 20px; line-height: 30px">Ana Moreau</div>', [
+      '128',
+      '4,210',
+    ]),
+  );
+  const label = await page
+    .locator('#stage dotquilt-region > :not([slot]) .label, #stage .label')
+    .last()
+    .evaluate((element) => {
+      const region = element.closest('dotquilt-region') as Element;
+      return (
+        element.getBoundingClientRect().top - region.getBoundingClientRect().top
+      );
+    });
+  expect(
+    found.marks.filter(({ y }) => y > label + 3 && y < label + 21),
+  ).toEqual([]);
+  expect(found.marks.filter(({ y }) => y > label + 24).length).toBeGreaterThan(
+    8,
+  );
+});

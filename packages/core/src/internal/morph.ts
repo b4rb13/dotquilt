@@ -92,6 +92,14 @@ function visual(css: CSSStyleDeclaration): boolean {
     )
   );
 }
+/** Hides what is behind it: no alpha in its colour. */
+const opaque = (element: Element) =>
+  !/^rgba|\/|^transparent/.test(getComputedStyle(element).backgroundColor);
+/** Comes after `element`, so it lies on top where they overlap. */
+const follows = (other: Element, element: Element) =>
+  element.compareDocumentPosition(other) === Node.DOCUMENT_POSITION_FOLLOWING;
+const lies = (cover: Atom, shape: Atom) =>
+  !!cover.element && !!shape.element && follows(cover.element, shape.element);
 /** The region's content nodes: everything not slotted elsewhere. */
 function contentNodes(region: HTMLElement): Node[] {
   return [...region.childNodes].filter(
@@ -382,7 +390,7 @@ function textRuns(
 ): Box[] {
   const doc = nodes[0]?.ownerDocument;
   if (!doc) return [];
-  const rects: (Edges & { lead: number })[] = [];
+  const rects: (Edges & { lead: number; words: string })[] = [];
   const range = doc.createRange();
   // More than fits on a screen: the rest needs no marks.
   const full = () => rects.length > 600;
@@ -407,7 +415,7 @@ function textRuns(
         css ??= parent ? getComputedStyle(parent) : undefined;
         // NaN for `normal`.
         const lead = Number.parseFloat(css?.lineHeight ?? '');
-        rects.push({ ...shown, lead: lead || rect.height });
+        rects.push({ ...shown, lead: lead || rect.height, words: text.data });
       }
     };
     // Code keeps its indents, and a line's box includes them: the marks don't.
@@ -445,6 +453,7 @@ function textRuns(
     lead: number;
     alone: boolean;
     pieces: Box[];
+    words: string;
   }[] = [];
   for (const rect of rects) {
     const height = rect.bottom - rect.top;
@@ -501,6 +510,7 @@ function textRuns(
         lead: alone ? height : rect.lead,
         alone,
         pieces: [piece],
+        words: rect.words.trim(),
       });
   }
   return runs.slice(0, 240).map((run) => ({
@@ -511,6 +521,7 @@ function textRuns(
     r: 0,
     lead: run.lead,
     pieces: run.pieces,
+    words: run.words,
   }));
 }
 
@@ -913,8 +924,14 @@ function beside(run: Box, shape: Box): Box[] {
   ].filter(({ w }) => w > run.h / 2);
 }
 
-/** Gives every shape and line in one group a part of the placeholder. */
-function match({ parts, runs: whole, boxes }: Group): Job[] {
+/**
+ * Gives every shape and line in one group a part of the placeholder. `covers`
+ * are panels on top of other shapes: their words are not on those shapes.
+ */
+function match(
+  { parts, runs: whole, boxes }: Group,
+  covers: readonly Atom[],
+): Job[] {
   // Blocks and circles become the content's boxes: a circle prefers a round
   // one, and a box much bigger or smaller than the block is not its match.
   // A block too thin to tell from a line is one too, such as a tag, a checkbox
@@ -980,14 +997,17 @@ function match({ parts, runs: whole, boxes }: Group): Job[] {
       (mismatch ? 120 : 0)
     );
   });
-  const covered = [...shapePairs.values()].map((atom) => atom.box);
+  const covered = [...shapePairs.values()];
   const free = runs
-    .flatMap((run) =>
-      covered.reduce(
-        (pieces, box) => pieces.flatMap((it) => beside(it, box)),
-        [run],
-      ),
-    )
+    .flatMap((run) => {
+      const panel = covers.find(({ box }) => inside(box, ...centre(run)));
+      return covered
+        .filter((shape) => !panel || !lies(panel, shape))
+        .reduce(
+          (pieces, { box }) => pieces.flatMap((it) => beside(it, box)),
+          [run],
+        );
+    })
     .map((box): Atom => ({ kind: 'run', box }));
   // A block may stand for a figure or a heading: about as tall, in its place.
   // Otherwise a spare line would take the figure, and the block fade under it.
@@ -1152,9 +1172,18 @@ export function planMorph(
   const same = (a: Box, b: Box) =>
     Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3 &&
     Math.abs(a.x - b.x) < (Math.abs(a.w - b.w) < 0.5 ? 80 : 3);
-  const shownBefore = (run: Box) => said.some((other) => same(run, other));
+  // The same words may also move down, as a label does under a longer name.
+  const shownBefore = (run: Box) =>
+    said.some(
+      (other) =>
+        same(run, other) ||
+        (run.words === other.words &&
+          Math.abs(run.w - other.w) < 0.5 &&
+          Math.abs(run.x - other.x) < 80 &&
+          Math.abs(run.y - other.y) < 80),
+    );
   // So does a button or a logo it shows, but not a frame around a loader.
-  const shapes = contentBoxes(
+  const framed = contentBoxes(
     roots,
     origin,
     Number.POSITIVE_INFINITY,
@@ -1162,8 +1191,17 @@ export function planMorph(
     clips,
     new Set(participants),
     [],
-  ).filter(
-    ({ element }) => !participants.some((loader) => element?.contains(loader)),
+  );
+  const frames = framed.filter(({ element }) =>
+    participants.some((loader) => element?.contains(loader)),
+  );
+  const shapes = framed.filter((shape) => !frames.includes(shape));
+  // A panel with loaders of its own, on top of another, such as a list on a map.
+  const panels = frames.filter(
+    ({ element }) =>
+      element &&
+      opaque(element) &&
+      participants.some((loader) => follows(element, loader)),
   );
   const stays = (box: Box) =>
     shapes.some(
@@ -1189,7 +1227,18 @@ export function planMorph(
       partsOf(participant, origin),
       visiblePart(boxOf(participant), participant, region, clips, true),
       origin,
-    );
+    ).flatMap((part) => {
+      const seeds = part.seeds.filter(
+        ({ x, y }) =>
+          !panels.some(
+            ({ element, box }) =>
+              element &&
+              follows(element, participant) &&
+              inside(box, x, y, part.radius),
+          ),
+      );
+      return seeds.length ? { ...part, seeds } : [];
+    });
   const loaderRows = table ? byRow(partsIn(table)) : [];
   const drawnRows = rows.length ? loaderRows : [];
   const real = list?.to ?? rows;
@@ -1240,6 +1289,12 @@ export function planMorph(
       .filter((other) => other.localName === 'dotquilt-skeleton-block')
       .map(place),
   ).filter((atom) => open(atom.box) && !stays(atom.box));
+
+  // The panels of the content, when the placeholder has one too: what they cover
+  // stays empty.
+  const covers = panels.length
+    ? boxes.filter(({ element, text }) => text && element && opaque(element))
+    : [];
 
   // Fewer lines than the table had rows: a message took its place.
   const emptied = !!table && !rows.length && runs.length < loaderRows.length;
@@ -1405,7 +1460,7 @@ export function planMorph(
   });
   for (const group of plans) {
     const destinations = new Map<Part, { x: number; y: number }[]>();
-    const jobs = match(group);
+    const jobs = match(group, covers);
     const drawnShapes = group.boxes.filter((box) =>
       jobs.some(({ atom }) => atom === box),
     );
@@ -1415,7 +1470,10 @@ export function planMorph(
       const above =
         atom.kind === 'run'
           ? []
-          : drawnShapes.slice(drawnShapes.indexOf(atom) + 1);
+          : [
+              ...drawnShapes.slice(drawnShapes.indexOf(atom) + 1),
+              ...covers.filter((cover) => lies(cover, atom)),
+            ];
       const points = layout(atom, part).filter(
         ({ x, y }) => !above.some(({ box }) => inside(box, x, y, part.radius)),
       );
