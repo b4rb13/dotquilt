@@ -5,26 +5,26 @@ import { buttonClass } from '../theme-toggle';
 export const metadata: Metadata = {
   title: 'shadcn/ui skeletons, drawn in marks',
   description:
-    "shadcn/ui's own skeleton layouts, unchanged, with Dotquilt's Skeleton in place of the grey boxes.",
+    "shadcn/ui's own skeleton layouts, with Dotquilt's Skeleton in place of the grey boxes.",
   // A page for checking the block, not one to find in a search.
   robots: { index: false },
 };
 
-/** Layouts written for shadcn/ui's Skeleton: only the import is different. */
+/** Layouts written for shadcn/ui's Skeleton: the import is different, and they fit a narrow phone. */
 export default function SkeletonsPage() {
   return (
-    <main className="mx-auto grid max-w-3xl gap-8 p-6">
-      <header className="flex items-center justify-between gap-4">
+    <main className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-semibold text-xl">shadcn/ui skeletons</h1>
         <a href="/" className={buttonClass}>
           Dashboard
         </a>
       </header>
       <section aria-label="Profile" className="flex items-center gap-4">
-        <Skeleton className="size-12 rounded-full" />
-        <div className="grid gap-2">
-          <Skeleton className="h-4 w-[250px]" />
-          <Skeleton className="h-4 w-[200px]" />
+        <Skeleton className="size-12 shrink-0 rounded-full" />
+        <div className="grid min-w-0 grid-cols-[minmax(0,auto)] gap-2">
+          <Skeleton className="h-4 w-[250px] max-w-full" />
+          <Skeleton className="h-4 w-[200px] max-w-full" />
         </div>
       </section>
       <section aria-label="Card" className="grid max-w-xs gap-3">
