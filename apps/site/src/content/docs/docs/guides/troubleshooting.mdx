@@ -26,6 +26,16 @@ A skeleton has no margin of its own. For a paragraph use one SkeletonText, which
 
 In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or an `aspect-ratio` (in 0.4 with `height: auto` beside it). A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
+### `width`, `height` or `loading` does nothing
+
+Props from other skeleton libraries have no meaning here, and in plain JavaScript nothing tells you. With `loading` instead of `state`, a region shows its content at once.
+
+| You wrote | Write |
+| --- | --- |
+| `loading`, `isLoading` | `state`: `pending` while loading, then `ready` |
+| `width`, `height` | CSS, such as a class or `style` |
+| `count` | `lines` on [SkeletonText](/docs/components/skeleton/) |
+
 ### A streamed page shows no placeholder
 
 If the whole page appears only once its slow data has arrived, the browser never saw the placeholder, and the content just appears. Something between your app and the browser is holding the page back to compress it. SvelteKit's `vite preview` does that, and so can a proxy or CDN. This shows the HTML as it comes in, so a pause in the middle means the page is streaming:
@@ -169,7 +179,7 @@ The region is `pending` and has nothing to show. Usually the placeholder isn't w
 - **React:** the `placeholder` prop.
 - **Vue:** the `#placeholder` slot.
 - **Svelte:** a snippet named `placeholder`.
-- **Angular:** an element with the `dotquiltPlaceholder` directive, imported by the component.
+- **Angular:** an element with the `dotquiltPlaceholder` directive, imported by the component. Write it without a star: `*dotquiltPlaceholder` makes a template that is never drawn.
 - **HTML:** a direct child with `slot="placeholder"`.
 
 ### missing-content
