@@ -593,6 +593,69 @@ test('chart dashes turn to follow the ridge; the area below and other marks stay
   for (const factory of [bars, scatter])
     expect(drawWith(factory, 'dash').some((dot) => 'angle' in dot)).toBe(false);
 });
+test('no mark is cut by the edge of the chart where it lands', () => {
+  const binding = morphWipe(),
+    definition = definitionOf(binding) as HandoffDefinition<
+      'chart',
+      typeof binding.options,
+      readonly Dot[]
+    >;
+  // A field of 20 × 10 marks, whose idle line is in the middle.
+  const source: Dot[] = Array.from({ length: 200 }, (_, i) => ({
+    x: 5 + (i % 20) * 10,
+    y: 5 + Math.floor(i / 20) * 10,
+    size: 2,
+    opacity: Math.floor(i / 20) === 5 ? 0.5 : 0.15,
+  }));
+  for (const [mark, reach] of [
+    ['dot', 2],
+    ['dash', 4],
+  ] as const)
+    for (const input of [
+      // Edge to edge, from the top left corner to the bottom right one.
+      {
+        kind: 'line',
+        points: [
+          // As the browser's own sums can have it.
+          { x: -0.3, y: -0.3 },
+          { x: 200.3, y: 100.3 },
+        ],
+        baseline: 100,
+      },
+      {
+        kind: 'scatter',
+        points: [
+          { x: 0, y: 0 },
+          { x: 200, y: 100 },
+        ],
+      },
+    ]) {
+      const ends = definition.prepare(
+        {
+          family: 'chart',
+          width: 200,
+          height: 100,
+          input,
+          source,
+          revealTargetIds: [],
+          [chartAppearance]: Object.freeze({ ...dashLook, mark }),
+        } as unknown as AnimationSurface<'chart'>,
+        binding.options,
+      );
+      const shown = ends.filter(({ opacity }) => opacity > 0);
+      expect(shown.length).toBeGreaterThan(1);
+      if (input.kind === 'line')
+        // One mark on the line for each column.
+        expect(shown.filter((end) => end.opacity === 0.95)).toHaveLength(20);
+      for (const { x, y } of shown) {
+        expect(x).toBeGreaterThanOrEqual(reach);
+        expect(x).toBeLessThanOrEqual(200 - reach);
+        // Above and below the chart, a mark is whole or not there at all.
+        expect(y > -2 && y < 2).toBe(false);
+        expect(y > 98 && y < 102).toBe(false);
+      }
+    }
+});
 test('the chart handoff turns dashes that land on the line to its direction', () => {
   const binding = morphWipe(),
     definition = definitionOf(binding) as HandoffDefinition<

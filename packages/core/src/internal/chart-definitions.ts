@@ -60,6 +60,10 @@ const slotOf = (x: number, width: number, bars: number) =>
 const fits = (length: number, pitch: number, most: number) =>
   clamp(Math.round(length / Math.max(1, pitch)), 1, Math.max(1, most));
 
+/** `at`, if it is in the chart, with `reach` of it on both sides. */
+const inside = (at: number, reach: number, all: number) =>
+  at < -1 || at > all + 1 ? at : clamp(at, reach, all - reach);
+
 /** Where each of the field's dots lands on the chart's line, bars or points. */
 export function landings(
   surface: Pick<
@@ -173,6 +177,11 @@ export function landings(
           opacity = i < items.length ? 0.85 : 0;
         }
       }
+      // The chart cuts what crosses its edge: a mark that lands there stays just
+      // inside, and one pushed past the top or the bottom goes.
+      x = inside(x, dashes ? size * 2.2 : size, surface.width);
+      y = inside(y, size, surface.height);
+      if (y < size || y > surface.height - size) opacity = 0;
       return Object.freeze({
         x,
         y,
