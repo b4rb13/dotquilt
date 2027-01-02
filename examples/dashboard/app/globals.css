@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone, upright or held sideways. */
+@custom-variant compact {
+  @media (width < 40rem), (height < 30rem) {
+    @slot;
+  }
+}
+@custom-variant tall (@media (height >= 30rem));
 
 @theme inline {
   --color-background: var(--background);

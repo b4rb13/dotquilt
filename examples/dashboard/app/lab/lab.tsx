@@ -796,7 +796,7 @@ export function Lab() {
           <ThemeToggle />
         </div>
       </header>
-      <div className="z-10 mt-6 border-y bg-background sm:sticky sm:top-0">
+      <div className="z-10 mt-6 border-y bg-background sm:tall:sticky sm:tall:top-0">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6">
           <button
             type="button"
