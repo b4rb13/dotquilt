@@ -1,6 +1,6 @@
 {
   "name": "@dotquilt/svelte",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Svelte skeleton loaders: placeholders that hold the shape of your content while it loads, then hand over to it. Server rendering for SvelteKit included.",
   "type": "module",
   "license": "MIT",
@@ -61,14 +61,14 @@
     "./styles/*.css": "./dist/*.css"
   },
   "dependencies": {
-    "dotquilt": "0.4.0"
+    "dotquilt": "0.5.0"
   },
   "peerDependencies": {
     "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/package": "3.0.3",
-    "svelte": "5.59.1",
+    "svelte": "5.63.0",
     "svelte-check": "4.7.8",
     "typescript": "6.0.3"
   },

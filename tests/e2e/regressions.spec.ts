@@ -654,3 +654,27 @@ test('a chart placeholder keeps its marks at full strength while they land on th
   expect(opacity.landing).toBeGreaterThan(0.95);
   expect(opacity.late).toBeGreaterThan(0.95);
 });
+
+test('a load long after a control was removed leaves the focus alone', async ({
+  page,
+}) => {
+  await page.goto('/?component=region');
+  await page.waitForFunction(() => document.body.dataset.ready === 'true');
+  await page.evaluate(() => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<input aria-label="Search"><dotquilt-region state="ready" aria-label="People"><dotquilt-skeleton-text slot="placeholder"></dotquilt-skeleton-text><p>Mira Holt</p><button>Delete</button></dotquilt-region>';
+  });
+  const region = page.getByRole('group', { name: 'People' });
+  await page.getByRole('button', { name: 'Delete' }).focus();
+  await page
+    .getByRole('button', { name: 'Delete' })
+    .evaluate((button) => button.remove());
+  await page.getByLabel('Search').focus();
+  await page.getByLabel('Search').blur();
+  await region.evaluate((element) => element.setAttribute('state', 'pending'));
+  await expect(region).toHaveAttribute('data-presentation', 'pending');
+  expect(
+    await page.evaluate(() => document.activeElement === document.body),
+  ).toBe(true);
+});

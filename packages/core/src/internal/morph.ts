@@ -657,13 +657,21 @@ function byRow(parts: readonly Part[]): Part[][] {
   return rows;
 }
 
-/** The first element, down a chain of only children, that you can see. */
+/**
+ * The first element, down a chain of only children, that you can see. A child
+ * beside words, such as a step's number before its label, is not one.
+ */
 function shellOf(element: Element | undefined): HTMLElement | undefined {
   const win = element?.ownerDocument.defaultView;
   for (let depth = 0; element && win && depth < 4; depth++) {
     if (element.localName.startsWith('dotquilt-')) return undefined;
     if (visual(win.getComputedStyle(element))) return element as HTMLElement;
-    element = element.children.length === 1 ? element.children[0] : undefined;
+    const child: Element | undefined = element.children[0];
+    element =
+      element.children.length === 1 &&
+      element.textContent?.trim() === child?.textContent?.trim()
+        ? child
+        : undefined;
   }
   return undefined;
 }

@@ -341,6 +341,21 @@ test('a promise streamed from the server hands over, thread after thread', async
   expect(problems).toEqual([]);
 });
 
+// Safari leaves an element Svelte copied from a template undefined, unless a
+// script asked for the element registry first.
+test('the first loader to appear after the page has loaded works', async ({
+  page,
+}) => {
+  await page.goto('/first-loader');
+  const region = page.getByRole('group', { name: 'Note' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect(region).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByRole('button', { name: 'Answer' }).click();
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+});
+
 test('a thread keeps its messages while a newer copy loads', async ({
   page,
 }) => {
