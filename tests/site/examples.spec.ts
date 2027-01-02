@@ -324,3 +324,28 @@ test('each filter of the places finds its own, with their own pictures', async (
   }
   expect(seen.size).toBe(18);
 });
+
+test('wrapped lines in the activity card keep clear of the next row', async ({
+  page,
+}) => {
+  // A phone held sideways: the card is at its narrowest.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/examples/');
+  const feed = page
+    .getByRole('list')
+    .filter({ hasText: '18 minutes ago' })
+    .filter({ visible: true })
+    .first();
+  await page.getByText('Revenue by week').first().scrollIntoViewIfNeeded();
+  await expect(feed).toBeVisible();
+  const rows = await feed.getByRole('listitem').evaluateAll((items) =>
+    items.map((item) => {
+      const text = item.lastElementChild as HTMLElement;
+      const { top, bottom } = text.getBoundingClientRect();
+      return { top, bottom };
+    }),
+  );
+  expect(rows.length).toBe(3);
+  for (const [i, row] of rows.entries())
+    if (i) expect(row.top).toBeGreaterThanOrEqual(rows[i - 1]?.bottom ?? 0);
+});
