@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Skeleton } from '@/registry/dotquilt/skeleton';
-import { buttonClass } from '../theme-toggle';
+import { ThemeToggle } from '../theme-toggle';
 
 export const metadata: Metadata = {
   title: 'shadcn/ui skeletons, drawn in marks',
@@ -13,12 +13,16 @@ export const metadata: Metadata = {
 /** Layouts written for shadcn/ui's Skeleton: the import is different, and they fit a narrow phone. */
 export default function SkeletonsPage() {
   return (
-    <main className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-semibold text-xl">shadcn/ui skeletons</h1>
-        <a href="/" className={buttonClass}>
-          Dashboard
-        </a>
+    <main className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Skeletons</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            shadcn/ui&rsquo;s own layouts, with Dotquilt&rsquo;s Skeleton in
+            place of the grey boxes. They stay here, so you can look.
+          </p>
+        </div>
+        <ThemeToggle />
       </header>
       <section aria-label="Profile" className="flex items-center gap-4">
         <Skeleton className="size-12 shrink-0 rounded-full" />

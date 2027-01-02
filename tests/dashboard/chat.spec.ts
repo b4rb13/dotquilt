@@ -85,7 +85,7 @@ test('a message that is not a suggestion gets the scripted fallback', async ({
   await page.goto('/chat');
   await page.getByLabel('Message').fill('What is the weather?');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByRole('listitem').first()).toHaveText(
+  await expect(page.getByRole('main').getByRole('listitem').first()).toHaveText(
     'What is the weather?',
   );
   await expect(
@@ -110,7 +110,7 @@ test('a message typed before the page is interactive can be sent', async ({
   await page.getByLabel('Message').fill('What is the weather?');
   release();
   await page.getByRole('button', { name: 'Send' }).click({ timeout: 10_000 });
-  await expect(page.getByRole('listitem').first()).toHaveText(
+  await expect(page.getByRole('main').getByRole('listitem').first()).toHaveText(
     'What is the weather?',
   );
 });
