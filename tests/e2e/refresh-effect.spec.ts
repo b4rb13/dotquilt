@@ -117,6 +117,51 @@ test('the first digits that did not change stay', async ({ page }) => {
   await expect(page.locator('#figure')).toHaveCSS('mask-image', 'none');
 });
 
+// As in most tables, whose cells have a line below them.
+test('the first digits stay in a cell with borders, and so do the borders', async ({
+  page,
+}) => {
+  const change = await figure(
+    page,
+    '$48,215',
+    '$48,920',
+    'display:block;width:300px;padding:12px;border:solid #000;border-width:0 4px 4px 0',
+  );
+  expect(change).toMatchObject({ hidden: false, masked: true });
+  // While the marks cover the new digits.
+  const cell = page.locator('#figure');
+  await cell.evaluate((element) => {
+    for (const animation of element.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 200;
+    }
+  });
+  const image = (await cell.screenshot()).toString('base64');
+  const borders = await page.evaluate(async (image) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${image}`;
+    await picture.decode();
+    const { width, height } = picture;
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width,
+      height,
+    });
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(picture, 0, 0);
+    /** The lightest pixel of a strip inside the border. */
+    const lightest = (...strip: [number, number, number, number]) =>
+      Math.max(
+        ...context.getImageData(...strip).data.filter((_, i) => i % 4 === 0),
+      );
+    return {
+      bottom: lightest(2, height - 3, width - 4, 1),
+      right: lightest(width - 3, 2, 1, height - 4),
+    };
+  }, image);
+  expect(borders.bottom).toBeLessThan(40);
+  expect(borders.right).toBeLessThan(40);
+});
+
 test('another figure gives way whole', async ({ page }) => {
   // One more digit: the 9 now stands for thousands.
   const longer = await figure(page, '999', '9,990');
