@@ -60,10 +60,6 @@ const slotOf = (x: number, width: number, bars: number) =>
 const fits = (length: number, pitch: number, most: number) =>
   clamp(Math.round(length / Math.max(1, pitch)), 1, Math.max(1, most));
 
-/** `at`, if it is in the chart, with `reach` of it on both sides. */
-const inside = (at: number, reach: number, all: number) =>
-  at < -1 || at > all + 1 ? at : clamp(at, reach, all - reach);
-
 /** Where each of the field's dots lands on the chart's line, bars or points. */
 export function landings(
   surface: Pick<
@@ -108,6 +104,9 @@ export function landings(
         angle = 0,
         crosses = false,
         turn = 0;
+      // The chart cuts what crosses its edge, so a mark stays just inside.
+      const reach = dashes ? size * 2.2 : size,
+        within = (at: number) => clamp(at, reach, surface.width - reach);
       if (input.kind === 'line' && items.length) {
         // Sample the supplied path in its original order, including descending
         // or vertical segments. No sorting or invented data values.
@@ -126,9 +125,11 @@ export function landings(
           a = items[cursor],
           b = items[Math.min(cursor + 1, items.length - 1)];
         if (a && b) {
-          const target = mix(a.y, b.y, position - cursor),
+          x = within(mix(a.x, b.x, position - cursor));
+          // Where the line is at that place, kept inside the edge or not.
+          const along = clamp((x - a.x) / (b.x - a.x) || position - cursor),
+            target = mix(a.y, b.y, along),
             column = columns?.get(Math.round(d.x));
-          x = mix(a.x, b.x, position - cursor);
           y = d.y + target - (column?.crest.y ?? d.y);
           // Where the line lies higher than the idle's, rows from above it
           // go on below the last one, so the field reaches the baseline.
@@ -177,11 +178,10 @@ export function landings(
           opacity = i < items.length ? 0.85 : 0;
         }
       }
-      // The chart cuts what crosses its edge: a mark that lands there stays just
-      // inside, and one pushed past the top or the bottom goes.
-      x = inside(x, dashes ? size * 2.2 : size, surface.width);
-      y = inside(y, size, surface.height);
-      if (y < size || y > surface.height - size) opacity = 0;
+      // One that would go past the top or the bottom fades there.
+      if (y < -1 || y > surface.height + 1) opacity = 0;
+      x = within(x);
+      y = clamp(y, size, surface.height - size);
       return Object.freeze({
         x,
         y,

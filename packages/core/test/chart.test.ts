@@ -647,14 +647,51 @@ test('no mark is cut by the edge of the chart where it lands', () => {
       if (input.kind === 'line')
         // One mark on the line for each column.
         expect(shown.filter((end) => end.opacity === 0.95)).toHaveLength(20);
-      for (const { x, y } of shown) {
+      // Those that fade on the way too.
+      for (const { x, y } of ends) {
         expect(x).toBeGreaterThanOrEqual(reach);
         expect(x).toBeLessThanOrEqual(200 - reach);
-        // Above and below the chart, a mark is whole or not there at all.
-        expect(y > -2 && y < 2).toBe(false);
-        expect(y > 98 && y < 102).toBe(false);
+        expect(y).toBeGreaterThanOrEqual(2);
+        expect(y).toBeLessThanOrEqual(98);
       }
     }
+});
+test('a mark kept inside the edge stays on a steep line', () => {
+  const binding = morphWipe(),
+    definition = definitionOf(binding) as HandoffDefinition<
+      'chart',
+      typeof binding.options,
+      readonly Dot[]
+    >;
+  const ends = definition.prepare(
+    {
+      family: 'chart',
+      width: 200,
+      height: 100,
+      // Three pixels down for each one across, at the very edge.
+      input: {
+        kind: 'line',
+        points: [
+          { x: 0, y: 20 },
+          { x: 20, y: 80 },
+          { x: 180, y: 80 },
+          { x: 200, y: 20 },
+        ],
+        baseline: 100,
+      },
+      source: Array.from({ length: 20 }, (_, i) => ({
+        x: 5 + i * 10,
+        y: 50,
+        size: 2,
+        opacity: 0.5,
+      })),
+      revealTargetIds: [],
+    } as unknown as AnimationSurface<'chart'>,
+    binding.options,
+  );
+  expect(ends[0]).toMatchObject({ x: 2, y: 26 });
+  expect(ends.at(-1)?.x).toBeCloseTo(198);
+  expect(ends.at(-1)?.y).toBeCloseTo(26);
 });
 test('the chart handoff turns dashes that land on the line to its direction', () => {
   const binding = morphWipe(),
