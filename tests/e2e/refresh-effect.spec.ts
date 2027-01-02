@@ -40,35 +40,45 @@ async function start(page: Page, before: string, effect = 'changes') {
   );
 }
 /** Lands the refresh, and says which elements have marks over them. */
-const land = (page: Page, after: string) =>
-  page.evaluate(async (html) => {
-    const region = window.e2e.owner as HTMLElement & {
-      update(patch: object): void;
-    };
-    const content = document.querySelector('#sales') as HTMLElement;
-    content.innerHTML = html;
-    region.update({ state: 'ready' });
-    for (let i = 0; i < 3; i++)
-      await new Promise((done) => requestAnimationFrame(done));
-    const marks = [
-      ...(region.shadowRoot?.querySelectorAll(
-        'svg[data-dotquilt-changes] circle',
-      ) ?? []),
-    ].map((mark) => {
-      const box = mark.getBoundingClientRect();
-      return [box.x + box.width / 2, box.y + box.height / 2] as const;
-    });
-    const covered = [...content.querySelectorAll('[id]')]
-      .filter((element) => {
-        const box = element.getBoundingClientRect();
-        return marks.some(
-          ([x, y]) =>
-            x > box.left && x < box.right && y > box.top && y < box.bottom,
-        );
-      })
-      .map(({ id }) => id);
-    return { covered, marks: marks.length };
-  }, after);
+const land = (page: Page, after: string, hold = false) =>
+  page.evaluate(
+    async ([html, hold]) => {
+      const region = window.e2e.owner as HTMLElement & {
+        update(patch: object): void;
+      };
+      const content = document.querySelector('#sales') as HTMLElement;
+      content.innerHTML = html;
+      region.update({ state: 'ready' });
+      for (let i = 0; i < 3; i++)
+        await new Promise((done) => requestAnimationFrame(done));
+      // The marks leave within a second, which a busy computer can miss.
+      if (hold)
+        for (const animation of [
+          ...region.getAnimations({ subtree: true }),
+          ...(region.shadowRoot?.getAnimations() ?? []),
+        ])
+          animation.pause();
+      const marks = [
+        ...(region.shadowRoot?.querySelectorAll(
+          'svg[data-dotquilt-changes] circle',
+        ) ?? []),
+      ].map((mark) => {
+        const box = mark.getBoundingClientRect();
+        return [box.x + box.width / 2, box.y + box.height / 2] as const;
+      });
+      const covered = [...content.querySelectorAll('[id]')]
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          return marks.some(
+            ([x, y]) =>
+              x > box.left && x < box.right && y > box.top && y < box.bottom,
+          );
+        })
+        .map(({ id }) => id);
+      return { covered, marks: marks.length };
+    },
+    [after, hold] as const,
+  );
 const overlay = (page: Page) =>
   page.locator('.owner').locator('svg[data-dotquilt-changes]');
 
@@ -83,12 +93,12 @@ test('marks show where a value changed, then leave', async ({ page }) => {
   );
 });
 
-/** Lands a refresh of one figure: where its marks begin, and where its text does. */
+/** Lands a refresh of one figure, held still: where its marks begin, and where its text does. */
 async function figure(page: Page, before: string, after: string, style = '') {
   const cell = (text: string) =>
     `<p style="font:600 28px/36px monospace"><b id="figure" style="${style}">${text}</b></p>`;
   await start(page, cell(before));
-  await land(page, cell(after));
+  await land(page, cell(after), true);
   return page.evaluate(() => {
     const host = document.querySelector('#figure') as HTMLElement;
     const box = host.getBoundingClientRect();
@@ -113,6 +123,14 @@ test('the first digits that did not change stay', async ({ page }) => {
   expect(change.from).toBeGreaterThanOrEqual(4);
   expect(change.from).toBeLessThan(5);
   expect(change).toMatchObject({ hidden: false, masked: true });
+  await page.evaluate(() => {
+    const { owner } = window.e2e;
+    for (const animation of [
+      ...owner.getAnimations({ subtree: true }),
+      ...(owner.shadowRoot?.getAnimations() ?? []),
+    ])
+      animation.play();
+  });
   await expect(overlay(page)).toHaveCount(0);
   await expect(page.locator('#figure')).toHaveCSS('mask-image', 'none');
 });
@@ -131,10 +149,8 @@ test('the first digits stay in a cell with borders, and so do the borders', asyn
   // While the marks cover the new digits.
   const cell = page.locator('#figure');
   await cell.evaluate((element) => {
-    for (const animation of element.getAnimations()) {
-      animation.pause();
+    for (const animation of element.getAnimations())
       animation.currentTime = 200;
-    }
   });
   const image = (await cell.screenshot()).toString('base64');
   const borders = await page.evaluate(async (image) => {
