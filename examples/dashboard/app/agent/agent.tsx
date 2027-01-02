@@ -41,9 +41,9 @@ const read = () =>
 /** The same field, rows and buttons, so nothing moves when they arrive. */
 function InvoicesPlaceholder() {
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <SkeletonBlock style={{ height: 32, borderRadius: 8 }} />
-      <ul className="grid gap-1">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
         {invoices.map((invoice) => (
           <li key={invoice.id} className="flex justify-between">
             <SkeletonLine
@@ -120,7 +120,7 @@ export function Agent() {
         </div>
       </header>
 
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Invoices</CardTitle>
@@ -155,7 +155,7 @@ export function Agent() {
               {failed ? (
                 <p>{loadError}</p>
               ) : (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   <Input
                     aria-label="Filter invoices"
                     placeholder="Filter invoices"
