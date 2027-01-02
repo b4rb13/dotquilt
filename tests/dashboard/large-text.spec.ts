@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // A phone with text at twice its size, and a narrow phone: the pages wrap, and
 // nothing has to be scrolled sideways.
-for (const path of ['/', '/agent', '/chat', '/lab'])
+for (const path of ['/', '/agent', '/charts', '/chat', '/lab', '/skeletons'])
   test(`${path} fits a phone with text twice as large`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(path);
@@ -30,6 +30,19 @@ test('the skeletons page fits a phone 320 pixels wide', async ({ page }) => {
     .first()
     .boundingBox();
   expect(avatar?.width).toBe(48);
+});
+
+test('a row of skeletons keeps all three with text twice as large', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/skeletons');
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  const row = page.getByLabel('Rows').locator('dotquilt-skeleton-block');
+  for (const column of [0, 1, 2])
+    await expect
+      .poll(async () => (await row.nth(column).boundingBox())?.width)
+      .toBeGreaterThan(60);
 });
 
 test('the agent page cuts no amount off with text twice as large', async ({
