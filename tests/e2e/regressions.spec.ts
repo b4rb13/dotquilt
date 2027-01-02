@@ -593,15 +593,16 @@ test('delay never hides a placeholder already on the page, only new ones', async
   page,
 }) => {
   await open(page, 'component=region');
+  // A delay far longer than a first frame takes in a busy browser.
   const result = await page.evaluate(() => {
     // Markup inserted as HTML is upgraded in place, as server markup is.
     const holder = document.createElement('div');
     document.body.append(holder);
     holder.innerHTML =
-      '<dotquilt-region state="pending" delay="400" aria-label="From markup"><dotquilt-skeleton-line slot="placeholder"></dotquilt-skeleton-line></dotquilt-region>';
+      '<dotquilt-region state="pending" delay="60000" aria-label="From markup"><dotquilt-skeleton-line slot="placeholder"></dotquilt-skeleton-line></dotquilt-region>';
     // A loader created by script (as a client-rendered app does).
     const created = document.createElement('dotquilt-region');
-    created.setAttribute('delay', '400');
+    created.setAttribute('delay', '60000');
     created.setAttribute('state', 'pending');
     created.setAttribute('aria-label', 'Created');
     holder.append(created);

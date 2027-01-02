@@ -265,6 +265,39 @@ const head = (
 - **`rows`:** count only the rows of data.
 - **Screen readers** skip the placeholder, so nobody hears the headings twice.
 
+### Fewer columns on a phone
+
+If your table hides columns on a small screen, give the placeholder a loader for each width, and show the right one with CSS. The server doesn't know the screen, so this is right from the first paint too, and only the loader on screen draws:
+
+```tsx
+<LoadingRegion
+  aria-label="Invoices"
+  state={invoices ? 'ready' : 'pending'}
+  placeholder={
+    <>
+      <TableLoader className="on-phone" rows={5} rowHeight={41} columns="text:2 number" />
+      <TableLoader className="on-desktop" rows={5} rowHeight={41} columns="text:2 text:2 badge number" />
+    </>
+  }
+>
+```
+
+```css
+.on-phone {
+  display: none;
+}
+@media (width < 640px) {
+  .on-phone {
+    display: block;
+  }
+  .on-desktop {
+    display: none;
+  }
+}
+```
+
+Use the width at which your table hides its columns.
+
 ### Lines between the rows
 
 The loader draws marks, not lines. If your rows have lines between them, let the region draw them too, and they stay where they are while the marks become words. Give the table its own background: it covers them as the real rows, with their own lines, come in.
@@ -280,6 +313,14 @@ The loader draws marks, not lines. If your rows have lines between them, let the
 ```
 
 `41px` is the loader's `rowHeight`, and `40px` the same without the line. Keep the tiled `linear-gradient`: Firefox draws a `repeating-linear-gradient` as wide bands when the line's colour is written in `oklch()`, as shadcn/ui's `--border` is.
+
+The lines belong to rows, so take them away when the region shows an error instead:
+
+```css
+.invoices-region:has([role='alert']) {
+  background: none;
+}
+```
 
 ### Line up with a header above
 
