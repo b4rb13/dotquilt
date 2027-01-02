@@ -79,7 +79,8 @@ test('the search shortcut shows only where there is a mouse', async ({
   browserName,
   page,
 }) => {
-  const key = (tab: typeof page) => tab.locator('button[data-open-modal] > kbd');
+  const key = (tab: typeof page) =>
+    tab.locator('button[data-open-modal] > kbd');
   await page.goto('/docs/theming/');
   await expect(key(page)).toBeVisible();
   // Playwright gives a touchscreen alone to Chromium only.
