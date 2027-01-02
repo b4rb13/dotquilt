@@ -156,3 +156,23 @@ test('the drawing in server markup is not taken for content', async ({
   await expect(page.locator('#stage > *')).toHaveCount(8);
   expect(warnings).toEqual([]);
 });
+
+test('habits from other skeleton libraries get a message', async ({ page }) => {
+  expect(
+    await warningsOf(page, () => {
+      const stage = document.getElementById('stage') as HTMLElement;
+      // A region with no state shows its content at once.
+      stage.innerHTML =
+        '<dotquilt-region loading><p>Text</p></dotquilt-region>' +
+        '<dotquilt-skeleton-block width="200" height="80"></dotquilt-skeleton-block>' +
+        '<dotquilt-skeleton-text count="3"></dotquilt-skeleton-text>' +
+        '<dotquilt-skeleton-circle size="40" title="Photo" data-width="1"></dotquilt-skeleton-circle>' +
+        '<dotquilt-typing-dots count="4"></dotquilt-typing-dots>';
+    }),
+  ).toEqual([
+    `Dotquilt unknown-option: loading="". ${link}unknown-option`,
+    `Dotquilt unknown-option: width="200". ${link}unknown-option`,
+    `Dotquilt unknown-option: height="80". ${link}unknown-option`,
+    `Dotquilt unknown-option: count="3". ${link}unknown-option`,
+  ]);
+});

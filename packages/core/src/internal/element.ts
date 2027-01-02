@@ -320,11 +320,17 @@ export abstract class ManagedElement<
       },
     });
     this.#motionChanged();
-    if (!this.showsContent) queueMicrotask(() => this.#checkContent());
+    queueMicrotask(() => this.#checkUse());
   }
   protected abstract upgrade(): void;
-  /** Content put inside a loader that only draws marks would never show. */
-  #checkContent(): void {
+  /** Habits from other skeleton libraries that would do nothing, in silence. */
+  #checkUse(): void {
+    // TypingDots does have a `count`.
+    for (const name of this.getAttributeNames())
+      if (/^((is-?)?loading|width|height|count)$/.test(name) && !(name in this))
+        this.report('unknown-option', name);
+    // Content put inside a loader that only draws marks would never show.
+    if (this.showsContent) return;
     // Server markup brings its own drawing, which a framework may wrap.
     if (this.querySelector('[data-dotquilt-static]')) return;
     for (const child of this.childNodes)
