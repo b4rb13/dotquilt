@@ -1,0 +1,116 @@
+---
+/** The calendar guide's month. Every replay brings other events, mostly on days that didn't wait. */
+import DemoFrame from '../DemoFrame.astro';
+
+const days = Array.from({ length: 30 }, (_, index) => index + 1);
+const guess = [3, 9, 12, 18, 24];
+---
+
+<DemoFrame aria-label="A calendar whose events load" data-state="pending" data-calendar-demo>
+  <dotquilt-region state="pending" aria-label="June 2027">
+    <ol slot="placeholder" class="month" style="--first: 2">
+      {days.map((day) => (
+        <li class="day">
+          <time datetime={`2027-06-${String(day).padStart(2, '0')}`}>{day}</time>
+          {guess.includes(day) && <dotquilt-skeleton-block class="event" />}
+        </li>
+      ))}
+    </ol>
+    <div data-month></div>
+  </dotquilt-region>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import { registerSkeletonBlock } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonBlock();
+
+  const answers: Record<number, string>[] = [
+    { 2: 'Sync', 9: 'Demo', 12: 'Lunch', 17: 'Ship', 24: 'Pay', 25: 'Trip' },
+    { 3: 'Ship', 8: 'Sync', 15: 'Plan', 18: 'Party', 29: 'Demo' },
+  ];
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-calendar-demo]',
+  )) {
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    const waiting = region?.querySelector('[slot=placeholder]');
+    const place = region?.querySelector('[data-month]');
+    if (!region || !waiting || !place) continue;
+    let loads = 0;
+    replayable(demo, async () => {
+      region.update({ state: 'pending' });
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const month = waiting.cloneNode(true) as HTMLElement;
+      month.removeAttribute('slot');
+      for (const block of month.querySelectorAll('dotquilt-skeleton-block'))
+        block.remove();
+      const events = answers[loads++ % answers.length] ?? {};
+      for (const [day, title] of Object.entries(events)) {
+        const event = document.createElement('p');
+        event.className = 'event';
+        event.textContent = title;
+        month.children[Number(day) - 1]?.append(event);
+      }
+      place.replaceChildren(month);
+      region.update({ state: 'ready' });
+    });
+  }
+</script>
+
+<style is:global>
+  [data-calendar-demo] .month {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 0;
+    padding: 0 1px 1px 0;
+    list-style: none;
+  }
+  [data-calendar-demo] .month li:first-child {
+    grid-column-start: var(--first);
+  }
+  [data-calendar-demo] .day {
+    min-height: 62px;
+    margin: 0 -1px -1px 0;
+    padding: 4px;
+    border: 1px solid var(--dq-line-2);
+  }
+  [data-calendar-demo] time {
+    display: block;
+    padding-inline: 2px;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--dq-muted);
+  }
+  [data-calendar-demo] .event {
+    display: block;
+    box-sizing: border-box;
+    height: 24px;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-calendar-demo] p.event {
+    padding-inline: 6px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--dq-accent) 16%, transparent);
+    font-size: 0.75rem;
+    line-height: 24px;
+    color: var(--dq-ink);
+  }
+  @media (width < 30rem) {
+    [data-calendar-demo] .day {
+      padding: 2px;
+    }
+    [data-calendar-demo] p.event {
+      padding-inline: 2px;
+      font-size: 0.6875rem;
+      text-overflow: clip;
+    }
+  }
+</style>

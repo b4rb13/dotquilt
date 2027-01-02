@@ -161,6 +161,7 @@ export default defineConfig({
             { label: 'Search and lists', slug: 'docs/guides/search' },
             { label: 'Long lists', slug: 'docs/guides/long-lists' },
             { label: 'Images', slug: 'docs/guides/images' },
+            { label: 'Calendars and boards', slug: 'docs/guides/calendars' },
             {
               label: 'Dialogs and drawers',
               slug: 'docs/guides/dialogs-and-drawers',

@@ -147,6 +147,7 @@ test('the docs sidebar keeps the recipes together', async ({ page }) => {
     'Search and lists',
     'Long lists',
     'Images',
+    'Calendars and boards',
     'Dialogs and drawers',
     'Testing',
     'Recharts',

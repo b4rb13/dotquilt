@@ -1,0 +1,88 @@
+---
+title: Calendars and boards
+description: A month that shows its days at once and loads only the events, and a task board whose columns stand while the cards come in. Nothing jumps to another day.
+head:
+  - tag: title
+    content: 'Calendar and kanban board skeletons | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import CalendarDemo from '../../../../components/demos/CalendarDemo.astro';
+import css from '../../../../../../../examples/site/calendar.css?raw';
+import html from '../../../../../../../examples/site/native/calendar.html?raw';
+import ts from '../../../../../../../examples/site/native/calendar.ts?raw';
+import react from '../../../../../../../examples/next/app/calendar/calendar.tsx?raw';
+import vue from '../../../../../../../examples/nuxt/app/docs/Calendar.vue?raw';
+import svelte from '../../../../../../../examples/sveltekit/src/lib/docs/Calendar.svelte?raw';
+import angular from '../../../../../../../examples/angular/src/app/docs/calendar.ts?raw';
+
+You know the days of a month before you ask the server anything. So show them straight away, and let only the events load.
+
+Replay it to get other events. They come on days that didn't wait, too:
+
+<CalendarDemo />
+
+## The code
+
+`Calendar` draws the same month twice: once with blocks on a few days, and once with the events.
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={react} lang="tsx" title="calendar.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vue} lang="vue" title="Calendar.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelte} lang="svelte" title="Calendar.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={angular} lang="angular-ts" title="calendar.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="index.html" />
+    <Code code={ts} lang="ts" title="calendar.ts" />
+  </TabItem>
+</Tabs>
+
+<Code code={css} lang="css" title="calendar.css" />
+
+A month in a `<table>`, or with an element around each week, works the same way.
+
+## What makes it feel right
+
+- **Every day stays where it is.** From version 0.6.0, Dotquilt sees that both months have the same days and hands each one over in place. For that, both need the same number of days, in the same order and with the same elements.
+- **A few blocks are enough.** You can't know which days have events. Four to six blocks say “events are coming”. One on every day says that the month is full.
+- **A wrong guess does no harm.** The block fades where it stands, and the event appears on its own day.
+- **The weeks keep their height.** `.event` gives the block and the event the same 24 pixels. Leave room for the events a day usually has.
+
+## When people change the month
+
+The next month has other days, so it is new content: set the region back to `pending`, with the new month's days in the placeholder. To load the same month again, use `refreshing` instead, and the events stay readable while you check for new ones.
+
+## Boards
+
+A task board works the other way round. You know its columns, but not how many cards each one has. Put the column names in the placeholder, with two or three cards under each:
+
+```html
+<dotquilt-region state="pending" aria-label="Board">
+  <div slot="placeholder" class="board">
+    <section class="column">
+      <h3>To do</h3>
+      <ul>
+        <li class="card">
+          <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+          <dotquilt-skeleton-circle></dotquilt-skeleton-circle>
+        </li>
+        <!-- One or two more cards -->
+      </ul>
+    </section>
+    <!-- Doing, Done -->
+  </div>
+  <!-- The real board: the same columns, with their real cards -->
+</dotquilt-region>
+```
+
+Cards hand over column by column. A longer column gets its extra cards at the end, and a shorter one loses some. Give the placeholder cards the same border and padding as the real ones, and each becomes its card in place.
+
+If every column has a request of its own, give each a region of its own too, as with the panels of a [dashboard](/docs/guides/dashboard-loading/).

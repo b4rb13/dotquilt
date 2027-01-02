@@ -32,6 +32,7 @@ const guides = [
   'search',
   'long-lists',
   'images',
+  'calendars',
   'dialogs-and-drawers',
   'testing',
   'other-frameworks',
