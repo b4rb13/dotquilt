@@ -6,4 +6,4 @@
  * This rule, part of the sheet itself, keeps them hidden until the release.
  */
 export const unstyledHold =
-  ':host(:state(unstyled)) > :not(slot){display:none!important}';
+  ':host(:state(unstyled))>:not(slot){display:none!important}';

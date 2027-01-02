@@ -32,6 +32,12 @@ export const typingSize = 'var(--dotquilt-dot-size,8px)';
 export const typingGap = 'var(--dotquilt-dot-gap,6px)';
 
 /** A line placeholder is two rows of marks tall, as in the spec's mockup. */
+/**
+ * Fills the container as a plain block does, less its own margins and insets,
+ * also where a block would shrink. Every engine knows the prefixed name of
+ * `stretch`; Firefox knows only that one.
+ */
+export const fillWidth = 'width:100%;width:-webkit-fill-available';
 export const lineHeight = `calc(2*(${markSize} + ${markGap}))`;
 /** How much of a line's last row may be missing, in px: no mark reaches into it. */
 export const spareRow = { dot: 2.2, square: 2.2, dash: 3 } as const;

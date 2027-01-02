@@ -16,7 +16,7 @@ export const textStyles: readonly string[] = /* @__PURE__ */ Object.freeze([
     // leaves no empty line behind.
     ':host(:not([state=pending])) .p{max-height:1lh}' +
     // Too long to copy into the mask: the field covers the text's own box.
-    ':host .p:has(.mask:empty){align-self:stretch;display:grid;max-height:none}:host([data-dotquilt-waiting])>svg,:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host > svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host > svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted}}',
+    ':host .p:has(.mask:empty){align-self:stretch;display:grid;max-height:none}:host([data-dotquilt-waiting])>svg,:host([data-custom][data-dotquilt-glyphs]) .mask{visibility:hidden}:host ::slotted([slot=placeholder]){display:none}:host>svg{width:100%;height:100%;overflow:visible}@media(forced-colors:active){:host>svg{display:none}:host .mask{visibility:inherit;clip-path:none;border:1px dotted}}',
 ]);
 // Static rules also apply while the element's external stylesheet loads
 // (`:state(unstyled)`); browsers without custom states ignore that part.
