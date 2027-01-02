@@ -4,17 +4,20 @@ import type { ChartVariant, TargetGeometry } from '../chart.js';
  * Where a chart library has really drawn its line, bars or points: what
  * `selector` finds in the region's content, measured in the loader's own box.
  * The marks then land on them exactly, with no scales, margins or axis widths
- * to repeat. Returns null when the content has no such shape.
+ * to repeat. Without a selector it takes the chart that is plain to see.
+ * Returns null when the content has no such shape.
  */
 export function drawnTarget(
   loader: HTMLElement,
   region: Element,
-  selector: string,
+  selector: string | undefined,
   variant: ChartVariant,
 ): TargetGeometry | null {
-  const shapes = [...region.querySelectorAll(selector)].filter(
-    (shape) => !shape.closest('[slot=placeholder]'),
-  );
+  const shapes = selector
+    ? [...region.querySelectorAll(selector)].filter(
+        (shape) => !shape.closest('[slot=placeholder]'),
+      )
+    : plainShapes(loader, region, variant);
   const first = shapes[0];
   if (!first) return null;
   const box = loader.getBoundingClientRect(),
@@ -49,6 +52,8 @@ export function drawnTarget(
     const { x, y, width, height } = shape.getBoundingClientRect();
     return { ...place(x, y), width: width / zoom, height: height / zoom };
   });
+  // Two series come one after the other; their bars stand side by side.
+  if (variant === 'bar') rects.sort((a, b) => a.x - b.x);
   return variant === 'bar'
     ? {
         kind: 'bar',
@@ -62,6 +67,85 @@ export function drawnTarget(
           y: y + height / 2,
         })),
       };
+}
+
+/**
+ * The line, bars or points that stand where the loader stood, when there is
+ * little doubt: one open line across most of it, or several shapes of one kind
+ * with the same foot and width, or the same size. An axis, a grid, an icon and
+ * stacked bars are none of these, and then the chart fades in as it is.
+ */
+function plainShapes(
+  loader: HTMLElement,
+  region: Element,
+  variant: ChartVariant,
+): Element[] {
+  const room = loader.getBoundingClientRect();
+  const found = [
+    ...region.querySelectorAll<SVGGraphicsElement>(
+      variant === 'line'
+        ? 'svg path,svg polyline'
+        : variant === 'bar'
+          ? 'svg rect,svg path'
+          : 'svg circle',
+    ),
+  ].flatMap((shape) => {
+    if (shape.closest('[slot],defs,clipPath,mask,marker,symbol')) return [];
+    const box = extent(shape),
+      width = box.right - box.left,
+      height = box.bottom - box.top,
+      x = (box.left + box.right) / 2,
+      y = (box.top + box.bottom) / 2;
+    return x < room.left ||
+      x > room.right ||
+      y < room.top - room.height / 2 ||
+      y > room.bottom + room.height / 2
+      ? []
+      : [{ shape, ...box, width, height }];
+  });
+  if (variant === 'line') {
+    const lines = found.filter(({ shape, width, height }) => {
+      const { fill, stroke } = getComputedStyle(shape);
+      return (
+        width > room.width / 2 &&
+        // Flat is an axis, and a grid is many lines in one path.
+        height > 8 &&
+        fill === 'none' &&
+        stroke !== 'none' &&
+        !/.[mz]/i.test(shape.getAttribute('d') ?? '')
+      );
+    });
+    const widest = Math.max(...lines.map(({ width }) => width));
+    return lines
+      .filter(({ width }) => width > widest - 1)
+      .slice(0, 1)
+      .map(({ shape }) => shape);
+  }
+  type Found = (typeof found)[number];
+  const alike = (a: Found, b: Found) =>
+    Math.abs(a.width - b.width) < 1.5 &&
+    Math.abs(variant === 'bar' ? a.bottom - b.bottom : a.height - b.height) <
+      1.5;
+  let best: Found[] = [];
+  for (const shape of found) {
+    if (best.includes(shape) || shape.height < 1) continue;
+    const group = found.filter((other) => alike(shape, other));
+    if (group.length > best.length) best = group;
+  }
+  const stacked =
+    variant === 'bar' &&
+    found.some((other) =>
+      best.some(
+        (bar) =>
+          Math.abs(other.left - bar.left) < 1.5 &&
+          Math.abs(other.width - bar.width) < 1.5 &&
+          Math.abs(other.bottom - bar.top) < 3 &&
+          other.height > 1,
+      ),
+    );
+  return best.length < (variant === 'bar' ? 2 : 3) || stacked
+    ? []
+    : best.map(({ shape }) => shape);
 }
 
 /**

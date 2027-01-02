@@ -49,6 +49,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const svgns = 'http://www.w3.org/2000/svg';
 
 interface Atom {
+  readonly element?: Element;
   readonly kind: Kind | 'run';
   readonly box: Box;
   /** A box with text in it: a card, a badge, a button. */
@@ -594,6 +595,7 @@ function contentBoxes(
         r,
       };
       atoms.push({
+        element,
         kind: round(box) ? 'round' : 'box',
         box,
         text,
@@ -1151,6 +1153,22 @@ export function planMorph(
     Math.abs(a.y - b.y) + Math.abs(a.w - b.w) < 3 &&
     Math.abs(a.x - b.x) < (Math.abs(a.w - b.w) < 0.5 ? 80 : 3);
   const shownBefore = (run: Box) => said.some((other) => same(run, other));
+  // So does a button or a logo it shows, but not a frame around a loader.
+  const shapes = contentBoxes(
+    roots,
+    origin,
+    Number.POSITIVE_INFINITY,
+    region,
+    clips,
+    new Set(participants),
+    [],
+  ).filter(
+    ({ element }) => !participants.some((loader) => element?.contains(loader)),
+  );
+  const stays = (box: Box) =>
+    shapes.some(
+      ({ box: other }) => same(box, other) && Math.abs(box.h - other.h) < 3,
+    );
   // A table loader is one element, so its rows pair by where they are drawn.
   const table = list ? undefined : tableLoader(participants);
   const rows = table
@@ -1221,7 +1239,7 @@ export function planMorph(
     participants
       .filter((other) => other.localName === 'dotquilt-skeleton-block')
       .map(place),
-  ).filter((atom) => open(atom.box));
+  ).filter((atom) => open(atom.box) && !stays(atom.box));
 
   // Fewer lines than the table had rows: a message took its place.
   const emptied = !!table && !rows.length && runs.length < loaderRows.length;
@@ -2041,7 +2059,7 @@ export function createMorph(
         ? span
         : front(region.offsetWidth, content.offsetHeight);
     const at =
-      -edge + (reach + 2 * edge) * sine((p - wipeStart) / (1 - wipeStart));
+      -edge + (reach + 3 * edge) * sine((p - wipeStart) / (1 - wipeStart));
     const wipe = (from: string, to: string, shift: number) =>
       `linear-gradient(${plan.rtl ? 256 : 104}deg,${from} ${(at - edge - shift).toFixed(1)}px,${to} ${(at - shift).toFixed(1)}px)`;
     progress = p;
@@ -2058,11 +2076,13 @@ export function createMorph(
         height: `${(height + frame).toFixed(1)}px`,
       });
     reveal(wipe('#000', '#0000', contentOffset));
-    conceal(wipe('#0000', '#000', placeholderOffset), {
+    // The placeholder goes an edge later: where both show the same heading, one
+    // of them is always there in full, so it never gets paler.
+    conceal(wipe('#0000', '#000', placeholderOffset + edge), {
       ...apart(room),
       clipPath: `inset(-40px -40px ${(before + room - height - 40 * Number(height >= before)).toFixed(1)}px)`,
     });
-    extras.draw(p, height + frame, wipe('#0000', '#000', 0));
+    extras.draw(p, height + frame, wipe('#0000', '#000', edge));
     for (const { fade, begin, end } of leaving)
       fade({ opacity: 1 - sine((p - begin) / (end - begin)) });
     for (const shell of shells) {

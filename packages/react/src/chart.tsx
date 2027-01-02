@@ -50,7 +50,8 @@ export interface ChartLoaderProps extends HostProps<NativeChartLoader> {
   preset?: ChartPreset | undefined;
   /**
    * A CSS selector for the line, bars or points in the region's content, such
-   * as `.recharts-line-curve`, for the handoff.
+   * as `.recharts-line-curve`. Without one, a single line, plain bars or
+   * points in SVG are found anyway.
    */
   target?: string | undefined;
   /**

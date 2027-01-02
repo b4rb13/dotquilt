@@ -61,7 +61,10 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
    * it.
    */
   readonly preset = input<ChartPreset>();
-  /** A CSS selector for the line, bars or points in the region's content. */
+  /**
+   * A CSS selector for the line, bars or points in the region's content.
+   * Without one, a single line, plain bars or points in SVG are found anyway.
+   */
   readonly target = input<string>();
   /**
    * How many bars it draws for `variant="bar"`, or groups of points for

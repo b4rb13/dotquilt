@@ -131,6 +131,82 @@ test('points land on the middle of each shape', async ({ page }) => {
   });
 });
 
+// Without a selector, the chart that is plain to see is the target.
+const wave = '<path d="M40 80L140 50L240 20" fill="none" stroke="teal"/>';
+const columns = [
+  [20, 40],
+  [80, 20],
+  [140, 70],
+]
+  .map(
+    ([x, y]) =>
+      `<rect x="${x}" y="${y}" width="30" height="${100 - Number(y)}"/>`,
+  )
+  .join('');
+for (const [name, variant, shapes, count] of [
+  [
+    'a line among its axis, grid and area',
+    'line',
+    `<path d="M40 100H260" stroke="gray" fill="none"/><path d="M40 20H260M40 60H260" stroke="gray" fill="none"/><path d="M40 80L240 20V100H40Z" fill="teal"/>${wave}`,
+    65,
+  ],
+  ['bars of one width on one foot', 'bar', columns, 3],
+  [
+    'points of one size',
+    'scatter',
+    [50, 110, 170]
+      .map((x) => `<circle cx="${x}" cy="${x / 2}" r="4"/>`)
+      .join(''),
+    3,
+  ],
+  // Nothing of these is the chart's own line, bars or points for certain.
+  [
+    'no axis or grid',
+    'line',
+    '<path d="M0 100H300M0 50H300" stroke="gray" fill="none"/><path d="M0 110H300" stroke="gray" fill="none"/>',
+    0,
+  ],
+  [
+    'no small icon',
+    'line',
+    '<path d="M4 20L12 4L20 20" stroke="teal" fill="none"/>',
+    0,
+  ],
+  [
+    'no stacked bars',
+    'bar',
+    `${columns}<rect x="20" y="20" width="30" height="20"/><rect x="80" y="5" width="30" height="15"/>`,
+    0,
+  ],
+  ['no single box', 'bar', '<rect width="300" height="120"/>', 0],
+] as const)
+  test(`without a target, a chart finds ${name}`, async ({ page }) => {
+    const { input, codes } = await inputOf(page, {
+      variant,
+      target: '',
+      svg: svg(shapes),
+    });
+    const { points, bars } = input as { points?: unknown[]; bars?: unknown[] };
+    expect((points ?? bars)?.length).toBe(count);
+    expect(codes).toEqual([]);
+  });
+
+test('bars of two series keep their order from side to side', async ({
+  page,
+}) => {
+  const { input } = await inputOf(page, {
+    variant: 'bar',
+    target: '',
+    svg: svg(
+      [20, 120, 50, 150]
+        .map((x) => `<rect x="${x}" y="40" width="28" height="60"/>`)
+        .join(''),
+    ),
+  });
+  const { bars } = input as { bars: { x: number }[] };
+  expect(bars.map(({ x }) => x)).toEqual([20, 50, 120, 150]);
+});
+
 test('a selector that finds nothing in a drawn chart says so', async ({
   page,
 }) => {
@@ -260,6 +336,7 @@ test.describe('bars', () => {
 for (const [name, attributes, provided] of [
   ['the selector finds', 'target=".curve"', false],
   ['a provider gives', '', true],
+  ['it finds by itself', '', false],
   ['the selector finds, in a padded box', 'target=".curve" data-padded', false],
 ] as const)
   test(`beside a line of text, a chart's marks land on the line ${name}`, async ({

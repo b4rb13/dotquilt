@@ -146,7 +146,7 @@ With its request, an error message, and what happens when it loads again:
   </TabItem>
 </Tabs>
 
-Without a target, the chart fades in over the marks instead.
+Without a target, the loader looks for the chart itself (from 0.6.0): one open line across most of its width, bars of one width on one foot, or points of one size. Name a target when your chart has several lines or stacked bars. When nothing is plain to see, the chart fades in over the marks.
 
 ## In a card
 
@@ -231,7 +231,7 @@ Try them in the [playground](/playground/?component=chart): the code follows eve
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `variant` | `variant` | `line` \| `bar` \| `scatter` | `line` | The kind of chart it stands in for. It shapes the skeleton and the handoff. Before 0.5.0 every variant waited as a line, unless given the `bars` or `scatter` [animation](#animations). |
-| `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. See [Charts from a library](#charts-from-a-library). |
+| `target` | `target` | string | | From 0.5.0: a CSS selector for the line, bars or points your chart library draws. From 0.6.0 a plain chart is found without one. See [Charts from a library](#charts-from-a-library). |
 | `bars` | `bars` | 1–40 | `10` | From 0.5.0: how many bars `variant="bar"` draws, or groups of points for `scatter`. Give it your chart's number and each bar becomes a real one. A narrow chart draws fewer. |
 | | `targetProvider` | function | | Where the real chart is, for a chart whose shapes a selector can't find. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. |

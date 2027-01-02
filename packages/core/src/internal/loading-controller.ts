@@ -888,13 +888,14 @@ export abstract class LoadingController<
     const rtl = getComputedStyle(content).direction === 'rtl';
     const { edge } = morphTiming;
     // Twice the layer and the front's own width, so the front starts just
-    // outside one side and ends just outside the other.
-    const wipe = (from: string, to: string) => ({
+    // outside one side and ends just outside the other. The placeholder's is
+    // `late`: where both show the same heading, it doesn't get paler.
+    const wipe = (from: string, to: string, late = 0) => ({
       opacity: [1, 1],
       maskImage: Array(2).fill(
-        `linear-gradient(${rtl ? 270 : 90}deg,${from} calc(50% - ${edge}px),${to} 50%)`,
+        `linear-gradient(${rtl ? 270 : 90}deg,${from} calc(50% - ${edge + late}px),${to} calc(50% - ${late}px))`,
       ),
-      maskSize: Array(2).fill(`calc(200% + ${2 * edge}px) 100%`),
+      maskSize: Array(2).fill(`calc(200% + ${3 * edge}px) 100%`),
       maskPosition: rtl ? ['0 0', '100% 0'] : ['100% 0', '0 0'],
     });
     const timing = {
@@ -903,7 +904,7 @@ export abstract class LoadingController<
       fill: 'both' as const,
     };
     return {
-      outgoing: placeholder.animate(wipe('#0000', '#000'), timing),
+      outgoing: placeholder.animate(wipe('#0000', '#000', edge / 2), timing),
       incoming: content.animate(wipe('#000', '#0000'), timing),
       extra: [],
     };

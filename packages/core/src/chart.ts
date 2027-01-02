@@ -96,9 +96,7 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     const { variant, target, owner } = this;
     const read =
       provider ??
-      (target && owner
-        ? () => drawnTarget(this, owner, target, variant)
-        : undefined);
+      (owner ? () => drawnTarget(this, owner, target, variant) : undefined);
     return (bounds, report) => {
       const input = chartProjection(
         read,
@@ -170,7 +168,8 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
 
   /**
    * A CSS selector for the line, bars or points in the region's content, such
-   * as `.recharts-line-curve`. A `targetProvider` takes precedence.
+   * as `.recharts-line-curve`. Without one, a single line, plain bars or
+   * points in SVG are found anyway. A `targetProvider` takes precedence.
    */
   get target(): string | undefined {
     return this.getAttribute('target') || undefined;
