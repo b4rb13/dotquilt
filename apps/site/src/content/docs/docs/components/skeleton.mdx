@@ -7,6 +7,8 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import ComponentCard from '../../../../components/ComponentCard.astro';
+import ComponentCards from '../../../../components/ComponentCards.astro';
 import Preview from '../../../../components/Preview.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import memberCard from '../../../../../../../examples/site/react/member-card.tsx?raw';
@@ -67,6 +69,23 @@ Put a skeleton in a region's `placeholder` slot and size it with CSS like any ot
   </TabItem>
 </Tabs>
 
+### Images that keep their shape
+
+Give a SkeletonBlock the image's own class, or the same `aspect-ratio`. Until 0.5.0 it also needs `height: auto`: without it a block stays one row of marks high.
+
+```css
+.photo {
+  aspect-ratio: 4 / 3;
+  height: auto;
+}
+```
+
+```html
+<dotquilt-skeleton-block class="photo"></dotquilt-skeleton-block>
+```
+
+Data that has arrived doesn't mean the photo has. [Images](/docs/guides/images/) shows how to keep the block until the file is there.
+
 ### Matching your text's line height
 
 Give SkeletonText the text's own class, or its font and line height, and set `fit="text"` (from 0.5.0). A placeholder of three lines is then exactly as tall as three lines of text, each in the middle of its line. A heading gets more rows of marks than body text, so the placeholder already looks like the page:
@@ -109,27 +128,48 @@ In a virtual list or an infinite scroll, put a skeleton straight into each row t
 
 - **Fix the row's height** in CSS, so a row is as tall with its data as without it and the scroll position stays put.
 - **In a virtual list,** wait a moment after each scroll before loading, about 100 ms, so rows that only fly past aren't requested.
-- **In an infinite scroll,** end the list with two or three skeleton rows, and load the next page when they come into view.
+- **In an infinite scroll,** end the list with two or three skeleton rows, and load the next page when they come into view. Or give each page a region of its own, as in [Long lists](/docs/guides/long-lists/).
 
 The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) has both, tested: 10,000 rows with TanStack Virtual, and a list that loads page by page.
 
 ## Elements
 
-| Element | Component | Use |
-| --- | --- | --- |
-| `<dotquilt-skeleton-block>` | `SkeletonBlock` | images, charts and other rectangles |
-| `<dotquilt-skeleton-line>` | `SkeletonLine` | one line of text |
-| `<dotquilt-skeleton-circle>` | `SkeletonCircle` | avatars and icons; under 45 px its dots shrink with it, so it stays round (from 0.5.0) |
-| `<dotquilt-skeleton-text>` | `SkeletonText` | a paragraph of lines |
+<ComponentCards pairs>
+<ComponentCard loader="block">
+**SkeletonBlock**\
+`<dotquilt-skeleton-block>`\
+Images, charts and other rectangles.
+</ComponentCard>
+
+<ComponentCard loader="line">
+**SkeletonLine**\
+`<dotquilt-skeleton-line>`\
+One line of text.
+</ComponentCard>
+
+<ComponentCard loader="circle">
+**SkeletonCircle**\
+`<dotquilt-skeleton-circle>`\
+Avatars and icons. Under 45 px its dots shrink with it, so it stays round (from 0.5.0).
+</ComponentCard>
+
+<ComponentCard loader="paragraph">
+**SkeletonText**\
+`<dotquilt-skeleton-text>`\
+A paragraph of lines.
+</ComponentCard>
+</ComponentCards>
 
 ## Options
+
+Try them in the [playground](/playground/?component=skeleton): the code follows every change.
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `mark` | `dot` \| `dash` \| `square` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | The shape of each mark. Dashes suit text lines; squares stay crisp at small sizes. |
 | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the marks. |
 | `speed` | number | `1` | How fast the idle glow moves, from above 0 up to 4. |
-| `pointer-response` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
+| `pointer-response` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
 | `lines` | number | `3` | SkeletonText only: how many lines, up to 50. |
 | `fit` | `none` \| `text` | `none` | SkeletonText only, from 0.5.0: `text` makes each line as tall as a line of the text around it, with as many rows of marks as cover its letters. |
 | (property) `widths` | number[] | last line 0.6 | SkeletonText only: each line's length as a share of the width, from above 0 to 1. Set it as a property, or as the `widths` prop in a framework package. |
@@ -140,7 +180,7 @@ The [API reference](/docs/api/#skeletonblock) lists every attribute, property, e
 
 ## Animations
 
-Import alternatives from `dotquilt/animations/skeleton` and pass them as `animations`.
+Import alternatives from `dotquilt/animations/skeleton` and pass them as `animations`. [See them all at work](/docs/guides/custom-animations/#skeleton).
 
 | Phase | Default | Also available | Options |
 | --- | --- | --- | --- |

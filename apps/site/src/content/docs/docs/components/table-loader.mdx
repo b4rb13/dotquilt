@@ -16,6 +16,7 @@ import tableSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/In
 import tableAngular from '../../../../../../../examples/angular/src/app/docs/invoice-table.ts?raw';
 import tableHtml from '../../../../../../../examples/site/native/invoice-table.html?raw';
 import tableTs from '../../../../../../../examples/site/native/invoice-table.ts?raw';
+import pagedTsx from '../../../../../../../examples/site/react/paged-invoices.tsx?raw';
 import dataTs from '../../../../../../../examples/site/data.ts?raw';
 
 TableLoader is Dotquilt's table skeleton loader: it holds the place of a table. Each cell shows a short bar of marks shaped like what the column holds, with a glow drifting across. When the data arrives, each cell's marks gather into the text in its place, then the rows wipe in as the marks leave.
@@ -58,7 +59,19 @@ Describe the columns and set how many rows to show. The handoff reads your real 
   </TabItem>
 </Tabs>
 
+The header loads with the rows here, which suits a table that loads once. If yours searches, sorts or pages, [keep the header still above the region](#line-up-with-a-header-above).
+
 With a `targetProvider`, the table uses the `rows` handoff instead: each cell's marks form its characters, glyph by glyph, and the rows you pass as the region's **reveal targets** settle in one after another.
+
+### Paging, sorting and searching
+
+With pagination, a search or a new order, keep the rows on screen while the next ones load: set the state to `refreshing` instead of `pending`. The header and the old rows stay readable, a row of marks above the table shows that something is loading, and nothing jumps. Only the first load shows the placeholder:
+
+<Code code={pagedTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="PagedInvoices.tsx" />
+
+It works the same in every framework: `pending` until the first rows are there, `refreshing` while others load over them, then `ready`. With TanStack Query, `placeholderData: keepPreviousData` keeps the old rows for you. To keep the page and the order in the URL, see [Next.js](/docs/guides/react/#paging-and-sorting-through-the-url), [Nuxt](/docs/guides/vue/#nuxt) or [SvelteKit](/docs/guides/svelte/#paging-and-sorting).
+
+When the old rows would be wrong, such as after a change of account, go back to `pending`. To keep the header on screen then too, [give it a table of its own](#line-up-with-a-header-above).
 
 ### When the real table is longer or shorter
 
@@ -70,9 +83,11 @@ You rarely know how many rows will arrive. The handoff pairs the placeholder's r
 
 It counts every visible `<tr>` or `role="row"`, header included. So count the header row in `rows`, as the example above does: five for a header and four invoices. The heights then match from the start. Leave the header out of the count when it sits outside the region, or is visually hidden in it.
 
+`rowHeight` is one whole row, with the line under it. In most tables a cell of 40 px with a 1 px border makes a row of 41 px, so `rowHeight={41}`; with 40, a table of six rows grows by 6 px when it arrives. To be sure, measure a `<tr>` in your browser's developer tools.
+
 ### Line up with a header above
 
-When a table searches, sorts or pages, keep its header outside the region, in a table of its own with the same column widths: the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
+While a table is `refreshing`, its header stays on screen with its rows. To show the header during the first load too, or whenever you go back to `pending`, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
 
 When the header stays put above the region, give the loader about the padding your cells have, so the marks start under the header's words, and the line your first row has:
 
@@ -89,21 +104,23 @@ The line adds a pixel to the loader's height. The first and last columns then li
 
 ## Options
 
+Try them in the [playground](/playground/?component=table): the code follows every change.
+
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100. |
-| `row-height` | `rowHeight` | number | `32` | Row height in pixels. |
+| `rows` | `rows` | number | `5` | How many rows to show, counting the header row if the region shows one. Up to 100, and up to 1,000 cells: 50 rows with 20 columns. |
+| `row-height` | `rowHeight` | number | `32` | Height of one row in pixels, its border included. |
 | | `columns` | `{ kind, width? }[]` | three text columns | What each column holds (`text`, `number`, `badge` or `date`) and its share of the width. Up to 20. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` \| a [custom mark](/docs/guides/custom-marks/)'s name | `dot` | Dashes suit table rows well. A custom mark draws one row of marks per cell. |
 | `speed` | `speed` | number | `1` | How fast the glow moves. |
-| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
+| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the field. |
 
 The [API reference](/docs/api/#tableloader) lists every attribute, property, event, CSS part and custom property of `<dotquilt-table-loader>`, with their React, Vue, Svelte and Angular names.
 
 ## Animations
 
-Import alternatives from `dotquilt/animations/table` and pass them as `animations`.
+Import alternatives from `dotquilt/animations/table` and pass them as `animations`. [See them all at work](/docs/guides/custom-animations/#tableloader).
 
 | Phase | Default | Also available |
 | --- | --- | --- |

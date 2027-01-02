@@ -216,3 +216,111 @@ test('a long prompt wraps, and the keyboard can scroll it', async ({
     .poll(() => box.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(1000);
 });
+
+test('a reply and its waiting bubble share one width limit', async ({
+  page,
+}) => {
+  // The docs' text width used to win over the reply's own limit, so the bubble
+  // stopped short of it, with the dots outside.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/examples/');
+  const reply = page
+    .getByRole('group', { name: 'Assistant reply' })
+    .filter({ hasText: 'It was sent on' })
+    .locator('> p');
+  await reply.scrollIntoViewIfNeeded();
+  const [limit, share] = await reply.evaluate((element) => [
+    getComputedStyle(element).maxWidth,
+    element.getBoundingClientRect().width /
+      (element.parentElement?.getBoundingClientRect().width ?? 0),
+  ]);
+  expect(limit).toBe('88%');
+  expect(share).toBeLessThan(0.89);
+});
+
+test("the dots behind an example don't show through its frame", async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const frame = page.locator('.ui .rounded-xl.border').first();
+  await expect(frame).toHaveCSS('background-image', /radial-gradient/);
+  await expect(frame).toHaveCSS('background-clip', 'padding-box');
+});
+
+test('no card changes its height when its content arrives', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/examples/');
+  // The page registers its loaders one kind at a time, regions last.
+  await page.waitForFunction(() => customElements.get('dotquilt-region'));
+  const moved = await page.evaluate(async () => {
+    const settled = () => new Promise((done) => setTimeout(done, 100));
+    const cards = [...document.querySelectorAll('[data-recipe]')];
+    const moved: string[] = [];
+    for (const card of cards) {
+      const owner = card.querySelector<
+        HTMLElement & { update(options: object): void }
+      >('[data-owner]');
+      if (!owner) continue;
+      const height = () => owner.getBoundingClientRect().height;
+      owner.update({ state: 'pending', cycle: 'height' });
+      await settled();
+      const waiting = height();
+      if (owner.dataset.value) owner.textContent = owner.dataset.value;
+      owner.update({ state: 'ready' });
+      await settled();
+      if (Math.abs(height() - waiting) > 0.5)
+        moved.push(`${card.id}: ${waiting} to ${height()}`);
+    }
+    return { cards: cards.length, moved };
+  });
+  expect(moved.cards).toBeGreaterThan(15);
+  expect(moved.moved).toEqual([]);
+});
+
+test('the area chart is filled, and its points are where the marks land', async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const area = page.locator('#chart-terrain svg path').first();
+  await expect(area).toHaveAttribute('d', /Z$/);
+  const same = await page.evaluate(() => {
+    const line = document
+      .querySelector('#chart-terrain svg path[stroke]')
+      ?.getAttribute('d');
+    const values = document.querySelector<HTMLElement>(
+      '#chart-terrain [data-values]',
+    )?.dataset.values;
+    return [line?.match(/[ML]/g)?.length, JSON.parse(values ?? '[]').length];
+  });
+  expect(same[0]).toBe(same[1]);
+});
+
+test('each filter of the places finds its own, with their own pictures', async ({
+  page,
+}) => {
+  await page.goto('/examples/');
+  const places = page.locator('#stays');
+  const pictures = places.getByRole('img', { name: /, drawn$/ });
+  const seen = new Set<string>();
+  for (const [near, one] of [
+    ['Lake', 'Cabin above the lake'],
+    ['Sea', 'Beach hut'],
+    ['City', 'Loft by the station'],
+  ] as const) {
+    await places.getByRole('button', { name: near, exact: true }).click();
+    await expect(
+      pictures.and(page.getByRole('img', { name: `${one}, drawn` })),
+    ).toBeVisible();
+    await expect(pictures).toHaveCount(6);
+    // What each is drawn with: two alike would be one picture under two names.
+    for (const drawing of await pictures.evaluateAll((all) =>
+      all.map((svg) =>
+        [...svg.querySelectorAll('[d]')].map((e) => e.getAttribute('d')).join(),
+      ),
+    ))
+      seen.add(drawing);
+  }
+  expect(seen.size).toBe(18);
+});

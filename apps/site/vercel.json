@@ -16,6 +16,181 @@
       "source": "/changelog/",
       "destination": "/docs/changelog/",
       "permanent": true
+    },
+    {
+      "source": "/(getting-started|quick-start|install|installation|docs/getting-started|docs/quick-start|docs/quickstart|docs/install|docs/setup|docs/usage)(/?)",
+      "destination": "/docs/installation/",
+      "permanent": false
+    },
+    {
+      "source": "/(docs/introduction|docs/intro|docs/overview)(/?)",
+      "destination": "/docs/",
+      "permanent": false
+    },
+    {
+      "source": "/(components|docs/components|docs/components/skeletons|docs/components/skeleton-block|docs/components/skeleton-line|docs/components/skeleton-circle|docs/components/skeleton-text|docs/skeleton|docs/skeleton-text|docs/skeletons)(/?)",
+      "destination": "/docs/components/skeleton/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(text-loader|chart-loader|table-loader|typing-dots|loading-region)(/?)",
+      "destination": "/docs/components/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(region|components/region|components/regions|components/loading)(/?)",
+      "destination": "/docs/components/loading-region/",
+      "permanent": false
+    },
+    {
+      "source": "/(guides|docs/guides)(/?)",
+      "destination": "/docs/guides/react/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(react|vue|svelte|angular|astro|html)(/?)",
+      "destination": "/docs/guides/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/nextjs|guides/next|nextjs)(/?)",
+      "destination": "/docs/guides/react/#nextjs-app-router",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/suspense|suspense)(/?)",
+      "destination": "/docs/guides/react/#suspense",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/shadcn|guides/shadcn-ui|shadcn)(/?)",
+      "destination": "/docs/guides/react/#shadcnui",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/nuxt|nuxt)(/?)",
+      "destination": "/docs/guides/vue/#nuxt",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/sveltekit|sveltekit)(/?)",
+      "destination": "/docs/guides/svelte/#sveltekit",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/htmx|htmx)(/?)",
+      "destination": "/docs/guides/html/#with-htmx",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/turbo|guides/hotwire|guides/rails|turbo|hotwire|rails)(/?)",
+      "destination": "/docs/guides/html/#with-turbo-and-rails",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/tailwindcss|guides/tailwind-css|tailwind)(/?)",
+      "destination": "/docs/guides/tailwind/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/ssr|ssr)(/?)",
+      "destination": "/docs/guides/server-rendering/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/accessibility|accessibility|a11y|guides/a11y|guides/reduced-motion)(/?)",
+      "destination": "/docs/guides/motion/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/animations|animations)(/?)",
+      "destination": "/docs/guides/custom-animations/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(guides/dark-mode|guides/theming|dark-mode)(/?)",
+      "destination": "/docs/theming/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(api-reference|reference|props)(/?)",
+      "destination": "/docs/api/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(migration|guides/migration|guides/upgrading)(/?)",
+      "destination": "/docs/upgrading/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(faq|troubleshooting)(/?)",
+      "destination": "/docs/guides/troubleshooting/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(playground|examples)(/?)",
+      "destination": "/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(recharts|chartjs|csp|custom-marks|custom-animations|dashboard-loading|dialogs-and-drawers|hover-effects|images|long-lists|motion|mui|other-frameworks|search|server-rendering|skeleton-or-spinner|tanstack-table|testing|ui-sdk)(/?)",
+      "destination": "/docs/guides/:page/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(table|components/table)(/?)",
+      "destination": "/docs/components/table-loader/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(chart|charts|components/chart)(/?)",
+      "destination": "/docs/components/chart-loader/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(text|components/text)(/?)",
+      "destination": "/docs/components/text-loader/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(echarts|guides/echarts)(/?)",
+      "destination": "/docs/guides/chartjs/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(tanstack|guides/tanstack)(/?)",
+      "destination": "/docs/guides/tanstack-table/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(hover|guides/hover)(/?)",
+      "destination": "/docs/guides/hover-effects/",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(cdn|guides/cdn)(/?)",
+      "destination": "/docs/guides/html/#without-a-bundler",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:page(preact|solid|lit|alpinejs)(/?)",
+      "destination": "/docs/guides/other-frameworks/#:page",
+      "permanent": false
+    },
+    {
+      "source": "/docs/guides/:page(preact|solid|lit|alpinejs)(/?)",
+      "destination": "/docs/guides/other-frameworks/#:page",
+      "permanent": false
+    },
+    {
+      "source": "/docs/(alpine|guides/alpine)(/?)",
+      "destination": "/docs/guides/other-frameworks/#alpinejs",
+      "permanent": false
+    },
+    {
+      "source": "/blog(/?)",
+      "destination": "/articles/",
+      "permanent": false
     }
   ],
   "headers": [

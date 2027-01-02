@@ -6,8 +6,9 @@ head:
     content: Skeleton loaders with a strict Content Security Policy | Dotquilt
 ---
 
-import { Code } from '@astrojs/starlight/components';
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import hashesTs from '../../../../../../../examples/site/style-hashes.ts?raw';
+import reactHashesTs from '../../../../../../../examples/site/react-style-hashes.ts?raw';
 
 Dotquilt draws everything with CSS and never uses inline `style` attributes, so it works under a strict Content Security Policy. Choose how its stylesheets are allowed with `stylePolicy`, and pass the same policy to every loader and region on the page.
 
@@ -15,25 +16,63 @@ Dotquilt draws everything with CSS and never uses inline `style` attributes, so 
 
 Generate a fresh nonce for every request, send it in your `Content-Security-Policy` header, and pass it to each component:
 
-```tsx
-<LoadingRegion
-  stylePolicy={{ mode: 'inline', nonce }}
-  placeholder={<SkeletonText stylePolicy={{ mode: 'inline', nonce }} />}
->
-```
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    const policy = { mode: 'inline', nonce } as const;
+
+    <LoadingRegion
+      aria-label="Team"
+      state="pending"
+      stylePolicy={policy}
+      placeholder={<SkeletonText stylePolicy={policy} />}
+    />
+    ```
+
+    In Next.js, [make the nonce in `proxy.ts`](https://nextjs.org/docs/app/guides/content-security-policy), read it in a Server Component with `headers()`, and pass it down.
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <script setup lang="ts">
+    const { nonce } = defineProps<{ nonce: string }>();
+    const policy = { mode: 'inline', nonce } as const;
+    </script>
+
+    <template>
+      <LoadingRegion aria-label="Team" state="pending" :style-policy="policy">
+        <template #placeholder><SkeletonText :style-policy="policy" /></template>
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <script lang="ts">
+    let { nonce }: { nonce: string } = $props();
+    const policy = $derived({ mode: 'inline', nonce } as const);
+    </script>
+
+    <LoadingRegion aria-label="Team" state="pending" stylePolicy={policy}>
+      {#snippet placeholder()}<SkeletonText stylePolicy={policy} />{/snippet}
+    </LoadingRegion>
+    ```
+
+    SvelteKit makes a nonce of its own, but writes it only into `app.html`: no component can read it. With SvelteKit's `csp` option, use [external stylesheets](#external-stylesheets) instead. SvelteKit also writes `style` attributes of its own, which need `style-src-attr 'unsafe-inline'`; Dotquilt doesn't.
+  </TabItem>
+  <TabItem label="Angular">
+    Provide your app's nonce as [`CSP_NONCE`](https://angular.dev/api/core/CSP_NONCE), or write `ngCspNonce` on the root element. Dotquilt's components use it without any option.
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region state="pending" aria-label="Team" nonce="…">
+      <dotquilt-skeleton-text slot="placeholder" lines="3" nonce="…"></dotquilt-skeleton-text>
+    </dotquilt-region>
+    ```
+  </TabItem>
+</Tabs>
 
 ```
 Content-Security-Policy: style-src 'self' 'nonce-…'
-```
-
-The option has the same name in every package (`style-policy` in Vue templates). Where the nonce comes from depends on the framework: see [Vue and Nuxt](/docs/guides/vue/#styles-and-csp), [Svelte and SvelteKit](/docs/guides/svelte/#styles-and-csp) and [Angular](/docs/guides/angular/#styles-and-csp), which uses your app's `CSP_NONCE` without any option.
-
-In HTML, write the nonce on each element:
-
-```html
-<dotquilt-region state="pending" aria-label="Team" nonce="…">
-  <dotquilt-skeleton-text slot="placeholder" lines="3" nonce="…"></dotquilt-skeleton-text>
-</dotquilt-region>
 ```
 
 Never reuse a nonce across requests, and don't cache HTML that contains one.
@@ -44,40 +83,112 @@ If you can't send a nonce, allow Dotquilt's exact stylesheets by hash. Compute t
 
 <Code code={hashesTs} lang="ts" title="style-hashes.ts" />
 
-These hashes cover the elements' own stylesheets. The Vue, Svelte and Angular packages also write styles for their server-rendered placeholders, which these hashes don't include, so with those packages use a nonce or external stylesheets.
+These hashes cover the elements' own stylesheets.
+
+`@dotquilt/react` adds its own for the server-rendered placeholders, and joins each list into one `<style>`. Allow these too:
+
+<Code code={reactHashesTs} lang="ts" title="react-style-hashes.ts" />
+
+The Vue, Svelte and Angular packages also write styles for their server-rendered placeholders, which these hashes don't include, so with those packages use a nonce or external stylesheets.
 
 ## External stylesheets
 
 Serve Dotquilt's stylesheets as files, and point each component at the one for its family:
 
-```tsx
-<LoadingRegion
-  stylePolicy={{ mode: 'external', href: '/styles/region.css' }}
-  placeholder={
-    <SkeletonText
-      stylePolicy={{ mode: 'external', href: '/styles/skeleton-text.css' }}
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```tsx
+    <LoadingRegion
+      aria-label="Team"
+      state="pending"
+      stylePolicy={{ mode: 'external', href: '/styles/region.css' }}
+      placeholder={
+        <SkeletonText
+          stylePolicy={{ mode: 'external', href: '/styles/skeleton-text.css' }}
+        />
+      }
     />
-  }
->
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```vue
+    <template>
+      <LoadingRegion
+        aria-label="Team"
+        state="pending"
+        :style-policy="{ mode: 'external', href: '/styles/region.css' }"
+      >
+        <template #placeholder>
+          <SkeletonText
+            :style-policy="{ mode: 'external', href: '/styles/skeleton-text.css' }"
+          />
+        </template>
+      </LoadingRegion>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```svelte
+    <LoadingRegion
+      aria-label="Team"
+      state="pending"
+      stylePolicy={{ mode: 'external', href: '/styles/region.css' }}
+    >
+      {#snippet placeholder()}
+        <SkeletonText
+          stylePolicy={{ mode: 'external', href: '/styles/skeleton-text.css' }}
+        />
+      {/snippet}
+    </LoadingRegion>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```html
+    <dotquilt-region
+      aria-label="Team"
+      state="pending"
+      [stylePolicy]="{ mode: 'external', href: '/styles/region.css' }"
+    >
+      <div dotquiltPlaceholder>
+        <dotquilt-skeleton-text
+          [stylePolicy]="{ mode: 'external', href: '/styles/skeleton-text.css' }"
+        />
+      </div>
+    </dotquilt-region>
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```html
+    <dotquilt-region
+      state="pending"
+      aria-label="Team"
+      data-dotquilt-style-href="/styles/region.css"
+    >
+      <dotquilt-skeleton-text
+        slot="placeholder"
+        lines="3"
+        data-dotquilt-style-href="/styles/skeleton-text.css"
+      ></dotquilt-skeleton-text>
+    </dotquilt-region>
+    ```
+  </TabItem>
+</Tabs>
+
+The files ship in the package as `dotquilt/styles/<file>.css`, an address for your bundler; on disk they are `node_modules/dotquilt/dist/<file>.css`. Copy them into your public folder from the same installed version as your JavaScript. With a framework package, copy them from that package instead, from `@dotquilt/react/styles/`, `@dotquilt/vue/styles/`, `@dotquilt/svelte/styles/` or `@dotquilt/angular/styles/`; on disk `node_modules/@dotquilt/react/dist/` and so on. Each file there also holds the rules for the placeholder markup the package renders on the server.
+
+With Vite (SvelteKit, Nuxt, or a React or Vue app built with it), there is nothing to copy. Import each file's address, and an upgrade brings the new styles with it:
+
+```ts title="style-policies.ts"
+import region from '@dotquilt/svelte/styles/region.css?url&no-inline';
+import skeletonText from '@dotquilt/svelte/styles/skeleton-text.css?url&no-inline';
+
+export const styles = {
+  region: { mode: 'external', href: region },
+  skeletonText: { mode: 'external', href: skeletonText },
+} as const;
 ```
 
-In HTML, name the file on each element:
-
-```html
-<dotquilt-region
-  state="pending"
-  aria-label="Team"
-  data-dotquilt-style-href="/styles/region.css"
->
-  <dotquilt-skeleton-text
-    slot="placeholder"
-    lines="3"
-    data-dotquilt-style-href="/styles/skeleton-text.css"
-  ></dotquilt-skeleton-text>
-</dotquilt-region>
-```
-
-The files ship in the package as `dotquilt/styles/<file>.css`. Copy them into your public folder from the same installed version as your JavaScript. With a framework package, copy them from that package instead, from `@dotquilt/react/styles/`, `@dotquilt/vue/styles/`, `@dotquilt/svelte/styles/` or `@dotquilt/angular/styles/`: each file also holds the rules for the placeholder markup the package renders on the server.
+Import from your own framework's package, and pass `stylePolicy={styles.region}` to the region. Without `no-inline`, Vite turns a small file into a `data:` address, which `style-src 'self'` blocks.
 
 | File | For |
 | --- | --- |
@@ -88,6 +199,8 @@ The files ship in the package as `dotquilt/styles/<file>.css`. Copy them into yo
 | `chart.css` | ChartLoader |
 | `table.css` | TableLoader |
 | `typing.css` | TypingDots |
+
+Without a bundler, or in HTML from a server, also link the files the page uses in its `<head>`, such as `<link rel="stylesheet" href="/styles/region.css">`. Otherwise the browser asks for them only when the script runs, and until `region.css` arrives a region shows its placeholder above its content.
 
 Set the policy before a component connects. Changing it afterwards reports an error rather than restyling the component.
 

@@ -46,7 +46,8 @@ export const themeCss = {
 
 export interface RegistryItemSource {
   name: string;
-  type: 'registry:block' | 'registry:component';
+  /** `registry:ui` lands in components/ui, in place of shadcn's own. */
+  type: 'registry:block' | 'registry:component' | 'registry:ui';
   title: string;
   description: string;
   /** Packages it needs besides Dotquilt's own. */
@@ -67,6 +68,16 @@ export const registryItems: readonly RegistryItemSource[] = [
     description:
       "Installs Dotquilt's React components and takes its colours from your shadcn theme.",
     docs: '/docs/guides/react/',
+  },
+  {
+    name: 'skeleton',
+    type: 'registry:ui',
+    title: 'Skeleton',
+    description:
+      "shadcn/ui's Skeleton, drawn in marks. It takes the same classes, so the skeletons you have stay as they are.",
+    registryDependencies: ['utils'],
+    file: 'skeleton.tsx',
+    docs: '/docs/guides/react/#shadcnui',
   },
   {
     name: 'stat-card',
@@ -146,6 +157,9 @@ function common(item: RegistryItemSource) {
 
 const filePath = (file: string) => `${sourceDir}/${file}`;
 
+const fileType = (item: RegistryItemSource) =>
+  item.type === 'registry:ui' ? 'registry:ui' : 'registry:component';
+
 /** `/r/registry.json`: every item, with its files' paths but not their contents. */
 export function registryIndex() {
   return {
@@ -155,7 +169,7 @@ export function registryIndex() {
     items: registryItems.map((item) => ({
       ...common(item),
       files: item.file
-        ? [{ path: filePath(item.file), type: 'registry:component' }]
+        ? [{ path: filePath(item.file), type: fileType(item) }]
         : [],
     })),
   };
@@ -173,7 +187,7 @@ export function registryItem(
       ? [
           {
             path: filePath(item.file),
-            type: 'registry:component',
+            type: fileType(item),
             content: read(filePath(item.file)),
           },
         ]

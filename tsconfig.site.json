@@ -5,7 +5,8 @@
     "tests/site/**/*.ts",
     "examples/site/**/*.ts",
     "examples/site/**/*.tsx",
-    "scripts/site-*.ts"
+    "scripts/site-*.ts",
+    "scripts/site-*.tsx"
   ],
   "exclude": []
 }

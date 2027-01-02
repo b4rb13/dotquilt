@@ -16,7 +16,7 @@ import totalAngular from '../../../../../../../examples/angular/src/app/docs/rev
 import totalHtml from '../../../../../../../examples/site/native/revenue-total.html?raw';
 import totalTs from '../../../../../../../examples/site/native/revenue-total.ts?raw';
 
-TextLoader is Dotquilt's loading placeholder for a number or a short label, such as a KPI. While it loads, its characters cross-fade through look-alikes in the shape of the answer. When the value arrives, the marks slide into the shapes of its real characters, then the value wipes in from left to right as they leave.
+TextLoader is Dotquilt's loading placeholder for a number or a short label, such as a KPI. While it loads, its characters cross-fade through look-alikes in the shape of the answer. When the value arrives, the marks slide into the shapes of its real characters, then the value wipes in, in reading direction, as they leave.
 
 <Preview label="A total loading" values={['$48,120', '$51,904', '$46,385']}>
   <p class="kpi">
@@ -30,7 +30,7 @@ Use it for one short value that waits for data: a KPI or metric on a dashboard, 
 
 ## Usage
 
-TextLoader is its own loading region: set its state, and put the value in as its text. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
+TextLoader is its own loading region: set its state, and put the value in as plain text. Inside an element such as `<span>`, it only fades in, and its characters don't take shape. The mask is the shape of the answer, such as `$00,000` or `00 min`: digits change while it loads, and from 0.5.0 the unit's letters keep still; without one, the placeholder takes the shape of the current text.
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -51,6 +51,38 @@ TextLoader is its own loading region: set its state, and put the value in as its
   </TabItem>
 </Tabs>
 
+### In a row of cards
+
+Columns of `1fr` grow when a long number needs more room. Let the loader ask for that room too, or on a phone the number runs over the next card:
+
+```css
+.cards dotquilt-text-loader {
+  min-width: max-content;
+}
+```
+
+### When the label loads too
+
+A TextLoader needs a name that is already known. If a card's label, value and change all come from one request, use one [loading region](/docs/components/loading-region/) around the three instead, with skeletons in their sizes:
+
+```tsx
+<LoadingRegion
+  aria-label={`Figure ${index + 1}`}
+  state={stat ? 'ready' : 'pending'}
+  placeholder={
+    <div style={{ display: 'grid', gap: 8 }}>
+      <SkeletonText lines={1} style={{ width: '40%' }} />
+      <SkeletonBlock style={{ width: 120, height: 32 }} />
+      <SkeletonText lines={1} style={{ width: '30%' }} />
+    </div>
+  }
+>
+  {stat && <StatCard {...stat} />}
+</LoadingRegion>
+```
+
+The three then arrive together, as one card.
+
 ### Show that it changed
 
 When a refresh brings a new figure, it's easy to miss. From 0.5.0, `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular) covers a value that changed with a short run of marks, and the new one comes in as they leave. First digits that didn't change stay: from `$48,215` to `$48,920`, the marks cover `920`. The same value again shows nothing.
@@ -63,25 +95,27 @@ Set `state="refreshing"` while the newer value loads, then change the text and s
 
 ## Options
 
+Try them in the [playground](/playground/?component=text): type a text of your own, and the code follows every change.
+
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `state` | `state` | `pending` \| `refreshing` \| `ready` | `ready` | Whether the value is loading. |
-| `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
+| `cycle` | `cycle` | string or number | | Names the current request, so your code can tell a late answer from the latest one. A new name also ends a handoff that is still playing. Numbers from 0.5.0; before that, a string. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
 | `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows that the value changed when a refresh lands. |
 | `mask` | `mask` | string | the text | The shape the placeholder shows. |
 | `mark` | `mark` | `dot` \| `square` \| `dash` | `dot` | Squares make a clean pixel font. Dashes read as hatching here. TextLoader draws text out of marks, so it keeps these three: a [custom mark](/docs/guides/custom-marks/)'s name draws dots. |
 | `speed` | `speed` | number | `1` | How fast the characters change. |
-| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. See [hover effects](/docs/guides/hover-effects/). |
+| `pointer-response` | `pointerResponse` | `none` \| `lift` \| `grow` \| `part` \| `gather` \| `ripple` \| `trail` | `none` | How the marks answer a mouse or pen while the placeholder shows. All but `lift` are from 0.5.0. See [hover effects](/docs/guides/hover-effects/). |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills the characters. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length. `{ duration: 0 }` swaps at once. |
 
 The [API reference](/docs/api/#textloader) lists every attribute, property, event, CSS part and custom property of `<dotquilt-text-loader>`, with their React, Vue, Svelte and Angular names.
 
 ## Animations
 
-Import alternatives from `dotquilt/animations/text` and pass them as `animations`.
+Import alternatives from `dotquilt/animations/text` and pass them as `animations`. [See them all at work](/docs/guides/custom-animations/#textloader).
 
 | Phase | Default | Also available |
 | --- | --- | --- |
@@ -98,7 +132,7 @@ Import alternatives from `dotquilt/animations/text` and pass them as `animations
 
 ## Languages and long text
 
-The character effect draws unaccented Latin letters, digits and punctuation on a single line, up to 256 characters. It also draws what `Intl.NumberFormat` writes for most amounts: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, plus the en dash and °. Arabic and Persian digits are drawn too, with their separators and percent sign, and amounts keep their order on right-to-left pages. Anything else still gets a placeholder: accented or non-Latin letters, brackets on a right-to-left page, text that wraps, or longer text all show a plain field of marks in the text's place, and the value fades in when it arrives. Wider character support may come in a later release.
+The character effect draws unaccented Latin letters, digits and punctuation on a single line, up to about 80 characters. It also draws what `Intl.NumberFormat` writes for most amounts: €, £, ¥, ₹ and ₪, no-break spaces, the minus sign, the Swiss apostrophe, plus the en dash and °. Arabic and Persian digits are drawn too, with their separators and percent sign, and amounts keep their order on right-to-left pages. Anything else still gets a placeholder: accented or non-Latin letters, brackets on a right-to-left page, text that wraps, or longer text all show a plain field of marks in the text's place, and the value fades in when it arrives. Wider character support may come in a later release.
 
 ## Accessibility
 

@@ -7,6 +7,7 @@ head:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import MemberDemo from '../../../../components/demos/MemberDemo.astro';
 import Preview from '../../../../components/Preview.astro';
 // Real files, type-checked with the repository, so the code here always works.
 import feedTsx from '../../../../../../../examples/site/react/activity-feed.tsx?raw';
@@ -20,7 +21,11 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
 
 <Preview label="A feed loading and refreshing" mode="refresh" values={['Northwind paid $4,200', 'Acme Labs opened an invoice']}>
   <dotquilt-region state="pending" refresh-effect="changes" aria-label="Recent activity">
-    <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+    <ul slot="placeholder" class="feed">
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 46%"></dotquilt-skeleton-text></li>
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 50%"></dotquilt-skeleton-text></li>
+      <li><dotquilt-skeleton-text lines="1" fit="text" style="width: 38%"></dotquilt-skeleton-text></li>
+    </ul>
     <ul class="feed">
       <li data-value>Northwind paid $4,200</li>
       <li>Globex invoice is overdue</li>
@@ -28,54 +33,6 @@ A loading region decides when to switch from Dotquilt's placeholder to your cont
     </ul>
   </dotquilt-region>
 </Preview>
-
-## States
-
-| State | The placeholder | Your content |
-| --- | --- | --- |
-| `pending` | shown | hidden, inert and hidden from assistive technology |
-| `refreshing` | a row of marks just above the top edge, or your `refresh-indicator` | visible and usable |
-| `ready` | gone, after the handoff | visible |
-
-While pending, the region is as tall as the taller of the two: your content is laid out, hidden, so the handoff can read its shape. Once the handoff ends, and while refreshing, the placeholder takes no space and the region is as tall as your content. Give the placeholder roughly your content's size, so nothing moves when the handoff ends.
-
-While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
-
-When one button refreshes a whole page, a row over every card is too much. Keep it on the main region and hide the others:
-
-```css
-.quiet::part(refresh-thread) {
-  display: none;
-}
-```
-
-### Show what changed
-
-After a refresh it's easy to miss which number moved. With `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
-
-```html
-<dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
-```
-
-There is nothing to mark up or measure. The region reads its text when it becomes `refreshing` and again when it is `ready`, so change the content together with the state. A row that only moved doesn't count as changed. When more than 24 values change, such as a new page of results, the content eases in as a whole instead. Nothing plays with reduced motion, and a value inside the focused element changes at once.
-
-For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
-
-## The handoff
-
-Going from `pending` to `ready` plays the handoff. First the marks take your content's shape: skeleton lines grow or shrink to each real line of text, blocks and circles reshape to the real image or avatar, typing dots unroll into the message, and a placeholder card or bubble grows to the real one's size. Then your content wipes in along a soft front, and the marks leave where it passes them. Only what shows takes part: text that is clipped away, such as a visually hidden table header, gets no marks. It takes about a second, and right-to-left text wipes from the right. With reduced motion, a pause, or focus inside the content, it swaps at once. During a view transition it waits for the transition to end, then plays.
-
-The placeholder doesn't have to match your content exactly, and you never measure anything. The handoff reads your content as it is laid out at the moment it becomes ready, so changes to your typography, spacing or data never break it. A placeholder of a different size still hands over: leftover marks fold into your content and fade, and new ones appear where your content has more. The only cost of a mismatch is movement: the region glides to your content's height. Give the placeholder about as many lines or rows as your content usually has, and the page stays still.
-
-### Lists and grids
-
-You rarely know how many items will arrive. Show a few placeholder cards, and the handoff matches them to the real ones in order:
-
-- **Fewer items:** the spare placeholder cards fade where they are, and the list closes up.
-- **More items:** the extra cards open in their own place as the list makes room.
-- **No items:** the cards fade, and your empty state wipes in.
-
-It treats a placeholder as a list when it holds two or more sibling elements with the same loaders inside, such as six `<li>` cards. A single placeholder card can also stand for a list of cards like it. Real items count as a list when they share a tag and most of their classes, and are about as wide as the placeholder's.
 
 ## Usage
 
@@ -98,6 +55,134 @@ It treats a placeholder as a list when it holds two or more sibling elements wit
   </TabItem>
 </Tabs>
 
+## States
+
+| State | The placeholder | Your content |
+| --- | --- | --- |
+| `pending` | shown | hidden, inert and hidden from assistive technology |
+| `refreshing` | a row of marks just above the top edge, or your `refresh-indicator` | visible and usable |
+| `ready` | gone, after the handoff | visible |
+
+While pending, the region is as tall as the taller of the two: your content is laid out, hidden, so the handoff can read its shape. Once the handoff ends, and while refreshing, the placeholder takes no space and the region is as tall as your content. Give the placeholder roughly your content's size, so nothing moves when the handoff ends.
+
+For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
+
+While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
+
+When one button refreshes a whole page, a row over every card is too much. Keep it on the main region and hide the others:
+
+```css
+.quiet::part(refresh-thread) {
+  display: none;
+}
+```
+
+### One request after another
+
+When people can ask for something else before the first answer arrives, such as the next person in a list, give each request a `cycle` of its own: the id, or a counter. Set the state back to `pending` with it, and the placeholder shows again.
+
+<MemberDemo />
+
+Load Ana, then Jonas while Ana is still on the way: only Jonas shows. The region can't know that Ana's answer is out of date, so your code ignores it. The `cycle` tells it which request is the latest:
+
+```js
+region.update({ state: 'pending', cycle: id });
+const member = await load(id);
+if (region.cycle !== id) return; // someone asked for another one meanwhile
+show(member);
+region.update({ state: 'ready' });
+```
+
+In a framework, cancel the request before or check its id, as the [examples under Usage](#usage) do. TanStack Query and SWR already do it for you.
+
+### Show what changed
+
+After a refresh it's easy to miss which number moved. From 0.5.0, with `refresh-effect="changes"` (`refreshEffect="changes"` in React, Vue, Svelte and Angular), each value that changed shows as a short run of marks in the accent colour, and the new value comes in as they leave. A figure keeps the first digits that didn't change: from `$48,215` to `$48,920`, the marks cover `920`. Everything else stays still:
+
+```html
+<dotquilt-region state="ready" refresh-effect="changes" aria-label="Sales">…</dotquilt-region>
+```
+
+There is nothing to mark up or measure. The region reads its text when it becomes `refreshing` and again when it is `ready`, so change the content together with the state. A row that only moved doesn't count as changed. When more than 24 values change, such as a new page of results, the content eases in as a whole instead. Nothing plays with reduced motion, and a value inside the focused element changes at once.
+
+## The handoff
+
+Going from `pending` to `ready` plays the handoff. First the marks take your content's shape: skeleton lines grow or shrink to each real line of text, blocks and circles reshape to the real image or avatar, typing dots unroll into the message, and a placeholder card or bubble grows to the real one's size. Then your content wipes in along a soft front, and the marks leave where it passes them. Only what shows takes part: text that is clipped away, such as a visually hidden table header, gets no marks. It takes about a second, and right-to-left text wipes from the right. With reduced motion, forced colours, a pause, or focus inside the content, it swaps at once. During a view transition it waits for the transition to end, then plays.
+
+The placeholder doesn't have to match your content exactly, and you never measure anything. The handoff reads your content as it is laid out at the moment it becomes ready, so changes to your typography, spacing or data never break it. A placeholder of a different size still hands over: leftover marks fold into your content and fade, and new ones appear where your content has more. The only cost of a mismatch is movement: the region glides to your content's height. Give the placeholder about as many lines or rows as your content usually has, and the page stays still.
+
+### Lists and grids
+
+You rarely know how many items will arrive. Show a few placeholder cards, and the handoff matches them to the real ones in order:
+
+- **Fewer items:** the spare placeholder cards fade where they are, and the list closes up.
+- **More items:** the extra cards open in their own place as the list makes room.
+- **No items:** the cards fade, and your empty state wipes in.
+
+It treats a placeholder as a list when it holds two or more sibling elements with the same loaders inside, such as six `<li>` cards. A single placeholder card can also stand for a list of cards like it. Real items count as a list when they share a tag and most of their classes, and are about as wide as the placeholder's.
+
+### Search as you type
+
+While someone types, keep the last results on screen and set the state to `refreshing`: nothing moves until the new ones are there. Going back to `pending` brings the placeholder back at once, and the page jumps from the height of the results to the height of the placeholder. Do that only when the old results would be wrong, such as after a change of filter or account, and then show about as many placeholder rows as there were results.
+
+Cancel the request before, and ignore an answer that isn't for the latest text. [Search and lists](/docs/guides/search/) has a complete component in React, Vue, Svelte, Angular and plain HTML.
+
+### Live data and people's own changes
+
+Not every request needs a loading state. Two kinds are better without one, with the region left `ready` while you change its content:
+
+- **Data that updates by itself**, such as a price you ask for every few seconds. A row of marks that comes and goes that often draws the eye without telling people anything. Use `refreshing` for an update someone asked for, or one that takes a while.
+- **What someone just did**, such as a comment they posted or a task they ticked off. They know what it says, so show it at once, and take it back with a message if saving fails. A placeholder would hide their own words from them.
+
+### Errors and trying again
+
+A load that failed is `ready` too, with your message as the content. Set `timing` to `{ duration: 0 }` for it, so the message is there at once, and put a button beside it:
+
+```tsx
+<LoadingRegion
+  aria-label="Team"
+  state={loading ? 'pending' : 'ready'}
+  timing={failed ? { duration: 0 } : undefined}
+  placeholder={<SkeletonText lines={3} />}
+>
+  {failed ? (
+    <p role="alert">
+      We couldn’t load your team.{' '}
+      <button type="button" onClick={reload}>Try again</button>
+    </p>
+  ) : (
+    <TeamList team={team} />
+  )}
+</LoadingRegion>
+```
+
+The button disappears when the load starts again. From 0.5.0 the region takes the focus then, so someone using a keyboard carries on from the same place, and you don't have to move focus yourself. In 0.4.0 the focus falls to the top of the page: move it when the button is pressed, such as to the panel's heading with `tabindex="-1"`. The dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state) in React, Vue, Svelte and Angular.
+
+### Load more
+
+Put each page of results in a region of its own, one after the other. The new page's region shows its placeholder and hands over, and the rows above it don't move. [Long lists](/docs/guides/long-lists/) has a complete component, with infinite scroll, a button and an error.
+
+### Forms
+
+A form whose saved values are still loading already knows its labels. Keep them on the page, and give each field a region of its own, with a SkeletonBlock as tall as the field:
+
+```html
+<label for="bio">Bio</label>
+<dotquilt-region state="pending" aria-label="Bio">
+  <dotquilt-skeleton-block
+    slot="placeholder"
+    style="height: 6rem"
+  ></dotquilt-skeleton-block>
+  <textarea id="bio" style="height: 6rem"></textarea>
+</dotquilt-region>
+```
+
+Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote.
+
+### Drawers and menus
+
+Something people open many times a day should not make them wait for its handoff. Shorten it with `timing`, to `{ duration: 500 }` for example. With a `delay` of 150 as well, an answer that is already cached shows no placeholder at all. [Dialogs and drawers](/docs/guides/dialogs-and-drawers/) has a working example.
+
 ## Slots
 
 | Slot | React | Holds |
@@ -113,11 +198,11 @@ In Vue they are the `#placeholder` and `#refresh-indicator` slots, in Svelte the
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |
 | `state` | `state` | `pending` \| `refreshing` \| `ready` | `ready` | Whether the content is loading. |
-| `cycle` | `cycle` | string or number | | Names one load. Numbers from 0.5.0; before that, a string. A new name starts a new load, even when the state stays the same. |
+| `cycle` | `cycle` | string or number | | Names the current request, so your code can tell a late answer from the latest one. A new name also ends a handoff that is still playing. Numbers from 0.5.0; before that, a string. |
 | `delay` | `delay` | number (ms) | `0` | Wait this long before showing the placeholder. A response inside it shows no placeholder and no handoff, so fast loads don't flicker. A placeholder already on the page, such as server markup, is never hidden. Up to 10000. |
 | `min-display` | `minDisplay` | number (ms) | `0` | Once a placeholder shows, keep it at least this long before handing over, so it never flashes. Up to 10000. |
-| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | `changes` shows which values changed when a refresh lands. |
-| | `timing` | `{ duration?, easing? }` | | The handoff's length and curve. `{ duration: 0 }` swaps at once, for errors. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
+| `refresh-effect` | `refreshEffect` | `none` \| `changes` | `none` | From 0.5.0: `changes` shows which values changed when a refresh lands. |
+| | `timing` | `{ duration?, easing? }` | | The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing` changes the curve of chart and [custom](/docs/guides/custom-animations/) handoffs; the default one has its own. Over 4,000 ms the handoff is skipped: moving content must stay under five seconds. |
 | | `revealTargets` | `{ id, element }[]` | | Parts of your content that settle in turn under a custom handoff, or a TableLoader with a `targetProvider`. The default handoff doesn't need them. |
 | `motion` | `motion` | `system` \| `paused` | `system` | `system` follows the visitor's reduced-motion setting; `paused` stills every loader inside. |
 
@@ -128,11 +213,30 @@ The [API reference](/docs/api/#loadingregion) lists every attribute, property, e
 | Event | When |
 | --- | --- |
 | `dotquilt-handoff-start` | the handoff begins |
-| `dotquilt-handoff-end` | it finishes; `detail.reason` is `complete`, or why it swapped at once |
+| `dotquilt-handoff-end` | it finishes; [`detail.reason`](#why-a-handoff-ended) says how |
 | `dotquilt-handoff-cancel` | a newer state or cycle replaced it |
 | `dotquilt-error` | an option was invalid or an animation failed; `detail.code` says which |
 
 In React and Svelte, use `onHandoffStart`, `onHandoffEnd`, `onHandoffCancel` and `onLoaderError`; in Vue, `@handoff-start`, `@handoff-end`, `@handoff-cancel` and `@loader-error`; in Angular, `(handoffStart)`, `(handoffEnd)`, `(handoffCancel)` and `(loaderError)`.
+
+### Why a handoff ended
+
+Every handoff that starts sends one `dotquilt-handoff-end` or `dotquilt-handoff-cancel`, with a `detail.reason`:
+
+| `detail.reason` | What happened |
+| --- | --- |
+| `complete` | the animation ran to its end |
+| `immediate` | the content swapped in without animating: the visitor prefers reduced motion or uses forced colours, `motion` is `paused`, the region or the browser tab is out of view, focus is already in the content, or `timing.duration` is `0` or over 4,000 ms |
+| `focus` | someone tabbed or clicked into the content, so the rest was skipped |
+| `restricted` | motion was switched off, or the region or the tab left the view, partway through |
+| `targets-changed`, `geometry-changed` | the `revealTargets` changed, the content of a chart or custom handoff changed, or `refresh()` was called, partway through |
+| `fallback` | an animation failed; `dotquilt-error` says more |
+| `superseded` | on cancel: `state` or `cycle` changed before the end |
+| `removed` | on cancel: the region left the page |
+
+In plain HTML these events bubble, so a region also hears those of the loaders and regions inside it: check `event.target`. The framework packages do that for you.
+
+Content that arrives within the `delay` sends neither event: no placeholder was shown, so nothing hands over.
 
 Mistakes also show in the browser console, with a link to their fix: see [Troubleshooting](/docs/guides/troubleshooting/). `dotquilt-error` doesn't repeat itself. A configuration problem, such as an invalid `speed`, reports again only after the option held a valid value in between. A failure while loading, such as an animation that throws, reports at most once per load: the next pending state or new `cycle` can report it again.
 

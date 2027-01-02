@@ -1,0 +1,6 @@
+/* As far apart as the rows, so the pages read as one list. */
+.pages {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}

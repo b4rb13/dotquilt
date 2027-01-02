@@ -10,14 +10,15 @@
     "start": "vite preview --port 4365 --strictPort --host 127.0.0.1"
   },
   "dependencies": {
-    "@dotquilt/react": "workspace:*",
+    "@dotquilt/react": "*",
     "@tanstack/react-query": "5.109.0",
     "@tanstack/react-table": "9.3.8",
     "@tanstack/react-virtual": "3.15.5",
     "chart.js": "4.6.4",
-    "dotquilt": "workspace:*",
+    "dotquilt": "*",
     "echarts": "6.1.0",
     "react": "19.3.1",
+    "react-chartjs-2": "6.0.2",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",
     "swr": "2.5.1"

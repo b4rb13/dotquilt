@@ -2,7 +2,6 @@
 import {
   ChartLoader,
   LoadingRegion,
-  SkeletonBlock,
   SkeletonCircle,
   SkeletonLine,
   SkeletonText,
@@ -34,7 +33,7 @@ export interface DemoProps extends Load {
   height?: number | string;
 }
 
-const region = ({ cycle, ready }: Load) => ({
+export const region = ({ cycle, ready }: Load) => ({
   state: ready ? ('ready' as const) : ('pending' as const),
   cycle: String(cycle),
 });
@@ -161,7 +160,7 @@ export function Invoices({ marks, ...load }: DemoProps) {
         <TableLoader rows={5} rowHeight={40} columns={COLUMNS} {...marks} />
       }
     >
-      <table className="w-full table-fixed text-start text-sm tabular-nums max-[360px]:text-[13px]">
+      <table className="w-full table-fixed text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]">
         <thead className="text-muted-foreground">
           <tr className="h-10 border-b">
             <th className="w-[31%] pe-1 text-start font-normal">Customer</th>
@@ -178,7 +177,7 @@ export function Invoices({ marks, ...load }: DemoProps) {
               <td>
                 <Badge
                   variant={status === 'Overdue' ? 'destructive' : 'secondary'}
-                  className="text-[13px] max-[360px]:px-1.5 max-[360px]:text-xs"
+                  className="text-[0.8125rem] max-[360px]:px-1.5 max-[360px]:text-xs"
                 >
                   {status}
                 </Badge>
@@ -214,15 +213,15 @@ export function Activity({ marks, ...load }: DemoProps) {
         {FEED.map((item) => (
           <li key={item.from} className={feedRow}>
             <Avatar className="size-9">
-              <AvatarFallback className="text-[13px]">
+              <AvatarFallback className="text-[0.8125rem]">
                 {item.from}
               </AvatarFallback>
             </Avatar>
             <span className="min-w-0">
-              <span className="block text-sm max-[360px]:text-[13px]">
+              <span className="block text-sm max-[360px]:text-[0.8125rem]">
                 {item.text}
               </span>
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-[0.8125rem] text-muted-foreground">
                 {item.time}
               </span>
             </span>
@@ -264,90 +263,14 @@ export function Chat({
   );
 }
 
-/** A drawn stand-in for a photo. */
-export function Hills({
-  hue,
-  height,
-}: {
-  hue: number;
-  height: number | string;
-}) {
-  const tone = (l: number, c: number, turn = 0) =>
-    `oklch(${l} ${c} ${hue + turn})`;
-  return (
-    <svg
-      className="w-full rounded-lg"
-      style={{ height }}
-      viewBox="0 0 320 150"
-      preserveAspectRatio="xMidYMid slice"
-      role="img"
-      aria-label="Hills at dusk"
-    >
-      <rect width="320" height="150" fill={tone(0.5, 0.07, 20)} />
-      <rect
-        y="60"
-        width="320"
-        height="60"
-        fill={tone(0.62, 0.07, 40)}
-        opacity=".5"
-      />
-      <circle cx="232" cy="52" r="17" fill={tone(0.94, 0.04, 60)} />
-      <path
-        d="M0 92 58 48l34 26 48-44 62 58 44-30 74 46v60H0z"
-        fill={tone(0.38, 0.055)}
-      />
-      <path
-        d="M0 112c50-26 92-22 138-6s106 8 182-14v58H0z"
-        fill={tone(0.29, 0.045)}
-      />
-      <path d="M0 132c80-12 200 8 320-6v24H0z" fill={tone(0.2, 0.03)} />
-    </svg>
-  );
-}
-export function Place({
-  name = 'Cabin above the lake',
-  price = '$180',
-  hue = 205,
-  height = 150,
-  marks,
-  ...load
-}: DemoProps & { name?: string; price?: string; hue?: number }) {
-  return (
-    <LoadingRegion
-      aria-label={name}
-      {...region(load)}
-      placeholder={
-        <div className="grid gap-3">
-          <SkeletonBlock {...marks} style={{ height }} />
-          {/* Each line in the box of the text it stands for: 20 px. */}
-          <div className="grid">
-            <div className="flex h-5 items-center">
-              <SkeletonLine {...marks} style={{ width: '72%' }} />
-            </div>
-            <div className="flex h-5 items-center">
-              <SkeletonLine {...marks} style={{ width: '44%' }} />
-            </div>
-          </div>
-        </div>
-      }
-    >
-      <div>
-        <Hills hue={hue} height={height} />
-        <p className="mt-3 text-sm font-medium">{name}</p>
-        <p className="text-sm text-muted-foreground">
-          Two nights, from {price}
-        </p>
-      </div>
-    </LoadingRegion>
-  );
-}
-
 export function Note({ marks, ...load }: DemoProps) {
   return (
     <LoadingRegion
       aria-label="Meeting notes"
       {...region(load)}
-      placeholder={<SkeletonText lines={4} {...marks} />}
+      placeholder={
+        <SkeletonText className="text-sm/6" fit="text" lines={3} {...marks} />
+      }
     >
       <p className="text-sm/6 text-muted-foreground">
         We agreed to send the spring catalogue on Friday. Ana checks the photos,

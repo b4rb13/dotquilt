@@ -26,11 +26,37 @@ test('every block is pending in the server HTML, before any JavaScript', async (
   request,
 }) => {
   const html = await (await request.get('/')).text();
-  // The chart, two members, the invoices and the reply.
-  expect(html.match(/<dotquilt-region[^>]*state="pending"/g)?.length).toBe(5);
+  // The chart, two members, the invoices, the reply, and a line in each of the
+  // four stat cards.
+  expect(html.match(/<dotquilt-region[^>]*state="pending"/g)?.length).toBe(9);
   expect(html.match(/<dotquilt-text-loader[^>]*state="pending"/g)?.length).toBe(
     4,
   );
+});
+
+test("a stat card's second line waits in marks, at its own size", async ({
+  page,
+}) => {
+  await page.goto('/');
+  const line = page.getByRole('group', { name: 'Orders, compared' });
+  await expect(line).toHaveAttribute('state', 'pending');
+  await expect(line.locator('dotquilt-skeleton-line')).toBeVisible();
+  const height = async () => (await line.boundingBox())?.height;
+  const waiting = await height();
+  await expect(line).toHaveText('+4% from last week');
+  await expect(line.locator('dotquilt-skeleton-line')).toBeHidden();
+  expect(await height()).toBe(waiting);
+});
+
+test('the buttons fit one row on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const top = async (name: string) =>
+    (await page.getByText(name, { exact: true }).first().boundingBox())?.y;
+  expect(await top('Skeletons')).toBe(await top('Reload'));
+  const theme = page.getByRole('button', { name: /^(Dark|Light) theme$/ });
+  const reload = page.getByRole('button', { name: 'Reload' });
+  expect((await theme.boundingBox())?.y).toBe((await reload.boundingBox())?.y);
 });
 
 // Tailwind 4 keeps its classes in a cascade layer, where any rule outside a
@@ -68,7 +94,9 @@ test('the blocks hydrate without errors and hand over as their data arrives', as
     await expect(region).toHaveAttribute('data-presentation', 'ready', {
       timeout: 8000,
     });
-  await expect(page.getByLabel('Revenue this month')).toContainText('$48,120');
+  await expect(
+    page.getByLabel('Revenue this month', { exact: true }),
+  ).toContainText('$48,120');
   await expect(page.getByRole('cell', { name: 'Globex' })).toBeVisible();
   await expect(page.getByText('Ana Kovač')).toBeVisible();
   await expect(page.getByText(/Revenue reached \$48,120/)).toBeVisible();
@@ -140,3 +168,31 @@ for (const width of [1280, 390])
       expect(Math.abs(height - (loaded[i] ?? 0)), `card ${i}`).toBeLessThan(2);
     await ready();
   });
+
+test('the team cards end level with the chart beside them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const ends = () =>
+    page.evaluate(() => {
+      const team = document.querySelector('section[aria-label="Team"]');
+      const end = (element?: Element | null) =>
+        Math.round(element?.getBoundingClientRect().bottom ?? 0);
+      return [
+        end(team?.lastElementChild),
+        end(team?.previousElementSibling?.firstElementChild),
+      ];
+    });
+  // Both while the cards wait and once they are in.
+  for (const state of ['pending', 'ready']) {
+    await expect(
+      page.locator(
+        `section[aria-label="Team"] dotquilt-region[data-presentation="${state}"]`,
+      ),
+    ).toHaveCount(2);
+    const [team, chart] = await ends();
+    expect(chart).toBeGreaterThan(0);
+    expect(team, state).toBe(chart);
+  }
+});

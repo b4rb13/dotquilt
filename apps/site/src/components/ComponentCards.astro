@@ -1,0 +1,24 @@
+---
+/** A grid of ComponentCards, three in a row or, with `pairs`, two. */
+interface Props {
+  pairs?: boolean;
+}
+const { pairs = false } = Astro.props;
+---
+
+<div class:list={['component-cards', { pairs }]}><slot /></div>
+
+<style>
+  .component-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 16px;
+    margin-block: 24px;
+  }
+  .pairs {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  .component-cards > :global(*) {
+    margin: 0;
+  }
+</style>

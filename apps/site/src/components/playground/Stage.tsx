@@ -11,7 +11,7 @@ import {
 import type { TargetProvider } from 'dotquilt/chart';
 import { type ComponentProps, useMemo } from 'react';
 import { bars, INVOICES, line, points, WEEKS } from '@/components/live/data';
-import { Hills } from '@/components/live/demos';
+import { Desk } from '@/components/live/desk';
 import type { Load } from '@/components/live/loads';
 import { Badge } from '@/components/ui/badge';
 import { animationsOf, deals } from '../examples/live';
@@ -58,17 +58,23 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
     return (
       <div className="grid gap-2">
         <span className="text-sm text-muted-foreground">
-          {settings.sample === 'number' ? 'Revenue this month' : 'Latest order'}
+          {current.value?.caption ??
+            (settings.sample === 'number'
+              ? 'Revenue this month'
+              : 'Latest order')}
         </span>
-        <p className="text-5xl font-medium tracking-tight max-sm:text-4xl">
+        <p className="text-5xl font-medium tracking-tight wrap-anywhere max-sm:text-4xl">
           <TextLoader
             key={settings.sample}
-            aria-label="Revenue this month"
+            aria-label={current.title}
             mask={textMask(current)}
             {...marks}
             {...owner}
           >
-            {load.ready ? texts[settings.sample] : ''}
+            {load.ready
+              ? (current.value?.text ??
+                texts[settings.sample as keyof typeof texts])
+              : ''}
           </TextLoader>
         </p>
       </div>
@@ -156,7 +162,7 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
                   <td className="w-[44%] truncate">{customer}</td>
                   <td className="w-[28%]">{amount}</td>
                   <td className="w-[28%]">
-                    <Badge variant="secondary" className="text-[13px]">
+                    <Badge variant="secondary" className="text-[0.8125rem]">
                       {status}
                     </Badge>
                   </td>
@@ -206,13 +212,18 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
       placeholder={
         <div className="grid gap-4">
           <SkeletonBlock {...marks} style={{ height: 120 }} />
-          <SkeletonText lines={settings.lines} {...marks} />
+          <SkeletonText
+            className="text-sm/6"
+            fit="text"
+            lines={settings.lines}
+            {...marks}
+          />
         </div>
       }
     >
       <div className="grid gap-4">
         <div className="overflow-hidden rounded-(--dotquilt-radius)">
-          <Hills hue={205} height={120} />
+          <Desk className="w-full rounded-lg" height={120} />
         </div>
         <div className="text-sm/6">
           <p className="font-medium">Closing the quarter calmly</p>

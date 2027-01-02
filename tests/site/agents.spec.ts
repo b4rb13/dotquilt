@@ -59,9 +59,9 @@ test('llms.txt links every docs page as clean Markdown', async ({
   ].map((match) => match[2] as string);
   // The setup and upgrade prompts; introduction, installation, AI assistant
   // setup, theming, upgrading, and stability and support; six components;
-  // seventeen guides (five of them frameworks); three comparisons; the API reference and the
+  // eighteen guides (six of them frameworks); three comparisons; the API reference and the
   // changelog; one article; about, contact and privacy.
-  expect(links.length).toBe(40);
+  expect(links.length).toBe(50);
   for (const path of links) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);
@@ -99,9 +99,10 @@ test('llms-full.txt holds every docs page', async ({ request }) => {
     '# Server rendering',
   ])
     expect(full).toContain(`${title}\n`);
-  // Six getting-started pages, six components, seventeen guides, three
-  // comparisons, the API reference and the changelog.
-  expect(full.split('\n---\n').length).toBe(34);
+  // Six getting-started pages, six components, eighteen guides, three
+  // comparisons, the API reference and the changelog. Each ends with its
+  // address (a `---` may also be the frontmatter of an Astro example).
+  expect(full.match(/^Source: https:\/\//gm)).toHaveLength(44);
 });
 
 test('Copy page copies the page as Markdown', async ({
@@ -118,13 +119,37 @@ test('Copy page copies the page as Markdown', async ({
   await expect(button).toHaveAttribute('href', '/docs/components/skeleton.md');
   // Before its script runs, the link simply opens the Markdown.
   await expect(button).toHaveAttribute('data-copy-page', 'ready');
+  const width = (await button.boundingBox())?.width;
   await button.click();
   await expect(button).toHaveText('Copied');
+  // The button keeps its size, and screen readers hear what happened.
+  expect((await button.boundingBox())?.width).toBeCloseTo(width ?? 0, 0);
+  await expect(page.locator('[data-copy-status]')).toHaveText(
+    'Page copied as Markdown.',
+  );
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.startsWith('# Skeleton\n')).toBe(true);
   // Pages outside the docs have no button.
   await page.goto('/examples/');
   await expect(page.locator('[data-copy-page]')).toHaveCount(0);
+});
+
+test('Copy page never copies an error page', async ({
+  page,
+  context,
+  baseURL,
+  browserName,
+}) => {
+  await allowClipboard(context, browserName, baseURL);
+  await page.route('**/skeleton.md', (route) =>
+    route.fulfill({ status: 500, body: 'Server error' }),
+  );
+  await page.goto('/docs/components/skeleton/');
+  const button = page.locator('[data-copy-page]');
+  await expect(button).toHaveAttribute('data-copy-page', 'ready');
+  await button.click();
+  // The link opens instead, so the failure shows.
+  await expect(page).toHaveURL(/\/skeleton\.md$/);
 });
 
 test('the setup prompt is served as Markdown, linked for agents, and copied in one click', async ({
@@ -250,5 +275,48 @@ test('the shadcn registry serves its index, and every item with its file', async
     expect(item.dependencies).toContain(`@dotquilt/react@^${version}`);
     for (const file of item.files)
       expect(file.content.length, name).toBeGreaterThan(100);
+  }
+});
+
+// Markdown reads four spaces before a fence as plain indented text, so code
+// written inside a tab has to lose the tab's indent.
+test('code from the tabs is fenced, not indented, in the Markdown copies', async ({
+  request,
+}) => {
+  const all = await (await request.get('/llms-full.txt')).text();
+  expect(all.match(/^ {4,}```.*$/gm)).toBeNull();
+  const install = await (await request.get('/docs/installation.md')).text();
+  expect(install).toMatch(/^```sh\n(npm|bun|pnpm)/m);
+});
+
+test('a page about a version npm lacks says so, in its Markdown too', async ({
+  page,
+  request,
+}) => {
+  const order = (text: string) =>
+    text
+      .split('.')
+      .reduce((sum, part, i) => sum + Number(part) * 1000 ** (2 - i), 0);
+  for (const path of [
+    '/docs/components/skeleton',
+    '/docs/installation',
+    // It speaks of 1.0 as a promise, which is no missing feature.
+    '/docs/stability',
+  ]) {
+    const text = await (await request.get(`${path}.md`)).text();
+    const mentioned = [...text.matchAll(/\bfrom (\d+\.\d+\.\d+)/gi)].map(
+      ([, found = '']) => found,
+    );
+    const later = mentioned.some(
+      (found) =>
+        found.split('.')[0] === version.split('.')[0] &&
+        order(found) > order(version),
+    );
+    const note = `npm has version ${version}.`;
+    expect(text.includes(note), path).toBe(later);
+    await page.goto(`${path}/`);
+    await expect(page.locator('main').getByText(note)).toHaveCount(
+      later ? 1 : 0,
+    );
   }
 });

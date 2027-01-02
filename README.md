@@ -111,6 +111,16 @@ Vue, Svelte and Angular work the same way; each [framework guide](https://dotqui
 
 Your app owns the request. The region only needs to know whether the data is `pending`, `refreshing` (the content stays visible and usable) or `ready`.
 
+### With a coding assistant
+
+Paste this into Claude Code, Codex, Cursor or another assistant, at the root of your project:
+
+```text
+Read https://dotquilt.dev/setup-prompt.md and follow it to add Dotquilt to this project.
+```
+
+It finds the places that wait for content, asks what to convert, and adds Dotquilt one place at a time. [What it does](https://dotquilt.dev/docs/ai-setup/)
+
 ## Components
 
 <picture>
@@ -131,23 +141,18 @@ Every loader comes in dot, dash and square marks, in light and dark, themed with
 
 ## Guides
 
-- [Installation](https://dotquilt.dev/docs/installation/) and [theming](https://dotquilt.dev/docs/theming/)
-- [React and Next.js](https://dotquilt.dev/docs/guides/react/), [Vue and Nuxt](https://dotquilt.dev/docs/guides/vue/), [Svelte and SvelteKit](https://dotquilt.dev/docs/guides/svelte/), [Angular](https://dotquilt.dev/docs/guides/angular/)
-- [Skeleton loader or spinner?](https://dotquilt.dev/docs/guides/skeleton-or-spinner/)
-- [Dashboard loading states](https://dotquilt.dev/docs/guides/dashboard-loading/)
-- [Server rendering](https://dotquilt.dev/docs/guides/server-rendering/)
-- [Content Security Policy](https://dotquilt.dev/docs/guides/csp/)
-- [Motion and accessibility](https://dotquilt.dev/docs/guides/motion/)
-- [Custom animations](https://dotquilt.dev/docs/guides/custom-animations/)
-- [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/)
-- [Hover effects](https://dotquilt.dev/docs/guides/hover-effects/)
-- [UI SDK](https://dotquilt.dev/docs/guides/ui-sdk/): loading states its agent bridge can read
+- **Start:** [Installation](https://dotquilt.dev/docs/installation/), [AI assistant setup](https://dotquilt.dev/docs/ai-setup/), [Theming](https://dotquilt.dev/docs/theming/), [Upgrading](https://dotquilt.dev/docs/upgrading/), [Stability and support](https://dotquilt.dev/docs/stability/)
+- **Frameworks:** [React and Next.js](https://dotquilt.dev/docs/guides/react/), [Vue and Nuxt](https://dotquilt.dev/docs/guides/vue/), [Svelte and SvelteKit](https://dotquilt.dev/docs/guides/svelte/), [Angular](https://dotquilt.dev/docs/guides/angular/), [Astro](https://dotquilt.dev/docs/guides/astro/), [Plain HTML](https://dotquilt.dev/docs/guides/html/), [Preact, Solid, Lit and others](https://dotquilt.dev/docs/guides/other-frameworks/)
+- **Recipes:** [Dashboards](https://dotquilt.dev/docs/guides/dashboard-loading/), [Search and lists](https://dotquilt.dev/docs/guides/search/), [Long lists](https://dotquilt.dev/docs/guides/long-lists/), [Images](https://dotquilt.dev/docs/guides/images/), [Dialogs and drawers](https://dotquilt.dev/docs/guides/dialogs-and-drawers/), [Testing](https://dotquilt.dev/docs/guides/testing/)
+- **With other libraries:** [Recharts](https://dotquilt.dev/docs/guides/recharts/), [Chart.js and ECharts](https://dotquilt.dev/docs/guides/chartjs/), [TanStack Table](https://dotquilt.dev/docs/guides/tanstack-table/), [Tailwind CSS](https://dotquilt.dev/docs/guides/tailwind/), [Material UI](https://dotquilt.dev/docs/guides/mui/), [UI SDK](https://dotquilt.dev/docs/guides/ui-sdk/)
+- **Make it yours:** [Custom animations](https://dotquilt.dev/docs/guides/custom-animations/), [Custom marks](https://dotquilt.dev/docs/guides/custom-marks/), [Hover effects](https://dotquilt.dev/docs/guides/hover-effects/)
+- **How it behaves:** [Troubleshooting](https://dotquilt.dev/docs/guides/troubleshooting/), [Server rendering](https://dotquilt.dev/docs/guides/server-rendering/), [Content Security Policy](https://dotquilt.dev/docs/guides/csp/), [Motion and accessibility](https://dotquilt.dev/docs/guides/motion/), [Skeleton loader or spinner?](https://dotquilt.dev/docs/guides/skeleton-or-spinner/)
 
 ## Examples
 
 - [Examples gallery](https://dotquilt.dev/examples/): a dashboard and recipes for real product screens, each with its code.
 - [`examples/next`](examples/next), [`examples/nuxt`](examples/nuxt), [`examples/sveltekit`](examples/sveltekit) and [`examples/angular`](examples/angular): the same small app in each framework, with server rendering, hydration and a client-side navigation, each tested in CI.
-- [`examples/libraries`](examples/libraries): Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders. The [Recharts](https://dotquilt.dev/docs/guides/recharts/) and [TanStack Table](https://dotquilt.dev/docs/guides/tanstack-table/) guides show its code.
+- [`examples/libraries`](examples/libraries): Recharts, Chart.js, ECharts and TanStack Table behind Dotquilt's loaders. The [Recharts](https://dotquilt.dev/docs/guides/recharts/), [Chart.js](https://dotquilt.dev/docs/guides/chartjs/) and [TanStack Table](https://dotquilt.dev/docs/guides/tanstack-table/) guides show its code.
 
 ## Repository
 

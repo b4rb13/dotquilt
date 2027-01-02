@@ -1,0 +1,27 @@
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+}
+.place {
+  display: grid;
+  gap: 8px;
+}
+.place p {
+  margin: 0;
+}
+/* The photo and its placeholder are the same box, so nothing moves. */
+.photo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.missing {
+  display: grid;
+  place-items: center;
+  border: 1px solid;
+}

@@ -1,0 +1,136 @@
+---
+/** The images guide's photos, with timers in place of the downloads and a switch that hands over with the data instead. */
+import DemoFrame from '../DemoFrame.astro';
+
+const places = [
+  { name: 'Dunes', file: 'dunes', after: 1100 },
+  { name: 'Harbour', file: 'harbour', after: 2500 },
+  { name: 'Ridge', file: 'ridge', after: 1800 },
+];
+---
+
+<DemoFrame aria-label="Photos that load after their names" data-photos-demo>
+  <label class="wait"><input type="checkbox" checked /> Wait for each photo</label>
+  <div class="places">
+    {places.map(({ name, file, after }) => (
+      <div class="place">
+        <dotquilt-region state="pending" aria-label={name} data-photo data-after={after}>
+          <dotquilt-skeleton-block slot="placeholder" class="photo" />
+          <img class="photo" alt={name} width="600" height="400" data-src={`/demo/${file}.svg`} />
+        </dotquilt-region>
+        <dotquilt-region state="pending" aria-label={name} data-name>
+          <dotquilt-skeleton-text slot="placeholder" lines="1" />
+          <p>{name}</p>
+        </dotquilt-region>
+      </div>
+    ))}
+  </div>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonBlock,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonBlock();
+  registerSkeletonText();
+
+  const wait = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-photos-demo]',
+  )) {
+    const photos = [...demo.querySelectorAll<LoadingRegion>('[data-photo]')];
+    const names = [...demo.querySelectorAll<LoadingRegion>('[data-name]')];
+    const box = demo.querySelector<HTMLInputElement>('[type=checkbox]');
+    if (!box) continue;
+    const load = async () => {
+      const waits = box.checked;
+      for (const region of [...photos, ...names]) region.state = 'pending';
+      for (const photo of photos)
+        photo.querySelector('img')?.removeAttribute('src');
+      // The data first, with the address of each photo in it.
+      await wait(900);
+      for (const name of names) name.state = 'ready';
+      await Promise.all(
+        photos.map(async (photo) => {
+          const image = photo.querySelector('img');
+          if (!image) return;
+          if (!waits) photo.state = 'ready';
+          await wait(Number(photo.dataset.after));
+          image.src = image.dataset.src ?? '';
+          await image.decode().catch(() => {});
+          photo.state = 'ready';
+        }),
+      );
+      await wait(1100);
+    };
+    replayable(demo, load);
+    box.addEventListener('change', async () => {
+      // Replay waits for the load that runs now.
+      while (demo.dataset.state === 'loading') await wait(100);
+      demo.querySelector<HTMLButtonElement>('[data-replay]')?.click();
+    });
+  }
+</script>
+
+<style>
+  .wait {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    width: fit-content;
+    min-height: 40px;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--dq-muted);
+    cursor: pointer;
+  }
+  .wait input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--dq-accent);
+  }
+  .places {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+  .place {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--dq-radius-sm);
+  }
+  /* A photo without a file yet takes its place and shows nothing. */
+  img:not([src]) {
+    visibility: hidden;
+  }
+  p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 22px;
+  }
+  @media (max-width: 30rem) {
+    .places {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 16rem;
+    }
+  }
+  @media (pointer: coarse) {
+    .wait {
+      min-height: 44px;
+    }
+  }
+</style>

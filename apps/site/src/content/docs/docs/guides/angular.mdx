@@ -7,8 +7,11 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
 import teamTs from '../../../../../../../examples/angular/src/app/team-list.ts?raw';
 import chartTs from '../../../../../../../examples/angular/src/app/revenue-chart.ts?raw';
+import filterTs from '../../../../../../../examples/angular/src/app/docs/team-filter.ts?raw';
+import summaryTs from '../../../../../../../examples/angular/src/app/summary.ts?raw';
 
 To show a skeleton loader in Angular, wrap the part of the page that loads in Dotquilt's `<dotquilt-region>`, put a loader such as `<dotquilt-skeleton-text [lines]="3" />` in an element marked `dotquiltPlaceholder`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
@@ -18,21 +21,38 @@ To show a skeleton loader in Angular, wrap the part of the page that loads in Do
 npm install @dotquilt/angular dotquilt
 ```
 
-```ts
-import { DotquiltPlaceholder, LoadingRegion, SkeletonText } from '@dotquilt/angular';
-```
-
 Import the components a template uses into its component's `imports`, with the `DotquiltPlaceholder` directive wherever you mark a placeholder: without it the build still passes, but the placeholder renders as content and never leaves. The package has one entry point: an Angular build keeps only the components you use.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryTs} lang="ts" title="summary.ts" />
+
+<SummaryPreview />
+
+## Start from a working example
+
+This downloads a small Angular SSR project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link. Angular 22's tools need Node 24.15 or later, or 22.22.3 or later in version 22.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/angular dotquilt-angular
+cd dotquilt-angular
+npm install
+npm run dev
+```
 
 ## State comes from your data
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own signals:
 
-- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
+- **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `[timing]="{ duration: 0 }"`, so it replaces the placeholder at once.
 
 <Code code={teamTs} lang="ts" title="team-list.ts" />
+
+With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
 ## Server rendering and hydration
 
@@ -41,6 +61,8 @@ With Angular SSR, the placeholder is in the first HTML, before any JavaScript ru
 Functions such as `targetProvider` and custom animations stay in the browser, so a chart's marks can glide onto the real line once it's there:
 
 <Code code={chartTs} lang="ts" title="revenue-chart.ts" />
+
+If you draw with Chart.js, the [Chart.js guide](/docs/guides/chartjs/#a-line-chart) has the same for its canvas.
 
 Router navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 
@@ -59,7 +81,34 @@ readonly state = computed(() => {
 });
 ```
 
-Version 0.4 left such a region `pending` in the server HTML, with its placeholder over the answer, until JavaScript ran.
+In version 0.4.0, such a region stays `pending` in the server HTML: the placeholder and the answer show one above the other until JavaScript runs, and then the page jumps. Until 0.5.0, leave the region out on the server while it has no answer. Angular renders again when the answer is there:
+
+```ts
+// In the class:
+private readonly onServer = isPlatformServer(inject(PLATFORM_ID));
+protected readonly waitsOnServer = computed(
+  () => this.onServer && this.team.isLoading(),
+);
+```
+
+```html
+@if (!waitsOnServer()) {
+  <dotquilt-region aria-label="Team" [state]="state()">…</dotquilt-region>
+}
+```
+
+### Keep the last results
+
+When the request changes, such as for a search, a filter or the next page, `httpResource()` drops its value, and the mapping above goes back to the placeholder each time. To keep the last results on screen, wrap the resource. This is [Angular's own recipe](https://angular.dev/guide/signals/resource), and `resourceFromSnapshots()` is still experimental there:
+
+<Code code={filterTs} lang="ts" title="team-filter.ts" />
+
+The state needs no more than that: with results on screen it is `refreshing`, and without any, `pending`. Keep the plain resource where the old answer would be wrong, such as another person's profile.
+
+### With `@defer` and route animations
+
+- **`@defer`:** a region inside `@placeholder` or `@loading` is taken off the page when the block loads, so nothing hands over. Use a loader there on its own, and put the region that waits for data inside the deferred component.
+- **`withViewTransitions()`:** the transition also runs on the first page, over the placeholder the server sent. Pass `{ skipInitialTransition: true }`.
 
 ## Outputs and the element
 

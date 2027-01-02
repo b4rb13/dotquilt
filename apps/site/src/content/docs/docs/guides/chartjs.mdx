@@ -1,0 +1,121 @@
+---
+title: Chart.js and ECharts
+description: Show a loading skeleton while a Chart.js or ECharts chart waits for its data, then turn the skeleton into the real line or bars.
+head:
+  - tag: title
+    content: 'Chart.js and ECharts loading skeleton for React, Vue, Angular | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import CanvasDemo from '../../../../components/demos/CanvasDemo.astro';
+// Real files, tested in tests/libraries, tests/nuxt, tests/sveltekit,
+// tests/angular and tests/site, so the code here always works.
+import lineAngular from '../../../../../../../examples/angular/src/app/docs/chartjs-line.ts?raw';
+import barsTsx from '../../../../../../../examples/libraries/src/chartjs-bars.tsx?raw';
+import lineTsx from '../../../../../../../examples/libraries/src/chartjs-line.tsx?raw';
+import targetTs from '../../../../../../../examples/libraries/src/chartjs-target.ts?raw';
+import echartsTsx from '../../../../../../../examples/libraries/src/echarts-bars.tsx?raw';
+import dataTs from '../../../../../../../examples/libraries/src/months.ts?raw';
+import lineVue from '../../../../../../../examples/nuxt/app/docs/ChartJsLine.vue?raw';
+import lineHtml from '../../../../../../../examples/site/native/chartjs-line.html?raw';
+import lineTs from '../../../../../../../examples/site/native/chartjs-line.ts?raw';
+import lineSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/ChartJsLine.svelte?raw';
+
+Chart.js has no loading state of its own: until the data arrives, you decide what to show. A chart skeleton keeps the chart's place, so nothing moves when the data comes. With Dotquilt's [ChartLoader](/docs/components/chart-loader/), the skeleton is a field of small dots, and the dots glide onto the line or the bars that Chart.js drew:
+
+<CanvasDemo />
+
+This guide uses Chart.js 4.6 and ECharts 6.1. For charts drawn as SVG, such as Recharts, see the [Recharts guide](/docs/guides/recharts/).
+
+## Install
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    ```sh
+    npm install @dotquilt/react dotquilt chart.js react-chartjs-2
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    ```sh
+    npm install @dotquilt/vue dotquilt chart.js vue-chartjs
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    ```sh
+    npm install @dotquilt/svelte dotquilt chart.js
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    ```sh
+    npm install @dotquilt/angular dotquilt chart.js
+    ```
+  </TabItem>
+  <TabItem label="HTML">
+    ```sh
+    npm install dotquilt chart.js
+    ```
+  </TabItem>
+</Tabs>
+
+## Tell the dots where to go
+
+A canvas has no shapes to look up, but Chart.js remembers where it drew each value. These two functions read that. They don't depend on a framework:
+
+<Code code={targetTs} lang="ts" title="chartjs-target.ts" />
+
+If there is no chart yet, they return `null`, and the chart fades in over the dots instead.
+
+## A line chart
+
+Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a ChartLoader of the same height in its placeholder. Leave `data` out while it loads, and draw the chart only once there is data.
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={lineTsx} lang="tsx" title="chartjs-line.tsx" />
+    <Code code={dataTs} lang="ts" title="months.ts" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={lineVue} lang="vue" title="ChartJsLine.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={lineSvelte} lang="svelte" title="ChartJsLine.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={lineAngular} lang="ts" title="chartjs-line.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={lineHtml} lang="html" title="index.html" />
+    <Code code={lineTs} lang="ts" title="chartjs-line.ts" />
+  </TabItem>
+</Tabs>
+
+Two options matter:
+
+- **`animation: false`**, because the handoff is the entrance animation. With Chart.js' own one on, the dots look for the line while it's still moving.
+- **`maintainAspectRatio: false`**, so the chart fills its box, and the box is as tall as the skeleton.
+
+## A bar chart
+
+Pass `variant="bar"` and the `bars` animation, so that the skeleton shows bars while it waits. From version 0.5.0 `variant="bar"` is enough. This is in React; elsewhere, change the line chart's code in the same three places: the loader's `variant` and animation, the chart's type and what it registers, and `barTarget` instead of `lineTarget`.
+
+<Code code={barsTsx} lang="tsx" title="chartjs-bars.tsx" />
+
+## ECharts
+
+ECharts turns a value into a place on the canvas with `convertToPixel`. This one is in React and uses ECharts directly, without a wrapper:
+
+<Code code={echartsTsx} lang="tsx" title="echarts-bars.tsx" />
+
+## Common questions
+
+### Does it work with pie and doughnut charts?
+
+Not with the dots landing on the slices: ChartLoader knows lines, bars and points. For a doughnut, use a round skeleton, [SkeletonCircle](/docs/components/skeleton/), of the chart's size as the placeholder.
+
+### What should I show when new data loads into a chart that's already there?
+
+Keep the old chart, and set the region's `state` to `refreshing`. Chart.js and ECharts both update a chart in place.
+
+### How do I make a canvas chart readable for screen readers?
+
+Name it with `aria-label`, and say what it shows, not only what it is: "Revenue rose from 18 to 48 between January and June".

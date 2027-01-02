@@ -1,0 +1,76 @@
+---
+title: Dialogs and drawers
+description: How to load the content of a dialog, drawer or detail panel. Show what you already know, keep its size, and make the second opening instant.
+head:
+  - tag: title
+    content: 'Loading states for dialogs and drawers | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import DrawerDemo from '../../../../components/demos/DrawerDemo.astro';
+import drawerCss from '../../../../../../../examples/site/drawer.css?raw';
+import drawerHtml from '../../../../../../../examples/site/native/order-drawer.html?raw';
+import drawerTs from '../../../../../../../examples/site/native/order-drawer.ts?raw';
+import drawerTsx from '../../../../../../../examples/next/app/orders/orders.tsx?raw';
+import drawerVue from '../../../../../../../examples/nuxt/app/docs/OrderDrawer.vue?raw';
+import ordersVue from '../../../../../../../examples/nuxt/app/docs/Orders.vue?raw';
+import drawerSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/OrderDrawer.svelte?raw';
+import ordersSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/Orders.svelte?raw';
+import angular from '../../../../../../../examples/angular/src/app/docs/orders.ts?raw';
+
+Someone clicks an order, and a panel opens with its details. Open it at once with what the list already knows, and show a placeholder only for the part that is still loading.
+
+Open both orders, then open one of them again:
+
+<DrawerDemo />
+
+The slow order shows a placeholder and hands over. The quick one shows none, because it answers within the `delay`. An order you opened before is simply there.
+
+## The code
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={drawerTsx} lang="tsx" title="Orders.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={drawerVue} lang="vue" title="OrderDrawer.vue" />
+    <Code code={ordersVue} lang="vue" title="Orders.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={drawerSvelte} lang="svelte" title="OrderDrawer.svelte" />
+    <Code code={ordersSvelte} lang="svelte" title="Orders.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={angular} lang="ts" title="orders.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={drawerHtml} lang="html" title="index.html" />
+    <Code code={drawerTs} lang="ts" title="orders.ts" />
+  </TabItem>
+</Tabs>
+
+The styles turn the browser's own `<dialog>` into a drawer. It keeps the keyboard inside, closes with Escape, and gives the focus back to the button that opened it:
+
+<Code code={drawerCss} lang="css" title="drawer.css" />
+
+A drawer from a component library works too: put the region inside its content.
+
+## What makes it feel quick
+
+- **Open first, load second.** Never wait for the answer before you open the panel. The name and the total are in the list, so they are in the panel from its first frame.
+- **Give each item a load of its own.** When one panel shows many items, name the load after the item with `cycle`, go back to `pending` and clear the old details. Each item then starts with its placeholder, and never with the details of the one before.
+- **Use `delay` when a panel opens, not when it stays open.** A new panel has its name and total to show while a quick answer is on its way. In a panel that stays open while people pick another item, the old details go at once, so a `delay` leaves their place blank.
+- **Cancel or ignore the old request.** People click through lists quickly. An answer for the order they just left must not land in the one they are reading.
+- **Keep what you loaded.** The second time, set the region `ready` from the start. TanStack Query and SWR do this for you: use `pending` only while they have no data.
+- **Put an error in the same place.** The name and the total stay, the message takes the place of the details, and Try again loads only them.
+- **Shorten the handoff.** People open a panel many times a day. Half a second, with `timing` at `{ duration: 500 }`, is enough to see the content arrive.
+
+## Keep the panel's size
+
+A drawer is as tall as the window, so nothing around it moves. A dialog in the middle of the page grows from its centre, and everything in it shifts when the content is taller than its placeholder. Give the placeholder as many lines as the content usually has, or give the dialog a fixed height and let its content scroll.
+
+## Keyboard and screen readers
+
+The content of a region can't take the focus while it is `pending`. So put the focus on something outside the region as the panel opens: its Close button or its heading. The browser does that by itself when the Close button comes first, as it does here.
+
+Name the panel after the item, with `aria-labelledby` on its heading. A screen reader then says which order opened before the details are there.

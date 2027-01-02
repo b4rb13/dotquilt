@@ -16,19 +16,69 @@ Each mistake is said once per page load, however many loaders make it. The same 
 
 ## Start with what you see
 
-**Stacked skeletons look like one block.** A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
+If a loader is not working and the console shows no warning, look for what you see here.
 
-**Nothing shows while loading.** In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or, from 0.5.0, an `aspect-ratio`. A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
+### Stacked skeletons look like one block
 
-**The placeholder never leaves.** The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
+A skeleton has no margin of its own. For a paragraph use one SkeletonText, which spaces its lines; put separate skeletons in a flex or grid container with a `gap`.
 
-**A number shows nothing while it loads.** Give the TextLoader a [`mask`](#missing-mask).
+### Nothing shows while loading
 
-**The page jumps when the content arrives.** The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+In plain HTML, the elements show nothing until they are registered: call `registerAll()` from `dotquilt/register-all`, or the one for each component. In any framework, check that `state` is `pending`, and that the placeholder has a size: a SkeletonBlock fills the width of its parent but is only as tall as one line until you give it a height or an `aspect-ratio` (in 0.4 with `height: auto` beside it). A height of `100%` counts only when the parent has a height itself. With `delay`, answers faster than the delay show no placeholder on purpose.
 
-**The content appears without the animation.** The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its `detail.reason` says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+### A streamed page shows no placeholder
 
-**An old answer replaced a newer one.** Pass a `cycle` that names the request, such as the query's key or a counter. See [LoadingRegion](/docs/components/loading-region/).
+If the whole page appears only once its slow data has arrived, the browser never saw the placeholder, and the content just appears. Something between your app and the browser is holding the page back to compress it. SvelteKit's `vite preview` does that, and so can a proxy or CDN. This shows the HTML as it comes in, so a pause in the middle means the page is streaming:
+
+```bash
+curl -N --compressed https://your-site.example/slow-page
+```
+
+If everything comes at the end, turn compression off for that page, or make the proxy send on each piece as it gets it. Test streaming in development or on the server you deploy to, not in `vite preview`.
+
+### The first placeholder ignores `delay`
+
+In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the placeholder of the first region, and of the first `TextLoader`, at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` and `registerTextLoader()` from `dotquilt/text` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.
+
+### The placeholder never leaves
+
+The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
+
+### A number shows nothing while it loads
+
+Give the TextLoader a [`mask`](#missing-mask).
+
+### A number shows a plain grid of marks
+
+TextLoader draws the characters of one line of text; for anything else it shows a plain grid in the text's place. In plain HTML, versions up to 0.5.0 also count the line breaks when the value stands on a line of its own, so keep it on the line of the tags:
+
+```html
+<dotquilt-text-loader mask="$00,000" aria-label="Revenue">$48,210</dotquilt-text-loader>
+```
+
+In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin letters get the grid too: see [Languages and long text](/docs/components/text-loader/#languages-and-long-text).
+
+### The page jumps when the content arrives
+
+The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+
+### Dots run over what is beside a row that scrolls
+
+In a carousel, the cards past the edge are there but hidden. Up to version 0.5.0 their placeholders still draw dots during the handoff, over whatever is next to the row. Clip the region, and they stay out of sight:
+
+```css
+dotquilt-region {
+  overflow: clip;
+}
+```
+
+### The content appears without the animation
+
+The visitor may prefer reduced motion, which Dotquilt follows. Otherwise listen for `dotquilt-handoff-end`: its [`detail.reason`](/docs/components/loading-region/#why-a-handoff-ended) says why. The state may also have gone back to `pending` in between, or `timing.duration` may still be `0` from an earlier error, or over `4000`, which skips the handoff.
+
+### An old answer replaced a newer one
+
+The region shows the content you give it, so drop the late answer in your own code: cancel the request before, or check that the answer belongs to the latest one. A `cycle` that names the request gives you something to check. See [One request after another](/docs/components/loading-region/#one-request-after-another).
 
 ## Options
 
@@ -72,11 +122,11 @@ ChartLoader's and TableLoader's `targetProvider` must be a function. In HTML it 
 
 ### invalid-geometry
 
-What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), or a negative size. Return `null` until the data is there.
+What `targetProvider` returned can't be drawn: a missing or unknown `kind`, a coordinate that isn't a finite number (often `NaN` from data that hasn't arrived), a negative size, or more than 2,048 points or bars. Return `null` until the data is there.
 
 ### missing-target
 
-ChartLoader's `target` finds nothing in the chart, so the chart fades in without the marks. Check the selector against the page: in Recharts a line is `.recharts-line-curve` and a bar is `.recharts-bar-rectangle path`. A chart drawn on a canvas has no shapes to select; use a `targetProvider` there. The same message appears when the region turns `ready` before the library has drawn anything.
+ChartLoader's `target` finds nothing in the chart, so the chart fades in without the marks. Check the selector against the page: in Recharts a line is `.recharts-line-curve` and a bar is `.recharts-bar-rectangle path`. A chart drawn on a canvas has no shapes to select; use a `targetProvider` there. The same message appears when the region turns `ready` while the library's `svg` or canvas is still empty.
 
 ### invalid-preset
 
@@ -140,7 +190,7 @@ Two animations in one handoff claimed the same target. Give each target to one o
 
 ### ResizeObserver is not a constructor
 
-jsdom, which Jest and Vitest often use, has no layout and none of the browser's observers. From version 0.5 the loaders work there with no setup: they stand still, and the content swaps in at once. On version 0.4, stub what is missing in your test setup file:
+jsdom, which Jest and Vitest often use, has no layout and no observers, and older versions have no `matchMedia` either. From version 0.5 the loaders work there with no setup: they stand still, and the content swaps in at once. On version 0.4, stub what is missing in your test setup file:
 
 ```ts
 class Observer {
@@ -148,10 +198,16 @@ class Observer {
   unobserve() {}
   disconnect() {}
 }
-Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
+Object.assign(globalThis, {
+  ResizeObserver: Observer,
+  IntersectionObserver: Observer,
+  // No reduced motion and no forced colours.
+  matchMedia: (media: string) =>
+    Object.assign(new EventTarget(), { matches: false, media }),
+});
 ```
 
-In a component test, look for your content once the region is `ready`. To test the handoff itself, use a real browser, such as Playwright.
+[Testing loading states](/docs/guides/testing/) has complete tests for jsdom and for a real browser.
 
 ## Setup
 
@@ -171,13 +227,26 @@ npm install dotquilt@latest @dotquilt/react@latest
 
 A script from a CDN beside a bundled copy does the same: load Dotquilt one way.
 
+### Vue says `aria-label` does not exist
+
+Up to 0.5.0, a Vue project with `strictTemplates` on refuses `aria-label` and `id` on the components, though they work in the page. Turn off the check for undeclared attributes, and keep the other strict checks:
+
+```json title="tsconfig.json"
+{
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "checkUnknownProps": false
+  }
+}
+```
+
 ### registration-failed
 
 The browser refused to define the element, or an option threw while it was applied. The event's target is the element it happened on.
 
 ### invalid-mark
 
-`defineMark` throws this when a mark's name, path or `viewBox` isn't valid, or when the name is already taken by another mark. The message says which. See [Custom marks](/docs/guides/custom-marks/).
+`defineMark` throws this when a mark's name, path or `viewBox` isn't valid, or when the name is `dot`, `dash` or `square`. The message says which. A name you already gave to a different mark throws `mark-redefined`. See [Custom marks](/docs/guides/custom-marks/).
 
 ## Events without a warning
 
@@ -185,7 +254,7 @@ These are limits and fallbacks that work as designed, so the console stays quiet
 
 | `code` | What happened |
 | --- | --- |
-| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows a plain field of marks. |
-| `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws. The rest use a simpler drawing. |
+| `generic-text-fallback` | TextLoader's text has characters it can't draw one by one, or more than one line. It shows [a plain grid of marks](#a-number-shows-a-plain-grid-of-marks). |
+| `dot-limit`, `document-dot-limit`, `pixels-limit`, `bytes-limit` | A loader, or the page as a whole, reached the most marks it draws: 4,096 for a loader and 16,384 for the page's loaders on screen. The rest use a simpler drawing, and nothing breaks. For the full effect, set `--dotquilt-dot-gap` higher on a very large loader, or split it. |
 | `line-limit`, `typing-limit`, `table-limit`, `target-limit` | More lines, dots, columns or targets than a loader draws: 50 lines, 8 dots, 20 columns, 100 targets. |
 | `focus-fallback-unavailable` | Focus was inside content that became pending and couldn't move to the region. |

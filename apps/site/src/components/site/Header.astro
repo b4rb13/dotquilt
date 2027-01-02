@@ -70,8 +70,16 @@ const links = [
       const seen = sessionStorage.getItem('dotquilt-arrived');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (location.pathname === '/') sessionStorage.setItem('dotquilt-arrived', '1');
-      else if (!seen && !still)
-        brand.querySelector('[data-wordmark]').setAttribute('state', 'pending');
+      else if (!seen && !still) {
+        const name = brand.querySelector('[data-wordmark]');
+        name.setAttribute('state', 'pending');
+        // On a slow connection the name matters more than its arrival.
+        setTimeout(() => {
+          if (name.matches(':defined')) return;
+          name.removeAttribute('state');
+          sessionStorage.setItem('dotquilt-arrived', '1');
+        }, 500);
+      }
     } catch {}
   </script>
   <nav class="site-nav" aria-label="Main">
@@ -134,6 +142,18 @@ const links = [
 
 <script>
   import { registerTextLoader, type TextLoader } from 'dotquilt/text';
+
+  // Paper is white: a page read in the dark theme prints in the light one.
+  const root = document.documentElement;
+  let onScreen: string | undefined;
+  addEventListener('beforeprint', () => {
+    onScreen ??= root.dataset.theme;
+    root.dataset.theme = 'light';
+  });
+  addEventListener('afterprint', () => {
+    if (onScreen) root.dataset.theme = onScreen;
+    onScreen = undefined;
+  });
 
   // Safari doesn't let the keyboard reach a table or code sample that scrolls
   // sideways, so each is a tab stop for as long as it has more to show. Its
@@ -207,6 +227,7 @@ const links = [
 
 <style>
   .site-header {
+    container: site-header / inline-size;
     display: flex;
     align-items: center;
     gap: 1.5rem;
@@ -326,9 +347,6 @@ const links = [
   .menu-button {
     display: none;
   }
-  .menu-button:has(+ :popover-open) {
-    box-shadow: none;
-  }
   .menu-button:has(+ :popover-open) :global(.open),
   .menu-button:not(:has(+ :popover-open)) :global(.close) {
     display: none;
@@ -426,6 +444,11 @@ const links = [
     }
   }
   @media (forced-colors: active) {
+    .site-nav a[aria-current='page'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
     .menu-button {
       border: 1px solid ButtonText;
     }
@@ -467,10 +490,9 @@ const links = [
       margin-inline-start: calc(var(--sl-nav-gap) - 0.75rem);
       padding: 0.5rem;
       border: 0;
-      border-radius: 50%;
+      border-radius: var(--dq-radius-sm);
       background: var(--dq-bg);
       color: var(--dq-ink);
-      box-shadow: var(--sl-shadow-md);
       font-size: 1rem;
       cursor: pointer;
     }
@@ -516,8 +538,20 @@ const links = [
       display: none;
     }
   }
+  /* Larger text takes the room of what is also elsewhere: GitHub is in the
+     footer, and the mark alone still leads home. */
+  @container site-header (width < 13.5rem) {
+    .github {
+      display: none;
+    }
+  }
+  @container site-header (width < 11rem) {
+    .wordmark {
+      display: none;
+    }
+  }
   @media print {
-    .menu-button {
+    .site-header > :not(.brand) {
       display: none;
     }
   }

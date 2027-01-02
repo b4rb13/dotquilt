@@ -6,7 +6,20 @@ head:
     content: 'Theming skeleton loaders: colours, size and dark mode | Dotquilt'
 ---
 
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import BrandColor from '../../../components/demos/BrandColor.astro';
+import Looks from '../../../components/Looks.astro';
+// Real files, type-checked with the repository, so the code here always works.
+import lookTsx from '../../../../../../examples/site/react/loaders.tsx?raw';
+import lookVue from '../../../../../../examples/nuxt/app/docs/loaders/SkeletonText.vue?raw';
+import lookSvelte from '../../../../../../examples/sveltekit/src/lib/docs/loaders/SkeletonText.svelte?raw';
+import lookAngular from '../../../../../../examples/angular/src/app/docs/app-skeleton-text.ts?raw';
+
 Dotquilt's marks use a slate close to your text colour and a soft teal glow, so they sit inside any product without imposing a brand colour. Every part of that is a CSS custom property you can set on any element: it applies to every loader inside.
+
+<Looks />
+
+Set the properties on `:root` for the whole app, or on one part of it:
 
 ```css
 .dashboard {
@@ -22,11 +35,13 @@ Dotquilt's marks use a slate close to your text colour and a soft teal glow, so 
 | Property | Default | Changes |
 | --- | --- | --- |
 | `--dotquilt-color` | `light-dark(#6E7889, #A3AFC2)` | the resting marks |
-| `--dotquilt-accent-color` | `light-dark(#4F8F93, #8DC4C5)` | the idle glow and chart handoff |
-| `--dotquilt-dot-size` | `4.4px` (TypingDots `8px`) | each dot's diameter |
-| `--dotquilt-dot-gap` | `4.6px` (TypingDots `6px`) | the space between dots |
+| `--dotquilt-accent-color` | `light-dark(#4F8F93, #8DC4C5)` | the idle glow, the marks on their way in a handoff, and what changed in a refresh |
+| `--dotquilt-dot-size` | `4.4px` (TypingDots `8px`) | each dot's diameter, except in TextLoader |
+| `--dotquilt-dot-gap` | `4.6px` (TypingDots `6px`) | the space between dots, except in TextLoader |
 | `--dotquilt-radius` | `.375rem` | a SkeletonBlock's corners |
 | `--dotquilt-refresh-gap` | `3px` | how far above a refreshing region its row of marks sits |
+
+Marks at rest are drawn at about a third of `--dotquilt-color`'s strength, so a page of them stays quiet. If they look too faint on your background, choose a stronger colour, such as your main text colour.
 
 ## Your brand colour
 
@@ -37,6 +52,8 @@ At full strength, a bright brand colour makes a waiting page loud, and red looks
   --dotquilt-accent-color: color-mix(in oklab, var(--brand) 55%, gray);
 }
 ```
+
+<BrandColor />
 
 Every loader takes any CSS colour here, including the ones that draw on a canvas.
 
@@ -58,7 +75,7 @@ If your dark theme is a class rather than the system setting, set `color-scheme:
 }
 ```
 
-Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
+Loaders on the page follow a theme switch by themselves when it changes the system setting, any attribute of `<html>`, or a `class`, `style` or `data-theme` around them. (Up to 0.4, only the system setting, `class` and `style`.) ChartLoader and TableLoader draw on a canvas, so after any other change, such as swapping a stylesheet, tell them to read their colours again:
 
 ```ts
 import { refreshStyles } from 'dotquilt';
@@ -77,10 +94,52 @@ Every loader takes a `mark`: `dot` (the default), `square` or `dash`. The positi
 | `square` | 4 × 4 px, softly rounded | 8.5 px | small sizes, and a pixel font in TextLoader |
 | `dash` | 9.4 × 3.4 px, round ends | 13 × 9.5 px | text lines and table rows |
 
-Squares and dashes have a fixed size, so the size and gap properties change dots only. On a chart, dashes follow the line: they turn with it as it rises and falls, and lie level in the shaded area below.
+Squares and dashes have a fixed size, so the size and gap properties change dots only. TypingDots are the exception: their squares and dashes follow both. TextLoader takes its marks' size from your text instead. On a chart, dashes follow the line: they turn with it as it rises and falls, and lie level in the shaded area below.
 
 You can also draw a mark of your own, such as your product's icon, from SVG path data: see [Custom marks](/docs/guides/custom-marks/).
 
+## One look for the whole app
+
+Colours, size and spacing are CSS, so set them once on `:root`. The mark, `speed` and the [hover effect](/docs/guides/hover-effects/) are options of each loader. To choose them once, wrap the loaders you use in components of your own, and import those everywhere:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={lookTsx} lang="tsx" title="loaders.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
+    <Code code={lookVue} lang="vue" title="SkeletonText.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    ```ts title="look.ts"
+    // Your choices, once. A prop on one loader still wins.
+    export const look = { mark: 'dash', pointerResponse: 'lift' } as const;
+    ```
+
+    <Code code={lookSvelte} lang="svelte" title="SkeletonText.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={lookAngular} lang="ts" title="app-skeleton-text.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    ```ts
+    // Your choices, once. An attribute on one loader still wins.
+    // For loaders in your HTML: run it before you register the elements.
+    const look = { mark: 'dash', 'pointer-response': 'lift' };
+
+    for (const loader of document.querySelectorAll('dotquilt-skeleton-text, dotquilt-skeleton-block'))
+      for (const [name, value] of Object.entries(look))
+        if (!loader.hasAttribute(name)) loader.setAttribute(name, value);
+    ```
+  </TabItem>
+</Tabs>
+
+Add the other loaders the same way as you need them.
+
 ## Forced colours
 
-In Windows high-contrast mode the marks are replaced by a dotted outline in the system text colour, so placeholders stay visible without decoration.
+In Windows high-contrast mode the marks are replaced by a dotted outline in the system text colour, so placeholders stay visible without decoration; typing dots stay dots in that colour. Nothing moves, and content swaps in at once. For the setting that asks for more contrast and keeps your colours, [use stronger marks](/docs/guides/motion/#more-contrast).

@@ -7,26 +7,51 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
+import invoicesPageTsx from '../../../../../../../examples/next/app/invoices/page.tsx?raw';
+import invoicesTsx from '../../../../../../../examples/next/app/invoices/invoices.tsx?raw';
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
 import pageTsx from '../../../../../../../examples/site/react/next-page.tsx?raw';
+import summaryTsx from '../../../../../../../examples/next/app/summary/summary.tsx?raw';
 
 To show a skeleton loader in React, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
 The React adapter wraps the same native components in typed React components. They register themselves, render their placeholder on the server, and take their state from your props.
 
-```tsx
-import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+```sh
+npm install @dotquilt/react dotquilt
 ```
 
 Each component also has its own entry point, such as `@dotquilt/react/region`, if you prefer to import only what a page uses.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryTsx} lang="tsx" title="components/summary.tsx" />
+
+<SummaryPreview />
+
+## Start from a working example
+
+This downloads a small Next.js project: a total and a team list whose placeholders come from the server, a chart on a page reached through a link, and streamed Server Components at `/streaming`.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/next dotquilt-next
+cd dotquilt-next
+npm install
+npm run dev
+```
 
 ## State comes from your data
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own state, as in the component pages' examples:
 
-- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
+- **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `timing={{ duration: 0 }}`, so it replaces the placeholder at once.
+
+With TanStack Query or SWR you don't need to work these out for each request. The dashboard guide has [a small `Panel` component, and a function that turns a query into its props](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
 
 ## Next.js App Router
 
@@ -37,6 +62,8 @@ The components are client components (`'use client'`), and they render on the se
 <Code code={chartTsx.replaceAll("'../data'", "'./data'")} lang="tsx" title="components/revenue-chart.tsx" />
 
 Keep functions such as `targetProvider` and custom animations inside client components: they can't be passed from a Server Component.
+
+[React Compiler](https://react.dev/learn/react-compiler) works with Dotquilt without any settings: our Next.js example is built and tested with `reactCompiler: true`.
 
 ### Suspense
 
@@ -53,6 +80,16 @@ The same goes for a route's `loading.tsx`, which Next.js shows until the page st
 Give the placeholder as many lines as the text will have, [match your text's line height](/docs/components/skeleton/#matching-your-texts-line-height), and let the container set the spacing. Then nothing moves when the text arrives. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/streaming) has a tested page that does all three.
 
 A placeholder on its own is decoration, hidden from assistive technology. If the wait matters, say so in your own words nearby.
+
+### Paging and sorting through the URL
+
+When a Server Component reads the page and the order from `searchParams`, each link asks the server for new rows. Start that navigation in a transition: React keeps the old rows on screen, and `isPending` is the region's `refreshing`:
+
+<Code code={invoicesTsx} lang="tsx" title="app/invoices/invoices.tsx" />
+
+Only the first visit has no rows to keep, so there Suspense shows the placeholder:
+
+<Code code={invoicesPageTsx} lang="tsx" title="app/invoices/page.tsx" />
 
 ## View transitions
 
@@ -74,7 +111,15 @@ By default each component adds its styles inline, once per page. If your site ha
 
 ## shadcn/ui
 
-Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry) of ready-made blocks built on shadcn's Card and Table. Add one with the shadcn CLI:
+Dotquilt has a [shadcn registry](https://ui.shadcn.com/docs/registry). If your app already uses shadcn's `Skeleton`, one command draws all of them in marks:
+
+```sh
+npx shadcn@latest add @dotquilt/skeleton
+```
+
+It replaces `components/ui/skeleton.tsx`, so let the CLI overwrite that file. Your skeletons keep their classes and their sizes, and nothing else changes. Without a [LoadingRegion](/docs/components/loading-region/) around them they disappear when your content arrives, as before; put the content in a region and the marks hand over to it.
+
+The registry also has ready-made blocks built on shadcn's Card and Table:
 
 ```sh
 npx shadcn@latest add @dotquilt/stat-card
@@ -82,6 +127,7 @@ npx shadcn@latest add @dotquilt/stat-card
 
 | Block | What it is |
 | --- | --- |
+| `skeleton` | shadcn's `Skeleton`, drawn in marks, with the same classes |
 | `stat-card` | A KPI card whose figure takes shape in marks, then hands over to the number |
 | `chart-card` | A line chart card whose marks glide onto the real line |
 | `member-card` | A profile card with an avatar and lines of marks |
@@ -90,7 +136,7 @@ npx shadcn@latest add @dotquilt/stat-card
 | `loading-region` | A loading region an AI agent can read, for apps on [UI SDK](/docs/guides/ui-sdk/) |
 | `setup` | No block: just the packages and the theme below |
 
-The first five take their data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [live demo](https://demo.dotquilt.dev) puts them all on one dashboard, and its [assistant page](https://demo.dotquilt.dev/chat) streams replies and tool results ([source](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard)). For any block, the CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
+The five after `skeleton` take their data as props, such as `value`, `values`, `member`, `rows` or `reply`: leave it out while it loads, and pass it when it arrives. The [live demo](https://demo.dotquilt.dev) puts them all on one dashboard, and its [assistant page](https://demo.dotquilt.dev/chat) streams replies and tool results ([source](https://github.com/b4rb13/dotquilt/tree/main/examples/dashboard)). For any block, the CLI installs `@dotquilt/react` and `dotquilt`, adds the shadcn components the block uses, and takes Dotquilt's colours from your theme, so the loaders follow its light, dark and custom colours:
 
 ```css
 :root {

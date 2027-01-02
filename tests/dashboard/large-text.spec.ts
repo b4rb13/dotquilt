@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+
+// A phone with text at twice its size, and a narrow phone: the pages wrap, and
+// nothing has to be scrolled sideways.
+for (const path of ['/', '/agent', '/chat', '/lab'])
+  test(`${path} fits a phone with text twice as large`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(path);
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      )
+      .toBeLessThanOrEqual(0);
+  });
+
+test('the skeletons page fits a phone 320 pixels wide', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/skeletons');
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  // The avatar keeps its shape.
+  const avatar = await page
+    .getByLabel('Profile')
+    .locator('dotquilt-skeleton-block')
+    .first()
+    .boundingBox();
+  expect(avatar?.width).toBe(48);
+});
+
+test('the agent page cuts no amount off with text twice as large', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/agent');
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  const region = page.getByRole('group', { name: 'Invoices', exact: true });
+  await page.getByRole('radio', { name: 'ready' }).check();
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  const edge = await region.evaluate((e) => e.getBoundingClientRect().right);
+  for (const row of await region.getByRole('listitem').all())
+    expect(
+      await row.evaluate((e) => e.getBoundingClientRect().right),
+    ).toBeLessThanOrEqual(edge + 1);
+});

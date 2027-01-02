@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The SvelteKit example (examples/sveltekit): @dotquilt/svelte in a real
 // SvelteKit build, server-rendered, hydrated, and through a client-side
@@ -218,6 +219,40 @@ test('event callbacks stay outside the options effect, and options changed in pl
   await expect.poll(columnCount).toBe(3);
 });
 
+// The Theming page's shared component: the app's own mark and hover effect, set
+// once, and a loader that names its own.
+test("an app's own loaders carry its look, from the server HTML on", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/look')).text();
+  const marks = [
+    ...html.matchAll(/<dotquilt-skeleton-text\b[^>]*\smark="([^"]+)"/g),
+  ].map((m) => m[1]);
+  expect(marks).toEqual(['dash', 'square']);
+  const problems = await watchErrors(page);
+  await page.goto('/look');
+  for (const [check, mark] of [
+    ['look', 'dash'],
+    ['own', 'square'],
+  ]) {
+    const loader = page.locator(`[data-check=${check}] dotquilt-skeleton-text`);
+    await expect
+      .poll(() =>
+        loader.evaluate((element) => {
+          const { mark, pointerResponse, lines } = element as HTMLElement & {
+            mark: string;
+            pointerResponse: string;
+            lines: number;
+          };
+          return element.matches(':defined') && [mark, pointerResponse, lines];
+        }),
+      )
+      .toEqual([mark, 'lift', 2]);
+  }
+  expect(problems).toEqual([]);
+});
+
 // Custom marks (design/custom-marks.md): the page defines a `ring` mark as its
 // module loads, on the server for the first HTML and in the browser.
 test('a custom mark is drawn in the server HTML, then hydrates and draws in each loader', async ({
@@ -319,4 +354,109 @@ test('the first loader to appear after the page has loaded works', async ({
   }).toPass();
   await page.getByRole('button', { name: 'Answer' }).click();
   await expect(region).toHaveAttribute('data-presentation', 'ready');
+});
+
+test('a thread keeps its messages while a newer copy loads', async ({
+  page,
+}) => {
+  await page.goto('/thread/1');
+  const thread = page.getByRole('group', { name: 'Thread' });
+  const first = page.getByText('Thread 1: the budget');
+  await expect(thread).toHaveAttribute('data-presentation', 'ready');
+  await page.getByRole('button', { name: 'Check for new' }).click();
+  await expect(thread).toHaveAttribute('state', 'refreshing');
+  await expect(first).toBeVisible();
+  await expect(thread).toHaveAttribute('state', 'ready');
+  await expect(first).toBeVisible();
+});
+
+test('invoices page and sort through the URL, over the rows on screen', async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/invoices')).text();
+  expect(html).toMatch(/<dotquilt-region[^>]*state="pending"/);
+  const problems = await watchErrors(page);
+  await page.goto('/invoices', { waitUntil: 'commit' });
+  const region = page.getByRole('group', { name: 'Invoices' });
+  await expect(region).toHaveAttribute('data-presentation', 'pending');
+  const waiting = (await region.boundingBox())?.height ?? 0;
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+  await expect(region.getByRole('row')).toHaveCount(5);
+  const height = (await region.boundingBox())?.height ?? 0;
+  expect(Math.abs(height - waiting)).toBeLessThan(2);
+
+  const next = page.getByRole('link', { name: 'Page 2' });
+  // Underlined, not only a little lighter than the others.
+  await expect(page.getByRole('link', { name: 'Page 1' })).toHaveCSS(
+    'text-decoration-line',
+    'underline',
+  );
+  await next.press('Enter');
+  await expect(region).toHaveAttribute('state', 'refreshing');
+  await expect(region.getByText('1001')).toBeVisible();
+  await expect(region.getByText('1005')).toBeVisible();
+  await expect(region.getByText('1001')).toHaveCount(0);
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('aria-current', 'page');
+
+  await region.getByRole('link', { name: 'Amount' }).click();
+  await expect(page).toHaveURL(/sort=amount/);
+  await expect(
+    region.getByRole('columnheader', { name: 'Amount' }),
+  ).toHaveAttribute('aria-sort', 'ascending');
+  await expect(region.getByRole('row').nth(1)).toContainText('$860');
+  expect(problems).toEqual([]);
+});
+
+// The Content Security Policy guide's answer for SvelteKit, whose own nonce no
+// component can read: the package's stylesheets, served as this app's files.
+test.describe('under a policy that allows only stylesheets from this site', () => {
+  test('the placeholder is styled, and hands over without a violation', async ({
+    page,
+  }) => {
+    const problems = await watchErrors(page);
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (event) =>
+        console.error(`blocked ${event.violatedDirective}`),
+      ),
+    );
+    const response = await page.goto('/csp');
+    expect(response?.headers()['content-security-policy']).toContain(
+      "style-src 'self'",
+    );
+    const region = page.getByLabel('Note');
+    const text = region.locator('dotquilt-skeleton-text');
+    await expect(text).toHaveAttribute(
+      'data-dotquilt-style-href',
+      /\/_app\/.*\.css$/,
+    );
+    await expect
+      .poll(async () => (await text.boundingBox())?.height)
+      .toBe(43.5);
+    await page.getByRole('button', { name: 'Load' }).click();
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 5000,
+    });
+    await expect(page.getByText('The invoice was paid.')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+    test('the placeholder in the server HTML is styled', async ({ page }) => {
+      await page.goto('/csp');
+      const text = page.locator('dotquilt-skeleton-text');
+      await expect(text).toBeVisible();
+      expect((await text.boundingBox())?.height).toBe(43.5);
+    });
+  });
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
+  expect(problems).toEqual([]);
 });

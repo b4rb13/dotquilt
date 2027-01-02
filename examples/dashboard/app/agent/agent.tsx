@@ -1,5 +1,5 @@
 'use client';
-import { SkeletonText } from '@dotquilt/react';
+import { SkeletonBlock, SkeletonLine } from '@dotquilt/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
@@ -37,6 +37,31 @@ const read = () =>
   (agent?.snapshot() ?? [])
     .map((component) => JSON.stringify(component, null, 1).replace(/\s+/g, ' '))
     .join('\n\n');
+
+/** The same field, rows and buttons, so nothing moves when they arrive. */
+function InvoicesPlaceholder() {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <SkeletonBlock style={{ height: 32, borderRadius: 8 }} />
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        {invoices.map((invoice) => (
+          <li key={invoice.id} className="flex justify-between">
+            <SkeletonLine
+              style={{ width: `${invoice.customer.length}ch`, height: 20 }}
+            />
+            <SkeletonLine
+              style={{ width: `${invoice.amount.length}ch`, height: 20 }}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="flex gap-2">
+        <SkeletonBlock style={{ width: 66, height: 32, borderRadius: 8 }} />
+        <SkeletonBlock style={{ width: 56, height: 32, borderRadius: 8 }} />
+      </div>
+    </div>
+  );
+}
 
 export function Agent() {
   const [choice, setChoice] = useState<Choice>('pending');
@@ -95,7 +120,7 @@ export function Agent() {
         </div>
       </header>
 
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Invoices</CardTitle>
@@ -125,12 +150,12 @@ export function Agent() {
               error={failed ? loadError : undefined}
               onReload={reload}
               timing={failed ? { duration: 0 } : undefined}
-              placeholder={<SkeletonText lines={5} />}
+              placeholder={<InvoicesPlaceholder />}
             >
               {failed ? (
                 <p>{loadError}</p>
               ) : (
-                <div className="grid gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   <Input
                     aria-label="Filter invoices"
                     placeholder="Filter invoices"

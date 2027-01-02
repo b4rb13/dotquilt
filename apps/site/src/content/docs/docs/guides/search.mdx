@@ -1,0 +1,81 @@
+---
+title: Search and lists
+description: A searchable list with every state it needs. First load, results that stay while you type, nothing found, and an error with a way to try again.
+head:
+  - tag: title
+    content: 'Loading states for search and lists | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import SearchDemo from '../../../../components/demos/SearchDemo.astro';
+import css from '../../../../../../../examples/site/people.css?raw';
+import searchCss from '../../../../../../../examples/site/people-search.css?raw';
+import html from '../../../../../../../examples/site/native/people-search.html?raw';
+import ts from '../../../../../../../examples/site/native/people-search.ts?raw';
+import react from '../../../../../../../examples/next/app/people/people-search.tsx?raw';
+import vue from '../../../../../../../examples/nuxt/app/docs/PeopleSearch.vue?raw';
+import svelte from '../../../../../../../examples/sveltekit/src/lib/docs/PeopleSearch.svelte?raw';
+import angular from '../../../../../../../examples/angular/src/app/docs/people-search.ts?raw';
+
+A list that people can search has five states, and it's easy to forget one. This page has all of them in one component, ready to copy.
+
+Type “ad”, then a name that isn’t in the list. Tick the box to see a failed search, and untick it to recover:
+
+<SearchDemo />
+
+## The code
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={react} lang="tsx" title="PeopleSearch.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vue} lang="vue" title="PeopleSearch.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelte} lang="svelte" title="PeopleSearch.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={angular} lang="ts" title="people-search.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="index.html" />
+    <Code code={ts} lang="ts" title="people.ts" />
+  </TabItem>
+</Tabs>
+
+The placeholder uses the same classes as the real rows, so both have the same layout:
+
+<Code code={css} lang="css" title="people.css" />
+
+The line with the count is empty until there is an answer, so it keeps its height:
+
+<Code code={searchCss} lang="css" title="people-search.css" />
+
+## The five states
+
+| What happens | The region's `state` | What people see |
+| --- | --- | --- |
+| The first load | `pending` | Four placeholder rows |
+| A new search, with results on screen | `refreshing` | The last results under a row of marks |
+| Results | `ready` | The rows |
+| Nothing found | `ready` | A sentence that repeats what they searched for |
+| The request failed | `ready`, with `timing` at `{ duration: 0 }` | A message at once, and a button to try again |
+
+## Why it works this way
+
+- **Results stay while you type.** A placeholder on every key would make the list flash. `refreshing` keeps them readable, with one row of marks above them, until the answer is there. The row takes no space of its own, so leave about 12 px between the results and whatever is above them, or it crosses it.
+- **The last search wins.** Each search cancels the one before it. Without that, a slow answer for “a” can replace the one for “ada”.
+- **A failed search clears the list.** Results for another search next to an error would be misleading. A failed refresh of the same list is different: keep what you have, as the [LoadingRegion](/docs/components/loading-region/#usage) example does.
+- **The count is announced.** The line with `role="status"` is on the page from the start, outside the region, so a screen reader says “3 found” while the focus stays in the search box.
+- **“Try again” keeps the keyboard's place.** From version 0.5.0 the region does this for you: the button leaves, and the focus waits in the region. In 0.4.0 it falls to the top of the page, so move it yourself when the button is pressed, such as to the search box.
+
+In Angular, `httpResource()` can do the searching too: the Angular guide shows how to [keep its results while you type](/docs/guides/angular/#keep-the-last-results).
+
+If your search runs on a server you pay for, wait about 200 ms after the last key before you ask.
+
+## Filters, tabs and accounts
+
+When the old rows would be wrong, such as after a switch to another account, don't keep them. Clear the answer before you load: the region goes back to `pending` and shows its placeholder.
+
+For rows in a table, see [paging, sorting and searching](/docs/components/table-loader/#paging-sorting-and-searching). With TanStack Query or SWR, the dashboard guide has [a panel for every state](/docs/guides/dashboard-loading/#a-panel-for-every-state).

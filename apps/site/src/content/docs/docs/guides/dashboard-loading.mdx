@@ -6,12 +6,20 @@ head:
     content: 'Dashboard loading states: KPIs, charts, tables | Dotquilt'
 ---
 
-import { Code } from '@astrojs/starlight/components';
-// Real files, tested in tests/libraries, so the code here always works.
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import PanelsDemo from '../../../../components/demos/PanelsDemo.astro';
+// Real files, tested in a browser, so the code here always works.
 import dashboardTsx from '../../../../../../../examples/libraries/src/dashboard.tsx?raw';
 import panelTsx from '../../../../../../../examples/libraries/src/panel.tsx?raw';
+import panelVue from '../../../../../../../examples/nuxt/app/docs/Panel.vue?raw';
+import panelSvelte from '../../../../../../../examples/sveltekit/src/lib/docs/Panel.svelte?raw';
+import panelAngular from '../../../../../../../examples/angular/src/app/docs/panel.ts?raw';
 
 While a dashboard loads, show its layout and headings at once, and give each number, chart and table a skeleton of its own size. Let each one appear as soon as its data arrives. When the data refreshes, keep the old values on screen.
+
+Compare one spinner for the whole page with a placeholder for each panel. The three requests are the same, but the first number can be read after 0.7 seconds instead of 2.6.
+
+<PanelsDemo />
 
 You can watch a whole dashboard load in the [live demo](https://demo.dotquilt.dev).
 
@@ -30,13 +38,57 @@ You can watch a whole dashboard load in the [live demo](https://demo.dotquilt.de
 
 One spinner over the whole page makes people wait for the slowest request. With a [loading region](/docs/components/loading-region/) for each panel, a fast KPI is readable while a slow table still loads.
 
-This example has one KPI, a [Recharts](/docs/guides/recharts/) line chart and a table. Each gets its own request:
+### A panel for every state
+
+Most panels go through the same states: a first load, a refresh, an empty answer and a failure. Handle them once, in a component of your own:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={panelTsx} lang="tsx" title="panel.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={panelVue} lang="vue" title="Panel.vue" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```vue
+    <Panel label="Invoices" empty="No invoices yet." :data="invoices" :loading="loading" :failed="failed" @retry="load">
+      <template #placeholder><TableLoader :rows="5" :row-height="40" /></template>
+      <template #default="{ data }"><InvoiceRows :invoices="data" /></template>
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={panelSvelte} lang="svelte" title="Panel.svelte" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```svelte
+    <Panel label="Invoices" empty="No invoices yet." data={invoices} {loading} {failed} retry={load}>
+      {#snippet placeholder()}<TableLoader rows={5} rowHeight={40} />{/snippet}
+      {#snippet children(data)}<InvoiceRows invoices={data} />{/snippet}
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={panelAngular} lang="ts" title="panel.ts" />
+
+    Then give it the request's state, a placeholder and the content:
+
+    ```html
+    <app-panel label="Invoices" empty="No invoices yet." [data]="invoices()" [loading]="loading()" [failed]="failed()" (retry)="load()">
+      <dotquilt-table-loader panelPlaceholder [rows]="5" [rowHeight]="40" />
+      <app-invoice-rows [invoices]="invoices()" />
+    </app-panel>
+    ```
+  </TabItem>
+</Tabs>
+
+### A whole dashboard
+
+This one, in React, has a KPI, a [Recharts](/docs/guides/recharts/) line chart and a table. Each gets its own request:
 
 <Code code={dashboardTsx} lang="tsx" title="dashboard.tsx" />
-
-`Panel` handles the states that the chart and the table share:
-
-<Code code={panelTsx} lang="tsx" title="panel.tsx" />
 
 `svg-target.ts` is in the [Recharts guide](/docs/guides/recharts/#tell-the-dots-where-to-go), and the whole app is in [`examples/libraries`](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries).
 
@@ -51,69 +103,187 @@ A dashboard jumps when a panel changes height as its data arrives, and everythin
 
 ## Refresh without a skeleton
 
-When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. In the code above, `stateOf` chooses it whenever there is data.
+When the data is already on screen and a newer copy is loading, use the `refreshing` state. The old values stay readable, and a thin row of dots shows that an update is on its way. The panel above chooses it whenever there is data.
 
 Go back to `pending` only when the old data would be wrong, for example after someone switches to another account.
 
+If a panel asks for new data by itself every few seconds, leave it `ready` and just change the values. [Live data](/docs/components/loading-region/#live-data-and-peoples-own-changes) says why.
+
 ## With TanStack Query or SWR
 
-Both libraries tell you whether a request is running and whether you already have data. These two functions turn their results into the `Result` that `Panel` takes:
+A query library tells you whether a request is running and whether you already have data, which is all the panel needs. TanStack Query has a package for each framework. SWR is for React.
 
-```tsx title="query-result.ts"
-import type { UseQueryResult } from '@tanstack/react-query';
-import type { SWRResponse } from 'swr';
-import type { Result } from './panel';
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    These two functions turn a result into the `Result` that `Panel` takes:
 
-/** A TanStack Query result as a panel's result. */
-export function fromQuery<T>(query: UseQueryResult<T>): Result<T> {
-  // Offline, a query waits instead of fetching: that is still loading.
-  const loading = query.isFetching || query.isPaused;
-  return {
-    data: query.data,
-    loading,
-    failed: query.isError && !loading,
-    retry: () => query.refetch(),
-  };
-}
+    ```tsx title="query-result.ts"
+    import type { UseQueryResult } from '@tanstack/react-query';
+    import type { SWRResponse } from 'swr';
+    import type { Result } from './panel';
 
-/** An SWR response as a panel's result. */
-export function fromSwr<T>(response: SWRResponse<T>): Result<T> {
-  const { data, error, isValidating, mutate } = response;
-  return {
-    data,
-    loading: isValidating,
-    // SWR keeps the last error until a retry succeeds.
-    failed: error !== undefined && !isValidating,
-    retry: () => mutate(),
-  };
-}
-```
+    /** A TanStack Query result as a panel's result. */
+    export function fromQuery<T>(query: UseQueryResult<T>): Result<T> {
+      // Offline, a query waits instead of fetching: that is still loading.
+      const loading = query.isFetching || query.isPaused;
+      return {
+        data: query.data,
+        loading,
+        failed: query.isError && !loading,
+        retry: () => query.refetch(),
+      };
+    }
 
-Then pass it on:
+    /** An SWR response as a panel's result. */
+    export function fromSwr<T>(response: SWRResponse<T>): Result<T> {
+      const { data, error, isValidating, mutate } = response;
+      return {
+        data,
+        loading: isValidating,
+        // SWR keeps the last error until a retry succeeds.
+        failed: error !== undefined && !isValidating,
+        retry: () => mutate(),
+      };
+    }
+    ```
 
-```tsx
-const invoices = fromQuery(
-  useQuery({ queryKey: ['invoices'], queryFn: fetchInvoices }),
-);
-```
+    Then pass it on:
 
-- **Another key starts again.** When the key changes, both libraries drop the old data, so the skeleton comes back. To keep the old values on screen instead, use `placeholderData: keepPreviousData` in TanStack Query or `keepPreviousData: true` in SWR.
+    ```tsx
+    const invoices = fromQuery(
+      useQuery({ queryKey: ['invoices'], queryFn: fetchInvoices }),
+    );
+    ```
+  </TabItem>
+  <TabItem label="Vue">
+    Install `VueQueryPlugin` in your app, then pass the query to `Panel`:
+
+    ```vue title="Invoices.vue"
+    <script setup lang="ts">
+    import { TableLoader } from '@dotquilt/vue';
+    import { useQuery } from '@tanstack/vue-query';
+    import { computed } from 'vue';
+    import { fetchInvoices } from './api';
+    import InvoiceRows from './InvoiceRows.vue';
+    import Panel from './Panel.vue';
+
+    const { data, isError, isFetching, isPaused, refetch } = useQuery({
+      queryKey: ['invoices'],
+      queryFn: fetchInvoices,
+    });
+    // Offline, a query waits instead of fetching: that is still loading.
+    const loading = computed(() => isFetching.value || isPaused.value);
+    </script>
+
+    <template>
+      <Panel
+        label="Invoices"
+        empty="No invoices yet."
+        :data="data"
+        :loading="loading"
+        :failed="isError && !loading"
+        @retry="refetch()"
+      >
+        <template #placeholder><TableLoader :rows="5" :row-height="40" /></template>
+        <template #default="{ data: invoices }"><InvoiceRows :invoices="invoices" /></template>
+      </Panel>
+    </template>
+    ```
+  </TabItem>
+  <TabItem label="Svelte">
+    Put a `QueryClientProvider` around your app, then pass the query to `Panel`:
+
+    ```svelte title="Invoices.svelte"
+    <script lang="ts">
+    import { TableLoader } from '@dotquilt/svelte';
+    import { createQuery } from '@tanstack/svelte-query';
+    import { fetchInvoices } from './api';
+    import InvoiceRows from './InvoiceRows.svelte';
+    import Panel from './Panel.svelte';
+
+    const invoices = createQuery(() => ({
+      queryKey: ['invoices'],
+      queryFn: fetchInvoices,
+    }));
+    // Offline, a query waits instead of fetching: that is still loading.
+    const loading = $derived(invoices.isFetching || invoices.isPaused);
+    </script>
+
+    <Panel
+      label="Invoices"
+      empty="No invoices yet."
+      data={invoices.data}
+      {loading}
+      failed={invoices.isError && !loading}
+      retry={() => invoices.refetch()}
+    >
+      {#snippet placeholder()}<TableLoader rows={5} rowHeight={40} />{/snippet}
+      {#snippet children(data)}<InvoiceRows invoices={data} />{/snippet}
+    </Panel>
+    ```
+  </TabItem>
+  <TabItem label="Angular">
+    Add `provideTanStackQuery(() => new QueryClient())` to your app's providers, then pass the query to the panel:
+
+    ```ts title="invoices.ts"
+    import { Component, computed } from '@angular/core';
+    import { TableLoader } from '@dotquilt/angular';
+    import { injectQuery } from '@tanstack/angular-query';
+    import { fetchInvoices } from './api';
+    import { InvoiceRows } from './invoice-rows';
+    import { Panel } from './panel';
+
+    @Component({
+      selector: 'app-invoices',
+      imports: [InvoiceRows, Panel, TableLoader],
+      template: `
+        <app-panel
+          label="Invoices"
+          empty="No invoices yet."
+          [data]="invoices.data()"
+          [loading]="loading()"
+          [failed]="invoices.isError() && !loading()"
+          (retry)="invoices.refetch()"
+        >
+          <dotquilt-table-loader panelPlaceholder [rows]="5" [rowHeight]="40" />
+          <app-invoice-rows [invoices]="invoices.data() ?? []" />
+        </app-panel>
+      `,
+    })
+    export class Invoices {
+      protected readonly invoices = injectQuery(() => ({
+        queryKey: ['invoices'],
+        queryFn: fetchInvoices,
+      }));
+      // Offline, a query waits instead of fetching: that is still loading.
+      protected readonly loading = computed(
+        () => this.invoices.isFetching() || this.invoices.isPaused(),
+      );
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+- **Another key starts again.** When the key changes, both libraries drop the old data, so the skeleton comes back. To keep the old values on screen instead, use `placeholderData: keepPreviousData` in TanStack Query or `keepPreviousData: true` in SWR. If the new request then fails, TanStack Query drops the old values too, so the panel shows only its message: give a table that pages a `min-height`, so the page below it stays put.
 - **Failures show at different times.** Both libraries retry a failed request by themselves. TanStack Query counts its retries as loading, so the skeleton stays until the last one fails. SWR reports the failure at once and tries again later.
 
-The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) runs both libraries through a first load, a refresh, an empty answer and a failure.
+The [React example](https://github.com/b4rb13/dotquilt/tree/main/examples/libraries) runs both libraries through a first load, a refresh, an empty answer and a failure.
 
 ## Don't flash on fast answers
 
-Cached data often arrives in a few milliseconds. With `delay={150}`, a load shorter than 150 ms never shows the skeleton. With `minDisplay={500}`, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
+Cached data often arrives in a few milliseconds. With a `delay` of 150, a load shorter than 150 ms never shows the skeleton. With a `minDisplay` of 500, a skeleton that did appear stays for at least half a second. [Skeleton loader or spinner?](/docs/guides/skeleton-or-spinner/) explains where these values come from.
+
+In an app rendered only in the browser, call `registerLoadingRegion()` from `dotquilt/region` once before it renders, or the first region ignores its `delay`. [Troubleshooting](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) says why.
 
 ## Empty is not loading
 
-When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. For a table or a chart the example also passes `timing={{ duration: 0 }}`, so the message is there at once. Without it the rows fade and the message wipes in, which suits a list of cards.
+When a request succeeds with no rows, end the loading state and say so: "No invoices yet." A skeleton that never ends looks like a broken page. For a table or a chart the panel also sets `timing` to `{ duration: 0 }`, so the message is there at once. Without it the rows fade and the message wipes in, which suits a list of cards.
 
 ## When a request fails
 
 - Show the error in that panel, and leave the others alone.
 - Offer a way to try again. The first load shows its skeleton again.
+- The button goes as soon as it's pressed, so move the focus first, or someone using a keyboard is sent back to the top of the page. The panel moves it to its heading.
 - If older data is on screen, keep it, and put the error beside it.
 - Give the message `role="alert"`, so screen readers announce it.
 

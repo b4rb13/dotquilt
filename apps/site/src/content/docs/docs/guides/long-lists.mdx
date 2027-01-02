@@ -1,0 +1,97 @@
+---
+title: Long lists
+description: A list that loads page by page, with a skeleton for the new rows only. Infinite scroll or a Show more button, an error that keeps what is there, and focus that stays put.
+head:
+  - tag: title
+    content: 'Infinite scroll and load more skeletons | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import LongListDemo from '../../../../components/demos/LongListDemo.astro';
+import peopleCss from '../../../../../../../examples/site/people.css?raw';
+import pagesCss from '../../../../../../../examples/site/people-list.css?raw';
+import html from '../../../../../../../examples/site/native/people-list.html?raw';
+import ts from '../../../../../../../examples/site/native/people-list.ts?raw';
+import react from '../../../../../../../examples/next/app/directory/people-list.tsx?raw';
+import vue from '../../../../../../../examples/nuxt/app/docs/PeopleList.vue?raw';
+import svelte from '../../../../../../../examples/sveltekit/src/lib/docs/PeopleList.svelte?raw';
+import angular from '../../../../../../../examples/angular/src/app/docs/people-list.ts?raw';
+
+A long list shouldn't start over to show its next page. Give each page a region of its own: the new rows load under the ones people are reading, and nothing above them moves.
+
+Scroll to the end of this list and the next page loads. Tick the box to see a page that fails:
+
+<LongListDemo />
+
+## The code
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={react} lang="tsx" title="PeopleList.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vue} lang="vue" title="PeopleList.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelte} lang="svelte" title="PeopleList.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={angular} lang="ts" title="people-list.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="index.html" />
+    <Code code={ts} lang="ts" title="people.ts" />
+  </TabItem>
+</Tabs>
+
+The placeholder uses the same classes as the real rows, and the pages are as far apart as the rows:
+
+<Code code={peopleCss} lang="css" title="people.css" />
+
+<Code code={pagesCss} lang="css" title="people-list.css" />
+
+Each request asks for `/api/people?page=2` and expects `{ people, more }`, where `more` says whether another page follows.
+
+## Scroll or button?
+
+The example does both: the next page loads 300 px before the button comes into view, and the button is there when that isn't enough.
+
+- **Infinite scroll** suits a feed that people browse. Nobody reaches the footer, so don't put anything there that they need.
+- **A button only** suits results that people compare or come back to. Leave out the `IntersectionObserver`, and the rest works as it is.
+
+## What makes it feel right
+
+- **Only the new rows load.** One region around the whole list would hide everything for each page.
+- **As many placeholder rows as a page has.** Then the scrollbar jumps once, when the page is added, and not again when it arrives.
+- **A failed page keeps the rest.** The message stands where the new rows would be. The page isn't asked for again until someone presses the button, or a list at its end would ask over and over.
+- **The button stays the same element.** It changes from “Show more” to “Try again” and back, and is never `disabled` while a page loads, so it keeps the keyboard focus.
+- **The count is announced.** The line with `role="status"` is on the page from the start, so a screen reader says “10 people” when a page lands.
+
+## With TanStack Query
+
+`useInfiniteQuery` already keeps the pages. Draw one region per entry in `data.pages`, and one more with the placeholder while the first page or the next one loads. With the page's place as its `key`, that last region is the one that hands over:
+
+```tsx
+const { data, isPending, isFetchingNextPage } = useInfiniteQuery(people);
+const pages = data?.pages ?? [];
+const count = pages.length + (isPending || isFetchingNextPage ? 1 : 0);
+
+return Array.from({ length: count }, (_, index) => (
+  <LoadingRegion
+    key={index}
+    state={pages[index] ? 'ready' : 'pending'}
+    aria-label={`People, page ${index + 1}`}
+    placeholder={<PeoplePlaceholder />}
+  >
+    {pages[index] && <PeopleRows people={pages[index].people} />}
+  </LoadingRegion>
+));
+```
+
+Below the pages, a button calls `fetchNextPage`; show it while `hasNextPage` or `isError` is true. After a failed request the query keeps its pages and sets `isError`: show the message next to the button then, and the same call tries again.
+
+## Thousands of rows
+
+Pages add up. When a list gets long enough to scroll slowly, draw only the rows in view with a virtual list, and put a [skeleton in each row](/docs/components/skeleton/#rows-in-a-long-list) that has no data yet.
+
+For a list that people search or filter, see [Search and lists](/docs/guides/search/). For numbered pages of a table, see [paging, sorting and searching](/docs/components/table-loader/#paging-sorting-and-searching).

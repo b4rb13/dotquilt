@@ -111,6 +111,9 @@ export function animate(scope: ParentNode, idle?: string, handoff?: string) {
 export function wire(scope: ParentNode) {
   for (const chart of scope.querySelectorAll<ChartLoader>('[data-chart]')) {
     const kind = chart.dataset.chart;
+    const values: readonly number[] = chart.dataset.values
+      ? JSON.parse(chart.dataset.values)
+      : revenue;
     chart.targetProvider = ({ width, height }) => {
       if (kind === 'bar') {
         const top = Math.max(...revenue) * 1.15;
@@ -136,7 +139,7 @@ export function wire(scope: ParentNode) {
         };
       return {
         kind: 'line',
-        points: linePoints(revenue, width, height),
+        points: linePoints(values, width, height),
         baseline: height,
       };
     };

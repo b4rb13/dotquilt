@@ -1,18 +1,19 @@
 ---
 title: Plain HTML and Web Components
-description: Skeleton loaders as native Web Components, for plain HTML, server templates and any framework. Register the elements, set the state from your data, and they hand over.
+description: Skeleton loaders as native Web Components, for plain HTML, htmx, Turbo and Rails, server templates and any framework. Set the state from your data, and they hand over.
 head:
   - tag: title
     content: HTML and Web Component skeleton loaders | Dotquilt
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import MemberDemo from '../../../../components/demos/MemberDemo.astro';
 import memberHtml from '../../../../../../../examples/site/native/member.html?raw';
 import memberTs from '../../../../../../../examples/site/native/member.ts?raw';
 
 To show a skeleton loader in plain HTML, wrap the part of the page that loads in `<dotquilt-region>`, put a loader such as `<dotquilt-skeleton-text>` inside it with `slot="placeholder"`, and set the region's `state` from your data: `pending`, `refreshing` or `ready`.
 
-`dotquilt` is the native Web Components themselves, with no runtime dependencies. The React, Vue, Svelte and Angular packages are thin wrappers over these same elements, so everything on this page also works in a framework without its own Dotquilt package, wherever custom elements render.
+`dotquilt` is the native Web Components themselves, with no runtime dependencies. The React, Vue, Svelte and Angular packages are thin wrappers over these same elements, so everything on this page also works in a framework without its own Dotquilt package, wherever custom elements render. [Preact, Solid, Lit and Alpine.js](/docs/guides/other-frameworks/) have examples of their own.
 
 ## Install and register
 
@@ -30,16 +31,19 @@ registerLoadingRegion();
 registerSkeletonText();
 ```
 
-| Entry point | Registers |
-| --- | --- |
-| `dotquilt/region` | `registerLoadingRegion()`: `<dotquilt-region>` |
-| `dotquilt/skeleton` | `registerSkeletonBlock()`, `registerSkeletonLine()`, `registerSkeletonCircle()`, `registerSkeletonText()` |
-| `dotquilt/text` | `registerTextLoader()`: `<dotquilt-text-loader>` |
-| `dotquilt/chart` | `registerChartLoader()`: `<dotquilt-chart-loader>` |
-| `dotquilt/table` | `registerTableLoader()`: `<dotquilt-table-loader>` |
-| `dotquilt/typing` | `registerTypingDots()`: `<dotquilt-typing-dots>` |
-| `dotquilt/register-all` | `registerAll()`: every element at once |
-| `dotquilt/marks` | Registers no element: `defineMark()` defines a [mark of your own](/docs/guides/custom-marks/) |
+| Entry point | Function | Registers |
+| --- | --- | --- |
+| `dotquilt/region` | `registerLoadingRegion()` | `<dotquilt-region>` |
+| `dotquilt/skeleton` | `registerSkeletonBlock()` | `<dotquilt-skeleton-block>` |
+| `dotquilt/skeleton` | `registerSkeletonLine()` | `<dotquilt-skeleton-line>` |
+| `dotquilt/skeleton` | `registerSkeletonCircle()` | `<dotquilt-skeleton-circle>` |
+| `dotquilt/skeleton` | `registerSkeletonText()` | `<dotquilt-skeleton-text>` |
+| `dotquilt/text` | `registerTextLoader()` | `<dotquilt-text-loader>` |
+| `dotquilt/chart` | `registerChartLoader()` | `<dotquilt-chart-loader>` |
+| `dotquilt/table` | `registerTableLoader()` | `<dotquilt-table-loader>` |
+| `dotquilt/typing` | `registerTypingDots()` | `<dotquilt-typing-dots>` |
+| `dotquilt/register-all` | `registerAll()` | every element at once |
+| `dotquilt/marks` | `defineMark()` | no element: a [mark of your own](/docs/guides/custom-marks/) |
 
 Bundlers such as Vite and webpack resolve these imports for you.
 
@@ -89,16 +93,145 @@ The browser fetches only the files these two need. Under a policy such as `scrip
 
 ## A complete example
 
-A team member's card that loads from an API. The placeholder holds the card's shape, a late answer to an older request is dropped, and an error replaces the placeholder at once:
+A team member's card that loads from an API. The placeholder holds the card's shape, a late answer to an older request is dropped, and an error replaces the placeholder at once.
+
+<MemberDemo />
+
+Load Ana, then Jonas while Ana is still on the way: only Jonas shows, because Ana's answer came too late. The code:
 
 <Code code={memberHtml} lang="html" title="member.html" />
 
 <Code code={memberTs} lang="ts" title="member.ts" />
 
 - **One cycle per request.** `update({ state: 'pending', cycle: id })` names the load. When the answer arrives, check `region.cycle` first: if a newer request took over, drop the old answer.
-- **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With htmx, for example, target the content element.
+- **Change what is inside the region, and keep the region.** The handoff goes from its placeholder to its content, so put the server's HTML into the content element and then set `ready`. Replacing the whole region, or its `innerHTML`, takes the placeholder away and shows the content with no handoff. With [htmx](#with-htmx), target the content element.
 - **`refreshing` keeps content on screen.** Use it when you already show data and are fetching a newer copy.
 - **Errors swap at once.** Show your message with `state: 'ready'` and `timing: { duration: 0 }`, and reset `timing` to `undefined` when the next load starts.
+
+## With htmx
+
+Point `hx-target` at the content element inside the region, so htmx fills the content and leaves the placeholder alone:
+
+```html
+<dotquilt-region state="pending" aria-label="Team">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <div id="team" hx-get="/team" hx-trigger="load"></div>
+</dotquilt-region>
+
+<button hx-get="/team" hx-target="#team">Reload</button>
+```
+
+Then set every region's state from htmx's own events, once for the whole site. This works with htmx 2 and 4, which name their events differently:
+
+```js title="dotquilt-htmx.js"
+const events = {
+  start: ['htmx:beforeRequest', 'htmx:before:request'],
+  done: ['htmx:afterSwap', 'htmx:after:swap'],
+  failed: ['htmx:responseError', 'htmx:sendError', 'htmx:timeout', 'htmx:error'],
+};
+
+/** Runs `update` with the content element htmx fills and the region around it. */
+function on(names, update) {
+  for (const name of names)
+    document.addEventListener(name, ({ detail }) => {
+      // htmx 2's preload extension asks early, before anyone clicks.
+      if (detail.requestConfig?.headers['HX-Preloaded']) return;
+      const content = (detail.ctx ?? detail).target;
+      const region = content?.closest?.('dotquilt-region');
+      if (region) update(region, content);
+    });
+}
+
+on(events.start, (region, content) => {
+  content.querySelector(':scope > [role=alert]')?.remove();
+  region.timing = undefined;
+  region.state = content.childElementCount ? 'refreshing' : 'pending';
+});
+on(events.done, (region) => {
+  region.state = 'ready';
+});
+on(events.failed, (region, content) => {
+  // Above what is already there, and announced by screen readers.
+  const message = document.createElement('p');
+  message.role = 'alert';
+  message.textContent = 'This did not load. Try again.';
+  content.prepend(message);
+  region.update({ state: 'ready', timing: { duration: 0 } });
+});
+```
+
+The first load shows the placeholder. Later ones keep the old content on screen with the quiet `refreshing` cue, and an error shows its message at once, above any old content. Leave out `state="pending"` when nothing loads until someone clicks.
+
+Keep htmx's default swap, `innerHTML`. With `outerHTML`, htmx removes the element this code looks for, and the region stays pending.
+
+## With Turbo and Rails
+
+With Hotwire's Turbo, in Rails or anywhere else, put the `<turbo-frame>` inside the region, as its content. Turbo then fills the frame and leaves the placeholder alone:
+
+```html
+<dotquilt-region state="pending" aria-label="Team">
+  <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+  <turbo-frame id="team" src="/team"></turbo-frame>
+</dotquilt-region>
+```
+
+It works with `loading="lazy"` too: the placeholder waits until someone scrolls to it. Set every region's state from Turbo's events, once for the whole site:
+
+```js title="dotquilt-turbo.js"
+// A region around a <turbo-frame> follows the frame's requests.
+function on(name, update) {
+  document.addEventListener(name, (event) => {
+    const frame = event.target.closest?.('turbo-frame');
+    const region = frame?.closest('dotquilt-region');
+    if (region) update(region, frame, event);
+  });
+}
+
+on('turbo:before-fetch-request', (region, frame, event) => {
+  // Turbo also fetches a link's page ahead of time, when someone points at it.
+  const { headers } = event.detail.fetchOptions;
+  if (headers['X-Sec-Purpose'] === 'prefetch') return;
+  frame.querySelector(':scope > [role=alert]')?.remove();
+  region.timing = undefined;
+  region.state = frame.childElementCount ? 'refreshing' : 'pending';
+});
+on('turbo:frame-load', (region) => {
+  region.state = 'ready';
+});
+// No connection, or an answer without the frame, such as an error page.
+for (const failed of ['turbo:fetch-request-error', 'turbo:frame-missing'])
+  on(failed, (region, frame, event) => {
+    event.preventDefault();
+    const message = document.createElement('p');
+    message.role = 'alert';
+    message.innerHTML =
+      'This did not load. <a data-turbo-prefetch="false">Try again</a>';
+    message.querySelector('a').href = frame.src;
+    frame.prepend(message);
+    region.update({ state: 'ready', timing: { duration: 0 } });
+  });
+
+// A morphing refresh keeps what the loaders added to themselves, and the
+// state of a region whose frame has its own requests.
+document.addEventListener('turbo:before-morph-attribute', (event) => {
+  const { target, detail } = event;
+  if (!target.localName.startsWith('dotquilt-')) return;
+  const framed = target.querySelector('turbo-frame');
+  if (
+    detail.mutationType === 'remove' ||
+    (framed && detail.attributeName === 'state')
+  )
+    event.preventDefault();
+});
+```
+
+A `TextLoader` needs its value from your own code, so a frame can't fill it. For a number in a frame, use a skeleton line as the region's placeholder.
+
+The last part is for pages that refresh by [morphing](https://turbo.hotwired.dev/handbook/page_refreshes), where Turbo makes the page match the server's HTML. There the region is still pending, although its frame is already full. A region without a frame does follow that HTML, so a background job can hand one over: render it `pending` until the job is done, then `ready` with its content, and broadcast a refresh.
+
+Under a strict Content Security Policy, the browser reports one blocked style on every page. It is Turbo's own progress bar, not Dotquilt: give Turbo your nonce with `<meta name="csp-nonce" content="…">`. For Dotquilt's styles, see [Content Security Policy](/docs/guides/csp/).
+
+Going back to a page that Turbo has cached needs nothing more: a region comes back full, or its frame loads again.
 
 ## Attributes and properties
 
@@ -113,19 +246,45 @@ With a JavaScript server (Node, Bun, Deno or an edge function), `renderStatic` f
 From any other server, such as a Rails, Django, Laravel or Go template, write the elements into the HTML as above. The placeholder draws once the elements register in the browser. Until then a region is an unknown tag to the browser, which stacks the placeholder on top of the content; the page then jumps when your script starts. Add this to your stylesheet, so the region has its final layout from the first paint:
 
 ```css
+dotquilt-region:not(:defined) {
+  display: grid;
+}
+dotquilt-region:not(:defined) > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+dotquilt-region:not(:defined) > [slot] {
+  visibility: hidden;
+}
+/* Content that is already here needs no room for a placeholder. */
+dotquilt-region:not(:defined)[state='ready'] > [slot] {
+  display: none;
+}
+
+/* Pending content waits for the script, but never more than three seconds. */
 @media (scripting: enabled) {
-  dotquilt-region:not(:defined) {
-    display: grid;
+  dotquilt-region:not(:defined)[state='pending'] > :not([slot]) {
+    animation: dotquilt-wait 3s;
   }
-  dotquilt-region:not(:defined) > * {
-    grid-area: 1 / 1;
-    min-width: 0;
+}
+@keyframes dotquilt-wait {
+  from,
+  to {
     visibility: hidden;
+  }
+}
+
+/* Without JavaScript there is nothing to wait for. */
+@media (scripting: none) {
+  dotquilt-region > [slot] {
+    display: none;
   }
 }
 ```
 
-It expects one element for the placeholder and one for the content, as in the example above. If the content is still empty at that point, reserve its space with `min-height` too. Without JavaScript the content simply shows.
+It expects one element for the placeholder and one for the content, as in the example above. Leave it out where `renderStatic` writes the region: that markup brings its own styles, and this would hide its placeholder until the script runs. If the script fails to load, the content shows after three seconds; without JavaScript it shows at once.
+
+A loader has no height of its own until it registers. If the content starts empty too, give the region a `min-height`, about as tall as the placeholder, or what follows jumps down when the script starts.
 
 ## Events
 

@@ -1,0 +1,40 @@
+<p role="status" id="count"></p>
+<div class="pages" id="pages"></div>
+<button type="button" id="more">Show more</button>
+
+<template id="page">
+  <dotquilt-region state="pending">
+    <ul slot="placeholder" class="people">
+      <li class="person">
+        <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </li>
+      <li class="person">
+        <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </li>
+      <li class="person">
+        <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </li>
+      <li class="person">
+        <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </li>
+      <li class="person">
+        <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+        <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+      </li>
+    </ul>
+    <div data-rows></div>
+  </dotquilt-region>
+</template>
+<template id="person">
+  <li class="person">
+    <span class="avatar" aria-hidden="true"></span>
+    <p><span data-name></span><br /><span data-role></span></p>
+  </li>
+</template>
+<template id="failed">
+  <p role="alert">We couldn’t load more people.</p>
+</template>

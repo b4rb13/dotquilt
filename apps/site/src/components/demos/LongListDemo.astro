@@ -1,0 +1,268 @@
+---
+/** The long lists guide's list in a box that scrolls, with a timer in place of the requests and a switch that makes them fail. */
+import DemoFrame from '../DemoFrame.astro';
+---
+
+<DemoFrame aria-label="A long list that loads page by page" replay={false} data-list-demo>
+  <div class="controls">
+    <p class="count" data-count></p>
+    <label class="fail"><input type="checkbox" /> Requests fail</label>
+  </div>
+  <div class="box" role="group" aria-label="Everyone" tabindex="0" data-box>
+    <div class="pages" data-pages></div>
+    <button type="button" class="more" data-more>Show more</button>
+  </div>
+  <template data-page>
+    <dotquilt-region state="pending">
+      <ul slot="placeholder" class="people">
+        {Array.from({ length: 5 }, () => (
+          <li class="person">
+            <dotquilt-skeleton-circle />
+            <dotquilt-skeleton-text lines="2" />
+          </li>
+        ))}
+      </ul>
+      <div data-rows></div>
+    </dotquilt-region>
+  </template>
+  <template data-person>
+    <li class="person">
+      <span class="avatar" aria-hidden="true"></span>
+      <p><span data-name></span><br /><small data-role></small></p>
+    </li>
+  </template>
+  <template data-failed>
+    <p class="message" role="alert">We couldn’t load more people.</p>
+  </template>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  const everyone = [
+    ['Ada Moreau', 'Engineering'],
+    ['Noah Lindqvist', 'Design'],
+    ['Priya Raman', 'Support'],
+    ['Adam Costa', 'Sales'],
+    ['Bea Novak', 'Research'],
+    ['Tomas Brandt', 'Engineering'],
+    ['Ines Carvalho', 'Product'],
+    ['Owen Pryce', 'Finance'],
+    ['Lena Fischer', 'Design'],
+    ['Karim Haddad', 'Support'],
+    ['Sofia Lund', 'Marketing'],
+    ['Marek Zielinski', 'Engineering'],
+    ['Yuki Mori', 'Research'],
+    ['Grace Adeyemi', 'People'],
+    ['Hugo Lambert', 'Sales'],
+    ['Elif Demir', 'Product'],
+    ['Jonas Okafor', 'Engineering'],
+    ['Mira Patel', 'Finance'],
+    ['Leo Santini', 'Design'],
+    ['Nora Keane', 'Support'],
+  ] as const;
+  const size = 5;
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-list-demo]',
+  )) {
+    const box = demo.querySelector('[data-box]');
+    const pages = demo.querySelector('[data-pages]');
+    const button = demo.querySelector<HTMLButtonElement>('[data-more]');
+    const fail = demo.querySelector<HTMLInputElement>('[type=checkbox]');
+    const count = demo.querySelector('[data-count]');
+    const status = demo.querySelector('[data-status]');
+    if (!box || !pages || !button || !fail || !count || !status) continue;
+    const copy = (name: string) =>
+      demo
+        .querySelector<HTMLTemplateElement>(`[data-${name}]`)
+        ?.content.cloneNode(true) as DocumentFragment;
+    let number = 0;
+    let loading = false;
+    let failed = false;
+
+    const row = ([name, role]: readonly [string, string]) => {
+      const part = copy('person');
+      const write = (selector: string, text: string) => {
+        const element = part.querySelector(selector);
+        if (element) element.textContent = text;
+      };
+      write('.avatar', name.charAt(0));
+      write('[data-name]', name);
+      write('[data-role]', role);
+      return part;
+    };
+
+    const load = () => {
+      if (loading) return;
+      if (!failed) {
+        number += 1;
+        pages.append(copy('page'));
+      }
+      const region = pages.lastElementChild as LoadingRegion;
+      const rows = region.querySelector('[data-rows]');
+      region.setAttribute('aria-label', `People, page ${number}`);
+      region.update({ state: 'pending', timing: undefined });
+      loading = true;
+      failed = false;
+      near.disconnect();
+      button.textContent = 'Show more';
+      button.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Loading';
+      setTimeout(() => {
+        loading = false;
+        failed = fail.checked;
+        button.setAttribute('aria-disabled', 'false');
+        status.textContent = 'Ready';
+        if (failed) {
+          rows?.replaceChildren(copy('failed'));
+          region.update({ state: 'ready', timing: { duration: 0 } });
+          button.textContent = 'Try again';
+          return;
+        }
+        const list = document.createElement('ul');
+        list.className = 'people';
+        list.append(
+          ...everyone.slice((number - 1) * size, number * size).map(row),
+        );
+        rows?.replaceChildren(list);
+        count.textContent = `${number * size} people`;
+        region.update({ state: 'ready' });
+        button.hidden = number * size >= everyone.length;
+        if (!button.hidden) near.observe(button);
+      }, 1100);
+    };
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) load();
+      },
+      { root: box },
+    );
+    button.addEventListener('click', load);
+    // The first page loads when a reader can see it.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      load();
+    });
+    seen.observe(demo);
+  }
+</script>
+
+<style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .count {
+    min-height: 1.25rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--dq-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .fail {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.875rem;
+    color: var(--dq-muted);
+    cursor: pointer;
+  }
+  .fail input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--dq-accent);
+  }
+  .box {
+    /* Ends inside the fifth row, which shows that there is more. */
+    height: 272px;
+    overflow: auto;
+    padding: 16px;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+  }
+  .box:focus-visible {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: 2px;
+  }
+  .pages,
+  .people,
+  .pages :global(.people) {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .person,
+  .pages :global(.person) {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+  }
+  .pages :global(dotquilt-skeleton-circle) {
+    width: 40px;
+  }
+  .pages :global(dotquilt-skeleton-text) {
+    max-width: 11rem;
+  }
+  .pages :global(p) {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 22px;
+    color: var(--dq-ink);
+  }
+  .pages :global(small) {
+    font-size: 0.8125rem;
+    color: var(--dq-muted);
+  }
+  .pages :global(.avatar) {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    border: 1px solid var(--dq-line-2);
+    border-radius: 50%;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--dq-muted);
+  }
+  .more {
+    min-height: 34px;
+    margin-top: 12px;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    font: 500 0.8125rem/1.4 var(--dq-font);
+    color: var(--dq-ink);
+    cursor: pointer;
+  }
+  .more[aria-disabled='true'] {
+    color: var(--dq-muted);
+    cursor: default;
+  }
+  @media (pointer: coarse) {
+    .fail,
+    .more {
+      min-height: 44px;
+    }
+  }
+</style>

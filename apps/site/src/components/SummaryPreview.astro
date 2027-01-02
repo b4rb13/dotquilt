@@ -1,0 +1,25 @@
+---
+/** The first example's live result: a paragraph behind three lines of skeleton. */
+import Preview from './Preview.astro';
+---
+
+<Preview label="Quarterly summary loading">
+  <dotquilt-region class="summary-demo" state="pending" aria-label="Quarterly summary">
+    <dotquilt-skeleton-text slot="placeholder" lines="3"></dotquilt-skeleton-text>
+    <p>
+      Revenue reached $482,000 this quarter, up 12%. Renewals brought in
+      most, new customers the rest.
+    </p>
+  </dotquilt-region>
+</Preview>
+
+<style>
+  .summary-demo {
+    display: block;
+    max-width: 20rem;
+    line-height: 1.5;
+  }
+  p {
+    margin: 0;
+  }
+</style>

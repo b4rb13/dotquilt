@@ -64,3 +64,30 @@ test("results don't quote the Copy page button", async ({ page }) => {
   ).toBeVisible();
   await expect(results).not.toContainText('Copy page');
 });
+
+test('the search box has our focus ring, not the system’s', async ({
+  page,
+}) => {
+  const input = await openSearch(page);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('outline-style', 'solid');
+});
+
+// Words people type that the docs once didn't use, and the page each needs.
+for (const [words, path] of [
+  ['tailwind', '/docs/guides/tailwind/'],
+  ['a11y', '/docs/guides/motion/'],
+  ['disable animation', '/docs/guides/motion/'],
+  ['pagination', '/docs/components/table-loader/'],
+  ['not working', '/docs/guides/troubleshooting/'],
+  ['typescript types', '/docs/installation/'],
+] as const)
+  test(`a search for “${words}” finds ${path}`, async ({ page }) => {
+    const input = await openSearch(page);
+    await input.fill(words);
+    await expect(
+      page
+        .locator('.pagefind-ui__result')
+        .filter({ has: page.locator(`a[href^="${path}"]`) }),
+    ).toBeVisible();
+  });

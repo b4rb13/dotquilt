@@ -1,0 +1,76 @@
+---
+/** The guide's own `tide` and `rise`, run from the very file it shows. */
+import DemoFrame from '../DemoFrame.astro';
+---
+
+<DemoFrame aria-label="Your own animations: tide and rise" data-own-animations>
+  <dotquilt-region state="pending" aria-label="Article">
+    <div slot="placeholder" class="article">
+      <dotquilt-skeleton-block style="height: 120px"></dotquilt-skeleton-block>
+      <dotquilt-skeleton-text lines="3" fit="text"></dotquilt-skeleton-text>
+    </div>
+    <div class="article">
+      <div class="art"></div>
+      <p><strong>Closing the quarter calmly</strong><br />How the finance team cut month-end from five days to two.</p>
+    </div>
+  </dotquilt-region>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonBlock,
+    registerSkeletonText,
+    type SkeletonBlock,
+    type SkeletonText,
+  } from 'dotquilt/skeleton';
+  import { rise, tide } from '../../../../../examples/site/custom-animation';
+  import { replayable } from '../../lib/replay';
+
+  registerLoadingRegion();
+  registerSkeletonBlock();
+  registerSkeletonText();
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-own-animations]',
+  )) {
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    if (!region) continue;
+    region.animations = { handoff: rise() };
+    for (const loader of demo.querySelectorAll<SkeletonBlock | SkeletonText>(
+      'dotquilt-skeleton-block, dotquilt-skeleton-text',
+    ))
+      loader.animations = { idle: tide() };
+    let loads = 0;
+    replayable(demo, async () => {
+      region.update({ state: 'pending', cycle: `load-${++loads}` });
+      await new Promise((resolve) => setTimeout(resolve, 3900));
+      region.update({ state: 'ready' });
+    });
+  }
+</script>
+
+<style>
+  dotquilt-region {
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+  .article {
+    display: grid;
+    gap: 0.875rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .article p {
+    margin: 0;
+  }
+  .art {
+    height: 120px;
+    border-radius: var(--dq-radius-sm);
+    background:
+      radial-gradient(circle at 74% 34%, #f3e2c0 0 13px, #0000 14px),
+      radial-gradient(120% 100% at 18% 128%, #1d3f45 0 60%, #0000 61%),
+      radial-gradient(130% 110% at 82% 138%, #28555a 0 62%, #0000 63%),
+      linear-gradient(#6f8f9c, #c3a98f);
+  }
+</style>

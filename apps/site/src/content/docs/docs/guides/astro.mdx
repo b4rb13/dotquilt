@@ -1,0 +1,89 @@
+---
+title: Astro
+description: Skeletons for Astro's server islands, in the first HTML, that turn into the island's content when it arrives. Works with client-side navigation.
+head:
+  - tag: title
+    content: 'Astro skeleton loaders for server islands | Dotquilt'
+---
+
+import { Code } from '@astrojs/starlight/components';
+import IslandDemo from '../../../../components/demos/IslandDemo.astro';
+// Real files, tested in tests/astro, so the code here always works.
+import skeleton from '../../../../../../../examples/astro/src/components/Skeleton.astro?raw';
+import islandRegion from '../../../../../../../examples/astro/src/components/IslandRegion.astro?raw';
+import orders from '../../../../../../../examples/astro/src/components/Orders.astro?raw';
+
+An Astro page only waits for content in two places: a [server island](https://docs.astro.build/en/guides/server-islands/), which arrives after the page, and a framework component that loads its own data. For a server island, put a skeleton in its `fallback` slot. To have the skeleton turn into the content, put a loading region around the island.
+
+<IslandDemo />
+
+```sh
+npm install dotquilt
+```
+
+## A skeleton in the first HTML
+
+This component renders any loader on the server, so the skeleton shows before JavaScript runs, and without it:
+
+<Code code={skeleton} lang="astro" title="src/components/Skeleton.astro" />
+
+Use it as an island's fallback. Astro swaps it for the content when that arrives, with no script of yours:
+
+```astro title="src/pages/index.astro"
+---
+import Greeting from '../components/Greeting.astro';
+import Skeleton from '../components/Skeleton.astro';
+---
+
+<Greeting server:defer>
+  <Skeleton slot="fallback" kind="skeleton-line" />
+</Greeting>
+```
+
+`kind` is the loader's name: `skeleton-line`, `skeleton-text`, `skeleton-circle`, `skeleton-block`, `table-loader`, `chart-loader` or `typing-dots`. The other props are that loader's options, such as `lines={3}`. See [server rendering](/docs/guides/server-rendering/).
+
+## A skeleton that turns into the content
+
+Astro's swap is a hard cut. This component puts a [LoadingRegion](/docs/components/loading-region/) around the island instead, and hands over when the island's HTML arrives: the marks take the shape of the text, then the text wipes in.
+
+<Code code={islandRegion} lang="astro" title="src/components/IslandRegion.astro" />
+
+The skeleton goes in the region's `placeholder` slot, and the island needs no fallback:
+
+```astro title="src/pages/index.astro"
+---
+import IslandRegion from '../components/IslandRegion.astro';
+import Orders from '../components/Orders.astro';
+import Skeleton from '../components/Skeleton.astro';
+---
+
+<IslandRegion label="Latest orders">
+  <Skeleton slot="placeholder" kind="skeleton-text" lines={3} />
+  <Orders server:defer shop="open" />
+</IslandRegion>
+```
+
+It also works after a client-side navigation with Astro's `<ClientRouter />`, because each new `<island-region>` on the page looks after its own island.
+
+## Start from a working example
+
+This downloads a small Astro project with the components on this page: a server island that hands over, also after a client-side navigation.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/astro dotquilt-astro
+cd dotquilt-astro
+npm install
+npm run dev
+```
+
+## When the island fails or has nothing to show
+
+If an island throws, Astro never sends it, and its placeholder stays on the page. So catch the error inside the island and render a message:
+
+<Code code={orders} lang="astro" title="src/components/Orders.astro" />
+
+Do the same for an empty answer. The region waits for an element, so an island that renders nothing at all would leave the skeleton on screen.
+
+## React, Vue and Svelte components in Astro
+
+A component with a `client:` directive uses its own framework's package, with the same code as anywhere else. See the guides for [React](/docs/guides/react/), [Vue](/docs/guides/vue/) and [Svelte](/docs/guides/svelte/). Astro renders the component on the server first, so its placeholder is in the page's HTML too, unless you use `client:only`.

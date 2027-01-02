@@ -1,0 +1,212 @@
+---
+/**
+ * The HTML guide's member card with a slow, a quick and a failing request, so
+ * a reader can see a late answer dropped and an error swapped in.
+ */
+import DemoFrame from '../DemoFrame.astro';
+
+const requests = [
+  { id: 'ana', label: 'Ana, 3 seconds' },
+  { id: 'jonas', label: 'Jonas, 1 second' },
+  { id: 'nobody', label: 'A failing request' },
+];
+---
+
+<DemoFrame aria-label="A member card that loads, reloads and fails" replay={false} data-member-demo>
+  <div class="requests" role="group" aria-label="Load a member">
+    {requests.map(({ id, label }) => <button type="button" data-load={id}>{label}</button>)}
+  </div>
+  <div class="card">
+  <dotquilt-region state="pending" aria-label="Team member">
+    <div slot="placeholder" class="member">
+      <dotquilt-skeleton-circle />
+      <dotquilt-skeleton-text lines="3" />
+    </div>
+    <div class="member" data-card>
+      <span class="avatar" aria-hidden="true" data-field="initials">AR</span>
+      <div>
+        <p class="name" data-field="name">Ana Reyes</p>
+        <p data-field="role">Product design</p>
+        <p data-field="bio">Draws the things people press.</p>
+      </div>
+    </div>
+    <div class="error" data-error hidden>
+      <p>We couldn’t load this member.</p>
+      <button type="button" data-load="jonas">Try again</button>
+    </div>
+  </dotquilt-region>
+  </div>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  const members: Record<string, { after: number; member?: object }> = {
+    ana: {
+      after: 3000,
+      member: {
+        initials: 'AR',
+        name: 'Ana Reyes',
+        role: 'Product design',
+        bio: 'Draws the things people press.',
+      },
+    },
+    jonas: {
+      after: 1000,
+      member: {
+        initials: 'JO',
+        name: 'Jonas Okafor',
+        role: 'Engineering',
+        bio: 'Keeps the lights on.',
+      },
+    },
+    nobody: { after: 1000 },
+  };
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-member-demo]',
+  )) {
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    const card = demo.querySelector<HTMLElement>('[data-card]');
+    const error = demo.querySelector<HTMLElement>('[data-error]');
+    const status = demo.querySelector<HTMLElement>('[data-status]');
+    if (!region || !card || !error || !status) continue;
+    let loads = 0;
+
+    // The guide's showMember(), with a timer in place of the request.
+    const show = async (id: string) => {
+      const request = members[id];
+      if (!request) return;
+      const cycle = `load-${++loads}`;
+      region.update({ state: 'pending', cycle, timing: undefined });
+      demo.dataset.state = 'loading';
+      status.textContent = 'Loading';
+      await new Promise((resolve) => setTimeout(resolve, request.after));
+      if (region.cycle !== cycle) return;
+      const { member } = request;
+      if (member)
+        for (const [field, value] of Object.entries(member)) {
+          const element = card.querySelector(`[data-field=${field}]`);
+          if (element) element.textContent = value;
+        }
+      card.hidden = !member;
+      error.hidden = Boolean(member);
+      region.update({
+        state: 'ready',
+        timing: member ? undefined : { duration: 0 },
+      });
+      demo.dataset.state = member ? 'ready' : 'failed';
+      status.textContent = member ? 'Ready' : 'Failed';
+    };
+
+    for (const button of demo.querySelectorAll<HTMLElement>('[data-load]'))
+      button.addEventListener(
+        'click',
+        () => void show(button.dataset.load ?? ''),
+      );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        if (!loads) void show('ana');
+      },
+      { threshold: 0.4 },
+    );
+    observer.observe(demo);
+  }
+</script>
+
+<style>
+  .requests {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+  button {
+    min-height: 34px;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+    font: 500 0.8125rem/1.3 var(--dq-font);
+    cursor: pointer;
+    transition:
+      background var(--dq-duration-ui) var(--dq-ease-settle),
+      scale var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  button:hover {
+    background: var(--dq-subtle);
+  }
+  @media (pointer: coarse) {
+    button {
+      min-height: 44px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button:active {
+      scale: 0.97;
+    }
+  }
+  .card {
+    display: grid;
+    align-items: center;
+    max-width: 24rem;
+    min-height: 106px;
+    padding: 1rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .member {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  .member[hidden] {
+    display: none;
+  }
+  p {
+    margin: 0;
+  }
+  .member p:not(.name) {
+    color: var(--dq-muted);
+  }
+  .name {
+    font-weight: 600;
+  }
+  .avatar,
+  dotquilt-skeleton-circle {
+    width: 48px;
+    height: 48px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--dq-subtle);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .error:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+</style>

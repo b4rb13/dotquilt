@@ -1,0 +1,248 @@
+---
+/** The search guide's list, with a timer in place of the request and a switch that makes it fail. */
+import DemoFrame from '../DemoFrame.astro';
+---
+
+<DemoFrame aria-label="A list of people with a search box" replay={false} data-state="pending" data-search-demo>
+  <div class="controls">
+    <label class="search">
+      <span>Search people</span>
+      <input type="search" autocomplete="off" />
+    </label>
+    <label class="fail"><input type="checkbox" /> Requests fail</label>
+  </div>
+  <p class="found" role="status" data-found></p>
+  <dotquilt-region state="pending" aria-label="People">
+    <ul slot="placeholder" class="people">
+      {Array.from({ length: 4 }, () => (
+        <li class="person">
+          <dotquilt-skeleton-circle />
+          <dotquilt-skeleton-text lines="2" />
+        </li>
+      ))}
+    </ul>
+    <div data-results></div>
+  </dotquilt-region>
+  <template data-person>
+    <li class="person">
+      <span class="avatar" aria-hidden="true"></span>
+      <p><span data-name></span><br /><small data-role></small></p>
+    </li>
+  </template>
+  <template data-failed>
+    <p class="message" role="alert">We couldn’t search right now. <button type="button">Try again</button></p>
+  </template>
+</DemoFrame>
+
+<script>
+  import { type LoadingRegion, registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+
+  registerLoadingRegion();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  const everyone = [
+    ['Ada Moreau', 'Engineering'],
+    ['Noah Lindqvist', 'Design'],
+    ['Priya Raman', 'Support'],
+    ['Adam Costa', 'Sales'],
+  ] as const;
+
+  for (const demo of document.querySelectorAll<HTMLElement>(
+    '[data-search-demo]',
+  )) {
+    const box = demo.querySelector<HTMLInputElement>('[type=search]');
+    const fail = demo.querySelector<HTMLInputElement>('[type=checkbox]');
+    const region = demo.querySelector<LoadingRegion>('dotquilt-region');
+    const results = demo.querySelector('[data-results]');
+    const found = demo.querySelector('[data-found]');
+    const status = demo.querySelector('[data-status]');
+    const person = demo.querySelector<HTMLTemplateElement>('[data-person]');
+    const failed = demo.querySelector<HTMLTemplateElement>('[data-failed]');
+    if (!box || !fail || !region || !results || !found || !status) continue;
+    if (!person || !failed) continue;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let answered = false;
+    const show = (state: 'loading' | 'ready') => {
+      demo.dataset.state = state;
+      status.textContent = state === 'ready' ? 'Ready' : 'Loading';
+    };
+    const row = ([name, role]: readonly [string, string]) => {
+      const part = person.content.cloneNode(true) as DocumentFragment;
+      const write = (selector: string, text: string) => {
+        const element = part.querySelector(selector);
+        if (element) element.textContent = text;
+      };
+      write('.avatar', name.charAt(0));
+      write('[data-name]', name);
+      write('[data-role]', role);
+      return part;
+    };
+
+    const search = () => {
+      clearTimeout(timer);
+      region.update({
+        state: answered ? 'refreshing' : 'pending',
+        timing: undefined,
+      });
+      show('loading');
+      timer = setTimeout(() => {
+        answered = !fail.checked;
+        if (answered) {
+          const text = box.value.trim();
+          const people = everyone.filter(([name]) =>
+            name.toLowerCase().includes(text.toLowerCase()),
+          );
+          const list = document.createElement(people.length ? 'ul' : 'p');
+          list.className = people.length ? 'people' : 'message';
+          if (people.length) list.append(...people.map(row));
+          else list.textContent = `No one matches “${text}”.`;
+          results.replaceChildren(list);
+          found.textContent = `${people.length} found`;
+          region.update({ state: 'ready' });
+        } else {
+          results.replaceChildren(failed.content.cloneNode(true));
+          results.querySelector('button')?.addEventListener('click', search);
+          found.textContent = '';
+          region.update({ state: 'ready', timing: { duration: 0 } });
+        }
+        show('ready');
+      }, 900);
+    };
+    box.addEventListener('input', search);
+    fail.addEventListener('change', search);
+    // The first load starts when a reader can see it.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      search();
+    });
+    seen.observe(demo);
+  }
+</script>
+
+<style>
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    align-items: end;
+  }
+  .search {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: 0.375rem;
+    max-width: 20rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--dq-ink);
+  }
+  .search input {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    /* 16px keeps iPhones from zooming in on it. */
+    font: 400 1rem/1.4 var(--dq-font);
+    color: var(--dq-ink);
+  }
+  .search input:focus-visible {
+    border-color: var(--dq-accent);
+    outline: 2px solid var(--dq-accent);
+    outline-offset: -1px;
+  }
+  .fail {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.875rem;
+    color: var(--dq-muted);
+    cursor: pointer;
+  }
+  .fail input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--dq-accent);
+  }
+  .found {
+    min-height: 1.25rem;
+    /* Room for the row of marks above results that are being renewed. */
+    margin: 0.875rem 0 1.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--dq-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  dotquilt-region {
+    /* Four rows and their gaps, so a shorter answer doesn't move the page. */
+    min-height: 212px;
+  }
+  .people,
+  [data-results] :global(.people) {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .person,
+  [data-results] :global(.person) {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+  }
+  dotquilt-skeleton-circle {
+    width: 40px;
+  }
+  dotquilt-skeleton-text {
+    max-width: 11rem;
+  }
+  [data-results] :global(p) {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 22px;
+    color: var(--dq-ink);
+  }
+  [data-results] :global(small) {
+    font-size: 0.8125rem;
+    color: var(--dq-muted);
+  }
+  [data-results] :global(.avatar) {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    border: 1px solid var(--dq-line-2);
+    border-radius: 50%;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--dq-muted);
+  }
+  [data-results] :global(button) {
+    min-height: 34px;
+    margin-inline-start: 0.5rem;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    font: 500 0.8125rem/1.4 var(--dq-font);
+    color: var(--dq-ink);
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .search input,
+    .fail,
+    [data-results] :global(button) {
+      min-height: 44px;
+    }
+  }
+</style>

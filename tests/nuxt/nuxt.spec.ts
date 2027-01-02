@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { drivePanel } from '../panel';
 
 // The Nuxt example (examples/nuxt): @dotquilt/vue in a real Nuxt build,
 // server-rendered, hydrated, and through a client-side navigation.
@@ -220,6 +221,40 @@ test('options change as Vue changes them: a cleared mark, a column pushed in pla
   await expect.poll(columnCount).toBe(3);
 });
 
+// The Theming page's shared component: the app's own mark and hover effect, set
+// once, and a loader that names its own.
+test("an app's own loaders carry its look, from the server HTML on", async ({
+  page,
+  request,
+}) => {
+  const html = await (await request.get('/look')).text();
+  const marks = [
+    ...html.matchAll(/<dotquilt-skeleton-text\b[^>]*\smark="([^"]+)"/g),
+  ].map((m) => m[1]);
+  expect(marks).toEqual(['dash', 'square']);
+  const problems = await watchErrors(page);
+  await page.goto('/look');
+  for (const [check, mark] of [
+    ['look', 'dash'],
+    ['own', 'square'],
+  ]) {
+    const loader = page.locator(`[data-check=${check}] dotquilt-skeleton-text`);
+    await expect
+      .poll(() =>
+        loader.evaluate((element) => {
+          const { mark, pointerResponse, lines } = element as HTMLElement & {
+            mark: string;
+            pointerResponse: string;
+            lines: number;
+          };
+          return element.matches(':defined') && [mark, pointerResponse, lines];
+        }),
+      )
+      .toEqual([mark, 'lift', 2]);
+  }
+  expect(problems).toEqual([]);
+});
+
 // Custom marks (design/custom-marks.md): the page defines a `ring` mark as its
 // module loads, on the server for the first HTML and in the browser.
 test('a custom mark is drawn in the server HTML, then hydrates and draws in each loader', async ({
@@ -291,5 +326,13 @@ test('another filter shows the placeholder, not the last answer', async ({
     await expect(page.getByText('Nothing here yet.')).toHaveCount(0);
     await expect(page.getByText(text)).toBeVisible();
   }
+  expect(problems).toEqual([]);
+});
+
+test("the dashboard guide's panel shows every answer a request can give", async ({
+  page,
+}) => {
+  const problems = await watchErrors(page);
+  await drivePanel(page);
   expect(problems).toEqual([]);
 });

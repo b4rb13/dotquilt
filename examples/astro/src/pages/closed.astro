@@ -1,0 +1,14 @@
+---
+import IslandRegion from '../components/IslandRegion.astro';
+import Orders from '../components/Orders.astro';
+import Page from '../components/Page.astro';
+import Skeleton from '../components/Skeleton.astro';
+---
+
+<Page title="Closed shop">
+  <h2>Latest orders</h2>
+  <IslandRegion label="Latest orders">
+    <Skeleton slot="placeholder" kind="skeleton-text" lines={3} />
+    <Orders server:defer shop="closed" />
+  </IslandRegion>
+</Page>

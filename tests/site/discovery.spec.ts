@@ -112,8 +112,8 @@ for (const [path, title, heading] of [
   ],
   [
     '/docs/guides/custom-animations/',
-    'Custom skeleton loader animations | Dotquilt',
-    'Custom animations',
+    'Skeleton loader animations, built-in and custom | Dotquilt',
+    'Animations',
   ],
   [
     '/docs/guides/custom-marks/',
@@ -131,13 +131,23 @@ for (const [path, title, heading] of [
     'Dashboard loading states',
   ],
   [
+    '/docs/guides/astro/',
+    'Astro skeleton loaders for server islands | Dotquilt',
+    'Astro',
+  ],
+  [
     '/docs/guides/recharts/',
     'Recharts loading skeleton for line and bar charts | Dotquilt',
     'Recharts',
   ],
   [
+    '/docs/guides/chartjs/',
+    'Chart.js and ECharts loading skeleton for React, Vue, Angular | Dotquilt',
+    'Chart.js and ECharts',
+  ],
+  [
     '/docs/guides/tanstack-table/',
-    'TanStack Table loading skeleton for React | Dotquilt',
+    'TanStack Table loading skeleton: React, Vue, Svelte, Angular | Dotquilt',
     'TanStack Table',
   ],
   [
@@ -398,6 +408,35 @@ test('the 404 page says what happened, and asks not to be indexed', async ({
   ).toHaveCount(6);
 });
 
+test('the 404 page suggests the page a mistyped address was after', async ({
+  page,
+}) => {
+  for (const [address, href] of [
+    ['/docs/componets/tabel-loader/', '/docs/components/table-loader/'],
+    ['/docs/guides/nextjs-app-router/', '/docs/guides/react/'],
+    ['/docs/ChartLoaders', '/docs/components/chart-loader/'],
+    ['/docs/guides/tailwnd.html', '/docs/guides/tailwind/'],
+    ['/docs/table-loader/options/', '/docs/components/table-loader/'],
+    ['/playgroud', '/playground/'],
+    ['/docs/nuxt3/', '/docs/guides/vue/'],
+    // Closer to Recharts by letters, but a page names it.
+    ['/docs/guides/e-charts/', '/docs/guides/chartjs/'],
+  ] as const) {
+    await page.goto(address);
+    const line = page.getByRole('main').getByText('Did you mean');
+    await expect(line, address).toBeVisible();
+    await expect(line.getByRole('link'), address).toHaveAttribute('href', href);
+  }
+  // Nothing close: no guess.
+  for (const address of ['/wp-login.php', '/docs/guides/billing/']) {
+    await page.goto(address);
+    await expect(
+      page.getByRole('main').getByText('Did you mean'),
+      address,
+    ).toBeHidden();
+  }
+});
+
 test('intro lines never leave one word alone on the last line', async ({
   page,
 }) => {
@@ -570,6 +609,57 @@ test('robots.txt lets every crawler in and names the sitemap', async ({
     '<loc>https://dotquilt.dev/docs/guides/skeleton-or-spinner/</loc>',
   );
   expect(urls).not.toContain('404');
+});
+
+// People and AI assistants guess addresses, such as /docs/getting-started or
+// /docs/components/skeleton-text. Vercel sends those on (vercel.json).
+test('guessed addresses lead to a page, and to the right part of it', async ({
+  request,
+}) => {
+  const { redirects } = JSON.parse(
+    readFileSync(
+      resolve(import.meta.dirname, '../../apps/site/vercel.json'),
+      'utf8',
+    ),
+  ) as { redirects: { source: string; destination: string }[] };
+  const leadsTo = (path: string) => {
+    for (const { source, destination } of redirects) {
+      const match = new RegExp(`^${source.replace(':page', '')}$`).exec(path);
+      if (match) return destination.replace(':page', match[1] ?? '');
+    }
+    return undefined;
+  };
+  for (const [path, destination] of [
+    ['/docs/getting-started', '/docs/installation/'],
+    ['/docs/components/', '/docs/components/skeleton/'],
+    ['/docs/components/skeleton-text/', '/docs/components/skeleton/'],
+    ['/docs/text-loader', '/docs/components/text-loader/'],
+    ['/docs/guides', '/docs/guides/react/'],
+    ['/docs/guides/nextjs/', '/docs/guides/react/#nextjs-app-router'],
+    ['/docs/vue/', '/docs/guides/vue/'],
+    ['/docs/examples', '/examples/'],
+    ['/docs/recharts', '/docs/guides/recharts/'],
+    ['/docs/table/', '/docs/components/table-loader/'],
+    ['/docs/solid', '/docs/guides/other-frameworks/#solid'],
+  ] as const)
+    expect(leadsTo(path), path).toBe(destination);
+
+  // Every address each rule covers: no page of its own, and a page to go to.
+  for (const { source, destination } of redirects) {
+    const choices = /\(([^?)]+)\)/.exec(source);
+    for (const choice of choices?.[1]?.split('|') ?? ['']) {
+      const path = source
+        .replace(':page', '')
+        .replace(choices?.[0] ?? '', choice)
+        .replace('(/?)', '');
+      expect((await request.get(path)).ok(), path).toBe(false);
+      const [page, part] = (leadsTo(path) ?? '').split('#');
+      expect(leadsTo(page ?? ''), `${path} is sent on once`).toBeUndefined();
+      const answer = await request.get(page ?? '');
+      expect(answer.ok(), `${path} to ${destination}`).toBe(true);
+      if (part) expect(await answer.text(), path).toContain(`id="${part}"`);
+    }
+  }
 });
 
 // IndexNow engines check the key a submission names against this file

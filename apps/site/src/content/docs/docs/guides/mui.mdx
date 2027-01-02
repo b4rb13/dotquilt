@@ -1,0 +1,149 @@
+---
+title: Material UI
+description: Dotquilt with Material UI. Take its colours from your MUI theme, replace the Skeleton component in one file, and hand tables and cards over to real content.
+head:
+  - tag: title
+    content: Material UI skeleton loaders | Dotquilt
+---
+
+To use Dotquilt in a Material UI app, install the React package, take its two colours from your theme, and wrap what loads in a `<LoadingRegion>`:
+
+```sh
+npm install @dotquilt/react dotquilt
+```
+
+The [React guide](/docs/guides/react/) covers the basics. This page is what is different with Material UI.
+
+## Colours from your theme
+
+With [CSS theme variables](https://mui.com/material-ui/customization/css-theme-variables/overview/) on (`cssVariables` in `createTheme`), set the colours once, and they follow every theme switch:
+
+```css title="global CSS"
+:root {
+  --dotquilt-color: var(--mui-palette-text-secondary);
+  --dotquilt-accent-color: color-mix(
+    in oklab,
+    var(--mui-palette-primary-main) 55%,
+    gray
+  );
+}
+```
+
+Without them, the theme lives in JavaScript. Hand it over with `GlobalStyles`, inside your `ThemeProvider`:
+
+```tsx title="app.tsx"
+<GlobalStyles
+  styles={(theme) => ({
+    ':root': {
+      colorScheme: theme.palette.mode,
+      '--dotquilt-color': theme.palette.text.secondary,
+      '--dotquilt-accent-color': `color-mix(in oklab, ${theme.palette.primary.main} 55%, gray)`,
+    },
+  })}
+/>
+```
+
+## Replace the Skeleton component
+
+This file takes Material UI's `variant`, `width`, `height` and `sx`, and keeps the sizes of each variant. Import it where you import `Skeleton` from `@mui/material` today, and nothing else changes:
+
+```tsx title="components/Skeleton.tsx"
+import Box from '@mui/material/Box';
+import type { SkeletonProps } from '@mui/material/Skeleton';
+import { SkeletonBlock, SkeletonCircle, SkeletonLine } from '@dotquilt/react';
+
+type Props = Pick<
+  SkeletonProps,
+  'variant' | 'width' | 'height' | 'sx' | 'className' | 'style'
+>;
+
+/** Material UI's Skeleton, drawn in marks: the same props and sizes. */
+export default function Skeleton({
+  variant = 'text',
+  width,
+  height,
+  sx,
+  style,
+  ...props
+}: Props) {
+  const size = { width, height, ...style };
+  const own = Array.isArray(sx) ? sx : [sx];
+  if (variant === 'text')
+    return (
+      <Box
+        component="span"
+        {...props}
+        style={size}
+        sx={[{ display: 'flex', alignItems: 'center', height: '1lh' }, ...own]}
+      >
+        <SkeletonLine style={{ width: '100%' }} />
+      </Box>
+    );
+  return (
+    <Box
+      component={variant === 'circular' ? SkeletonCircle : SkeletonBlock}
+      {...props}
+      style={size}
+      sx={[
+        { height: '1.2em', ...(variant === 'rectangular' && { borderRadius: 0 }) },
+        ...own,
+      ]}
+    />
+  );
+}
+```
+
+Two things it leaves out: `animation`, as the marks have a glow of their own, and a size taken from `children`. Give those a `width` and a `height`.
+
+## Hand over to the content
+
+A plain swap is only half of it. With the skeletons as a region's placeholder, their marks travel to the real text and picture when the data arrives:
+
+```tsx
+<LoadingRegion
+  aria-label="Customer"
+  state={customer ? 'ready' : 'pending'}
+  placeholder={
+    <Stack direction="row" spacing={2}>
+      <Skeleton variant="circular" width={64} height={64} />
+      <Box sx={{ flex: 1 }}>
+        <Typography variant="h6"><Skeleton width="30%" /></Typography>
+        <Typography><Skeleton /><Skeleton width="60%" /></Typography>
+      </Box>
+    </Stack>
+  }
+>
+  {customer && (
+    <Stack direction="row" spacing={2}>
+      <Avatar src={customer.photo} sx={{ width: 64, height: 64 }} />
+      <Box sx={{ flex: 1 }}>
+        <Typography variant="h6">{customer.name}</Typography>
+        <Typography>{customer.bio}</Typography>
+      </Box>
+    </Stack>
+  )}
+</LoadingRegion>
+```
+
+Keep the `Card` and its heading outside the region: they are there already, and stay still.
+
+## Tables
+
+`<TableLoader>` stands in for the rows of a Material UI `Table`. A small table's rows are 33 px tall with text in them (37 px for the header), and a default one's 53 px; measure yours, as a `Chip` or an `Avatar` makes them taller:
+
+```tsx
+<TableLoader
+  rows={10}
+  rowHeight={33}
+  columns={[
+    { kind: 'text', width: 2 },
+    { kind: 'badge' },
+    { kind: 'number' },
+  ]}
+  style={{ boxSizing: 'border-box', paddingInline: 12 }}
+/>
+```
+
+The padding is the cells' own 16 px less 4, so the marks stand under the words of the header. To keep the header still while the rows load, give it a table of its own: [the TableLoader page shows how](/docs/components/table-loader/#line-up-with-a-header-above).
+
+Paging with `TablePagination` and TanStack Query's `keepPreviousData` keeps the old rows until the new ones arrive. That is `state="refreshing"`; only the first load is `pending`.

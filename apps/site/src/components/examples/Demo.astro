@@ -5,6 +5,7 @@
  * simulated request; the marks and animations come from the recipe.
  */
 import { invoices, linePath, revenue } from '../../../../../examples/site/data';
+import { Desk } from '../live/desk';
 import type { Recipe } from './recipes';
 
 interface Props {
@@ -14,6 +15,17 @@ const { recipe } = Astro.props;
 const mark = recipe.mark;
 const width = 320;
 const height = 150;
+const {
+  label: chartLabel,
+  values,
+  area,
+} = recipe.chart ?? { label: 'Revenue by month', values: revenue, area: false };
+const line = linePath(values, width, height);
+const member = recipe.member ?? {
+  initials: 'IC',
+  name: 'Inês Costa',
+  role: 'Design lead, Lisbon',
+};
 const top = Math.max(...revenue) * 1.15;
 const bars = revenue.map((value, i) => {
   const slot = width / revenue.length;
@@ -44,6 +56,8 @@ const scatter = [
   [274, 138],
   [296, 160],
 ].map(([x, y]) => ({ x, y: height - (y / 180) * height }));
+// Text loaders take their value from `set:text`: up to 0.5.0, line breaks
+// around it in the HTML turn the characters into a plain field of marks.
 const people = [
   { name: 'Inês Costa', role: 'Design lead', joined: 'Mar 3' },
   { name: 'Tomás Silva', role: 'Engineer', joined: 'Jun 17' },
@@ -79,10 +93,10 @@ const comments = [
         </div>
       </div>
       <div class="profile">
-        <span class="avatar">IC</span>
+        <span class="avatar">{member.initials}</span>
         <div class="lines">
-          <strong>Inês Costa</strong>
-          <span class="muted">Design lead, Lisbon</span>
+          <strong>{member.name}</strong>
+          <span class="muted">{member.role}</span>
         </div>
       </div>
     </dotquilt-region>
@@ -94,10 +108,10 @@ const comments = [
     <dotquilt-region state="pending" aria-label="Article" data-owner>
       <div slot="placeholder" class="article">
         <dotquilt-skeleton-block mark={mark} class="cover" />
-        <dotquilt-skeleton-text mark={mark} lines="3" />
+        <dotquilt-skeleton-text mark={mark} lines="3" fit="text" />
       </div>
       <div class="article">
-        <div class="cover art" />
+        <div class="cover art"><Desk /></div>
         <div>
           <strong>Closing the quarter calmly</strong>
           <p class="muted">
@@ -117,7 +131,7 @@ const comments = [
         {comments.map(() => (
           <li>
             <dotquilt-skeleton-circle mark={mark} />
-            <dotquilt-skeleton-text mark={mark} lines="2" />
+            <dotquilt-skeleton-text mark={mark} lines="2" fit="text" />
           </li>
         ))}
       </ul>
@@ -139,17 +153,16 @@ const comments = [
 {
   recipe.demo === 'kpi' && (
     <div class="figure">
-      <span class="caption">Revenue this month</span>
+      <span class="caption">{recipe.value?.caption ?? 'Revenue this month'}</span>
       <dotquilt-text-loader
         state="pending"
-        mask="$00,000"
+        mask={recipe.value?.mask ?? '$00,000'}
         mark={mark}
-        aria-label="Revenue this month"
+        aria-label={recipe.value?.caption ?? 'Revenue this month'}
         data-owner
-        data-value="$48,210"
-      >
-        $48,210
-      </dotquilt-text-loader>
+        data-value={recipe.value?.text ?? '$48,210'}
+        set:text={recipe.value?.text ?? '$48,210'}
+      />
     </div>
   )
 }
@@ -165,9 +178,8 @@ const comments = [
         aria-label="Order number"
         data-owner
         data-value="INV-2043"
-      >
-        INV-2043
-      </dotquilt-text-loader>
+        set:text="INV-2043"
+      />
     </div>
   )
 }
@@ -175,46 +187,63 @@ const comments = [
 {
   recipe.demo === 'status' && (
     <div class="figure status">
-      <span class="caption">Delivery</span>
+      <span class="caption">{recipe.value?.caption ?? 'Delivery'}</span>
       <dotquilt-text-loader
         state="pending"
-        mask="Shipped, Nov 0"
+        mask={recipe.value?.mask ?? 'Shipped, Nov 0'}
         mark={mark}
-        aria-label="Delivery status"
+        aria-label={recipe.value?.caption ?? 'Delivery status'}
         data-owner
-        data-value="Shipped, Nov 2"
-      >
-        Shipped, Nov 2
-      </dotquilt-text-loader>
+        data-value={recipe.value?.text ?? 'Shipped, Nov 2'}
+        set:text={recipe.value?.text ?? 'Shipped, Nov 2'}
+      />
     </div>
   )
 }
 
 {
   recipe.demo === 'chart' && (
-    <dotquilt-region state="pending" aria-label="Revenue by month" data-owner>
+    <dotquilt-region state="pending" aria-label={chartLabel} data-owner>
       <dotquilt-chart-loader
         slot="placeholder"
         variant={recipe.variant ?? 'line'}
         mark={mark}
         data-chart={recipe.variant ?? 'line'}
+        data-values={recipe.chart && JSON.stringify(values)}
       />
       <svg
         class="chart"
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label="Revenue by month, rising from $32k to $72k"
+        aria-label={
+          recipe.chart ? chartLabel : 'Revenue by month, rising from $32k to $72k'
+        }
       >
         {recipe.variant === 'bar' &&
           bars.map((bar) => (
             <rect x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="2" />
           ))}
-        {recipe.variant === 'scatter' &&
-          scatter.map((point) => <circle cx={point.x} cy={point.y} r="3.5" />)}
+        {/* Lines of no length with round ends: circles would be stretched. */}
+        {recipe.variant === 'scatter' && (
+          <path
+            d={scatter.map(({ x, y }) => `M${x} ${y}h0`).join('')}
+            stroke="currentColor"
+            stroke-width="8"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
+          />
+        )}
+        {area && (
+          <path
+            d={`${line}L${width} ${height}L0 ${height}Z`}
+            fill="currentColor"
+            opacity=".22"
+          />
+        )}
         {(recipe.variant ?? 'line') === 'line' && (
           <path
-            d={linePath(revenue, width, height)}
+            d={line}
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -312,7 +341,13 @@ const comments = [
       data-owner
       data-refresh
     >
-      <dotquilt-skeleton-text slot="placeholder" lines="3" mark={mark} />
+      <ul slot="placeholder" class="feed">
+        {['78%', '88%', '62%'].map((width) => (
+          <li>
+            <dotquilt-skeleton-text lines="1" fit="text" mark={mark} style={{ width }} />
+          </li>
+        ))}
+      </ul>
       <ul class="feed">
         <li>Northwind paid <strong>$4,200</strong></li>
         <li>Globex invoice is overdue</li>
@@ -327,7 +362,13 @@ const comments = [
     <div class="search">
       <span class="field-input">invoices overdue</span>
       <dotquilt-region state="pending" aria-label="Search results" data-owner>
-        <dotquilt-skeleton-text slot="placeholder" lines="4" mark={mark} />
+        <ul slot="placeholder" class="results">
+          {['82%', '88%', '86%'].map((width) => (
+            <li>
+              <dotquilt-skeleton-text lines="1" fit="text" mark={mark} style={{ width }} />
+            </li>
+          ))}
+        </ul>
         <ul class="results">
           <li><strong>INV-2043</strong> <span class="muted">Globex, due Oct 28</span></li>
           <li><strong>INV-2038</strong> <span class="muted">Acme Labs, due Oct 30</span></li>
@@ -363,7 +404,7 @@ const comments = [
     display: grid;
     gap: 6px;
     flex: 1;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .w60 {
     width: 60%;
@@ -381,29 +422,30 @@ const comments = [
     background: var(--dq-accent-soft);
     color: var(--dq-accent);
     font-weight: 600;
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .avatar.small {
     width: 32px;
     height: 32px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .article {
     display: grid;
     gap: 14px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .article .cover {
     width: 100%;
     height: 96px;
     border-radius: var(--dq-radius-sm);
   }
-  /* Stands for a photo: hills at dusk. */
   .article .cover.art {
-    background: radial-gradient(circle at 74% 34%, #f3e2c0 0 13px, #0000 14px),
-      radial-gradient(120% 100% at 18% 128%, #1d3f45 0 60%, #0000 61%),
-      radial-gradient(130% 110% at 82% 138%, #28555a 0 62%, #0000 63%),
-      linear-gradient(#6f8f9c, #c3a98f);
+    overflow: hidden;
+  }
+  .article .cover :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .article p {
     margin: 4px 0 0;
@@ -415,7 +457,7 @@ const comments = [
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
   .comments li {
     display: flex;
@@ -439,11 +481,11 @@ const comments = [
     gap: 8px;
   }
   .caption {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--dq-muted);
   }
   .figure dotquilt-text-loader {
-    font-size: 40px;
+    font-size: 2.5rem;
     font-weight: 500;
     letter-spacing: -0.025em;
     line-height: 1.1;
@@ -452,11 +494,11 @@ const comments = [
   }
   .figure.order dotquilt-text-loader {
     font-family: var(--dq-font-mono);
-    font-size: 30px;
+    font-size: 1.875rem;
     letter-spacing: 0;
   }
   .figure.status dotquilt-text-loader {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   /* Until it upgrades, a pending value shows nothing, not the value. */
   dotquilt-text-loader:not(:defined)[state='pending'] {
@@ -471,21 +513,24 @@ const comments = [
   .chart {
     color: var(--dq-accent);
   }
-  .chart rect,
-  .chart circle {
+  .chart rect {
     fill: var(--dq-accent);
   }
   .mini-table {
     width: 100%;
     margin: 0;
     border-collapse: collapse;
-    font-size: 13.5px;
+    font-size: 0.84375rem;
   }
   .mini-table td {
     height: 30px;
     padding: 0 8px 0 0;
     border: 0;
     color: var(--dq-ink);
+  }
+  /* With larger text a name breaks before the table leaves its card. */
+  .mini-table td:first-child {
+    overflow-wrap: anywhere;
   }
   .mini-table .num {
     text-align: right;
@@ -496,12 +541,12 @@ const comments = [
     border-radius: 999px;
     background: var(--dq-subtle);
     color: var(--dq-muted);
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .thread {
     display: grid;
     gap: 10px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .bubble {
     justify-self: start;
@@ -526,7 +571,7 @@ const comments = [
     display: flex;
     align-items: center;
     gap: 14px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fake-button {
     padding: 9px 14px;
@@ -546,7 +591,7 @@ const comments = [
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 14px;
+    font-size: 0.875rem;
     color: var(--dq-ink);
   }
   .search {
@@ -558,6 +603,6 @@ const comments = [
     border: 1px solid var(--dq-line-2);
     border-radius: var(--dq-radius-sm);
     color: var(--dq-ink);
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 </style>

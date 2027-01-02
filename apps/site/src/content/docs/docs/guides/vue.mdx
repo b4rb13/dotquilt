@@ -7,9 +7,12 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../../components/SummaryPreview.astro';
+import invoicesVue from '../../../../../../../examples/nuxt/app/pages/invoices.vue?raw';
 import productsVue from '../../../../../../../examples/nuxt/app/components/ProductList.vue?raw';
 import teamVue from '../../../../../../../examples/nuxt/app/components/TeamList.vue?raw';
 import chartVue from '../../../../../../../examples/nuxt/app/components/RevenueChart.vue?raw';
+import summaryVue from '../../../../../../../examples/nuxt/app/components/QuarterSummary.vue?raw';
 
 To show a skeleton loader in Vue, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, put a loader such as `<SkeletonText :lines="3" />` in its `#placeholder` slot, and set its `state` from your data: `pending`, `refreshing` or `ready`.
 
@@ -19,29 +22,53 @@ To show a skeleton loader in Vue, wrap the part of the page that loads in Dotqui
 npm install @dotquilt/vue dotquilt
 ```
 
-```ts
-import { LoadingRegion, SkeletonText } from '@dotquilt/vue';
-```
-
 Each component also has its own entry point, such as `@dotquilt/vue/region`, if you prefer to import only what a page uses.
+
+## Your first component
+
+It asks for a paragraph and shows three lines of dots until the answer is there. If the request fails, its message takes their place:
+
+<Code code={summaryVue} lang="vue" title="components/QuarterSummary.vue" />
+
+<SummaryPreview />
+
+## Start from a working example
+
+This downloads a small Nuxt project: a total and a team list whose placeholders come from the server, and a chart and a table on a page reached through a link.
+
+```sh
+npx giget@latest gh:b4rb13/dotquilt/examples/nuxt dotquilt-nuxt
+cd dotquilt-nuxt
+npm install
+npm run dev
+```
 
 ## State comes from your data
 
 A region needs only two things from you: whether the data is `pending`, `refreshing` or `ready`, and a `cycle` naming the current request. Keep the request in your own state:
 
-- **Start a new cycle per request**, such as the id you are loading. A new cycle shows the placeholder again. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
+- **Start a new cycle per request**, such as the id you are loading. With `pending`, the placeholder shows again; with `refreshing`, the content stays. Dropping late answers to older requests stays your code's job: cancel or ignore them, as the example does.
 - **Use `refreshing`** when you already show data and are fetching a newer copy: the content stays visible and usable.
 - **On an error**, show your message with `state="ready"` and `:timing="{ duration: 0 }"`, so it replaces the placeholder at once.
-
-Its Reload button starts the list over, so it goes back to `pending`. A refresh that keeps the list on screen would pass `refreshing` instead.
 
 The examples on this page run in Nuxt, whose `$fetch` returns the parsed answer. In a plain Vue app write `fetch(url).then((response) => response.json())` instead.
 
 <Code code={teamVue} lang="vue" title="components/TeamList.vue" />
 
+Its Reload button starts the list over, so it goes back to `pending`. A refresh that keeps the list on screen would pass `refreshing` instead, as the [searchable list](/docs/guides/search/) does; that page also has the empty state and a way to try again.
+
+With TanStack Query you don't need to work these out for each request: the dashboard guide has [a panel for every state, and how to pass it a query](/docs/guides/dashboard-loading/#with-tanstack-query-or-swr).
+
+## Suspense, KeepAlive and the router
+
+- **`<Suspense>`** removes its fallback before the content appears, so a region in `#fallback` can't hand over to it: the content simply replaces it. Use a skeleton such as `<SkeletonText />` there. For a handoff, let the component own its request and its region, as above, instead of using `await` in its setup.
+- **`<KeepAlive>`** keeps the region as it was: coming back to a page that has loaded doesn't play the handoff again.
+- **Vue Router:** a page that leaves while it's loading takes its region with it. Nothing needs cleaning up.
+- **In an app rendered only in the browser**, call `registerLoadingRegion()` from `dotquilt/region` in `main.ts`, before `mount`. Without it, the first region shows its placeholder at once, whatever its `delay`.
+
 ## Nuxt
 
-The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. Its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:
+The components render on the server too: the placeholder is in the first HTML, before any JavaScript runs. Hydration leaves it alone, because the elements register only after the component mounts. Load your data in the component, as above, or with `useFetch`. With `server: false`, its `status` is `'idle'` on the server and `'pending'` in the first browser render, so map from the data instead:
 
 ```ts
 const state = computed(() =>
@@ -53,9 +80,13 @@ const state = computed(() =>
 
 Data the server already fetched renders `ready`: with `useFetch`, even a `lazy` one, the first HTML holds the answer. To see the placeholder, come to the page through a link, or set `server: false`.
 
-When a request's query changes, Nuxt keeps the old data until the new answer arrives. That suits paging, where the rows stay while the next page loads. After a filter or an account change the old data is wrong, so note what each answer is for, and go back to `pending` when it isn't what the page asks for now:
+When a request's query changes, Nuxt keeps the old data until the new answer arrives. After a filter or an account change the old data is wrong, so note what each answer is for, and go back to `pending` when it isn't what the page asks for now:
 
 <Code code={productsVue} lang="vue" title="components/ProductList.vue" />
+
+For paging and sorting the old rows are worth keeping. Read both from the URL, and the rows stay, `refreshing`, until the next ones are there:
+
+<Code code={invoicesVue} lang="vue" title="pages/invoices.vue" />
 
 While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
 
@@ -66,6 +97,44 @@ Functions such as `target-provider` and custom animations stay in the browser, s
 From 0.5.0, a chart drawn in SVG can do without the function: `<ChartLoader target=".chart path" />` names its shapes. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
+
+## shadcn-vue
+
+If your app uses [shadcn-vue](https://www.shadcn-vue.com)'s `Skeleton`, replace that one file and every skeleton you have is drawn in marks. They keep their classes and their sizes:
+
+```vue title="components/ui/skeleton/Skeleton.vue"
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { SkeletonBlock } from '@dotquilt/vue';
+import { cn } from '@/lib/utils';
+
+const props = defineProps<{ class?: HTMLAttributes['class'] }>();
+</script>
+
+<template>
+  <SkeletonBlock
+    data-slot="skeleton"
+    :class="
+      cn(
+        'h-auto rounded-md',
+        !String(props.class).includes('rounded-full') && 'overflow-visible',
+        props.class,
+      )
+    "
+  />
+</template>
+```
+
+Then take the colours from your theme, in your global CSS:
+
+```css
+:root {
+  --dotquilt-color: var(--muted-foreground);
+  --dotquilt-accent-color: var(--ring);
+}
+```
+
+For a handoff instead of a plain swap, put the content in a [LoadingRegion](/docs/components/loading-region/) with the skeletons as its placeholder.
 
 ## Events and the element
 

@@ -140,7 +140,18 @@ export function Chat() {
         </div>
       </header>
 
-      <ol aria-label="Conversation" className="grid flex-1 content-start gap-4">
+      {messages.length === 0 ? (
+        <div className="grid flex-1 content-center justify-items-center gap-1 text-center">
+          <p className="text-lg font-medium">What would you like to know?</p>
+          <p className="text-sm text-muted-foreground">
+            Pick a question below, or ask your own.
+          </p>
+        </div>
+      ) : null}
+      <ol
+        aria-label="Conversation"
+        className="grid content-start gap-4 not-empty:flex-1"
+      >
         {messages.map((message) =>
           message.role === 'user' ? (
             <li
@@ -162,7 +173,7 @@ export function Chat() {
       <div ref={end} className="scroll-mb-44" />
 
       {/* Always in reach, however long the conversation is. */}
-      <div className="sticky bottom-0 -mx-4 -mb-8 mt-6 grid gap-3 border-t bg-background px-4 pt-3 pb-4">
+      <div className="sticky bottom-0 -mx-4 -mb-8 mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 border-t bg-background px-4 pt-3 pb-4">
         <div className="flex flex-wrap gap-2">
           {scripts.map(({ prompt }) => (
             <button
@@ -187,7 +198,7 @@ export function Chat() {
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Ask about this month"
             autoComplete="off"
-            className="h-9 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           <button
             type="submit"

@@ -1,0 +1,87 @@
+---
+title: Images
+description: A skeleton that stays until the image file is there, not just its address. With a fixed size, a message for a missing photo, and nothing to wait for when it is cached.
+head:
+  - tag: title
+    content: 'Image skeletons that wait for the photo | Dotquilt'
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import PhotosDemo from '../../../../components/demos/PhotosDemo.astro';
+import css from '../../../../../../../examples/site/photos.css?raw';
+import html from '../../../../../../../examples/site/native/photos.html?raw';
+import ts from '../../../../../../../examples/site/native/photos.ts?raw';
+import react from '../../../../../../../examples/next/app/places/photo.tsx?raw';
+import reactPlaces from '../../../../../../../examples/next/app/places/places.tsx?raw';
+import vue from '../../../../../../../examples/nuxt/app/docs/Photo.vue?raw';
+import vuePlaces from '../../../../../../../examples/nuxt/app/docs/Places.vue?raw';
+import svelte from '../../../../../../../examples/sveltekit/src/lib/docs/Photo.svelte?raw';
+import sveltePlaces from '../../../../../../../examples/sveltekit/src/lib/docs/Places.svelte?raw';
+import angular from '../../../../../../../examples/angular/src/app/docs/places.ts?raw';
+
+Your data brings a photo's address, not the photo. Hand over at that moment and the placeholder leaves an empty box behind, until the file has downloaded. Give each photo a region of its own instead, and make it ready when the file is there.
+
+Untick the box to see the empty boxes:
+
+<PhotosDemo />
+
+## The code
+
+`Photo` takes the place of an `<img>`. Without a `src` it waits for one:
+
+<Tabs syncKey="framework">
+  <TabItem label="React">
+    <Code code={react} lang="tsx" title="photo.tsx" />
+    <Code code={reactPlaces} lang="tsx" title="places.tsx" />
+  </TabItem>
+  <TabItem label="Vue">
+    <Code code={vue} lang="vue" title="Photo.vue" />
+    <Code code={vuePlaces} lang="vue" title="Places.vue" />
+  </TabItem>
+  <TabItem label="Svelte">
+    <Code code={svelte} lang="svelte" title="Photo.svelte" />
+    <Code code={sveltePlaces} lang="svelte" title="Places.svelte" />
+  </TabItem>
+  <TabItem label="Angular">
+    <Code code={angular} lang="ts" title="places.ts" />
+  </TabItem>
+  <TabItem label="HTML">
+    <Code code={html} lang="html" title="index.html" />
+    <Code code={ts} lang="ts" title="places.ts" />
+  </TabItem>
+</Tabs>
+
+The photo and its placeholder share one class, so they are the same box:
+
+<Code code={css} lang="css" title="photos.css" />
+
+## What makes it feel right
+
+- **Text doesn't wait for pictures.** The name has a region of its own and hands over with the data. People can read, and click, while the photos come in.
+- **The size is known before the photo.** `aspect-ratio` keeps the box, and `object-fit: cover` fits any photo into it. Nothing on the page moves.
+- **A photo that fails says so, in the same box.** Listen to `error` as well as `load`, or the placeholder waits forever. Use your own message, or the person's initials for an avatar.
+- **A photo that is already there counts too.** In a page from a server the file can finish before your code listens, and then `load` never comes. That is what the `complete` check is for.
+- **A cached photo shows no placeholder.** It loads within the `delay` of 150 ms. The [first region of a page](/docs/guides/troubleshooting/#the-first-placeholder-ignores-delay) can be an exception.
+- **Photos far down the page load when people get there.** `loading="lazy"` works inside a region that is still `pending`.
+
+## The main photo of a page
+
+Leave out the large photo at the top of a page, such as an article's or a product's. Put it in the HTML as a plain `<img>` with `fetchpriority="high"` and without `loading="lazy"`. A region hides it again when your JavaScript starts, until the state is `ready`, and that photo is often what Google measures as the page's [Largest Contentful Paint](https://web.dev/articles/lcp).
+
+## One card, one handoff
+
+Sometimes a card should arrive whole: a product with its price, or a single result. Then keep one region, load the photo first, and hand over when both are there. Put a limit on the wait, so a slow photo can't hold back the text:
+
+```ts
+const photo = new Image();
+photo.src = product.photo;
+await Promise.race([
+  photo.decode().catch(() => {}),
+  new Promise((resolve) => setTimeout(resolve, 2000)),
+]);
+region.update({ state: 'ready' });
+```
+
+`decode()` answers when the photo can be painted at once. The browser keeps the file, so the `<img>` in the card has it straight away.
+
+For a picture's placeholder on its own, see [Images that keep their shape](/docs/components/skeleton/#images-that-keep-their-shape). For many cards that load as people scroll, see [Long lists](/docs/guides/long-lists/).

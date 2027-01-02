@@ -26,6 +26,7 @@
     "tests/types",
     "examples/next",
     "examples/dashboard",
+    "examples/astro",
     "examples/nuxt",
     "examples/sveltekit",
     "examples/libraries",

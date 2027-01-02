@@ -7,11 +7,11 @@ import { Code, Steps } from '@astrojs/starlight/components';
 import CopyPrompt from '../../../components/site/CopyPrompt.astro';
 import prompt from '../../../prompts/setup.md?raw';
 
+Paste one prompt into your coding assistant, such as Claude Code, Codex, Cursor or GitHub Copilot. It reads your project, shows you every place that waits for content and asks a few questions, then adds Dotquilt one place at a time and checks its work.
+
 <style>{`
   .prompt-actions { margin: 1.5rem 0 0.5rem; }
 `}</style>
-
-Paste one prompt into your coding assistant, such as Claude Code, Codex, Cursor or GitHub Copilot. It reads your project, shows you every place that waits for content and asks a few questions, then adds Dotquilt one place at a time and checks its work.
 
 <div class="not-content prompt-actions">
   <CopyPrompt variant="primary" />

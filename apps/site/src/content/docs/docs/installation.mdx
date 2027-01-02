@@ -7,6 +7,9 @@ head:
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+import SummaryPreview from '../../../components/SummaryPreview.astro';
+
+Three steps: install the package for your framework, import the components you use, and show a placeholder where your content will be.
 
 ## Install
 
@@ -40,7 +43,7 @@ Every setup uses `dotquilt`, the native Web Components. React, Vue, Svelte and A
   </TabItem>
 </Tabs>
 
-With Bun, `bun add` the same packages.
+With pnpm, Yarn or Bun, use `pnpm add`, `yarn add` or `bun add` with the same packages. TypeScript types come with each one.
 
 ## Load the components
 
@@ -151,6 +154,8 @@ Each component has its own entry point, so you only ship what you use.
   </TabItem>
 </Tabs>
 
+<SummaryPreview />
+
 Give each region a label, so assistive technology can name what is loading.
 
-Each framework has a guide with a complete, tested example: [React and Next.js](/docs/guides/react/), [Vue and Nuxt](/docs/guides/vue/), [Svelte and SvelteKit](/docs/guides/svelte/), [Angular](/docs/guides/angular/) and [plain HTML](/docs/guides/html/). For a component with a real request, errors and stale answers, see the usage example on the [Skeleton](/docs/components/skeleton/#usage) page.
+Each framework has a guide with a complete, tested example: [React and Next.js](/docs/guides/react/), [Vue and Nuxt](/docs/guides/vue/), [Svelte and SvelteKit](/docs/guides/svelte/), [Angular](/docs/guides/angular/), [Astro](/docs/guides/astro/) and [plain HTML](/docs/guides/html/). For a component with a real request, errors and stale answers, see the usage example on the [Skeleton](/docs/components/skeleton/#usage) page. Preact, Solid, Lit, Alpine.js and React 18 use [the Web Components directly](/docs/guides/other-frameworks/).

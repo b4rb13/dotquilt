@@ -1,0 +1,149 @@
+---
+/**
+ * The same placeholder in a row of cards, each with the code that makes it:
+ * the theming page's six looks, or the ones it is given.
+ */
+export interface Look {
+  name: string;
+  text: string;
+  /** Custom properties, exactly as the card shows them. */
+  css?: string;
+  mark?: 'dash' | 'square';
+  /** A mark that a script on the page defines and hands over (MarkSizes). */
+  customMark?: string;
+  /** Code to show in place of `css`. */
+  code?: string;
+}
+interface Props {
+  looks?: readonly Look[];
+}
+const defaults: readonly Look[] = [
+  { name: 'Default', text: 'Slate marks and a teal glow. Nothing to set.' },
+  {
+    name: 'Brand',
+    text: 'Your colour in the glow, mixed with grey.',
+    css: '--dotquilt-accent-color:\n  color-mix(in oklab, #64f 55%, gray);',
+  },
+  {
+    name: 'Warm',
+    text: 'Marks and glow, both for light and dark.',
+    css: `--dotquilt-color:
+  light-dark(#8c7b6b, #b9a893);
+--dotquilt-accent-color:
+  light-dark(#b0673a, #e3a673);`,
+  },
+  {
+    name: 'Fine',
+    text: 'Small dots, close together.',
+    css: `--dotquilt-dot-size: 3px;
+--dotquilt-dot-gap: 3.5px;`,
+  },
+  {
+    name: 'Bold',
+    text: 'Large dots with more air.',
+    css: `--dotquilt-dot-size: 6px;
+--dotquilt-dot-gap: 6px;`,
+  },
+  {
+    name: 'Dashes',
+    text: 'Another mark, an option of each loader.',
+    mark: 'dash',
+  },
+];
+const { looks = defaults } = Astro.props;
+---
+
+{looks === defaults && <p>The same placeholder, six ways:</p>}
+<div class:list={['looks not-content', { three: looks.length === 3 }]}>
+  {
+    looks.map(({ name, text, css, mark, customMark, code }) => (
+      <figure>
+        <div class="card" style={css} data-look={name}>
+          <dotquilt-skeleton-circle mark={mark} data-custom-mark={customMark} style="width: 48px" />
+          <dotquilt-skeleton-text mark={mark} data-custom-mark={customMark} lines="2" />
+          <dotquilt-skeleton-block class="media" mark={mark} data-custom-mark={customMark} style="height: 72px" />
+        </div>
+        <figcaption>
+          <strong>{name}</strong>
+          <span>{text}</span>
+          {(code || css || mark) && <code>{code ?? css ?? `mark="${mark}"`}</code>}
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  import {
+    registerSkeletonBlock,
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+
+  registerSkeletonBlock();
+  registerSkeletonCircle();
+  registerSkeletonText();
+</script>
+
+<style>
+  .looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    gap: 16px;
+    margin-block: 24px;
+  }
+  /* Three stand side by side in the docs' column. */
+  .three {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+  figure {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    margin: 0;
+    border: 1px solid var(--dq-line);
+    border-radius: 12px;
+    background: var(--dq-surface);
+    overflow: hidden;
+  }
+  .card {
+    display: grid;
+    grid-template: 48px 72px / 48px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid var(--dq-line);
+  }
+  .media {
+    grid-column: 1 / -1;
+  }
+  /* Six in one column: short enough to compare. */
+  @media (max-width: 640px) {
+    .card {
+      grid-template-rows: 48px;
+    }
+    .media {
+      display: none;
+    }
+  }
+  figcaption {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding: 14px 20px 18px;
+    color: var(--dq-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  strong {
+    color: var(--dq-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  code {
+    margin-top: 6px;
+    color: var(--dq-ink);
+    font: 0.75rem / 1.65 var(--dq-font-mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

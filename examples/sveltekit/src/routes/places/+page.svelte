@@ -1,0 +1,7 @@
+<script lang="ts">
+// The images guide's Svelte example; tests/sveltekit answers its requests.
+import Places from '#lib/docs/Places.svelte';
+import '#lib/photos.css';
+</script>
+
+<Places />

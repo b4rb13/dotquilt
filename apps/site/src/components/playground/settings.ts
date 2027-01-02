@@ -99,6 +99,7 @@ export const samples = [
   ['number', 'Number'],
   ['label', 'Label'],
   ['international', 'こんにちは'],
+  ['own', 'Your own'],
 ] as const;
 
 /** Mark colours that sit well beside text, light and dark. */
@@ -160,6 +161,8 @@ export interface Settings {
   count: number;
   /** What the TextLoader waits for. */
   sample: (typeof samples)[number][0];
+  /** The reader's own text, with the sample `own`. */
+  own: string;
   /** Options for the idle and handoff animations (URL `i.key` / `h.key`). */
   idleOptions: Readonly<Record<string, number | string>>;
   handoffOptions: Readonly<Record<string, number | string>>;
@@ -183,6 +186,7 @@ export const defaults: Settings = {
   rows: 3,
   count: 3,
   sample: 'number',
+  own: '€1,250.00',
   idleOptions: {},
   handoffOptions: {},
 };
@@ -197,6 +201,9 @@ export const ranges = {
   rows: { min: 2, max: 8, step: 1 },
   count: { min: 2, max: 8, step: 1 },
 } as const;
+
+/** The longest text of the reader's own, in characters. */
+export const OWN_LENGTH = 24;
 
 const oneOf = <T extends string>(
   value: string | null,
@@ -246,6 +253,7 @@ export function parse(search: string): Settings {
     rows: within(params.get('rows'), 'rows', defaults.rows),
     count: within(params.get('count'), 'count', defaults.count),
     sample: oneOf(params.get('sample'), samples, defaults.sample),
+    own: params.get('own')?.trim().slice(0, OWN_LENGTH) || defaults.own,
     idleOptions: optionsFrom(
       params,
       'i',
@@ -308,6 +316,7 @@ export function serialize(settings: Settings): string {
   const params = new URLSearchParams();
   for (const key of Object.keys(defaults) as (keyof Settings)[]) {
     if (key === 'idleOptions' || key === 'handoffOptions') continue;
+    if (key === 'own' && settings.sample !== 'own') continue;
     if (settings[key] !== defaults[key]) params.set(key, String(settings[key]));
   }
   for (const [key, value] of Object.entries(settings.idleOptions))
@@ -358,7 +367,18 @@ export function recipe(settings: Settings): Recipe {
     ...(component === 'skeleton' && { lines: settings.lines }),
     ...(component === 'table' && { rows: settings.rows }),
     ...(component === 'typing' && { count: settings.count }),
-    ...(component === 'text' && { sample: settings.sample }),
+    ...(component === 'text' &&
+      (settings.sample === 'own'
+        ? {
+            title: 'Your text',
+            // The mask gives the shape away, not the answer.
+            value: {
+              caption: 'Your text',
+              text: settings.own,
+              mask: settings.own.replace(/\d/g, '0'),
+            },
+          }
+        : { sample: settings.sample })),
     speed: settings.speed,
     delay: settings.delay,
   };

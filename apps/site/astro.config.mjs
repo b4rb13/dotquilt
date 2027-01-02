@@ -4,12 +4,25 @@ import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { codeThemes } from './src/code-theme.mjs';
+import { tableLabels } from './src/table-labels.mjs';
 
 export default defineConfig({
   // The production address: canonical links and the sitemap use it.
   site: 'https://dotquilt.dev',
   vite: {
     plugins: [tailwindcss()],
+    // The docs show the SvelteKit example's code as text. Compiling it would
+    // need a tsconfig that exists only once SvelteKit has run. The second
+    // list is for React's plugin; `.js` is the default of the first.
+    oxc: {
+      exclude: [/\.js$/, /\/examples\/sveltekit\//],
+      jsxRefreshExclude: [/\/examples\/sveltekit\//],
+    },
+    // The UI SDK guide's demo runs the registry's own block, which must share
+    // this site's copies of these packages.
+    resolve: {
+      dedupe: ['@dotquilt/react', '@ui-sdk/core', '@ui-sdk/react', 'react'],
+    },
     // Starlight's Tabs load satteri's native binary at render time. Bundled,
     // it can't find the binary under Bun's isolated installs, so keep it
     // external; the site depends on the same version Starlight resolves.
@@ -19,6 +32,7 @@ export default defineConfig({
   integrations: [
     // The home page's first screens and the playground (shadcn/ui on UI SDK).
     react(),
+    tableLabels(),
     starlight({
       title: 'Dotquilt',
       description:
@@ -29,6 +43,11 @@ export default defineConfig({
       // The icon as ICO and PNG beside Starlight's SVG, for apps that can't
       // show an SVG (src/lib/icons.ts). sizes="32x32" keeps browsers on the SVG.
       head: [
+        // Text follows the phone's own text size where a browser can (Chrome).
+        {
+          tag: 'meta',
+          attrs: { name: 'text-scale', content: 'scale' },
+        },
         {
           tag: 'link',
           attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
@@ -74,6 +93,8 @@ export default defineConfig({
       expressiveCode: {
         themes: codeThemes,
         styleOverrides: {
+          // Added and removed lines: a tint, not a block of colour.
+          textMarkers: { backgroundOpacity: '28%' },
           codeBackground: 'var(--dq-code-bg)',
           codeFontFamily: 'var(--dq-font-mono)',
           uiFontFamily: 'var(--dq-font)',
@@ -118,7 +139,46 @@ export default defineConfig({
             { label: 'Vue and Nuxt', slug: 'docs/guides/vue' },
             { label: 'Svelte and SvelteKit', slug: 'docs/guides/svelte' },
             { label: 'Angular', slug: 'docs/guides/angular' },
-            { label: 'Plain HTML', slug: 'docs/guides/html' },
+            { label: 'Astro', slug: 'docs/guides/astro' },
+            { label: 'HTML, htmx, Turbo', slug: 'docs/guides/html' },
+            {
+              label: 'Preact, Solid, Lit, others',
+              slug: 'docs/guides/other-frameworks',
+            },
+          ],
+        },
+        {
+          label: 'Recipes',
+          items: [
+            {
+              label: 'Dashboard loading states',
+              slug: 'docs/guides/dashboard-loading',
+            },
+            { label: 'Search and lists', slug: 'docs/guides/search' },
+            { label: 'Long lists', slug: 'docs/guides/long-lists' },
+            { label: 'Images', slug: 'docs/guides/images' },
+            {
+              label: 'Dialogs and drawers',
+              slug: 'docs/guides/dialogs-and-drawers',
+            },
+            { label: 'Testing', slug: 'docs/guides/testing' },
+            { label: 'Recharts', slug: 'docs/guides/recharts' },
+            { label: 'Chart.js and ECharts', slug: 'docs/guides/chartjs' },
+            { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
+            { label: 'Tailwind CSS', slug: 'docs/guides/tailwind' },
+            { label: 'Material UI', slug: 'docs/guides/mui' },
+            { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
+          ],
+        },
+        {
+          label: 'Customizing',
+          items: [
+            {
+              label: 'Custom animations',
+              slug: 'docs/guides/custom-animations',
+            },
+            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
+            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
           ],
         },
         {
@@ -127,24 +187,12 @@ export default defineConfig({
             { label: 'Troubleshooting', slug: 'docs/guides/troubleshooting' },
             { label: 'Server rendering', slug: 'docs/guides/server-rendering' },
             { label: 'Content Security Policy', slug: 'docs/guides/csp' },
-            {
-              label: 'Custom animations',
-              slug: 'docs/guides/custom-animations',
-            },
-            { label: 'Custom marks', slug: 'docs/guides/custom-marks' },
-            { label: 'Hover effects', slug: 'docs/guides/hover-effects' },
             { label: 'Motion and accessibility', slug: 'docs/guides/motion' },
             {
-              label: 'Skeleton loader or spinner?',
+              // Short enough for one line when selected.
+              label: 'Skeleton or spinner?',
               slug: 'docs/guides/skeleton-or-spinner',
             },
-            {
-              label: 'Dashboard loading states',
-              slug: 'docs/guides/dashboard-loading',
-            },
-            { label: 'Recharts', slug: 'docs/guides/recharts' },
-            { label: 'TanStack Table', slug: 'docs/guides/tanstack-table' },
-            { label: 'UI SDK', slug: 'docs/guides/ui-sdk' },
           ],
         },
         {

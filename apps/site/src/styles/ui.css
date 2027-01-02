@@ -179,3 +179,20 @@
     display: none;
   }
 }
+
+/* shadcn's card draws its edge as a ring of 10% ink, too faint for people who
+   ask for more contrast. */
+@media (prefers-contrast: more) {
+  .ui [data-slot="card"] {
+    --tw-ring-color: var(--border);
+  }
+}
+
+/* High contrast drops the fill of a pressed button. */
+@media (forced-colors: active) {
+  .ui [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

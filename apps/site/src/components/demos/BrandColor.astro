@@ -1,0 +1,371 @@
+---
+/**
+ * The theming page's brand colour, tried live: any CSS colour, mixed with
+ * grey, on the same placeholder in light and in dark, with the CSS to copy.
+ */
+const colour = '#6644ff';
+const strength = 55;
+const presets = [
+  ['Violet', '#6644ff'],
+  ['Blue', '#0a66ff'],
+  ['Green', '#12a150'],
+  ['Orange', '#ff6a13'],
+  ['Red', '#e5243b'],
+] as const;
+---
+
+<figure class="try not-content" aria-label="Try your brand colour" data-brand-color>
+  <div class="bar">
+    <span class="title">Try your colour</span>
+    <button type="button" class="button" data-replay>Replay</button>
+  </div>
+  <div class="controls">
+    <div class="field">
+      <label for="brand-color">Colour</label>
+      <span class="pair">
+        <input type="color" value={colour} aria-label="Pick a colour" data-picker />
+        <input
+          id="brand-color"
+          type="text"
+          value={colour}
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-describedby="brand-color-help"
+          data-text
+        />
+      </span>
+    </div>
+    <div class="presets" role="group" aria-label="Example colours">
+      {
+        presets.map(([name, value]) => (
+          <button type="button" aria-label={name} title={name} style={`--swatch: ${value}`} data-preset={value} />
+        ))
+      }
+    </div>
+    <div class="field strength">
+      <label for="brand-strength">Strength <output for="brand-strength" data-strength-value>{strength}%</output></label>
+      <input id="brand-strength" type="range" min="20" max="100" step="5" value={strength} data-strength />
+    </div>
+    <p class="help" id="brand-color-help" role="status" data-help></p>
+  </div>
+  <div class="panes" data-panes>
+    {
+      ['light', 'dark'].map((scheme) => (
+        <div class="pane" style={`color-scheme: ${scheme}`}>
+          <p>
+            {scheme === 'light' ? 'Light' : 'Dark'}
+            <span class="glow">Glow</span>
+          </p>
+          <div class="card" data-card>
+            <dotquilt-skeleton-circle style="width: 48px" />
+            <dotquilt-skeleton-text lines="2" />
+            <dotquilt-skeleton-block class="media" style="height: 72px" />
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <div class="result">
+    <pre tabindex="0" aria-label="CSS for your colour"><code data-css set:text={`:root {\n  --dotquilt-accent-color: color-mix(in oklab, ${colour} ${strength}%, gray);\n}`} /></pre>
+    <button type="button" class="button" data-copy>Copy CSS</button>
+    <span class="sr-only" role="status" data-copied></span>
+  </div>
+</figure>
+
+<script>
+  import {
+    registerSkeletonBlock,
+    registerSkeletonCircle,
+    registerSkeletonText,
+  } from 'dotquilt/skeleton';
+
+  registerSkeletonBlock();
+  registerSkeletonCircle();
+  registerSkeletonText();
+
+  /** The colour as the picker wants it, or undefined when it isn't one. */
+  const toHex = (value: string) => {
+    if (/current|var\(/i.test(value) || !CSS.supports('color', value)) return;
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return;
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
+    if (a < 255) return;
+    return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>(
+    '[data-brand-color]',
+  )) {
+    const find = <T extends HTMLElement>(name: string) =>
+      root.querySelector<T>(`[data-${name}]`) as T;
+    const picker = find<HTMLInputElement>('picker');
+    const text = find<HTMLInputElement>('text');
+    const strength = find<HTMLInputElement>('strength');
+    const css = find('css');
+    const copy = find<HTMLButtonElement>('copy');
+    const copied = find('copied');
+    const help = find('help');
+    let colour = text.value;
+    let replaying = 0;
+
+    // The glow rests after four seconds; new elements glow from the start.
+    const replay = () => {
+      for (const card of root.querySelectorAll('[data-card]'))
+        card.replaceChildren(
+          ...[...card.children].map((loader) => loader.cloneNode(true)),
+        );
+    };
+    const show = () => {
+      const mix = `color-mix(in oklab, ${colour} ${strength.value}%, gray)`;
+      find('panes').style.setProperty('--dotquilt-accent-color', mix);
+      find('strength-value').textContent = `${strength.value}%`;
+      css.textContent = `:root {\n  --dotquilt-accent-color: ${mix};\n}`;
+      clearTimeout(replaying);
+      replaying = window.setTimeout(replay, 200);
+    };
+    const choose = (value: string, from?: HTMLInputElement) => {
+      const hex = toHex(value);
+      text.toggleAttribute('aria-invalid', false);
+      help.textContent = '';
+      if (!hex) return;
+      colour = value;
+      if (from !== picker) picker.value = hex;
+      if (from !== text) text.value = value;
+      show();
+    };
+
+    picker.addEventListener('input', () => choose(picker.value, picker));
+    text.addEventListener('input', () => {
+      const value = text.value.trim();
+      // Design tools copy hex colours without their #.
+      choose(/^([\da-f]{3}|[\da-f]{6})$/i.test(value) ? `#${value}` : value, text);
+    });
+    // Only once it is entered: half a colour isn't a mistake yet.
+    text.addEventListener('change', () => {
+      if (text.value.trim().replace(/^#/, '') === colour.replace(/^#/, ''))
+        return;
+      text.setAttribute('aria-invalid', 'true');
+      help.textContent =
+        'Use a solid CSS colour, such as #6644ff or oklch(0.55 0.25 285).';
+    });
+    strength.addEventListener('input', show);
+    for (const preset of root.querySelectorAll<HTMLElement>('[data-preset]'))
+      preset.addEventListener('click', () =>
+        choose(preset.dataset.preset ?? colour),
+      );
+    find('replay').addEventListener('click', replay);
+
+    let restore = 0;
+    copy.addEventListener('click', async () => {
+      clearTimeout(restore);
+      const done = await navigator.clipboard
+        ?.writeText(`${css.textContent}\n`)
+        .then(
+          () => true,
+          () => false,
+        );
+      copy.style.minWidth = `${copy.offsetWidth}px`;
+      copy.textContent = done ? 'Copied' : 'Copy failed';
+      copied.textContent = done ? 'CSS copied' : 'Copying failed';
+      restore = window.setTimeout(() => {
+        copy.textContent = 'Copy CSS';
+        copied.textContent = '';
+      }, 2000);
+    });
+    // A browser may bring back what was typed before a reload.
+    choose(text.value.trim());
+  }
+</script>
+
+<style>
+  .try {
+    margin: 1.5rem 0;
+    background: var(--dq-surface);
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    box-shadow: var(--dq-shadow);
+    overflow: hidden;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--dq-line);
+  }
+  .title {
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--dq-muted);
+  }
+  .button {
+    height: 34px;
+    padding: 0 0.875rem;
+    border-radius: var(--dq-radius-sm);
+    border: 1px solid var(--dq-line-2);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+    font: 500 0.8125rem/1 var(--dq-font);
+    cursor: pointer;
+    transition: background var(--dq-duration-ui) var(--dq-ease-settle);
+  }
+  .button:hover {
+    background: var(--dq-subtle);
+  }
+  .try :is(button, input, pre):focus-visible {
+    outline: 2px solid var(--dq-accent);
+    outline-offset: 2px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    align-items: end;
+    padding: 1rem;
+    font-size: 0.8125rem;
+    color: var(--dq-muted);
+  }
+  .field {
+    display: grid;
+    gap: 0.375rem;
+  }
+  .pair {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .strength {
+    flex: 1 1 10rem;
+  }
+  .strength label {
+    display: flex;
+    justify-content: space-between;
+  }
+  output {
+    color: var(--dq-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  input[type='range'] {
+    width: 100%;
+    height: 34px;
+    margin: 0;
+    accent-color: var(--dq-accent);
+  }
+  input[type='text'] {
+    width: 11rem;
+    height: 34px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    color: var(--dq-ink);
+    font: 0.8125rem/1 var(--dq-font-mono);
+  }
+  /* 16 px keeps phones from zooming in on the field. */
+  @media (pointer: coarse) {
+    input[type='text'] {
+      font-size: 1rem;
+    }
+  }
+  input[aria-invalid='true'] {
+    border-color: currentColor;
+  }
+  input[type='color'] {
+    width: 42px;
+    height: 34px;
+    padding: 3px;
+    border: 1px solid var(--dq-line-2);
+    border-radius: var(--dq-radius-sm);
+    background: var(--dq-surface);
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .presets button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dq-radius-sm);
+    background: radial-gradient(circle, var(--swatch) 8.5px, transparent 9px);
+    cursor: pointer;
+    transition: background-color var(--dq-duration-ui) var(--dq-ease-settle);
+    forced-color-adjust: none;
+  }
+  .presets button:hover {
+    background-color: var(--dq-subtle);
+  }
+  .help {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--dq-ink);
+  }
+  .help:empty {
+    display: none;
+  }
+  .panes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    border-block: 1px solid var(--dq-line);
+    --dotquilt-accent-color: color-mix(in oklab, #6644ff 55%, gray);
+  }
+  .pane {
+    padding: 1rem 1.25rem 1.5rem;
+    background: light-dark(#fff, #0b0f11);
+    color: light-dark(#4b5a5c, #a9b6b8);
+  }
+  .pane p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+  }
+  /* The glow's colour itself, for people who see no motion. */
+  .glow {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+  }
+  .glow::before {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dotquilt-accent-color);
+    content: '';
+    forced-color-adjust: none;
+  }
+  .card {
+    display: grid;
+    grid-template: 48px 72px / 48px 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .media {
+    grid-column: 1 / -1;
+  }
+  .result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+  }
+  pre {
+    flex: 1 1 20rem;
+    min-width: 0;
+    margin: 0;
+    font: 0.75rem / 1.65 var(--dq-font-mono);
+    color: var(--dq-ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  pre code {
+    font: inherit;
+  }
+</style>

@@ -143,3 +143,18 @@ test('Replay keeps the keyboard focus while the demo loads', async ({
   await expect(status).toHaveText('Ready', { timeout: 5000 });
   await expect(replay).toBeFocused();
 });
+
+for (const width of [1280, 1920])
+  test(`the list and an article start at the same place, ${width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const left = async (path: string) => {
+      await page.goto(path);
+      const title = page.getByRole('heading', { level: 1 });
+      return (await title.boundingBox())?.x ?? Number.NaN;
+    };
+    const list = await left('/articles/');
+    const article = await left('/articles/placeholders-that-hand-over/');
+    expect(Math.abs(list - article)).toBeLessThan(1);
+  });

@@ -7,9 +7,12 @@ head:
 ---
 
 import { Code } from '@astrojs/starlight/components';
+import ServerDemo from '../../../../components/demos/ServerDemo.astro';
 import serverTs from '../../../../../../../examples/site/server-render.ts?raw';
 
 A placeholder rendered on the server reserves its space in the first HTML, so the page doesn't jump when JavaScript arrives. When the components register in the browser, they take over the same elements.
+
+<ServerDemo />
 
 ## React, Vue, Svelte and Angular
 
@@ -22,7 +25,7 @@ The framework components render their placeholder markup and styles on the serve
 
 ## Native
 
-`renderStatic` from `dotquilt/server` returns a loader's HTML as a string. It runs anywhere: Node, Bun, Deno or an edge function. It draws only Dotquilt's own decoration; your content comes from your own template.
+`renderStatic` from `dotquilt/server` returns a loader's HTML as a string. It runs anywhere: Node, Bun, Deno or an edge function. In Astro, it can draw [a server island's skeleton](/docs/guides/astro/). It draws only Dotquilt's own decoration; your content comes from your own template.
 
 <Code code={serverTs} lang="ts" title="server.ts" />
 
@@ -30,7 +33,7 @@ Then register the components in the browser, as usual. The region continues from
 
 | `kind` | Fields |
 | --- | --- |
-| `region` | `state`, `label`, `placeholder` (any loader below, or HTML), `content` (HTML) |
+| `region` | `state`, `label`, `placeholder` (any loader below; from 0.5.0 also HTML), `content` (HTML, from 0.5.0) |
 | `skeleton-block`, `skeleton-line`, `skeleton-circle` | |
 | `skeleton-text` | `lines`, `widths`, `fit` |
 | `text-loader` | `text`, `mask`, `state` |
@@ -38,9 +41,9 @@ Then register the components in the browser, as usual. The region continues from
 | `table-loader` | `rows`, `rowHeight`, `columns` |
 | `typing-dots` | `count` |
 
-Every loader also takes `mark`. Every kind takes `preset`, `stylePolicy` and `attributes`.
+Every loader also takes `mark`. Every kind takes `preset` and `stylePolicy`, and from 0.5.0 `attributes`.
 
-From 0.5.0, `attributes` adds anything else the element needs, such as an `id`, a `class` or an option from the [API reference](/docs/api/), and a region takes your own HTML as its `content` and `placeholder`. So a placeholder can hold several loaders in your own layout:
+`attributes` adds anything else the element needs, such as an `id`, a `class` or an option from the [API reference](/docs/api/), and a region takes your own HTML as its `content` and `placeholder`. So from 0.5.0 a placeholder can hold several loaders in your own layout:
 
 ```ts
 const row = (html: string) => `<div class="member">${html}</div>`;

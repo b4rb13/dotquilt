@@ -1,0 +1,24 @@
+---
+import { latestOrders } from '../orders';
+
+interface Props {
+  shop: string;
+}
+// An island that throws never arrives, and its placeholder would stay. So it
+// catches the error and renders a message in its place.
+const orders = await latestOrders(Astro.props.shop).catch(() => undefined);
+---
+
+{
+  orders ? (
+    <ul>
+      {orders.map(({ customer, total }) => (
+        <li>
+          {customer} <strong>{total}</strong>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>The orders couldn’t be loaded. Try again in a minute.</p>
+  )
+}

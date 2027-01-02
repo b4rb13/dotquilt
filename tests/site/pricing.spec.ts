@@ -79,3 +79,23 @@ test('the line between steps ends at the last step', async ({ page }) => {
   expect(lines.at(-1)).toBe('none');
   expect(lines.slice(0, -1)).not.toContain('none');
 });
+
+test('the headline breaks between its two sentences', async ({ page }) => {
+  for (const width of [390, 820, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/pricing/');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText('Free to use. Pro when you want more.');
+    // The second sentence starts a line of its own.
+    const [first, second] = await heading.evaluate((element) => {
+      const text = element.firstChild as Text;
+      return ['Free', 'Pro'].map((word) => {
+        const range = document.createRange();
+        range.setStart(text, text.data.indexOf(word));
+        range.setEnd(text, text.data.indexOf(word) + word.length);
+        return range.getBoundingClientRect().top;
+      });
+    });
+    expect(second, `${width} px`).toBeGreaterThan((first ?? 0) + 10);
+  }
+});

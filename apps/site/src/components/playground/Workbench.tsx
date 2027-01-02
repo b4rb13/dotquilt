@@ -23,18 +23,18 @@ import {
   Invoices,
   Line,
   Note,
-  Place,
   Total,
 } from '@/components/live/demos';
 import { calm, useLoads, useSeen } from '@/components/live/loads';
 import { customMarks } from '@/components/live/marks';
+import { Place } from '@/components/live/scenes';
 import { Tile } from '@/components/live/tile';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { htmlCode, reactCode } from '../examples/recipes';
 import { animationOptions, changed } from './animation-options';
-import { Choice, Range } from './controls';
+import { Choice, Range, TextField } from './controls';
 import { Stage } from './Stage';
 import {
   components,
@@ -46,6 +46,7 @@ import {
   idle,
   idles,
   marks,
+  OWN_LENGTH,
   palettes,
   parse,
   pointers,
@@ -130,12 +131,12 @@ function CopyButton({
   return (
     <Button
       variant="ghost"
-      className="grid h-8 px-3 text-[13px] text-muted-foreground max-md:h-11"
+      className="grid h-8 px-3 text-[0.8125rem] text-muted-foreground max-md:h-11"
       onClick={async () => {
         clearTimeout(timer.current);
         const done = await navigator.clipboard.writeText(text()).then(
           () => 'Copied',
-          () => 'Press ⌘C',
+          () => 'Failed',
         );
         setSaid(done);
         timer.current = setTimeout(() => setSaid(''), 1600);
@@ -291,9 +292,12 @@ export function Workbench() {
       data-playground
       data-ready={linked || undefined}
     >
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="grid *:min-w-0 max-lg:grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        {/* On a phone the preview comes above the settings, but later in the
+            HTML: until the wall below has started to arrive, the settings
+            would show in its place and then jump down. */}
         <section
-          className="controls lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1 max-lg:tall:**:scroll-mt-100"
+          className="controls max-lg:[:not(:has(+*))>&]:invisible lg:sticky lg:top-[calc(var(--sl-nav-height)+16px)] max-lg:order-1 max-lg:tall:**:scroll-mt-100"
           aria-label="Settings"
           data-controls
         >
@@ -346,6 +350,15 @@ export function Workbench() {
                   onChange={pick('sample')}
                 />
               )}
+              {component === 'text' && settings.sample === 'own' && (
+                <TextField
+                  label="Your text"
+                  hint="Latin letters, digits and currencies wait as characters. Other text waits as plain dots."
+                  value={settings.own}
+                  maxLength={OWN_LENGTH}
+                  onChange={pick('own')}
+                />
+              )}
               {idles[component].length > 1 && (
                 <Choice
                   label="While loading"
@@ -378,6 +391,12 @@ export function Workbench() {
                   onChange={pick('pointer')}
                 />
               )}
+              {component !== 'typing' &&
+                !['none', 'lift'].includes(settings.pointer) && (
+                  <p className="text-xs text-muted-foreground">
+                    This effect needs Dotquilt 0.5.0.
+                  </p>
+                )}
               <Choice
                 label="Handoff length"
                 value={settings.duration}
@@ -391,7 +410,7 @@ export function Workbench() {
                     {range('gap', 'Spacing', px)}
                   </>
                 ) : (
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[0.8125rem] text-muted-foreground">
                     Only dots change their size and spacing here.
                   </p>
                 )}
@@ -404,7 +423,7 @@ export function Workbench() {
               </div>
               <button
                 type="button"
-                className="justify-self-start text-[13px] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
+                className="justify-self-start text-[0.8125rem] text-muted-foreground underline underline-offset-3 hover:text-foreground max-md:min-h-11"
                 onClick={() => setSettings(defaults)}
               >
                 Reset to defaults
@@ -439,15 +458,16 @@ export function Workbench() {
         </section>
 
         <div className="grid min-w-0 gap-4 max-lg:contents">
+          {/* The outline and shadow hide the controls that pass behind it on a phone. */}
           <Card
-            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)]"
+            className="z-10 gap-0 py-0 max-lg:tall:sticky max-lg:top-[calc(var(--sl-nav-height)+8px)] max-lg:tall:outline-8 max-lg:tall:outline-offset-1 max-lg:tall:outline-background max-lg:tall:shadow-[0_0_0_1px_var(--background)]"
             role="region"
             aria-label="Live preview"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b py-2 ps-5 pe-2">
               <span
                 role="status"
-                className="text-[13px] text-muted-foreground"
+                className="text-[0.8125rem] text-muted-foreground"
                 data-status
               >
                 {load.ready ? 'Loaded' : 'Loading'}
@@ -455,15 +475,18 @@ export function Workbench() {
               <div className="flex gap-2">
                 <Button
                   variant="outline"
-                  className="h-8 px-3 text-[13px] max-md:h-11"
+                  className="h-8 px-3 text-[0.8125rem] max-md:h-11"
                   onClick={start}
                   data-start
                 >
                   Start loading
                 </Button>
                 <Button
-                  className="h-8 px-3 text-[13px] max-md:h-11"
+                  className="h-8 px-3 text-[0.8125rem] aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-primary aria-disabled:active:scale-100 max-md:h-11"
+                  // Not `disabled`: that would drop the keyboard's place.
+                  aria-disabled={load.ready}
                   onClick={() => {
+                    if (load.ready) return;
                     setHeld(false);
                     reveal();
                   }}
@@ -486,8 +509,9 @@ export function Workbench() {
             </div>
           </Card>
 
+          {/* On a phone the code slides over the preview, so it can be read. */}
           <Card
-            className="gap-0 py-0 max-lg:order-2"
+            className="gap-0 py-0 max-lg:z-20 max-lg:order-2"
             role="region"
             aria-label="Code"
           >
@@ -507,7 +531,7 @@ export function Workbench() {
                     <TabsTab
                       key={key}
                       value={key}
-                      className="h-11 border-b-2 border-transparent px-3 text-[13px] text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
+                      className="h-11 border-b-2 border-transparent px-3 text-[0.8125rem] text-muted-foreground transition-colors duration-320 ease-settle hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
                     >
                       {name}
                     </TabsTab>

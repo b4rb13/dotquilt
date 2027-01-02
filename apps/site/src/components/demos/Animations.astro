@@ -1,0 +1,238 @@
+---
+/**
+ * One component's built-in animations, each on a loader in the place it
+ * lives. An idle waits long enough to be watched; a handoff comes sooner.
+ */
+import DemoFrame from '../DemoFrame.astro';
+import Demo from '../examples/Demo.astro';
+import type { Recipe } from '../examples/recipes';
+
+type Family = 'skeleton' | 'text' | 'chart' | 'table';
+type Group = Family | 'kinds';
+type Card = Pick<Recipe, 'demo' | 'idle' | 'handoff' | 'variant' | 'chart'> & {
+  text: string;
+  /** Its name, when it isn't an animation's. */
+  name?: string;
+  standard?: boolean;
+};
+interface Props {
+  /** A component's animations, or the kinds of chart. */
+  family: Group;
+}
+const storage = {
+  label: 'Storage used by month',
+  values: [18, 26, 31, 30, 42, 47, 58, 61],
+  area: true,
+};
+const names: Record<Group, string> = {
+  skeleton: 'Skeleton animations',
+  text: 'TextLoader animations',
+  chart: 'ChartLoader animations',
+  table: 'TableLoader animations',
+  kinds: 'Kinds of chart',
+};
+const cards: Record<Group, readonly Card[]> = {
+  kinds: [
+    {
+      name: 'line',
+      idle: 'ridge',
+      demo: 'chart',
+      text: 'Revenue, visits, a trend.',
+      standard: true,
+    },
+    {
+      name: 'line',
+      idle: 'terrain',
+      demo: 'chart',
+      chart: storage,
+      text: 'An area chart, waiting with terrain.',
+    },
+    {
+      name: 'bar',
+      idle: 'bars',
+      demo: 'chart',
+      variant: 'bar',
+      text: 'Columns of marks become your bars.',
+    },
+    {
+      name: 'scatter',
+      idle: 'scatter',
+      demo: 'chart',
+      variant: 'scatter',
+      text: 'The cloud settles onto your points.',
+    },
+  ],
+  skeleton: [
+    {
+      idle: 'pulse',
+      demo: 'profile',
+      text: 'A soft glow drifts across.',
+      standard: true,
+    },
+    {
+      handoff: 'dissolve',
+      demo: 'profile',
+      text: 'Marks fall away as the content fades in.',
+    },
+  ],
+  text: [
+    {
+      idle: 'scramble',
+      demo: 'order',
+      text: 'Characters cross-fade to others.',
+      standard: true,
+    },
+    {
+      idle: 'scrambleCharacters',
+      demo: 'order',
+      text: 'Each character on its own clock.',
+    },
+    { idle: 'scrambleWords', demo: 'status', text: 'One word at a time.' },
+    {
+      idle: 'labelPulse',
+      demo: 'status',
+      text: 'A calm highlight moves across.',
+    },
+    {
+      handoff: 'lock',
+      demo: 'order',
+      text: 'Characters lock from left to right.',
+    },
+    {
+      handoff: 'printText',
+      demo: 'order',
+      text: 'The value prints in as they lock.',
+    },
+    { handoff: 'fade', demo: 'status', text: 'The value fades in.' },
+  ],
+  chart: [
+    {
+      idle: 'ridge',
+      demo: 'chart',
+      text: 'A soft line drifts through the field.',
+      standard: true,
+    },
+    { idle: 'scan', demo: 'chart', text: 'A band sweeps along the line.' },
+    {
+      idle: 'terrain',
+      demo: 'chart',
+      chart: storage,
+      text: 'Shaded like land below the line.',
+    },
+    { idle: 'cycle', demo: 'chart', text: 'From line to bars to scatter.' },
+    { idle: 'bars', demo: 'chart', variant: 'bar', text: 'Columns that sway.' },
+    {
+      idle: 'scatter',
+      demo: 'chart',
+      variant: 'scatter',
+      text: 'A drifting cloud.',
+    },
+  ],
+  table: [
+    {
+      idle: 'tableShimmer',
+      demo: 'invoices',
+      text: 'Still bars under a drifting glow.',
+      standard: true,
+    },
+    { idle: 'typeOn', demo: 'people', text: 'Bars grow as if being typed.' },
+  ],
+};
+const { family } = Astro.props;
+const kind = family === 'kinds' ? 'chart' : family;
+---
+
+<DemoFrame aria-label={names[family]} data-animations>
+  <div class="cards">
+    {
+      cards[family].map(({ text, name, standard, ...card }) => (
+        <div class="card" data-idle={card.idle} data-handoff={card.handoff}>
+          <div class="live">
+            <Demo recipe={{ id: '', family: kind, title: '', text, delay: 0, ...card }} />
+          </div>
+          <p>
+            <code>{name ?? card.idle ?? card.handoff}</code>
+            <span>
+              {name ? 'variant' : card.idle ? 'idle' : 'handoff'}
+              {standard && ', the default'}
+            </span>
+          </p>
+          <p class="text">{text}</p>
+        </div>
+      ))
+    }
+  </div>
+</DemoFrame>
+
+<script>
+  import { registerChartLoader } from 'dotquilt/chart';
+  import { registerLoadingRegion } from 'dotquilt/region';
+  import {
+    registerSkeletonCircle,
+    registerSkeletonLine,
+  } from 'dotquilt/skeleton';
+  import { registerTableLoader } from 'dotquilt/table';
+  import { registerTextLoader } from 'dotquilt/text';
+  import { replayable } from '../../lib/replay';
+  import { animate, load, wire } from '../examples/live';
+
+  registerSkeletonCircle();
+  registerSkeletonLine();
+  registerTextLoader();
+  registerChartLoader();
+  registerTableLoader();
+  registerLoadingRegion();
+
+  for (const frame of document.querySelectorAll<HTMLElement>(
+    '[data-animations]',
+  )) {
+    const cards = [...frame.querySelectorAll<HTMLElement>('.card')];
+    for (const card of cards) {
+      animate(card, card.dataset.idle, card.dataset.handoff);
+      wire(card);
+    }
+    // An idle rests after four seconds: hand over just before.
+    replayable(frame, async () => {
+      await Promise.all(
+        cards.map((card) => load(card, card.dataset.idle ? 3900 : 1500).done),
+      );
+    });
+  }
+</script>
+
+<style>
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 1rem;
+  }
+  .card {
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--dq-line);
+    border-radius: var(--dq-radius-md);
+    background: var(--dq-surface);
+  }
+  .live {
+    display: grid;
+    align-content: center;
+    min-height: 6rem;
+    margin-bottom: 0.875rem;
+  }
+  .card > p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--dq-muted);
+  }
+  code {
+    font: 500 0.8125rem / 1.6 var(--dq-font-mono);
+    color: var(--dq-ink);
+  }
+</style>

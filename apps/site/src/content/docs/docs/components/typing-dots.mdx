@@ -50,7 +50,7 @@ Use TypingDots as a region's placeholder, inside the same bubble your message wi
   </TabItem>
 </Tabs>
 
-TypingDots are decorative: they have no state of their own. On their own, outside a region, they keep their wave for four seconds and then rest.
+TypingDots are decorative: they have no state of their own. They keep their wave for [four seconds](/docs/guides/motion/#the-four-second-limit) and then rest, inside a region or on their own.
 
 ## Streamed replies
 
@@ -73,6 +73,8 @@ Set the region `ready` as soon as the first words arrive, and keep adding text. 
 - **Announce the reply in your own words** if people need to hear it arrive, for example with a `role="log"` or `role="status"` element for the conversation. See [What screen readers hear](/docs/guides/motion/#what-screen-readers-hear).
 
 ## Options
+
+Try them in the [playground](/playground/?component=typing): the code follows every change.
 
 | Attribute | Prop | Type | Default | Description |
 | --- | --- | --- | --- | --- |

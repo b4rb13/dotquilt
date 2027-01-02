@@ -1,0 +1,35 @@
+<label>Search people <input type="search" id="search" /></label>
+<p class="found" role="status" id="found"></p>
+<dotquilt-region id="people" state="pending" aria-label="People">
+  <ul slot="placeholder" class="people">
+    <li class="person">
+      <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+    </li>
+    <li class="person">
+      <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+    </li>
+    <li class="person">
+      <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+    </li>
+    <li class="person">
+      <dotquilt-skeleton-circle style="width: 40px"></dotquilt-skeleton-circle>
+      <dotquilt-skeleton-text lines="2"></dotquilt-skeleton-text>
+    </li>
+  </ul>
+  <div data-results></div>
+</dotquilt-region>
+
+<template id="person">
+  <li class="person">
+    <span class="avatar" aria-hidden="true"></span>
+    <p><span data-name></span><br /><span data-role></span></p>
+  </li>
+</template>
+<template id="failed">
+  <p role="alert">
+    We couldn’t search right now. <button type="button">Try again</button>
+  </p>
+</template>

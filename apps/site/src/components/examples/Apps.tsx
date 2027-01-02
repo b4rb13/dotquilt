@@ -11,16 +11,9 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import { type ReactNode, useRef, useState } from 'react';
-import { STAYS } from '@/components/live/data';
-import {
-  Activity,
-  Chat,
-  Invoices,
-  Line,
-  Place,
-  Total,
-} from '@/components/live/demos';
+import { Activity, Chat, Invoices, Line, Total } from '@/components/live/demos';
 import { type Loads, useLoads, useSeen } from '@/components/live/loads';
+import { Place, STAYS } from '@/components/live/scenes';
 import { Tile } from '@/components/live/tile';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -32,12 +25,12 @@ const KPIS = [
   ['Refund rate', '0.8%', 'Down 0.2 points'],
 ] as const;
 const Finance = ({ loads }: { loads: Loads }) => (
-  <div className="grid gap-4 p-2 min-[361px]:p-4 @3xl:grid-cols-6 @3xl:p-6">
-    <h3 className="text-xl font-medium tracking-tight @3xl:col-span-6">
+  <div className="grid gap-4 p-2 min-[361px]:p-4 @xl:grid-cols-6 @3xl:p-6">
+    <h3 className="text-xl font-medium tracking-tight @xl:col-span-6">
       Overview
     </h3>
     {KPIS.map(([name, value, note]) => (
-      <Tile key={name} title={name} className="@3xl:col-span-2">
+      <Tile key={name} title={name} className="@xl:col-span-2">
         <p className="text-3xl font-medium tracking-tight">
           <Total {...loads.at(0)} value={value} label={name} />
         </p>
@@ -53,13 +46,13 @@ const Finance = ({ loads }: { loads: Loads }) => (
         </LoadingRegion>
       </Tile>
     ))}
-    <Tile title="Revenue by week" className="@3xl:col-span-4">
+    <Tile title="Revenue by week" className="@xl:col-span-6 @3xl:col-span-4">
       <Line {...loads.at(2)} height={210} />
     </Tile>
-    <Tile title="Activity" className="@3xl:col-span-2">
+    <Tile title="Activity" className="@xl:col-span-6 @3xl:col-span-2">
       <Activity {...loads.at(1)} />
     </Tile>
-    <Tile title="Invoices" className="@3xl:col-span-6">
+    <Tile title="Invoices" className="@xl:col-span-6">
       <Invoices {...loads.at(3)} />
     </Tile>
   </div>
@@ -81,7 +74,9 @@ const Inbox = ({ loads }: { loads: Loads }) => (
           className={`flex items-center gap-3 px-5 py-3 ${i ? '' : 'bg-muted'}`}
         >
           <Avatar className="size-9">
-            <AvatarFallback className="text-[13px]">{initials}</AvatarFallback>
+            <AvatarFallback className="text-[0.8125rem]">
+              {initials}
+            </AvatarFallback>
           </Avatar>
           <span className="min-w-0 text-sm">
             <span className="block">{name}</span>
@@ -110,7 +105,7 @@ const Inbox = ({ loads }: { loads: Loads }) => (
   </div>
 );
 
-const FILTERS = ['Lake', 'Sea', 'City'];
+const FILTERS = Object.keys(STAYS);
 const Stays = ({ loads }: { loads: Loads }) => {
   const [filter, setFilter] = useState('Lake');
   return (
@@ -135,13 +130,13 @@ const Stays = ({ loads }: { loads: Loads }) => {
         </fieldset>
       </div>
       <div className="grid gap-x-4 gap-y-7 @xl:grid-cols-2 @4xl:grid-cols-3">
-        {STAYS.map(({ name, price, hue }, i) => (
+        {/* A card keeps its place when its content changes, as a slot does. */}
+        {STAYS[filter].map(([name, price], i) => (
           <Place
-            key={name}
+            key={['a', 'b', 'c', 'd', 'e', 'f'][i]}
             {...loads.at(i % 4)}
             name={name}
             price={price}
-            hue={hue + FILTERS.indexOf(filter) * 40}
             height={170}
           />
         ))}
@@ -285,7 +280,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
       </div>
       <div
         ref={box}
-        className="overflow-hidden rounded-xl border bg-[radial-gradient(var(--input)_1px,transparent_1.4px)] bg-size-[14px_14px]"
+        className="overflow-hidden rounded-xl border bg-clip-padding bg-[radial-gradient(var(--input)_1px,transparent_1.4px)] bg-size-[14px_14px]"
       >
         <div
           className="@container mx-auto bg-background transition-[max-width] duration-700 ease-settle motion-reduce:transition-none"
@@ -299,7 +294,7 @@ function Frame({ app, code }: { app: (typeof APPS)[number]; code: ReactNode }) {
           {app.parts.map(([name, share], i) => (
             <li
               key={name}
-              className="col-span-3 grid grid-cols-subgrid items-center py-1.5 text-[13px]"
+              className="col-span-3 grid grid-cols-subgrid items-center py-1.5 text-[0.8125rem]"
             >
               <span>{name}</span>
               <span className="relative h-1.5 bg-[radial-gradient(circle,var(--muted-foreground)_1.2px,transparent_1.6px)] bg-size-[6px_6px]">

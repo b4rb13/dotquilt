@@ -41,7 +41,7 @@
   --sl-text-body: 0.9375rem;
   --sl-line-height: var(--dq-body-leading);
   --sl-line-height-headings: var(--dq-heading-leading);
-  --sl-text-h1: clamp(2.25rem, 4vw, 2.875rem);
+  --sl-text-h1: clamp(min(2.25rem, 11.5vw), 4vw, 2.875rem);
   --sl-text-h2: 1.5rem;
   --sl-text-h3: 1.1875rem;
   --sl-text-h4: 1rem;
@@ -70,14 +70,32 @@ h1#_top,
   font-weight: var(--dq-title-weight);
   letter-spacing: -0.01em;
 }
+h1#_top,
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
 /* Code in a heading has a background: two lines of it need more room. */
 .sl-markdown-content :is(h2, h3, h4):has(code) {
   line-height: 1.6;
 }
-.sl-markdown-content p,
-.sl-markdown-content li {
+/* Text only: what runs inside a demo sets its own widths. */
+.sl-markdown-content :is(p, li):not(:where(.not-content *)) {
   /* 68ch in Inter at 15 px; ch would follow the stand-in font. */
   max-width: 41.5rem;
+  /* No line of one short word at the end. */
+  text-wrap: pretty;
+}
+
+/* A page without a table of contents keeps the column its neighbours have, so
+   the title stays put from the list of articles to an article. */
+@media (min-width: 72rem) {
+  :root[data-has-sidebar]:not([data-has-toc], [data-has-hero]) .main-pane {
+    --sl-content-margin-inline: auto 0;
+    width: min(
+      calc(100% - var(--sl-sidebar-width)),
+      calc((100% + var(--sl-content-width) - var(--sl-sidebar-width)) / 2)
+    );
+  }
 }
 
 /* One column from the title down: no rule between it and the text. */
@@ -160,22 +178,81 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   color: var(--dq-ink);
 }
 
+/* High contrast drops fills and shadows, so the current page and the chosen tab
+   take the system's own selection, and the section in view loses the colour of
+   a link. */
+@media (forced-colors: active) {
+  .sidebar-content a[aria-current="page"],
+  .sidebar-content a[aria-current="page"]:hover,
+  .sidebar-content a[aria-current="page"]:focus,
+  starlight-tabs .tab > [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .right-sidebar-panel a[aria-current="true"] {
+    color: CanvasText;
+  }
+  /* The words a search matched were black on black. */
+  #starlight__search .pagefind-ui mark {
+    color: CanvasText;
+    text-decoration: underline;
+  }
+  .right-sidebar-panel a[aria-current="true"]::before {
+    background: CanvasText;
+  }
+}
+
+/* Where code breaks across lines, each part keeps its own padding. */
+.sl-markdown-content :is(p, li) > code {
+  box-decoration-break: clone;
+}
+
+/* A prop with a name of its own, under its attribute (src/table-labels.mjs). */
+.option-prop {
+  display: block;
+  color: var(--dq-muted);
+}
+td > code + .option-prop {
+  margin-top: 0.25rem;
+}
+
 /* Code in a table cell stays whole (`--dotquilt-color`, not "--" "dotquilt-"
-   "color"): a narrow table scrolls sideways instead. Prose still wraps. */
+   "color"): a narrow table scrolls sideways instead. */
 .sl-markdown-content :is(th, td) code {
   white-space: nowrap;
   overflow-wrap: normal;
 }
+/* A type is a list of choices, so it breaks between them. Whole, it pushed the
+   descriptions beside it off the page. */
+.sl-markdown-content td[data-label="Type"] code {
+  white-space: normal;
+}
 
-/* Phones: an options table shows one block per option, each value beside its
-   column's name. As a table its descriptions sat two screens to the right,
-   and every row was mostly empty. */
-@media (max-width: 50rem) {
-  .sl-markdown-content
-    .sl-heading-wrapper:has(
-      > :is([id="options"], [id^="attributes-and-properties"])
-    )
-    + table {
+.sl-markdown-content td .option-prop code {
+  color: var(--dq-ink);
+}
+
+/* The page's own text column: it is narrow on a phone, beside the sidebar on a
+   tablet, and between the two sidebars on a small laptop. */
+.sl-markdown-content {
+  container: page-text / inline-size;
+}
+
+/* In prose too, where a line is long enough for any name. In a narrow column it
+   isn't, so names wrap there. */
+@container page-text (width > 42rem) {
+  .sl-markdown-content :is(p, li) > code {
+    white-space: nowrap;
+  }
+}
+
+/* A narrow column: a table of three or more columns shows one block per row, headed by
+   its first cell, each value under its column's name (src/table-labels.mjs;
+   a demo's table has no such names and stays a table).
+   As a table its last columns were cut at the edge of the screen. */
+@container page-text (width <= 42rem) {
+  .sl-markdown-content table:has(th:nth-child(3)):has([data-label]) {
     &,
     tbody,
     tr {
@@ -194,47 +271,49 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
       border-bottom: 1px solid var(--dq-line);
     }
     td {
-      position: relative;
       display: block;
       margin: 0;
-      padding: 0.125rem 0 0.125rem 5.75rem;
+      padding: 0;
       border: 0;
     }
-    td::before {
-      position: absolute;
-      left: 0;
+    td:first-child {
+      font-weight: 500;
+    }
+    td[data-label] {
+      padding-top: 0.5rem;
+    }
+    td[data-label]::before {
+      display: block;
       color: var(--dq-muted);
       font-size: 0.875rem;
-    }
-    td code {
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    td:first-child::before {
-      content: "Attribute";
-    }
-    td:nth-last-child(4):not(:first-child)::before {
-      content: "Prop";
-    }
-    td:nth-last-child(3)::before {
-      content: "Type";
-    }
-    td:nth-last-child(2)::before {
-      content: "Default";
-    }
-    td:last-child {
-      padding: 0.375rem 0 0;
+      content: attr(data-label);
     }
   }
-  /* The API reference names the property first. */
+  .sl-markdown-content :is(th, td) code {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
+/* An options table's values are short, so there each sits beside its column's
+   name, and the description closes the block without one. */
+@container page-text (width <= 42rem) {
   .sl-markdown-content
-    .sl-heading-wrapper:has(> [id^="attributes-and-properties"])
-    + table {
-    td:first-child::before {
-      content: "Property";
+    :is(
+      .sl-heading-wrapper:has(> [id^="options"]),
+      .sl-heading-wrapper:has(> [id^="options"]) + p
+    )
+    + table:has(th:nth-child(3)) {
+    td[data-label]:not(:last-child) {
+      position: relative;
+      padding: 0.125rem 0 0.125rem 5.75rem;
     }
-    td:nth-last-child(4):not(:first-child)::before {
-      content: "Attribute";
+    td[data-label]:not(:last-child)::before {
+      position: absolute;
+      left: 0;
+    }
+    td:last-child::before {
+      content: none;
     }
   }
 }
@@ -244,11 +323,30 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 :root[data-theme] .sl-menu-button {
   background-color: var(--dq-bg);
   color: var(--dq-ink);
+  /* No round shadow beside GitHub's square button. */
+  border-radius: var(--dq-radius-sm);
+  box-shadow: none;
+}
+/* The focus ring follows the corners of the controls around it. */
+starlight-theme-select select {
+  border-radius: var(--dq-radius-sm);
 }
 
 /* Hairlines, never hard edges. */
 :focus-visible {
   outline-color: var(--dq-accent);
+}
+/* A ring of our own: an `auto` one is the system's, blue on an iPhone beside our
+   teal. In a layer, so a control that draws its focus another way still can. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--dq-accent);
+  }
+}
+/* These two reset their outline to the browser's. */
+#starlight__search input:focus-visible,
+.expressive-code button:focus-visible {
+  outline: 2px solid var(--dq-accent);
 }
 
 /* Buttons are 9 px controls, not pills (design/SPEC.md, "Shape"). */
@@ -270,11 +368,47 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
   background: var(--dq-surface);
   box-shadow: none;
   color: var(--dq-muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .pagination-links .link-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
+}
+
+/* The copy button sits in the bar with the file name or the dots, where it
+   covers no code. A block without a bar has it over the code, so there
+   nothing shows through. It is quiet until someone reaches for it. */
+/* A long path wraps on a phone instead of running out of the frame. */
+.expressive-code .frame .header .title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.expressive-code .frame:is(.has-title, .is-terminal) .copy {
+  inset-block-start: 0.1875rem;
+}
+.expressive-code .frame .copy button {
+  border-radius: 9px;
+  background: var(--dq-code-bg);
+}
+.expressive-code .frame .copy button:not(:hover, :focus-visible) {
+  --ec-frm-inlBtnFg: var(--dq-code-punct);
+}
+.expressive-code .frame:is(.has-title, .is-terminal) .copy button {
+  background: none;
+}
+.expressive-code .frame:is(.has-title, .is-terminal) .copy button::before {
+  content: none;
+}
+.expressive-code .frame:hover .copy button:not(:hover) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .expressive-code .frame .copy button {
+    opacity: 1;
+  }
+  .expressive-code .frame:is(.has-title, .is-terminal) .copy {
+    inset-block-start: 0;
+  }
 }
 
 /* A long prompt scrolls in its own box, named and reachable by keyboard. (The
@@ -298,4 +432,20 @@ starlight-tabs .tab > [role="tab"]:not([aria-selected="true"]):hover {
 /* The line between steps ends at the last one. */
 .sl-steps > li:last-child::after {
   content: none;
+}
+
+/* On paper: what can't be pressed there is left out, and long code flows over
+   the page's end. Starlight keeps each sample whole, which left its title
+   alone on a sheet. (Header.astro and
+   Footer.astro leave out their own, and the header picks the light theme.) */
+@media print {
+  .title-row .copy-page {
+    display: none;
+  }
+  .sl-markdown-content :is(starlight-tabs, .expressive-code, figure, pre) {
+    break-inside: auto;
+  }
+  .expressive-code .frame .header {
+    break-after: avoid;
+  }
 }

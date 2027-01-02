@@ -6,7 +6,20 @@ head:
     content: 'Skeleton screen vs spinner: when to use each | Dotquilt'
 ---
 
+import ChoiceDemo from '../../../../components/demos/ChoiceDemo.astro';
 import Preview from '../../../../components/Preview.astro';
+
+A skeleton loader, a spinner and a progress bar all say that something is loading. They differ in what else they tell people: a skeleton shows what is coming and where, a spinner only that the page is working, and a progress bar how long is left. Choose by what is loading and how long it takes.
+
+<ChoiceDemo />
+
+| What is happening | What to show |
+| --- | --- |
+| Content whose layout you know is loading | a [skeleton](#use-a-skeleton-when-you-know-the-shape) in its shape |
+| A button saves, sends or confirms | a [spinner](#use-a-spinner-for-actions) on the button |
+| A long wait you can measure | a [progress bar](#use-a-progress-bar-for-long-waits) |
+| The answer comes in a fraction of a second | [nothing](#show-nothing-for-very-short-waits) |
+| Newer data replaces data on screen | [the old data](#keep-content-visible-while-it-refreshes), until the new is here |
 
 <style>{`
   .wait-chart { display: block; width: 100%; height: 180px; fill: var(--dq-accent); }
@@ -15,8 +28,6 @@ import Preview from '../../../../components/Preview.astro';
   @keyframes long-wait { to { opacity: 1; visibility: visible; } }
   dotquilt-region:not([state='pending']) .long-wait { animation: none; }
 `}</style>
-
-A skeleton loader, a spinner and a progress bar all say that something is loading. They differ in what else they tell people: a skeleton shows what is coming and where, a spinner only that the page is working, and a progress bar how long is left. Choose by what is loading and how long it takes.
 
 ## Use a skeleton when you know the shape
 

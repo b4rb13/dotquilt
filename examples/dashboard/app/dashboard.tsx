@@ -86,7 +86,7 @@ export function Dashboard() {
             </code>
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           <button
             type="button"
             className={buttonClass}
@@ -99,6 +99,9 @@ export function Dashboard() {
           </Link>
           <Link href="/lab" className={buttonClass}>
             Lab
+          </Link>
+          <Link href="/skeletons" className={buttonClass}>
+            Skeletons
           </Link>
           <ThemeToggle />
         </div>
@@ -130,7 +133,7 @@ export function Dashboard() {
             cycle={String(cycle)}
           />
         </div>
-        <section aria-label="Team" className="grid content-start gap-4">
+        <section aria-label="Team" className="grid gap-4">
           {team.map((member, i) => (
             <MemberCard
               key={member.name}
