@@ -170,7 +170,9 @@ export function Workbench() {
 
   // The link decides the first setup; the page is drawn with the defaults.
   useEffect(() => {
-    setSettings(parse(location.search));
+    const link = parse(location.search);
+    setSettings(link);
+    setHeld(link.pointer !== 'none');
     setLinked(true);
   }, []);
   const query = serialize(settings);
@@ -186,8 +188,19 @@ export function Workbench() {
     first.current = false;
   }, [query, linked, reveal]);
 
-  const change = (next: Partial<Settings>) =>
+  const change = (next: Partial<Settings>) => {
+    // Each choice shows what it changes: one about the wait keeps everything
+    // waiting, for as long as someone looks or plays, and one about the
+    // arrival lets go.
+    const has = (...keys: (keyof Settings)[]) =>
+      keys.some((key) => key in next);
+    if (has('pointer')) setHeld(next.pointer !== 'none');
+    else if (!has('component')) {
+      if (has('idle', 'idleOptions')) setHeld(true);
+      if (has('handoff', 'handoffOptions', 'duration')) setHeld(false);
+    }
     setSettings((now) => ({ ...now, ...next }));
+  };
   const pick =
     <K extends keyof Settings>(key: K) =>
     (value: Settings[K]) =>
@@ -391,12 +404,13 @@ export function Workbench() {
                   onChange={pick('pointer')}
                 />
               )}
-              {component !== 'typing' &&
-                !['none', 'lift'].includes(settings.pointer) && (
-                  <p className="text-xs text-muted-foreground">
-                    This effect needs Dotquilt 0.5.0.
-                  </p>
-                )}
+              {component !== 'typing' && settings.pointer !== 'none' && (
+                <p className="text-xs text-muted-foreground">
+                  Move over the dots while they load to see it.
+                  {settings.pointer !== 'lift' &&
+                    ' This effect needs Dotquilt 0.5.0.'}
+                </p>
+              )}
               <Choice
                 label="Handoff length"
                 value={settings.duration}
