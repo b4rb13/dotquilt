@@ -1301,9 +1301,11 @@ export function planMorph(
   const spare = (list?.from.slice(count) ?? []) as HTMLElement[];
 
   // Each pair of items is a group of its own, and so is whatever is left.
-  const drawn = participants.filter(
+  const needed = participants.filter(
+    (participant) => !spare.some((item) => item.contains(participant)),
+  );
+  const drawn = needed.filter(
     (participant) =>
-      !spare.some((item) => item.contains(participant)) &&
       !(
         light &&
         (isChart(participant) ||
@@ -1312,7 +1314,7 @@ export function planMorph(
   );
   // A block with too many marks to send one by one still goes to its picture.
   const moved = pair(
-    participants.filter(
+    needed.filter(
       (participant) =>
         !drawn.includes(participant) &&
         participant.localName === 'dotquilt-skeleton-block',
@@ -1439,10 +1441,9 @@ export function planMorph(
     for (const at of rows.keys()) look(at);
     return best;
   };
-  const kept = participants.flatMap((participant) => {
+  const kept = needed.flatMap((participant) => {
     const surface =
       !drawn.includes(participant) &&
-      !spare.some((item) => item.contains(participant)) &&
       participant.shadowRoot?.querySelector<HTMLElement>('.surface');
     if (!surface) return [];
     const [x, y] = centre(place(participant));

@@ -543,3 +543,27 @@ test('labels the placeholder shows stay clear of marks when they move down', asy
     8,
   );
 });
+
+test('pictures take shape in a grid with fewer cards than it waited for', async ({
+  page,
+}) => {
+  const grid = (cards: string[]) =>
+    `<div style="display: grid; grid-template-columns: repeat(2, 120px); gap: 12px">${cards
+      .map((card) => `<div style="display: grid; gap: 8px">${card}</div>`)
+      .join('')}</div>`;
+  const size = 'display: block; width: 40px; height: 40px';
+  const waiting = `<dotquilt-skeleton-block style="${size}"></dotquilt-skeleton-block><dotquilt-skeleton-line style="width: 80px"></dotquilt-skeleton-line>`;
+  const card = `<i class="picture" style="${size}; margin-left: 30px"></i><div>A file</div>`;
+  const found = await marks(
+    page,
+    grid([waiting, waiting, waiting, waiting]),
+    grid([card, card, card]),
+  );
+  // The marks of each picture go along to where it is, 30px further right.
+  const over = (left: number) =>
+    found.marks.filter(
+      ({ x, y }) => x > left + 48 && x < left + 72 && y > 0 && y < 40,
+    ).length;
+  expect(over(0)).toBeGreaterThan(8);
+  expect(over(132)).toBeGreaterThan(8);
+});
