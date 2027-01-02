@@ -92,17 +92,14 @@ The loader draws marks, not lines. If your rows have lines between them, let the
 ```css
 /* One line at the bottom of every 41px row. */
 .invoices-region {
-  background: repeating-linear-gradient(
-    transparent 0 40px,
-    var(--border) 0 41px
-  );
+  background: linear-gradient(transparent 40px, var(--border) 0) 0 0 / 100% 41px;
 }
 .invoices-region table {
   background: var(--card);
 }
 ```
 
-`41px` is the loader's `rowHeight`.
+`41px` is the loader's `rowHeight`, and `40px` the same without the line. Keep the tiled `linear-gradient`: Firefox draws a `repeating-linear-gradient` as wide bands when the line's colour is written in `oklch()`, as shadcn/ui's `--border` is.
 
 ### Line up with a header above
 
