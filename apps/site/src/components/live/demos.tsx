@@ -39,10 +39,10 @@ export const region = ({ cycle, ready }: Load) => ({
 });
 const series = (cycle: number) => SERIES[cycle % SERIES.length] ?? [];
 const COLUMNS = [
-  { kind: 'text', width: 30 },
-  { kind: 'number', width: 22 },
-  { kind: 'badge', width: 26 },
-  { kind: 'date', width: 22 },
+  { kind: 'text', width: 31 },
+  { kind: 'number', width: 21, align: 'start' },
+  { kind: 'badge', width: 28 },
+  { kind: 'text', width: 20, align: 'end' },
 ] as const;
 
 export function Total({
@@ -151,6 +151,20 @@ export function Bars({ height = 150, marks, ...load }: DemoProps) {
   );
 }
 
+const invoiceTable =
+  'w-full table-fixed bg-(--stage,var(--card)) text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]';
+// Known before the rows, so they stay on screen while the rows load.
+const headings = (
+  <thead className="text-muted-foreground">
+    <tr className="h-10 border-b">
+      <th className="w-[31%] pe-1 text-start font-normal">Customer</th>
+      <th className="w-[21%] pe-1 text-start font-normal">Amount</th>
+      <th className="w-[28%] pe-1 text-start font-normal">Status</th>
+      <th className="w-[20%] text-end font-normal">Due</th>
+    </tr>
+  </thead>
+);
+
 export function Invoices({ marks, ...load }: DemoProps) {
   return (
     <LoadingRegion
@@ -160,18 +174,22 @@ export function Invoices({ marks, ...load }: DemoProps) {
       className="bg-[repeating-linear-gradient(#0000_0_39px,var(--border)_0_40px)] bg-size-[100%_calc(100%-1px)] bg-no-repeat"
       {...region(load)}
       placeholder={
-        <TableLoader rows={5} rowHeight={40} columns={COLUMNS} {...marks} />
+        <>
+          <table className={invoiceTable}>{headings}</table>
+          {/* The cells have no padding: marks start 4 px in and end 10 px
+              before. The headings' own table is a border taller than its row. */}
+          <TableLoader
+            className="-me-2.5 -ms-1 -mt-px w-auto"
+            rows={4}
+            rowHeight={40}
+            columns={COLUMNS}
+            {...marks}
+          />
+        </>
       }
     >
-      <table className="w-full table-fixed bg-(--stage,var(--card)) text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]">
-        <thead className="text-muted-foreground">
-          <tr className="h-10 border-b">
-            <th className="w-[31%] pe-1 text-start font-normal">Customer</th>
-            <th className="w-[21%] pe-1 text-start font-normal">Amount</th>
-            <th className="w-[28%] pe-1 text-start font-normal">Status</th>
-            <th className="w-[20%] text-start font-normal">Due</th>
-          </tr>
-        </thead>
+      <table className={invoiceTable}>
+        {headings}
         <tbody>
           {INVOICES.map(([customer, amount, status, due]) => (
             <tr key={customer} className="h-10 border-b last:border-0">
@@ -185,7 +203,7 @@ export function Invoices({ marks, ...load }: DemoProps) {
                   {status}
                 </Badge>
               </td>
-              <td className="truncate pe-1">{due}</td>
+              <td className="truncate text-end">{due}</td>
             </tr>
           ))}
         </tbody>

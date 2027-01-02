@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import {
   Card,
@@ -23,7 +24,8 @@ export const Tile = ({
   className?: string;
   children: ReactNode;
 }) => (
-  <Card className={className}>
+  // `--stage` is the colour behind a demo: inside a card, the card's own.
+  <Card className={cn('[--stage:var(--card)]', className)}>
     <CardHeader>
       <CardTitle className="text-[0.9375rem]">{title}</CardTitle>
       {note && <CardDescription className="text-sm">{note}</CardDescription>}

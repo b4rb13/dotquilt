@@ -199,6 +199,11 @@ function clipOf(element: Element, win: Window, origin: LocalBox): Clip {
       right: left + element.clientLeft + element.clientWidth,
       bottom: top + element.clientTop + element.clientHeight,
     };
+    // Text cut with an ellipsis ends before the padding.
+    if (x && css.textOverflow.includes('ellipsis')) {
+      padding.left += parseFloat(css.paddingLeft);
+      padding.right -= parseFloat(css.paddingRight);
+    }
     content = {
       left: x ? padding.left : unclipped.left,
       top: y ? padding.top : unclipped.top,
@@ -1516,7 +1521,9 @@ export function planMorph(
           dies,
           ...(lands ? { lands } : { holds: true }),
           card,
-          order: lands ? clamp(along(from.x, from.y) / span) : 0,
+          order: lands
+            ? clamp(along(from.x + (lands.turn ?? 0), from.y) / span)
+            : 0,
         });
       }
 

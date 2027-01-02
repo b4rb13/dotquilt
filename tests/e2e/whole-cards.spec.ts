@@ -104,6 +104,23 @@ test('text cut with an ellipsis gets one set of marks', async ({ page }) => {
   expect(marks.length).toBeLessThanOrEqual(60);
 });
 
+test('text cut in a padded cell gets no marks in the padding', async ({
+  page,
+}) => {
+  const frames = await film(
+    page,
+    `<style>#stage{width:250px}p{margin:0;padding:0 30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style><dotquilt-region state="pending" aria-label="Mail"><div slot="placeholder" style="padding:0 30px"><dotquilt-skeleton-text lines="1"></dotquilt-skeleton-text></div><p>I moved the budget table to the end and cut two pages.</p></dotquilt-region>`,
+  );
+  const left = await page
+    .locator('#stage dotquilt-region')
+    .evaluate((region) => region.getBoundingClientRect().left);
+  const marks = frames.flatMap(({ marks }) => marks);
+  expect(marks.length).toBeGreaterThan(40);
+  // The text shows from 30 to 220px. A mark is drawn from its middle.
+  expect(Math.max(...marks.map(({ x }) => x)) - left).toBeLessThan(221);
+  expect(Math.min(...marks.map(({ x }) => x)) - left).toBeGreaterThan(29);
+});
+
 test('a grid of pictures too large to move darkens as one', async ({
   page,
 }) => {

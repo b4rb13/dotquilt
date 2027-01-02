@@ -78,6 +78,15 @@ const state = computed(() =>
 );
 ```
 
+To try again after an error, call the `refresh()` that `useFetch` also returns. There is no data then, so the same mapping goes back to `pending` and the placeholder shows again:
+
+```vue
+<p v-if="status === 'error'" role="alert">
+  We couldn't load invoices.
+  <button type="button" @click="refresh()">Try again</button>
+</p>
+```
+
 Data the server already fetched renders `ready`: with `useFetch`, even a `lazy` one, the first HTML holds the answer. To see the placeholder, come to the page through a link, or set `server: false`.
 
 When a request's query changes, Nuxt keeps the old data until the new answer arrives. After a filter or an account change the old data is wrong, so note what each answer is for, and go back to `pending` when it isn't what the page asks for now:

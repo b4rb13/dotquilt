@@ -241,43 +241,85 @@ test('morph/wipe prepares bounded line/bar/scatter destinations and terminal dec
     ),
   ).toBe(150);
 });
-test('bar and scatter preparation do not scan line-only crest columns', () => {
-  const binding = morphWipe();
-  const definition = definitionOf(binding) as HandoffDefinition<
-    'chart',
-    typeof binding.options,
-    unknown
-  >;
-  for (const input of [
+test('marks keep their distance in a short or narrow bar, and the others fade', () => {
+  const binding = morphWipe(),
+    definition = definitionOf(binding) as HandoffDefinition<
+      'chart',
+      typeof binding.options,
+      readonly (Dot & { turn?: number })[]
+    >;
+  // Two bars over 20 columns and 20 rows, 10 px apart.
+  const source: Dot[] = Array.from({ length: 400 }, (_, i) => ({
+    x: 5 + (i % 20) * 10,
+    y: 5 + Math.floor(i / 20) * 10,
+    size: 4,
+    opacity: 0.5,
+  }));
+  const ends = definition.prepare(
     {
-      kind: 'bar' as const,
-      bars: [{ x: 20, y: 40, width: 50, height: 140 }],
-      baseline: 180,
-    },
-    { kind: 'scatter' as const, points: [{ x: 80, y: 60 }] },
-  ]) {
-    let reads = 0;
-    const source = [
-      {
-        get x() {
-          reads++;
-          return 30;
-        },
-        y: 40,
-        size: 2,
-        opacity: 0.5,
-        tone: 'base' as const,
+      family: 'chart',
+      width: 200,
+      height: 200,
+      input: {
+        kind: 'bar',
+        bars: [
+          { x: 15, y: 20, width: 70, height: 180 },
+          { x: 115, y: 170, width: 70, height: 30 },
+        ],
+        baseline: 200,
       },
-    ];
-    const prepared = definition.prepare(
-      { ...surface, input, source },
-      binding.options,
-    );
-    expect(prepared).toBeDefined();
-    expect(reads).toBe(input.kind === 'bar' ? 3 : 1);
-  }
+      source,
+      revealTargetIds: [],
+    } as unknown as AnimationSurface<'chart'>,
+    binding.options,
+  );
+  // A bar moves as one: every mark takes the turn of its bar's middle.
+  const turns = ends.map((end, i) => (source[i]?.x ?? 0) + (end.turn ?? 0));
+  expect([...new Set(turns)].sort((a, b) => a - b)).toEqual([50, 150]);
+  const shown = ends.filter((end) => end.opacity > 0);
+  // 7 by 18 in the tall one, and 7 by 3 in the short one. All 200 dots of its
+  // half used to be squeezed into it, which made seven stripes.
+  expect(shown.filter((end) => end.x < 100)).toHaveLength(7 * 18);
+  const short = shown.filter((end) => end.x > 100);
+  expect(short).toHaveLength(7 * 3);
+  expect([...new Set(short.map((end) => end.y))].sort()).toEqual([
+    175, 185, 195,
+  ]);
 });
-
+test("a line's first and last marks land on its two ends", () => {
+  const binding = morphWipe(),
+    definition = definitionOf(binding) as HandoffDefinition<
+      'chart',
+      typeof binding.options,
+      readonly Dot[]
+    >;
+  const ends = definition.prepare(
+    {
+      family: 'chart',
+      width: 200,
+      height: 100,
+      input: {
+        kind: 'line',
+        points: [
+          { x: 10, y: 50 },
+          { x: 190, y: 50 },
+        ],
+        baseline: 100,
+      },
+      // The last whole column is 15 px before the field's end.
+      source: Array.from({ length: 19 }, (_, i) => ({
+        x: 5 + i * 10,
+        y: 50,
+        size: 4,
+        opacity: 0.5,
+      })),
+      revealTargetIds: [],
+    } as unknown as AnimationSurface<'chart'>,
+    binding.options,
+  );
+  expect(ends[0]?.x).toBeCloseTo(10);
+  expect(ends.at(-1)?.x).toBeCloseTo(190);
+});
 test('chart presets and static helpers are data-only, escaped, no provider serialization or DOM globals', () => {
   expect(
     definePreset({ kind: 'chart', variant: 'bar', speed: 0.6 }).variant,

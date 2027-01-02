@@ -45,6 +45,8 @@ export interface Landing {
   readonly opacity: number;
   /** It crosses the chart's line on its way, so it goes out and comes back. */
   readonly crosses?: boolean;
+  /** How far its turn is from its own place: a bar's marks move together. */
+  readonly turn?: number;
 }
 export type Kind = 'row' | 'box' | 'round';
 export interface Part {

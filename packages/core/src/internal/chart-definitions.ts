@@ -11,7 +11,7 @@ import { createHandoff } from './handoff.js';
 import { handoff } from './marks.js';
 import { clamp } from './math.js';
 import type { HandoffFrame } from './paint.js';
-import { createRevealEffect } from './reveal-effect.js';
+import { createRevealEffect, revealValues } from './reveal-effect.js';
 import { nativeSurface } from './surface.js';
 import { createTargetTracker } from './target-tracker.js';
 
@@ -31,6 +31,8 @@ export interface Destination {
   readonly angle?: number;
   /** It crosses the line on its way, so it goes out and comes back. */
   readonly crosses?: boolean;
+  /** How far its turn is from its own place: a bar's marks move together. */
+  readonly turn?: number;
 }
 /** One column of a line's field: its brightest dot and its extent. */
 interface Column {
@@ -39,6 +41,25 @@ interface Column {
   readonly bottom: number;
   readonly rows: number;
 }
+/** The field's columns or rows, and how far one is from the next. */
+function lattice(values: readonly number[]) {
+  const sorted = [...new Set(values.map(Math.round))].sort((a, b) => a - b),
+    first = sorted[0] ?? 0,
+    last = sorted.at(-1) ?? 0;
+  return {
+    sorted,
+    first,
+    last,
+    pitch: (last - first) / Math.max(1, sorted.length - 1),
+  };
+}
+/** Which of `bars` bars stands over `x`. */
+const slotOf = (x: number, width: number, bars: number) =>
+  Math.min(bars - 1, Math.floor((x / Math.max(1, width)) * bars));
+/** How many marks fit in `length`, out of `most`, as far apart as they wait. */
+const fits = (length: number, pitch: number, most: number) =>
+  clamp(Math.round(length / Math.max(1, pitch)), 1, Math.max(1, most));
+
 /** Where each of the field's dots lands on the chart's line, bars or points. */
 export function landings(
   surface: Pick<
@@ -50,7 +71,18 @@ export function landings(
 ): readonly Destination[] {
   const input = surface.input,
     items = geometry(input),
-    columns = input.kind === 'line' ? new Map<number, Column>() : undefined;
+    across = lattice(surface.source.map((d) => d.x)),
+    down = lattice(surface.source.map((d) => d.y)),
+    columns = input.kind === 'line' ? new Map<number, Column>() : undefined,
+    // Each bar takes the columns that stand over its share of the width.
+    slots =
+      input.kind === 'bar'
+        ? input.bars.map((_, i) =>
+            across.sorted.filter(
+              (x) => slotOf(x, surface.width, input.bars.length) === i,
+            ),
+          )
+        : [];
   if (columns)
     for (const d of surface.source) {
       const key = Math.round(d.x),
@@ -70,13 +102,23 @@ export function landings(
         size = d.size,
         opacity = d.opacity,
         angle = 0,
-        crosses = false;
+        crosses = false,
+        turn = 0;
       if (input.kind === 'line' && items.length) {
         // Sample the supplied path in its original order, including descending
         // or vertical segments. No sorting or invented data values.
         const position =
-            clamp(d.x / Math.max(1, surface.width)) * (items.length - 1),
-          cursor = Math.floor(position),
+            // The first column lands on the line's start, the last on its end.
+            clamp(
+              across.last > across.first
+                ? (d.x - across.first) / (across.last - across.first)
+                : d.x / Math.max(1, surface.width),
+            ) *
+            (items.length - 1),
+          cursor = Math.min(
+            Math.floor(position),
+            Math.max(0, items.length - 2),
+          ),
           a = items[cursor],
           b = items[Math.min(cursor + 1, items.length - 1)];
         if (a && b) {
@@ -102,24 +144,26 @@ export function landings(
           } else opacity *= 0.03;
         }
       } else if (input.kind === 'bar' && input.bars.length) {
-        const bar =
-          input.bars[
-            Math.min(
-              input.bars.length - 1,
-              Math.floor(
-                (d.x / Math.max(1, surface.width)) * input.bars.length,
-              ),
-            )
-          ];
+        const slot = slotOf(d.x, surface.width, input.bars.length),
+          bar = input.bars[slot];
         if (bar) {
-          x =
-            bar.x +
-            clamp(
-              ((d.x / Math.max(1, surface.width)) * input.bars.length) % 1,
-            ) *
-              bar.width;
-          y = bar.y + clamp(d.y / Math.max(1, surface.height)) * bar.height;
-          opacity = 0.18 + 0.6 * (1 - clamp(d.y / Math.max(1, surface.height)));
+          turn = ((slot + 0.5) / input.bars.length) * surface.width - d.x;
+          // Marks keep the distance they wait at: a short or narrow bar takes
+          // fewer, from its foot and its middle, and the others fade.
+          const own = slots[slot] ?? [],
+            wide = fits(bar.width, across.pitch, own.length),
+            high = fits(bar.height, down.pitch, down.sorted.length),
+            column =
+              own.indexOf(Math.round(d.x)) -
+              Math.floor((own.length - wide) / 2),
+            row = down.sorted.length - 1 - down.sorted.indexOf(Math.round(d.y));
+          if (column < 0 || column >= wide || row >= high || bar.height < 1)
+            opacity = 0;
+          else {
+            x = bar.x + ((column + 0.5) / wide) * bar.width;
+            y = bar.y + (1 - (row + 0.5) / high) * bar.height;
+            opacity = 0.18 + (0.6 * (row + 1)) / high;
+          }
         }
       } else if (input.kind === 'scatter' && items.length) {
         const point = items[i % items.length];
@@ -136,10 +180,24 @@ export function landings(
         opacity,
         ...(angle ? { angle } : {}),
         ...(crosses ? { crosses } : {}),
+        ...(turn ? { turn } : {}),
       });
     }),
   );
 }
+/**
+ * The chart comes in behind a soft edge that leans like every other handoff's
+ * (morph.ts), not a cut through its bars and labels.
+ */
+const softReveal: typeof createRevealEffect = (element, own, clip) =>
+  createRevealEffect(element, own, clip, (opacity, translateY, front) => ({
+    ...revealValues(opacity, translateY, front, false),
+    ...(clip
+      ? {
+          maskImage: `linear-gradient(104deg,#000 calc(${front}*(100% + 40px) - 40px),#0000 calc(${front}*(100% + 40px)))`,
+        }
+      : {}),
+  }));
 const morphDefinition = /* @__PURE__ */ Object.freeze({
   id: 'dotquilt/chart/morph-wipe',
   family: 'chart' as const,
@@ -147,7 +205,7 @@ const morphDefinition = /* @__PURE__ */ Object.freeze({
   handoff: createHandoff,
   painter: managedPainter,
   snapshot: nativeSurface,
-  reveal: createRevealEffect,
+  reveal: softReveal,
   targets: createTargetTracker,
   // design/SPEC.md: the field glides onto the line (~570 ms), then the line
   // draws in (~570 ms).
@@ -179,7 +237,7 @@ const morphDefinition = /* @__PURE__ */ Object.freeze({
       const d = surface.source[i],
         end = prepared[i];
       if (!d || !end) continue;
-      const nx = d.x / Math.max(1, surface.width),
+      const nx = (d.x + (end.turn ?? 0)) / Math.max(1, surface.width),
         q = smooth((p - nx * 0.35) / Math.max(0.1, options.morphEnd - 0.35)),
         x = mix(d.x, end.x, q),
         leave =
