@@ -41,12 +41,15 @@ export default function SkeletonsPage() {
         <Skeleton className="h-8 w-full" />
         <Skeleton className="h-8 w-24" />
       </section>
-      <section aria-label="Rows" className="grid gap-2">
+      <section
+        aria-label="Rows"
+        className="grid grid-cols-[minmax(0,1fr)] gap-2"
+      >
         {['a', 'b', 'c'].map((row) => (
           <div className="flex gap-4" key={row}>
             <Skeleton className="h-4 flex-1" />
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-24 max-w-[30%]" />
+            <Skeleton className="h-4 w-20 max-w-1/4" />
           </div>
         ))}
       </section>
