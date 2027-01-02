@@ -170,12 +170,13 @@ export function Chat() {
 
       {/* Always in reach, however long the conversation is. */}
       <div className="sticky bottom-0 -mx-4 -mb-8 mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 border-t bg-background px-4 pt-3 pb-4">
-        <div className="flex flex-wrap gap-2">
+        {/* One row on a phone, scrolled sideways: the space is for the chat. */}
+        <div className="flex flex-wrap gap-2 max-sm:-mx-4 max-sm:-my-1 max-sm:scroll-px-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:py-1">
           {scripts.map(({ prompt }) => (
             <button
               key={prompt}
               type="button"
-              className={buttonClass}
+              className={`${buttonClass} max-sm:max-w-[95%] max-sm:shrink-0`}
               aria-disabled={busy}
               onClick={() => void ask(prompt)}
             >

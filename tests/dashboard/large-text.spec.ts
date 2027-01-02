@@ -45,6 +45,25 @@ test('a row of skeletons keeps all three with text twice as large', async ({
       .toBeGreaterThan(60);
 });
 
+test('the message box leaves room for the conversation on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/chat');
+  const last = page.getByRole('button', { name: 'Which invoices still' });
+  const box = page.locator('.sticky').filter({ has: last });
+  // The suggestions share one row, at any text size.
+  expect((await box.boundingBox())?.height).toBeLessThan(120);
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  await expect
+    .poll(async () => (await box.boundingBox())?.height)
+    .toBeLessThan(250);
+  // The last one is a scroll away, and the keyboard brings all of it in view.
+  await last.focus();
+  await expect(last).toBeInViewport({ ratio: 0.9 });
+  expect(await page.evaluate(() => scrollX)).toBe(0);
+});
+
 test('the agent page cuts no amount off with text twice as large', async ({
   page,
 }) => {
