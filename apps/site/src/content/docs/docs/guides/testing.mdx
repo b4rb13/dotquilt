@@ -1,6 +1,6 @@
 ---
 title: Testing loading states
-description: Test a skeleton loader with Playwright or Vitest. Hold the answer back, check that the page doesn't jump, take screenshots that don't flicker.
+description: Test a skeleton loader with Playwright, Vitest or Storybook. Hold the answer back, check that the page doesn't jump, take screenshots that don't flicker.
 head:
   - tag: title
     content: 'Testing skeleton loaders in Playwright and Vitest | Dotquilt'
@@ -65,6 +65,60 @@ test('the team replaces its placeholder', async () => {
 ```
 
 Version 0.4 needs a [small setup file](/docs/guides/troubleshooting/#resizeobserver-is-not-a-constructor) for what jsdom lacks. From version 0.5 it works without.
+
+## In Storybook
+
+Give the component its data as a prop, and each state is a story of its own. Without the data, this one stays loading for as long as you look at it:
+
+```tsx title="team.tsx"
+import { LoadingRegion, SkeletonText } from '@dotquilt/react';
+
+export function Team({ names }: { names?: string[] }) {
+  return (
+    <LoadingRegion
+      state={names ? 'ready' : 'pending'}
+      aria-label="Team members"
+      placeholder={<SkeletonText lines={3} />}
+    >
+      {names && (
+        <ul>
+          {names.map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      )}
+    </LoadingRegion>
+  );
+}
+```
+
+The third story lets the data arrive after a moment, to see the handoff. Storybook's reload button plays it again:
+
+```tsx title="team.stories.tsx"
+import { useEffect, useState } from 'react';
+import preview from '../.storybook/preview';
+import { Team } from './team';
+
+const meta = preview.meta({ component: Team });
+const names = ['Ana Silva', 'Bo Chen', 'Caro Diaz'];
+
+export const Loading = meta.story();
+
+export const Loaded = meta.story({ args: { names } });
+
+export const Arriving = meta.story({
+  render: function Arriving() {
+    const [loaded, setLoaded] = useState(false);
+    useEffect(() => {
+      const timer = setTimeout(() => setLoaded(true), 1500);
+      return () => clearTimeout(timer);
+    }, []);
+    return <Team names={loaded ? names : undefined} />;
+  },
+});
+```
+
+Dotquilt needs no addon or setup. These stories are written for Storybook 11 with Vite.
 
 ## What is worth a test
 
