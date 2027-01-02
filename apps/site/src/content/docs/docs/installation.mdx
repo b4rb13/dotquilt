@@ -93,7 +93,7 @@ Each component has its own entry point, so you only ship what you use.
   </TabItem>
 </Tabs>
 
-`LoadingRegion` loads its reveal animation on its own, the first time a region shows its placeholder, so it doesn't weigh on the first page load. Bundlers such as Vite and webpack split it into its own file. If the data arrives before that file has loaded, that one handover is simpler: the content wipes in, and no dots travel.
+`LoadingRegion` loads its reveal animation on its own, the first time a region shows its placeholder, so it doesn't weigh on the first page load. Bundlers such as Vite and webpack split it into its own file. If the data arrives before that file has loaded, that one handover is simpler: the content wipes in, and no dots travel. The same goes for a file that can't be loaded, for example because a new deploy has removed it: the content still appears.
 
 ## Show a placeholder
 
