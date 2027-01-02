@@ -67,3 +67,32 @@ for (const path of ['/', '/docs/components/table-loader/'])
     expect(background).toMatch(/repeating-linear-gradient\(.*39px.*40px\)/);
     expect(lines).toEqual([40, 80, 120, 160, 200]);
   });
+
+// A table covers the region's lines with a background of its own, which must
+// be the colour behind it, or it shows as a patch on its card.
+for (const path of ['/', '/examples/', '/playground/'])
+  test(`the tables on ${path} have the colour of what they are on`, async ({
+    page,
+  }) => {
+    // In the light theme both are white.
+    await page.addInitScript(() =>
+      localStorage.setItem('starlight-theme', 'dark'),
+    );
+    await page.goto(path);
+    const tables = page.locator('dotquilt-region > table');
+    await expect(tables.first()).toBeAttached();
+    const colours = await tables.evaluateAll((all) =>
+      all.map((table) => {
+        const painted = (element: Element | null): string => {
+          const colour = element
+            ? getComputedStyle(element).backgroundColor
+            : '';
+          return element && colour === 'rgba(0, 0, 0, 0)'
+            ? painted(element.parentElement)
+            : colour;
+        };
+        return [painted(table), painted(table.parentElement)];
+      }),
+    );
+    for (const [own, behind] of colours) expect(own).toBe(behind);
+  });
