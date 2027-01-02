@@ -63,6 +63,8 @@ renderStatic({
 
 Both go into the page as they are, so escape any data in them first. Attribute values are escaped for you.
 
+Before JavaScript starts, a chart or a figure is a plain field of marks in its final size. The line, the bars or the digits appear in it when the components register. Nothing moves.
+
 A region that starts `ready` can have a placeholder too, for the loads that follow, such as a search. It stays hidden until then, also without JavaScript.
 
 ## Without JavaScript
@@ -73,4 +75,16 @@ Until the components register, a pending region stacks its placeholder above you
 
 This is the default on purpose: a page whose bundle fails to load still works. The cost is a short moment, while JavaScript loads, when the placeholder and your server content show together and a screen reader can read content that isn't final.
 
-If you would rather hide pending content until the runtime takes over, render it with `hidden` and `inert` yourself, and remove both when it is ready. Only do this when the content has a way to appear without JavaScript, or when it is safe for it to stay hidden if scripts fail.
+### Content that is there while it waits
+
+Most pending regions are empty: the data isn't there yet. Two kinds are not, a form field whose saved value is still loading and an image whose file is. On the server's page the two stand one above the other, the page moves when JavaScript starts, and someone can type into the field too early. Hide them until then:
+
+```css
+@media (scripting: enabled) {
+  dotquilt-region[state='pending']:not(:defined) > :not([slot='placeholder']) {
+    display: none;
+  }
+}
+```
+
+With JavaScript turned off they still show. If your script fails to load they stay hidden, so use this only where that is safe.

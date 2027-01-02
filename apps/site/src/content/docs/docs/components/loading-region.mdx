@@ -67,7 +67,7 @@ While pending, the region is as tall as the taller of the two: your content is l
 
 For fast responses, `delay` and `min-display` keep the placeholder from flickering: a load shorter than `delay` never shows it, and a placeholder that did show stays for at least `min-display`. Values around 150 ms and 500 ms suit most screens.
 
-While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default), style it through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
+While it refreshes, a row of marks sits just above the region's top edge and the glow drifts along it once, so your content never moves. With reduced motion or a pause the row stays still. Move it with `--dotquilt-refresh-gap` (3 px above the edge by default). A parent that scrolls or clips, such as a card with `overflow: auto`, hides what is above the edge: set the gap to `-8px` there, and the row sits just inside. You can also style the row through `::part(refresh-thread)`, or pass your own `refresh-indicator` instead.
 
 When one button refreshes a whole page, a row over every card is too much. Keep it on the main region and hide the others:
 
@@ -125,6 +125,8 @@ It treats a placeholder as a list when it holds two or more sibling elements wit
 
 While someone types, keep the last results on screen and set the state to `refreshing`: nothing moves until the new ones are there. Going back to `pending` brings the placeholder back at once, and the page jumps from the height of the results to the height of the placeholder. Do that only when the old results would be wrong, such as after a change of filter or account, and then show about as many placeholder rows as there were results.
 
+A refresh that brings fewer or more results changes the region's height at once, as your page would without a region. If what is below should stay put, give the list a `min-height`.
+
 Cancel the request before, and ignore an answer that isn't for the latest text. [Search and lists](/docs/guides/search/) has a complete component in React, Vue, Svelte, Angular and plain HTML.
 
 ### Live data and people's own changes
@@ -177,7 +179,7 @@ A form whose saved values are still loading already knows its labels. Keep them 
 </dotquilt-region>
 ```
 
-Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote.
+Nobody can type in a field while its region is pending, so an answer never overwrites what someone wrote. On a page rendered on the server, [a few lines of CSS](/docs/guides/server-rendering/#content-that-is-there-while-it-waits) hide the field until JavaScript starts.
 
 ### Drawers and menus
 
