@@ -51,6 +51,8 @@ export const collections = {
       extend: z.object({
         /** An article's publication date (src/content/docs/articles/). */
         published: z.coerce.date().optional(),
+        /** Words people search for when they need this page. Not shown. */
+        keywords: z.string().optional(),
       }),
     }),
   }),

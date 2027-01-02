@@ -20,6 +20,10 @@ import StartLinks from './StartLinks.astro';
 </script>
 
 <style>
+  /* A page's keywords are for finding it, not for reading. */
+  :global(.pagefind-ui__result-tags) {
+    display: none;
+  }
   .search-start {
     display: none;
   }

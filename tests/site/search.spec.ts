@@ -91,3 +91,30 @@ for (const [words, path] of [
         .filter({ has: page.locator(`a[href^="${path}"]`) }),
     ).toBeVisible();
   });
+
+// A page's `keywords` bring it to the top for words its text hardly uses.
+test('the page people need comes first', async ({ page }) => {
+  const input = await openSearch(page);
+  const first = page.locator('.pagefind-ui__result').first();
+  for (const [words, path] of [
+    ['avatar', '/docs/components/skeleton/'],
+    ['chat', '/docs/components/typing-dots/'],
+    ['chart', '/docs/components/chart-loader/'],
+    ['csp', '/docs/guides/csp/'],
+    ['ssr', '/docs/guides/server-rendering/'],
+    ['logo', '/docs/guides/custom-marks/'],
+    ['dark mode', '/docs/theming/'],
+    ['bundle size', '/docs/installation/'],
+    ['migrate', '/docs/upgrading/'],
+    ['price', '/pricing/'],
+  ] as const) {
+    await input.fill(words);
+    await expect(
+      first.locator('.pagefind-ui__result-link').first(),
+      words,
+    ).toHaveAttribute('href', new RegExp(`^${path}`));
+  }
+  // The keywords themselves are not on show.
+  await expect(first).toBeVisible();
+  await expect(first).not.toContainText('keywords', { useInnerText: true });
+});
