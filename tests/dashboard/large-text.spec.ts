@@ -64,6 +64,40 @@ test('the message box leaves room for the conversation on a phone', async ({
   expect(await page.evaluate(() => scrollX)).toBe(0);
 });
 
+test('on a phone, the keyboard shows each suggestion whole', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/chat');
+  await page.getByRole('button', { name: 'How did revenue' }).focus();
+  for (const name of ['Chart revenue', 'Which invoices still']) {
+    // Safari's Tab skips buttons unless Option is held.
+    await page.keyboard.press(
+      test.info().project.name.endsWith('webkit') ? 'Alt+Tab' : 'Tab',
+    );
+    const suggestion = page.getByRole('button', { name });
+    await expect(suggestion).toBeFocused();
+    await expect(suggestion).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the choices on the agent page are easy to tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/agent');
+  const choices = page.getByRole('group', { name: 'Show the invoices as' });
+  for (const label of await choices.locator('label').all())
+    expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(32);
+  // In the page's own colour, like the Lab's slider.
+  const [accent, ink] = await choices
+    .getByRole('radio')
+    .first()
+    .evaluate((radio) => [
+      getComputedStyle(radio).accentColor,
+      getComputedStyle(document.body).color,
+    ]);
+  expect(accent).toBe(ink);
+});
+
 test('the agent page cuts no amount off with text twice as large', async ({
   page,
 }) => {

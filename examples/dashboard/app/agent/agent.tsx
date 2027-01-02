@@ -121,12 +121,16 @@ export function Agent() {
           <CardHeader>
             <CardTitle>Invoices</CardTitle>
             <CardDescription>
-              <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
+              <fieldset className="flex flex-wrap gap-x-4">
                 <legend className="sr-only">Show the invoices as</legend>
                 {choices.map((value) => (
-                  <label key={value} className="flex items-center gap-1.5">
+                  <label
+                    key={value}
+                    className="flex min-h-8 items-center gap-1.5"
+                  >
                     <input
                       type="radio"
+                      className="accent-foreground"
                       name="state"
                       value={value}
                       checked={choice === value}

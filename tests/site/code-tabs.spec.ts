@@ -95,3 +95,58 @@ test('the home page shows every framework’s code whole', async ({ page }) => {
     expect(hidden, name).toEqual([0, 0]);
   }
 });
+
+/** Whether the chosen tab of every framework row is whole inside its row. */
+const chosenInView = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.tablist-wrapper')]
+      .filter((row) => row.textContent?.includes('Angular'))
+      .every((row) => {
+        const tab = row.querySelector('[aria-selected=true]') as HTMLElement;
+        const own = tab.getBoundingClientRect(),
+          all = row.getBoundingClientRect();
+        return own.left >= all.left - 1 && own.right <= all.right + 1;
+      }),
+  );
+
+test('a phone shows every framework tab', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/docs/installation/', '/docs/theming/', '/']) {
+    await page.goto(path);
+    for (const row of await page.locator('.tablist-wrapper').all())
+      expect(
+        await row.evaluate((e) => e.scrollWidth - e.clientWidth),
+      ).toBeLessThanOrEqual(0);
+  }
+});
+
+test('the chosen tab stays in view where the row has to scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const large = () =>
+    page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  await page.goto('/docs/installation/');
+  await large();
+  const tabs = page.getByRole('tab', { name: 'React', exact: true }).first();
+  await tabs.press('Enter');
+  for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowRight');
+  // The other rows on the page follow the choice.
+  await expect(
+    page.getByRole('tab', { name: 'HTML', exact: true, selected: true }),
+  ).toHaveCount(3);
+  await expect.poll(() => chosenInView(page)).toBe(true);
+  // So does the next page, as soon as it opens.
+  await page.addInitScript(() =>
+    document.addEventListener('readystatechange', () => {
+      document.documentElement.style.setProperty(
+        'font-size',
+        '200%',
+        'important',
+      );
+    }),
+  );
+  await page.goto('/docs/theming/');
+  await expect.poll(() => chosenInView(page)).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
