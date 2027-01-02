@@ -161,9 +161,19 @@ test('keep leaves the old answer on screen until the new one is there', async ({
   await expect(weather).toContainText('Oslo');
   await expect(weather).toHaveAttribute('data-presentation', 'ready');
   await forget(page);
+  // Read in the page: the new answer comes half a second later.
+  const kept = weather.evaluate(
+    (region) =>
+      new Promise<string | null>((resolve) =>
+        new MutationObserver((_, observer) => {
+          if (region.dataset.presentation !== 'refreshing') return;
+          observer.disconnect();
+          resolve(region.textContent);
+        }).observe(region, { attributes: true }),
+      ),
+  );
   await page.getByRole('button', { name: 'Another city' }).click();
-  await expect(weather).toHaveAttribute('data-presentation', 'refreshing');
-  await expect(weather).toContainText('Oslo');
+  expect(await kept).toContain('Oslo');
   await expect(weather).toContainText('Lima');
   await expect(weather).toHaveAttribute('data-presentation', 'ready');
   expect(await seen(page)).toEqual(['content']);
@@ -184,7 +194,7 @@ test('a promise that fails on the server leaves the server running', async ({
   const html = await (await request.get('/await-own')).text();
   expect(html).toContain('<dotquilt-skeleton-text');
   // Long enough for both of the page's promises to fail.
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(3500);
   expect((await request.get('/await-own')).ok()).toBe(true);
   await page.goto('/await-own');
   await expect(page.getByRole('alert')).toHaveText(
@@ -202,6 +212,6 @@ test('the failure of a promise that was replaced is nobody’s', async ({
   await expect(page.getByRole('group', { name: 'Results' })).toContainText(
     'Two results',
   );
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(3500);
   expect(errors).toEqual([]);
 });

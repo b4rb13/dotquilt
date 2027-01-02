@@ -7,7 +7,8 @@ const fail = (after: number) =>
     setTimeout(reject, after, new Error(`Failed after ${after} ms`)),
   );
 const notes = fail(20);
-let search = $state(fail(700));
+// Late enough to search again before it fails.
+let search = $state(fail(3000));
 </script>
 
 <h1>Own promises</h1>
