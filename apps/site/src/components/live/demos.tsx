@@ -212,7 +212,8 @@ export function Invoices({ marks, ...load }: DemoProps) {
   );
 }
 
-const feedRow = 'grid h-13 grid-cols-[36px_minmax(0,1fr)] items-center gap-3';
+const feedRow =
+  'grid min-h-13 grid-cols-[36px_minmax(0,1fr)] items-center gap-3 py-1';
 const feedWidths = ['78%', '92%', '70%'];
 export function Activity({ marks, ...load }: DemoProps) {
   return (
