@@ -346,7 +346,7 @@ test('a promise streamed from the server hands over, thread after thread', async
 test('the first loader to appear after the page has loaded works', async ({
   page,
 }) => {
-  await page.goto('/late');
+  await page.goto('/first-loader');
   const region = page.getByRole('group', { name: 'Note' });
   await expect(async () => {
     await page.getByRole('button', { name: 'Open' }).click();
