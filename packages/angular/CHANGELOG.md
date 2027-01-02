@@ -2,7 +2,7 @@
 
 ## 0.5.0
 
-Released: 2026-12-31
+Released: 2027-01-02
 
 ### Minor Changes
 
