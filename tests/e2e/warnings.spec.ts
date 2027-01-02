@@ -174,5 +174,6 @@ test('habits from other skeleton libraries get a message', async ({ page }) => {
     `Dotquilt unknown-option: width="200". ${link}unknown-option`,
     `Dotquilt unknown-option: height="80". ${link}unknown-option`,
     `Dotquilt unknown-option: count="3". ${link}unknown-option`,
+    `Dotquilt unknown-option: size="40". ${link}unknown-option`,
   ]);
 });

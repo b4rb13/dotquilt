@@ -13,13 +13,13 @@
   },
   "SkeletonCircle": {
     "native": 10700,
-    "react": 13350,
+    "react": 13400,
     "vue": 14000,
     "svelte": 13150
   },
   "SkeletonText": {
     "native": 10450,
-    "react": 12950,
+    "react": 13000,
     "vue": 12700,
     "svelte": 13000
   },
@@ -42,8 +42,8 @@
     "svelte": 22300
   },
   "TableLoader": {
-    "native": 22100,
-    "react": 25500,
+    "native": 22150,
+    "react": 25550,
     "vue": 24150,
     "svelte": 24500
   },

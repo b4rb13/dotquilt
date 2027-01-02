@@ -327,7 +327,7 @@ export abstract class ManagedElement<
   #checkUse(): void {
     // TypingDots does have a `count`.
     for (const name of this.getAttributeNames())
-      if (/^((is-?)?loading|width|height|count)$/.test(name) && !(name in this))
+      if (/^((is-?)?loading|width|height|size|count)$/.test(name) && !(name in this))
         this.report('unknown-option', name);
     // Content put inside a loader that only draws marks would never show.
     if (this.showsContent) return;
