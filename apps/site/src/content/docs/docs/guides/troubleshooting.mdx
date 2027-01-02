@@ -44,6 +44,16 @@ In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.
 
 The region is still `pending`. Look for a request that fails without changing the state: an error should also set `state="ready"`, so your message can show. In Angular, check that the placeholder has the `dotquiltPlaceholder` directive and that the component imports it.
 
+### In Safari, a Svelte app's first placeholder never leaves
+
+In 0.4.0 with Svelte 5.61 or later, a loader that appears after the page has loaded, such as one in a dialog, can keep waiting in Safari when it is the first on the page. Svelte copies it before Safari has set up custom elements. Ask for them once, before the app starts:
+
+```ts title="src/hooks.client.ts"
+customElements.get('dotquilt-region');
+```
+
+Without SvelteKit, put the line in `main.ts`, above `mount()`. From 0.5.0 you don't need it.
+
 ### A number shows nothing while it loads
 
 Give the TextLoader a [`mask`](#missing-mask).
