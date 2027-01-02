@@ -85,6 +85,11 @@ export function useHost(
   patch: () => object,
   events: () => LoaderEvents,
 ): void {
+  // Safari creates its element registry when a script first asks for it. An
+  // element Svelte (5.61 and later) copies from a template before that never
+  // gets one, and stays undefined once registered. This runs before the
+  // component's template is copied.
+  globalThis.customElements?.get('dotquilt-region');
   onMount(() => {
     const node = host();
     if (!node) return;

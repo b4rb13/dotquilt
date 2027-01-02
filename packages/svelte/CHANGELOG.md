@@ -31,6 +31,7 @@ Released: 2026-12-31
 
 ### Patch Changes
 
+- With Svelte 5.61 and later, the first loader that appears after the page has loaded, such as one in a dialog, works in Safari. It used to keep waiting after its data had arrived.
 - SkeletonText keeps its lines on every load. In Chrome, after a few loads of the same region, only the passing glow showed and the resting marks were gone.
 - c4c09bd: Sizes set with Tailwind 4 classes (`w-3/5`, `size-12`) hold from the server's first frame. They used to apply only once the loader's code had loaded, so placeholders changed size on the way. If you allow Dotquilt's styles by CSP hash, compute the hashes again.
 - c4c09bd: When content is shorter than its placeholder, such as an error message, the marks without a place fade before the edge of the card reaches them.
