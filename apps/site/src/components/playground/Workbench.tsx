@@ -97,6 +97,11 @@ const shares = [0.86, 0.55, 0.35, 0.74, 0.62, 0.5, 0.68, 0.92];
 const seconds = (ms: number) => `${ms / 1000} s`;
 const px = (value: number) => `${value} px`;
 
+/** Whether `pointer` answers anything here: no effect does on a touch screen. */
+const answers = (pointer: string) =>
+  pointer !== 'none' &&
+  matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 /** One request for the stage: it settles after `ms`, or on demand. */
 function useRequest(ms: number, held: boolean) {
   const [load, setLoad] = useState({ cycle: 0, ready: false });
@@ -172,7 +177,7 @@ export function Workbench() {
   useEffect(() => {
     const link = parse(location.search);
     setSettings(link);
-    setHeld(link.pointer !== 'none');
+    setHeld(answers(link.pointer));
     setLinked(true);
   }, []);
   const query = serialize(settings);
@@ -194,7 +199,7 @@ export function Workbench() {
     // arrival lets go.
     const has = (...keys: (keyof Settings)[]) =>
       keys.some((key) => key in next);
-    if (has('pointer')) setHeld(next.pointer !== 'none');
+    if (next.pointer) setHeld(answers(next.pointer));
     else if (!has('component')) {
       if (has('idle', 'idleOptions')) setHeld(true);
       if (has('handoff', 'handoffOptions', 'duration')) setHeld(false);
@@ -406,7 +411,13 @@ export function Workbench() {
               )}
               {component !== 'typing' && settings.pointer !== 'none' && (
                 <p className="text-xs text-muted-foreground">
-                  Move over the dots while they load to see it.
+                  <span className="not-pointer-fine:hidden">
+                    Move over the dots while they load to see it.
+                  </span>
+                  <span className="pointer-fine:hidden">
+                    It answers a mouse or pen. On a touch screen the dots stay
+                    still.
+                  </span>
                   {settings.pointer !== 'lift' &&
                     ' This effect needs Dotquilt 0.5.0.'}
                 </p>

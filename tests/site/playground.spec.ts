@@ -202,6 +202,28 @@ test('a pointer effect keeps the dots there to try it on', async ({ page }) => {
   await expect(region).toHaveAttribute('state', 'pending');
 });
 
+test('on a touch screen a pointer effect says so, and holds nothing up', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  // Not every browser here can pretend to have no mouse.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query) =>
+      real(query.includes('pointer: fine') ? 'not all' : query);
+  });
+  await open(page, '/playground/?component=chart&delay=300');
+  const playground = page.locator('[data-playground]');
+  const region = playground.locator('[data-demo="chart"] dotquilt-region');
+  await playground.getByRole('radio', { name: 'Part', exact: true }).check();
+  await expect(region).toHaveAttribute('state', 'ready');
+  await expect(
+    playground.getByRole('switch', { name: 'Keep everything loading' }),
+  ).not.toBeChecked();
+  await context.close();
+});
+
 test('a text of your own loads on the stage, in the code and in the link', async ({
   page,
 }) => {
