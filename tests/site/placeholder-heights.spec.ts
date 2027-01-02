@@ -36,3 +36,34 @@ for (const [path, name] of [
       .evaluate((element) => element.getBoundingClientRect().height);
     expect(Math.abs(content - placeholder)).toBeLessThan(6);
   });
+
+// The region draws the lines between waiting rows. They must sit where the
+// real rows have theirs, or the lines jump as the table arrives.
+for (const path of ['/', '/docs/components/table-loader/'])
+  test(`the table on ${path} waits with its lines in place`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const region = page
+      .locator('dotquilt-region')
+      .filter({ has: page.locator('dotquilt-table-loader') })
+      .first();
+    await expect(async () => {
+      await region.scrollIntoViewIfNeeded();
+      await expect(region).toBeInViewport({ ratio: 0.9, timeout: 500 });
+    }).toPass();
+    await expect(region).toHaveAttribute('data-presentation', 'ready', {
+      timeout: 15_000,
+    });
+    const { background, lines } = await region.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundImage,
+      lines: [...element.querySelectorAll('tr')].map((row) =>
+        Math.round(
+          row.getBoundingClientRect().bottom -
+            element.getBoundingClientRect().top,
+        ),
+      ),
+    }));
+    expect(background).toMatch(/repeating-linear-gradient\(.*39px.*40px\)/);
+    expect(lines).toEqual([40, 80, 120, 160, 200]);
+  });

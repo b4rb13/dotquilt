@@ -155,12 +155,15 @@ export function Invoices({ marks, ...load }: DemoProps) {
   return (
     <LoadingRegion
       aria-label="Invoices"
+      // Draws the lines between the waiting rows, so they stay while marks
+      // become words. The table covers them: its rows grow with the text.
+      className="bg-[repeating-linear-gradient(#0000_0_39px,var(--border)_0_40px)] bg-size-[100%_calc(100%-1px)] bg-no-repeat"
       {...region(load)}
       placeholder={
         <TableLoader rows={5} rowHeight={40} columns={COLUMNS} {...marks} />
       }
     >
-      <table className="w-full table-fixed text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]">
+      <table className="w-full table-fixed bg-(--stage,var(--card)) text-start text-sm tabular-nums max-[360px]:text-[0.8125rem]">
         <thead className="text-muted-foreground">
           <tr className="h-10 border-b">
             <th className="w-[31%] pe-1 text-start font-normal">Customer</th>
