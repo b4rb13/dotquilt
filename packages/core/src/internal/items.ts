@@ -213,6 +213,54 @@ function boardItems(
   return undefined;
 }
 
+const words = (element: Element) =>
+  element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+/**
+ * A calendar: its days are there from the start, in one grid or in weeks, and
+ * only some wait for events. Each day becomes itself.
+ */
+function calendarItems(
+  placeholder: readonly Element[],
+  content: readonly Element[],
+  holds: ReadonlyMap<Element, string>,
+): Items | undefined {
+  const grids = function* (roots: readonly Element[]) {
+    for (const group of siblings(roots)) {
+      yield group;
+      yield group.flatMap((week) => [...week.children]);
+    }
+  };
+  for (const days of grids(placeholder)) {
+    const waiting = days.filter((day) => holds.has(day));
+    if (
+      // A week at least, and most of its days say which they are.
+      days.length < 7 ||
+      !waiting.length ||
+      waiting.length === days.length ||
+      days.filter(words).length <= days.length / 2
+    )
+      continue;
+    for (const real of grids(content))
+      if (
+        real.length === days.length &&
+        real.every((day, i) => {
+          const shown = days[i] as Element;
+          return (
+            day.localName === shown.localName &&
+            words(day).startsWith(words(shown))
+          );
+        })
+      )
+        return {
+          from: waiting,
+          to: real.filter((_, i) => holds.has(days[i] as Element)),
+          paired: waiting.length,
+        };
+  }
+  return undefined;
+}
+
 /**
  * Pairs a list's placeholder items with its real ones, or returns undefined
  * when the placeholder isn't a list. `to` is empty when the content is
@@ -229,6 +277,8 @@ export function listItems(
   cardOf: (element: Element | undefined) => Element | undefined,
 ): Items | undefined {
   const holds = holdings(participants);
+  const calendar = calendarItems(placeholder, content, holds);
+  if (calendar) return calendar;
   const board = boardItems(
     placeholder,
     content,
@@ -242,8 +292,6 @@ export function listItems(
   if (!card) return undefined;
   // A row of headings that the placeholder already shows is no item, although
   // it is made like the rows under it.
-  const words = (element: Element) =>
-    element.textContent?.replace(/\s+/g, ' ').trim();
   const said = new Set(
     [...(repeated[0]?.parentElement?.children ?? [])]
       // The region itself is the parent of cards straight in it, real ones too.
