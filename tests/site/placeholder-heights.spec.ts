@@ -68,6 +68,48 @@ for (const path of ['/', '/docs/components/table-loader/'])
     expect(lines).toEqual([40, 80, 120, 160, 200]);
   });
 
+// People copy this CSS into shadcn/ui projects, whose line colour is written in
+// oklch(). Firefox paints a repeating gradient in such a colour as bands 31 px
+// tall, so this looks at the pixels.
+test("the docs' lines between waiting rows are one pixel thin in any colour", async ({
+  page,
+}) => {
+  await page.goto('/docs/components/table-loader/');
+  const css = await page
+    .locator('pre[data-language="css"]')
+    .filter({ hasText: '.invoices-region {' })
+    .first()
+    .evaluate((code) =>
+      [...code.querySelectorAll('.ec-line')]
+        .map((line) => line.textContent)
+        .join('\n'),
+    );
+  await page.setContent(
+    `<!doctype html><style>
+      body { margin: 0; background: #171717; --border: oklch(1 0 0 / 10%); }
+      .invoices-region { height: 164px; }
+      ${css}
+    </style><div class="invoices-region"></div>`,
+  );
+  const image = (
+    await page.screenshot({ clip: { x: 50, y: 0, width: 1, height: 164 } })
+  ).toString('base64');
+  const lines = await page.evaluate(async (image) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${image}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.height = picture.height;
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, 1, picture.height);
+    return Array.from({ length: picture.height }, (_, y) => y).filter(
+      (y) => (data[y * 4] as number) > 0x17 + 4,
+    );
+  }, image);
+  expect(lines).toEqual([40, 81, 122, 163]);
+});
+
 // A table covers the region's lines with a background of its own, which must
 // be the colour behind it, or it shows as a patch on its card.
 for (const path of ['/', '/examples/', '/playground/'])
