@@ -469,3 +469,18 @@ test('delay holds back the first placeholder the browser adds, not one from the 
   await expect(total).not.toHaveAttribute('data-dotquilt-waiting');
   await expect(region.locator('dotquilt-skeleton-text')).toBeVisible();
 });
+
+// Safari leaves an element Svelte copied from a template undefined, unless a
+// script asked for the element registry first.
+test('the first loader to appear after the page has loaded works', async ({
+  page,
+}) => {
+  await page.goto('/first-loader');
+  const region = page.getByRole('group', { name: 'Note' });
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect(region).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByRole('button', { name: 'Answer' }).click();
+  await expect(region).toHaveAttribute('data-presentation', 'ready');
+});
