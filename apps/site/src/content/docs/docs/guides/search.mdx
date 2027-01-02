@@ -64,7 +64,7 @@ The line with the count is empty until there is an answer, so it keeps its heigh
 
 ## Why it works this way
 
-- **Results stay while you type.** A placeholder on every key would make the list flash. `refreshing` keeps them readable, with one row of marks above them, until the answer is there. The row takes no space of its own, so leave about 12 px between the results and whatever is above them, or it crosses it.
+- **Results stay while you type.** A placeholder on every key would make the list flash. `refreshing` keeps them readable, with one row of marks above them, until the answer is there. The row takes no space of its own, so leave about 12 px between the results and whatever is above them, or it crosses it. `--dotquilt-refresh-gap` moves it closer or further away.
 - **The last search wins.** Each search cancels the one before it. Without that, a slow answer for “a” can replace the one for “ada”.
 - **A failed search clears the list.** Results for another search next to an error would be misleading. A failed refresh of the same list is different: keep what you have, as the [LoadingRegion](/docs/components/loading-region/#usage) example does.
 - **The count is announced.** The line with `role="status"` is on the page from the start, outside the region, so a screen reader says “3 found” while the focus stays in the search box.
