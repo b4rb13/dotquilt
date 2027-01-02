@@ -15,3 +15,26 @@ import text from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2
   ))
 }
 <Default />
+
+<script>
+  // Where a row of tabs is wider than the screen, the chosen one scrolls into
+  // view: by click or key, after a reload, and when another row made the choice.
+  const show = (tab: Element) => {
+    const row = tab.closest('.tablist-wrapper');
+    if (!row) return;
+    const own = tab.getBoundingClientRect(),
+      all = row.getBoundingClientRect();
+    if (own.right > all.right) row.scrollLeft += own.right - all.right;
+    else if (own.left < all.left) row.scrollLeft += own.left - all.left;
+  };
+  const rows = new MutationObserver((changes) => {
+    for (const { target } of changes)
+      if ((target as Element).getAttribute('aria-selected') === 'true')
+        show(target as Element);
+  });
+  for (const row of document.querySelectorAll('.tablist-wrapper')) {
+    rows.observe(row, { attributeFilter: ['aria-selected'], subtree: true });
+    const tab = row.querySelector('[aria-selected="true"]');
+    if (tab) show(tab);
+  }
+</script>
