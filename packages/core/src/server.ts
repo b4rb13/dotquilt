@@ -95,7 +95,7 @@ type Decoration =
       rows?: number;
       rowHeight?: number;
       /** A list, or the attribute's short form: `text:2 number date`. */
-      columns?: readonly import('./table.js').TableColumn[] | string;
+      columns?: readonly import('./table.js').TableColumn[] | string | number;
       mark?: MarkName;
       stylePolicy?: StylePolicy;
     }>

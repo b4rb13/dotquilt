@@ -106,6 +106,26 @@ test('columns read from their short form, and the server writes it', () => {
   ).toBe(html);
   expect(renderStatic({ kind: 'table-loader' })).not.toContain(' columns=');
 });
+test('a count alone makes that many columns of text', () => {
+  const errors: string[] = [];
+  const read = (columns: Parameters<typeof tableColumns>[0]) =>
+    tableColumns(columns, (code) => errors.push(code));
+  const two = [
+    { kind: 'text', width: 1 },
+    { kind: 'text', width: 1 },
+  ];
+  expect(read(2)).toEqual(two);
+  expect(read(' 2 ')).toEqual(two);
+  expect(errors).toEqual([]);
+  for (const wrong of [0, -1, 2.5, Number.NaN, '2 number'])
+    expect(read(wrong)).toHaveLength(3);
+  expect(errors).toEqual(Array(5).fill('invalid-columns'));
+  expect(read(1e9)).toHaveLength(20);
+  expect(errors.at(-1)).toBe('table-limit');
+  expect(renderStatic({ kind: 'table-loader', columns: 2 })).toContain(
+    ' columns="text text"',
+  );
+});
 test('a number and the date after it read as two columns', () => {
   const kinds = ['text', 'number', 'date'] as const;
   for (const width of [220, 340, 480]) {

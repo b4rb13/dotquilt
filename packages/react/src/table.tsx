@@ -27,7 +27,7 @@ export interface TableLoaderProps extends HostProps<NativeTableLoader> {
   rows?: number | undefined;
   rowHeight?: number | undefined;
   /** A list, or its short form: `text:2 number date`. */
-  columns?: readonly TableColumn[] | string | undefined;
+  columns?: readonly TableColumn[] | string | number | undefined;
   speed?: number | undefined;
   pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'table'> | undefined;

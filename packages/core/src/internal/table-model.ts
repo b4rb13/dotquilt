@@ -17,10 +17,12 @@ export const atEnd = (
   kind: string,
   align: TableColumn['align'] = kind === 'number' ? 'end' : 'start',
 ): boolean => align === 'end';
-/** The `columns` attribute, such as `text:2 number:start`, as its list. */
+/** The `columns` attribute, such as `text:2 number:start` or `3`, as its list. */
 const readColumns = (value: string) =>
   value
     .trim()
+    // A count alone: that many of text. 21 is enough to report the limit.
+    .replace(/^\d+$/, (count) => 'text '.repeat(Math.min(+count, 21)).trim())
     .split(/[\s,]+/)
     .map((column) => {
       const [kind, ...rest] = column.split(':');
@@ -39,12 +41,12 @@ export const columnsText = (columns: readonly TableColumn[]): string =>
     )
     .join(' ');
 export function tableColumns(
-  input: readonly TableColumn[] | string | undefined,
+  input: readonly TableColumn[] | string | number | undefined,
   report: (code: string) => void = () => {},
 ): readonly TableColumn[] {
   if (input === undefined) return defaults;
   try {
-    const value = typeof input === 'string' ? readColumns(input) : input;
+    const value = typeof input === 'object' ? input : readColumns(`${input}`);
     if (!Array.isArray(value) || !value.length) throw new TypeError();
     if (value.length > 20) report('table-limit');
     return Object.freeze(
@@ -337,7 +339,7 @@ export interface StaticTableLayout {
 export function staticTableLayout(
   rows = 5,
   rowHeight = 32,
-  columns?: readonly TableColumn[] | string,
+  columns?: readonly TableColumn[] | string | number,
   mark?: string,
   id = '',
 ): StaticTableLayout {

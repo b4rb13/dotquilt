@@ -145,6 +145,8 @@ From 0.6.0 you can write the columns as text: the kinds in order, each with its 
 <TableLoader rows={5} rowHeight={40} columns="text:2 number date" />
 ```
 
+When you don't know yet what the columns will hold, give only their number: `columns={4}` draws four columns of text.
+
 ### Columns aligned to a side
 
 Numbers sit at the end of their column, as their digits usually do, and everything else at the start. If your table does it differently, say so with `align` (from 0.6.0): `start`, or `end` for a last column that closes the row.

@@ -120,8 +120,8 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
   get columns(): readonly TableColumn[] {
     return this.#columns;
   }
-  /** A list, or the attribute's short form: `text:2 number date`. */
-  set columns(value: readonly TableColumn[] | string | undefined) {
+  /** A list, its short form (`text:2 number date`), or a count of text columns. */
+  set columns(value: readonly TableColumn[] | string | number | undefined) {
     this.#columns = tableColumns(
       value ?? this.getAttribute('columns') ?? undefined,
       (code) => this.report(code, 'columns'),
@@ -187,7 +187,7 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     patch: Readonly<{
       rows?: number | undefined;
       rowHeight?: number | undefined;
-      columns?: readonly TableColumn[] | string | undefined;
+      columns?: readonly TableColumn[] | string | number | undefined;
       speed?: number | undefined;
       pointerResponse?: PointerResponse | undefined;
       animations?: Animations<'table'> | undefined;

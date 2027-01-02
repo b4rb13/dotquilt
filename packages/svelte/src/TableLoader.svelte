@@ -30,7 +30,7 @@ interface Props extends HostProps<NativeTableLoader>, MarkProps {
   /** Row height in pixels. */
   rowHeight?: number | undefined;
   /** What each column holds and its share of the width: a list, or `text:2 number date`. */
-  columns?: readonly TableColumn[] | string | undefined;
+  columns?: readonly TableColumn[] | string | number | undefined;
   speed?: number | undefined;
   pointerResponse?: PointerResponse | undefined;
   animations?: Animations<'table'> | undefined;

@@ -51,12 +51,12 @@
     "native": 14600,
     "react": 16150,
     "vue": 15950,
-    "svelte": 16200
+    "svelte": 16250
   },
   "Everything": {
     "native": 46300,
     "react": 52750,
     "vue": 51600,
-    "svelte": 53700
+    "svelte": 53800
   }
 }
