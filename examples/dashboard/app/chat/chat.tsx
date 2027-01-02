@@ -179,6 +179,15 @@ export function Chat() {
               className={`${buttonClass} max-sm:max-w-[95%] max-sm:shrink-0`}
               aria-disabled={busy}
               onClick={() => void ask(prompt)}
+              // A browser leaves a half-visible button where it is. Only for the
+              // keyboard: it must not move under a finger.
+              onFocus={({ currentTarget }) => {
+                if (currentTarget.matches(':focus-visible'))
+                  currentTarget.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+              }}
             >
               {prompt}
             </button>
