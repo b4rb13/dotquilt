@@ -48,16 +48,20 @@ const land = (page: Page, after: string, hold = false) =>
       };
       const content = document.querySelector('#sales') as HTMLElement;
       content.innerHTML = html;
+      // The marks leave within a second, which a busy computer can miss: each
+      // animation waits at its start until they are measured.
+      const { animate } = Element.prototype;
+      const held: Animation[] = [];
+      Element.prototype.animate = function (...options) {
+        const animation = animate.apply(this, options);
+        animation.pause();
+        held.push(animation);
+        return animation;
+      };
       region.update({ state: 'ready' });
       for (let i = 0; i < 3; i++)
         await new Promise((done) => requestAnimationFrame(done));
-      // The marks leave within a second, which a busy computer can miss.
-      if (hold)
-        for (const animation of [
-          ...region.getAnimations({ subtree: true }),
-          ...(region.shadowRoot?.getAnimations() ?? []),
-        ])
-          animation.pause();
+      Element.prototype.animate = animate;
       const marks = [
         ...(region.shadowRoot?.querySelectorAll(
           'svg[data-dotquilt-changes] circle',
@@ -75,6 +79,7 @@ const land = (page: Page, after: string, hold = false) =>
           );
         })
         .map(({ id }) => id);
+      if (!hold) for (const animation of held) animation.play();
       return { covered, marks: marks.length };
     },
     [after, hold] as const,
