@@ -163,7 +163,7 @@ function Count({
 }) {
   const id = useId();
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -172,7 +172,7 @@ function Count({
         max={max}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-6 w-36 accent-foreground"
+        className="h-6 w-36 max-w-full accent-foreground"
       />
       <output htmlFor={id} className="w-6 tabular-nums">
         {value}
@@ -753,10 +753,10 @@ function Choice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 text-sm">
+    <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">
       {label}
       <select
-        className="h-8 rounded-lg border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="h-8 max-w-full rounded-lg border bg-background px-2 text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         value={value}
         onChange={(event) => onChange(event.target.value as T)}
       >

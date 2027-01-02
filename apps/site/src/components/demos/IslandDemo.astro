@@ -33,7 +33,7 @@ const islands = [
           <div class="card">
             <p class="heading">Latest orders</p>
             <dotquilt-region state="pending" aria-label={`Latest orders, ${label}`} data-swap={swap ? '' : undefined}>
-              <dotquilt-skeleton-text slot="placeholder" lines="3" />
+              <dotquilt-skeleton-text slot="placeholder" lines="3" fit="text" />
               <ul>
                 {orders.map(({ customer, total }) => (
                   <li>

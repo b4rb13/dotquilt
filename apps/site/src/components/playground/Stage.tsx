@@ -212,7 +212,12 @@ export function Stage({ settings, load }: { settings: Settings; load: Load }) {
       placeholder={
         <div className="grid gap-4">
           <SkeletonBlock {...marks} style={{ height: 120 }} />
-          <SkeletonText lines={settings.lines} {...marks} />
+          <SkeletonText
+            className="text-sm/6"
+            fit="text"
+            lines={settings.lines}
+            {...marks}
+          />
         </div>
       }
     >

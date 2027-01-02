@@ -108,7 +108,7 @@ const comments = [
     <dotquilt-region state="pending" aria-label="Article" data-owner>
       <div slot="placeholder" class="article">
         <dotquilt-skeleton-block mark={mark} class="cover" />
-        <dotquilt-skeleton-text mark={mark} lines="3" />
+        <dotquilt-skeleton-text mark={mark} lines="3" fit="text" />
       </div>
       <div class="article">
         <div class="cover art"><Desk /></div>
@@ -131,7 +131,7 @@ const comments = [
         {comments.map(() => (
           <li>
             <dotquilt-skeleton-circle mark={mark} />
-            <dotquilt-skeleton-text mark={mark} lines="2" />
+            <dotquilt-skeleton-text mark={mark} lines="2" fit="text" />
           </li>
         ))}
       </ul>
@@ -340,7 +340,13 @@ const comments = [
       data-owner
       data-refresh
     >
-      <dotquilt-skeleton-text slot="placeholder" lines="3" mark={mark} />
+      <ul slot="placeholder" class="feed">
+        {['78%', '88%', '62%'].map((width) => (
+          <li>
+            <dotquilt-skeleton-text lines="1" fit="text" mark={mark} style={{ width }} />
+          </li>
+        ))}
+      </ul>
       <ul class="feed">
         <li>Northwind paid <strong>$4,200</strong></li>
         <li>Globex invoice is overdue</li>
@@ -355,7 +361,13 @@ const comments = [
     <div class="search">
       <span class="field-input">invoices overdue</span>
       <dotquilt-region state="pending" aria-label="Search results" data-owner>
-        <dotquilt-skeleton-text slot="placeholder" lines="3" mark={mark} />
+        <ul slot="placeholder" class="results">
+          {['82%', '88%', '86%'].map((width) => (
+            <li>
+              <dotquilt-skeleton-text lines="1" fit="text" mark={mark} style={{ width }} />
+            </li>
+          ))}
+        </ul>
         <ul class="results">
           <li><strong>INV-2043</strong> <span class="muted">Globex, due Oct 28</span></li>
           <li><strong>INV-2038</strong> <span class="muted">Acme Labs, due Oct 30</span></li>
