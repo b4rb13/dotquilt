@@ -42,9 +42,9 @@
     "@angular/core": "^22.0.0"
   },
   "devDependencies": {
-    "@angular/compiler": "22.3.0",
-    "@angular/compiler-cli": "22.3.0",
-    "@angular/core": "22.3.0",
+    "@angular/compiler": "22.3.4",
+    "@angular/compiler-cli": "22.3.4",
+    "@angular/core": "22.3.4",
     "ng-packagr": "22.3.0",
     "rxjs": "7.8.2",
     "typescript": "6.0.3"
