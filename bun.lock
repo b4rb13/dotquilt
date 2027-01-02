@@ -194,7 +194,7 @@
     },
     "packages/angular": {
       "name": "@dotquilt/angular",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "dotquilt": "0.4.0",
       },
@@ -212,11 +212,11 @@
     },
     "packages/core": {
       "name": "dotquilt",
-      "version": "0.4.0",
+      "version": "0.5.0",
     },
     "packages/react": {
       "name": "@dotquilt/react",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "dotquilt": "0.4.0",
       },
@@ -227,9 +227,9 @@
     },
     "packages/svelte": {
       "name": "@dotquilt/svelte",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
-        "dotquilt": "0.4.0",
+        "dotquilt": "0.5.0",
       },
       "devDependencies": {
         "@sveltejs/package": "3.0.3",
@@ -243,7 +243,7 @@
     },
     "packages/vue": {
       "name": "@dotquilt/vue",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "dependencies": {
         "dotquilt": "0.4.0",
       },
