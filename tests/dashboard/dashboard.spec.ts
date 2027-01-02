@@ -48,12 +48,32 @@ test("a stat card's second line waits in marks, at its own size", async ({
   expect(await height()).toBe(waiting);
 });
 
-test('the buttons fit one row on a phone', async ({ page }) => {
+test('every page links to the others and marks itself', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Pages' });
+  for (const [name, path] of [
+    ['Chat', '/chat'],
+    ['Charts', '/charts'],
+    ['Agent', '/agent'],
+    ['Lab', '/lab'],
+    ['Skeletons', '/skeletons'],
+    ['Overview', '/'],
+  ] as const) {
+    await nav.getByRole('link', { name, exact: true }).press('Enter');
+    await expect(page).toHaveURL(path);
+    await expect(nav.locator('[aria-current=page]')).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+});
+
+test('the links and the buttons each fit one row on a phone', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const top = async (name: string) =>
-    (await page.getByText(name, { exact: true }).first().boundingBox())?.y;
-  expect(await top('Skeletons')).toBe(await top('Reload'));
+    (await page.getByRole('link', { name, exact: true }).boundingBox())?.y;
+  expect(await top('Skeletons')).toBe(await top('Overview'));
   const theme = page.getByRole('button', { name: /^(Dark|Light) theme$/ });
   const reload = page.getByRole('button', { name: 'Reload' });
   expect((await theme.boundingBox())?.y).toBe((await reload.boundingBox())?.y);

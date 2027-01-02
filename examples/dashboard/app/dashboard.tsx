@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   Card,
@@ -94,15 +93,6 @@ export function Dashboard() {
           >
             Reload
           </button>
-          <Link href="/chat" className={buttonClass}>
-            Chat
-          </Link>
-          <Link href="/lab" className={buttonClass}>
-            Lab
-          </Link>
-          <Link href="/skeletons" className={buttonClass}>
-            Skeletons
-          </Link>
           <ThemeToggle />
         </div>
       </header>

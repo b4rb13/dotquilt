@@ -3,7 +3,7 @@ import { ChartLoader, LoadingRegion } from '@dotquilt/react';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, Line, LineChart, XAxis } from 'recharts';
 import { type ChartConfig, ChartContainer } from '@/components/ui/chart';
-import { buttonClass } from '../theme-toggle';
+import { buttonClass, ThemeToggle } from '../theme-toggle';
 
 interface Month {
   month: string;
@@ -83,7 +83,8 @@ export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
             style={{ width: '100%', height: '100%' }}
           >
             <LineChart data={data}>
-              <XAxis dataKey="month" />
+              {/* Room for the first and last month under their points. */}
+              <XAxis dataKey="month" padding={{ left: 14, right: 14 }} />
               <Line
                 dataKey="revenue"
                 type="monotone"
@@ -109,16 +110,25 @@ export function Charts() {
     return () => clearTimeout(answer);
   }, [load]);
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="font-semibold text-2xl">Revenue</h1>
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => setLoad((n) => n + 1)}
-        >
-          Reload
-        </button>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Charts</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            shadcn/ui charts, drawn by Recharts. The dots land on the real bars
+            and line.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => setLoad((n) => n + 1)}
+          >
+            Reload
+          </button>
+          <ThemeToggle />
+        </div>
       </header>
       <RevenueBars key={`bars-${load}`} data={data} />
       <RevenueLine key={`line-${load}`} data={data} />

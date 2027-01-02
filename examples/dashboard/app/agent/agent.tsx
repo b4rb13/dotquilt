@@ -3,7 +3,6 @@ import { SkeletonBlock, SkeletonLine } from '@dotquilt/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { Button } from '@ui-sdk/react/button';
 import { Input } from '@ui-sdk/react/input';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   Card,
@@ -113,9 +112,6 @@ export function Agent() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/" className={buttonClass}>
-            Dashboard
-          </Link>
           <ThemeToggle />
         </div>
       </header>

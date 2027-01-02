@@ -9,7 +9,6 @@ import {
   TextLoader,
   TypingDots,
 } from '@dotquilt/react';
-import Link from 'next/link';
 import {
   createContext,
   type ReactNode,
@@ -794,9 +793,6 @@ export function Lab() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/" className={buttonClass}>
-            Dashboard
-          </Link>
           <ThemeToggle />
         </div>
       </header>

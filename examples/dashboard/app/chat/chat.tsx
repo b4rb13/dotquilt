@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -123,7 +122,7 @@ export function Chat() {
   };
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Assistant</h1>
@@ -133,9 +132,6 @@ export function Chat() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/" className={buttonClass}>
-            Dashboard
-          </Link>
           <ThemeToggle />
         </div>
       </header>
