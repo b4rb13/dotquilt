@@ -107,6 +107,8 @@ test('the page people need comes first', async ({ page }) => {
     ['bundle size', '/docs/installation/'],
     ['migrate', '/docs/upgrading/'],
     ['price', '/pricing/'],
+    ['margin', '/docs/guides/troubleshooting/'],
+    ['too wide', '/docs/guides/troubleshooting/'],
   ] as const) {
     await input.fill(words);
     await expect(

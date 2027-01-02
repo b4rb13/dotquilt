@@ -1,6 +1,7 @@
 ---
 title: Troubleshooting
 description: What each Dotquilt warning means and how to fix it, plus answers for placeholders that don't show, don't leave or make the page jump.
+keywords: 'margin, overflow, too wide, layout shift'
 head:
   - tag: title
     content: 'Troubleshooting skeleton loaders: warnings and fixes | Dotquilt'
@@ -83,6 +84,19 @@ In React, Vue, Svelte and Angular it doesn't matter. Accented and non-Latin lett
 ### The page jumps when the content arrives
 
 The placeholder and the content have different sizes. The region glides between them, but the best fix is a placeholder of the content's size: as many `lines` as the text, the image's height, the table's `rowHeight` and its `rows`, counting the header row. Render no content until you have the data, so an empty card doesn't add to the height.
+
+### A loader sticks out of its container
+
+Up to version 0.5.0, a loader is as wide as its container even when it has a margin, or a `left` and a `right`. It then goes past the edge by the size of the margin. Let the browser work out the width:
+
+```css
+.card dotquilt-skeleton-block {
+  margin-inline: 1rem;
+  width: auto;
+}
+```
+
+With Tailwind that is `mx-4 w-auto`. In a flex or grid container that doesn't stretch its items, such as one with `align-items: flex-start`, `auto` makes the loader collapse: use `width: calc(100% - 2rem)` there.
 
 ### Dots run over what is beside a row that scrolls
 
