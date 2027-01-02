@@ -234,10 +234,12 @@ function calendarItems(
   for (const days of grids(placeholder)) {
     const waiting = days.filter((day) => holds.has(day));
     if (
-      // A week at least, and most of its days say which they are.
-      days.length < 7 ||
+      // A working week at least, and its days say which they are: all that
+      // wait, and most of the others.
+      days.length < 5 ||
       !waiting.length ||
       waiting.length === days.length ||
+      !waiting.every(words) ||
       days.filter(words).length <= days.length / 2
     )
       continue;
