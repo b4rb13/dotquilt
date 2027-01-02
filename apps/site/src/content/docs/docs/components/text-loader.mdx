@@ -311,7 +311,7 @@ From 0.6.0, give the TextLoader itself the class that cuts its text, such as Tai
   <TextLoader
     className="line-clamp-2"
     aria-label="Product"
-    mask="A name about as long as most of yours"
+    mask="Product name with size and colour"
     state={product ? 'ready' : 'pending'}
   >
     {product?.name}
@@ -320,6 +320,8 @@ From 0.6.0, give the TextLoader itself the class that cuts its text, such as Tai
 ```
 
 It waits on as many lines as its `mask` takes, up to the cut, and ends in "…" once it has loaded. On the heading around it the class cuts the text without the "…", because the loader is a box of its own there. Take the class away, as a "Read more" button does, and all of the text shows.
+
+Write the mask as a sample of the value, not as a sentence about it. With reduced motion, and after four seconds of waiting, the letters stand still and the mask can be read.
 
 ### Show that it changed
 

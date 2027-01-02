@@ -75,19 +75,25 @@ The placeholder is hidden from assistive technology. Where the wait matters, say
 
 ```tsx title="src/routes/teams.$teamId.tsx"
 import { SkeletonText, SuspenseRegion } from '@dotquilt/react';
-import { Await, CatchBoundary, createFileRoute } from '@tanstack/react-router';
+import {
+  Await,
+  CatchBoundary,
+  createFileRoute,
+  useRouter,
+} from '@tanstack/react-router';
 
 export const Route = createFileRoute('/teams/$teamId')({
   loader: async ({ params }) => ({
     team: await getTeam(params.teamId),
     activity: getActivity(params.teamId),
+    loadedAt: Date.now(),
   }),
   staleTime: 60_000,
   component: Team,
 });
 
 function Team() {
-  const { team, activity } = Route.useLoaderData();
+  const { team, activity, loadedAt } = Route.useLoaderData();
   const { teamId } = Route.useParams();
   return (
     <main>
@@ -98,8 +104,8 @@ function Team() {
         placeholder={<SkeletonText lines={2} />}
       >
         <CatchBoundary
-          getResetKey={() => teamId}
-          errorComponent={() => <p role="alert">Could not load the activity.</p>}
+          getResetKey={() => loadedAt}
+          errorComponent={ActivityError}
         >
           <Await promise={activity}>{(text) => <p>{text}</p>}</Await>
         </CatchBoundary>
@@ -107,7 +113,19 @@ function Team() {
     </main>
   );
 }
+
+function ActivityError() {
+  const router = useRouter();
+  return (
+    <p role="alert">
+      Could not load the activity.{' '}
+      <button type="button" onClick={() => router.invalidate()}>Retry</button>
+    </p>
+  );
+}
 ```
+
+`loadedAt` is what makes Retry work: `router.invalidate()` runs the loader again, and the boundary lets go of its error only when its reset key changes. With `teamId` as the key, the message would stay.
 
 Set a `staleTime`. Without one, the router runs the loader again each time someone comes back to the page, and its new promise puts the placeholder over content they could already read.
 
