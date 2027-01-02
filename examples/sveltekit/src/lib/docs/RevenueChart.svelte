@@ -41,7 +41,7 @@ $effect(() => {
   cycle={year}
 >
   {#snippet placeholder()}
-    <ChartLoader variant="line" target=".line" style="height: 160px" />
+    <ChartLoader variant="line" style="height: 160px" />
   {/snippet}
   {#if result.status === 'done'}
     <svg

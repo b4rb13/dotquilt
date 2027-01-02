@@ -34,9 +34,7 @@ export function Dashboard({
         label="Revenue by month"
         result={months}
         empty="No revenue yet."
-        placeholder={
-          <ChartLoader target=".recharts-line-curve" style={{ height: 240 }} />
-        }
+        placeholder={<ChartLoader style={{ height: 240 }} />}
       >
         {(data) => (
           <div style={{ height: 240 }}>

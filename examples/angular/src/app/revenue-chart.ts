@@ -35,7 +35,6 @@ function linePath(values: readonly number[]) {
       <div dotquiltPlaceholder>
         <dotquilt-chart-loader
           variant="line"
-          target=".line"
           style="height: 160px"
         />
       </div>

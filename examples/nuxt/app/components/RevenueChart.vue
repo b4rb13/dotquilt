@@ -34,7 +34,7 @@ const path = computed(() => (series.value ? linePath(series.value) : ''));
     :state="series ? 'ready' : 'pending'"
   >
     <template #placeholder>
-      <ChartLoader variant="line" target=".line" style="height: 160px" />
+      <ChartLoader variant="line" style="height: 160px" />
     </template>
     <svg
       v-if="series"

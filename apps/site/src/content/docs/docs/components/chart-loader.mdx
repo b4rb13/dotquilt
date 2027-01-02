@@ -39,7 +39,7 @@ Set `variant` to `line`, `bar` or `scatter`, so the marks already have the chart
 
 ## Usage
 
-Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. Name your chart's line in `target`, with a CSS selector (from 0.5.0). The marks glide onto it during the handoff.
+Put a ChartLoader in a region's placeholder slot, sized like the chart it stands in for. During the handoff the marks find your chart's line and glide onto it. (Before 0.6.0, name the line yourself with [`target`](#name-the-shapes-yourself).)
 
 <Tabs syncKey="framework">
   <TabItem label="React">
@@ -49,7 +49,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
     <LoadingRegion
       aria-label="Revenue"
       state={revenue ? 'ready' : 'pending'}
-      placeholder={<ChartLoader target=".line" style={{ height: 240 }} />}
+      placeholder={<ChartLoader style={{ height: 240 }} />}
     >
       {revenue && <RevenueChart revenue={revenue} />}
     </LoadingRegion>
@@ -64,7 +64,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
     <template>
       <LoadingRegion aria-label="Revenue" :state="revenue ? 'ready' : 'pending'">
         <template #placeholder>
-          <ChartLoader target=".line" style="height: 240px" />
+          <ChartLoader style="height: 240px" />
         </template>
         <RevenueChart v-if="revenue" :revenue="revenue" />
       </LoadingRegion>
@@ -79,7 +79,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
 
     <LoadingRegion aria-label="Revenue" state={revenue ? 'ready' : 'pending'}>
       {#snippet placeholder()}
-        <ChartLoader target=".line" style="height: 240px" />
+        <ChartLoader style="height: 240px" />
       {/snippet}
       {#if revenue}<RevenueChart {revenue} />{/if}
     </LoadingRegion>
@@ -90,7 +90,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
     <!-- imports: [ChartLoader, DotquiltPlaceholder, LoadingRegion] -->
     <dotquilt-region aria-label="Revenue" [state]="revenue() ? 'ready' : 'pending'">
       <div dotquiltPlaceholder>
-        <dotquilt-chart-loader target=".line" style="height: 240px" />
+        <dotquilt-chart-loader style="height: 240px" />
       </div>
       @if (revenue(); as revenue) {
         <app-revenue-chart [revenue]="revenue" />
@@ -101,7 +101,7 @@ Put a ChartLoader in a region's placeholder slot, sized like the chart it stands
   <TabItem label="HTML">
     ```html
     <dotquilt-region state="pending" aria-label="Revenue">
-      <dotquilt-chart-loader slot="placeholder" target=".line" style="height: 240px"></dotquilt-chart-loader>
+      <dotquilt-chart-loader slot="placeholder" style="height: 240px"></dotquilt-chart-loader>
       <!-- your content -->
     </dotquilt-region>
 
@@ -146,8 +146,6 @@ With its request, an error message, and what happens when it loads again:
   </TabItem>
 </Tabs>
 
-Without a target, the loader looks for the chart itself (from 0.6.0): one open line across most of its width, bars of one width on one foot, or points of one size. Name a target when your chart has several lines or stacked bars. When nothing is plain to see, the chart fades in over the marks.
-
 ## In a card
 
 A chart often sits under a title or a total. Put them all in one placeholder, and each takes the shape of its own part: the text becomes text, and the chart lands on the line (up to 0.5.0, only the chart does that, and the text wipes in).
@@ -159,7 +157,7 @@ A chart often sits under a title or a total. Put them all in one placeholder, an
   placeholder={
     <>
       <SkeletonText lines={1} fit="text" widths={[0.3]} />
-      <ChartLoader target=".line" style={{ height: 180 }} />
+      <ChartLoader style={{ height: 180 }} />
     </>
   }
 >
@@ -167,13 +165,25 @@ A chart often sits under a title or a total. Put them all in one placeholder, an
 
 ## Charts from a library
 
-The example draws its own line. When a library draws yours as SVG, `target` names the shapes the library makes:
+The example draws its own line. When a library draws yours as SVG, nothing changes. The loader looks inside its region once the content is there, and measures what the library really drew, so there are no scales, margins or axis widths to repeat. It looks for:
+
+| `variant` | What it finds |
+| --- | --- |
+| `line` | one open line across most of the chart, also on top of an area |
+| `bar` | bars of one width that stand on one foot, side by side |
+| `scatter` | points of one size |
+
+When nothing is plain to see, the chart fades in over the marks.
+
+### Name the shapes yourself
+
+When a chart has several lines, stacked bars or something the loader can't tell apart, say which shapes to use. `target` is a CSS selector for what the library draws:
 
 ```tsx
-<ChartLoader target=".recharts-line-curve" style={{ height: 240 }} />
+<ChartLoader target=".revenue .recharts-line-curve" style={{ height: 240 }} />
 ```
 
-The loader looks inside its region once the content is there, and measures what the library really drew, so there are no scales, margins or axis widths to repeat. For a line it takes the first match; for bars and points, every match.
+For a line it takes the first match; for bars and points, every match. Before 0.6.0 every chart needs one, and it works from 0.5.0.
 
 | Chart | `variant` | `target` |
 | --- | --- | --- |
@@ -185,9 +195,9 @@ The loader looks inside its region once the content is there, and measures what 
 
 Under a line, the dots stop at the area's edge, the axis or the lowest grid line, whichever the chart draws.
 
-For a bar chart, also say how many bars it has, if you know: `<ChartLoader variant="bar" bars={6} target="…" />`. Then the skeleton already has the right shape, and each of its bars becomes one of yours.
+For a bar chart, also say how many bars it has, if you know: `<ChartLoader variant="bar" bars={6} />`. Then the skeleton already has the right shape, and each of its bars becomes one of yours.
 
-Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If the selector finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
+Turn off the library's own entrance animation, such as `isAnimationActive={false}` in Recharts: bars that still grow from zero have no height to land on. If a `target` finds nothing in a drawn chart, the console [says so](/docs/guides/troubleshooting/#missing-target).
 
 The [Recharts guide](/docs/guides/recharts/) has whole examples, shadcn/ui charts included.
 

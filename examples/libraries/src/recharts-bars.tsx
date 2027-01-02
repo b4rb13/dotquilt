@@ -8,12 +8,7 @@ export function RevenueBars({ data }: { data?: Month[] | undefined }) {
       aria-label="Revenue bars"
       state={data ? 'ready' : 'pending'}
       placeholder={
-        <ChartLoader
-          variant="bar"
-          bars={6}
-          target=".recharts-bar-rectangle path"
-          style={{ height: 240 }}
-        />
+        <ChartLoader variant="bar" bars={6} style={{ height: 240 }} />
       }
     >
       {data && (

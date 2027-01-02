@@ -43,7 +43,7 @@ Your app owns the request; the region only needs to know whether the data is `pe
 | `LoadingRegion` | Wraps content: the `placeholder` snippet while pending, a refresh cue (or your `refreshIndicator` snippet) while refreshing, a handoff when ready |
 | `SkeletonBlock`, `SkeletonLine`, `SkeletonCircle`, `SkeletonText` | Images, lines, avatars and paragraphs |
 | `TextLoader` | Numbers and short labels that take shape in marks, then hand over; its children are the value, and `mask` gives the placeholder its shape in the server HTML |
-| `ChartLoader` | Line, bar and scatter charts; give it a `target` selector so marks glide onto your data |
+| `ChartLoader` | Line, bar and scatter charts; its marks glide onto your data |
 | `TableLoader` | Tables: each cell's marks gather into its real text |
 | `TypingDots` | A reply that is being written |
 

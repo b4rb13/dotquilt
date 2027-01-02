@@ -161,11 +161,11 @@ A `TextLoader`'s value is a snippet, whose text the server can't read ahead of t
 
 ## Charts
 
-Put a `<ChartLoader>` in the placeholder, at the chart's height. From 0.5.0, `target` names the shapes your chart draws in SVG, and the marks glide onto them:
+Put a `<ChartLoader>` in the placeholder, at the chart's height. The marks find the line your chart draws in SVG and glide onto it:
 
 ```svelte
 {#snippet placeholder()}
-  <ChartLoader variant="line" target=".chart path" style="height: 160px" />
+  <ChartLoader variant="line" style="height: 160px" />
 {/snippet}
 ```
 

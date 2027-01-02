@@ -58,7 +58,7 @@ With TanStack Query you don't need to work these out for each request: the dashb
 
 With Angular SSR, the placeholder is in the first HTML, before any JavaScript runs, and `provideClientHydration()` keeps it. The elements register in the browser after rendering. Their styles before that go in the document head once, through Angular's own component styles.
 
-A chart names the shape its marks glide onto, once the real line is there. `target` is a CSS selector for what your chart draws in SVG; for a chart on a canvas, pass a `targetProvider` function, which stays in the browser:
+A chart's marks glide onto the real line, which the loader finds in the SVG your chart draws. With several lines, [name one in `target`](/docs/components/chart-loader/#name-the-shapes-yourself); for a chart on a canvas, pass a `targetProvider` function, which stays in the browser:
 
 <Code code={chartTs} lang="ts" title="revenue-chart.ts" />
 

@@ -51,7 +51,6 @@ onUnmounted(() => latest?.abort());
     <template #placeholder>
       <ChartLoader
         variant="line"
-        target=".line"
         style="height: 160px"
       />
     </template>

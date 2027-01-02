@@ -99,11 +99,11 @@ For paging and sorting the old rows are worth keeping. Read both from the URL, a
 
 While pending, render no content in the region (`v-if` on the data), so the placeholder holds its own size.
 
-A chart names the shape its marks glide onto, once the real line is there:
+A chart's marks glide onto the real line, which the loader finds in the SVG your chart draws:
 
 <Code code={chartVue} lang="vue" title="components/RevenueChart.vue" />
 
-`target` is a CSS selector for what your chart draws in SVG. For a chart on a canvas, pass a `target-provider` function; like custom animations, it stays in the browser. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+With several lines, [name one in `target`](/docs/components/chart-loader/#name-the-shapes-yourself). For a chart on a canvas, pass a `target-provider` function; like custom animations, it stays in the browser. See [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 Client-side navigation works the same: a loader on the next page starts fresh, and its listeners go when the page does.
 

@@ -37,7 +37,9 @@ Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a Char
 
 ## Tell the dots where to go
 
-`target` is a CSS selector for what Recharts draws. The loader measures it in the page, so you don't repeat Recharts' scales and margins:
+With one line or area, or bars side by side, there is nothing to do: the loader finds what Recharts drew and measures it in the page, so you don't repeat Recharts' scales and margins. (That works from 0.6.0.)
+
+With several lines or stacked bars, name the shapes the dots should land on in `target`, a CSS selector. Give the one you want a `className`, such as `<Line className="revenue" />`, and use `.revenue .recharts-line-curve`. These are the names Recharts uses:
 
 | Chart | `target` |
 | --- | --- |
@@ -45,7 +47,7 @@ Put the chart in a [LoadingRegion](/docs/components/loading-region/), and a Char
 | `Area` | `.recharts-area-curve` |
 | `Bar`, with `variant="bar"` | `.recharts-bar-rectangle path` |
 
-If the selector finds nothing, the chart fades in over the dots and the console says so. `target` needs Dotquilt 0.5.0 or later: see [Upgrading](/docs/upgrading/). More in [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
+If the selector finds nothing, the chart fades in over the dots and the console says so. In 0.5.0 every chart needs its `target`. More in [Charts from a library](/docs/components/chart-loader/#charts-from-a-library).
 
 ## A bar chart
 

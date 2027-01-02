@@ -36,9 +36,7 @@ export function RevenueChart({ year }: { year: number }) {
       aria-label={`Revenue in ${year}`}
       state={result.status === 'loading' ? 'pending' : 'ready'}
       cycle={year}
-      placeholder={
-        <ChartLoader variant="line" target=".line" style={{ height: 160 }} />
-      }
+      placeholder={<ChartLoader variant="line" style={{ height: 160 }} />}
     >
       {result.status === 'done' && (
         <svg

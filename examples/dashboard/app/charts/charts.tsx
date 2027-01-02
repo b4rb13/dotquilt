@@ -42,7 +42,6 @@ export function RevenueBars({ data, mark, timing, cycle }: RevenueProps) {
           variant="bar"
           bars={months.length}
           mark={mark}
-          target=".recharts-bar-rectangle path"
           style={{ height: 240 }}
         />
       }
@@ -75,13 +74,7 @@ export function RevenueLine({ data, mark, timing, cycle }: RevenueProps) {
       timing={timing}
       cycle={cycle}
       state={data ? 'ready' : 'pending'}
-      placeholder={
-        <ChartLoader
-          mark={mark}
-          target=".recharts-line-curve"
-          style={{ height: 240 }}
-        />
-      }
+      placeholder={<ChartLoader mark={mark} style={{ height: 240 }} />}
     >
       {data && (
         <div style={{ height: 240 }}>
