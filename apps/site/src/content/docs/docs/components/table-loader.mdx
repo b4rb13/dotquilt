@@ -265,6 +265,25 @@ const head = (
 - **`rows`:** count only the rows of data.
 - **Screen readers** skip the placeholder, so nobody hears the headings twice.
 
+### Lines between the rows
+
+The loader draws marks, not lines. If your rows have lines between them, let the region draw them too, and they stay where they are while the marks become words. Give the table its own background: it covers them as the real rows, with their own lines, come in.
+
+```css
+/* One line at the bottom of every 41px row. */
+.invoices-region {
+  background: repeating-linear-gradient(
+    transparent 0 40px,
+    var(--border) 0 41px
+  );
+}
+.invoices-region table {
+  background: var(--card);
+}
+```
+
+`41px` is the loader's `rowHeight`.
+
 ### Line up with a header above
 
 If the header can't be part of the region, for example because it sticks to the top of the page, keep it outside the region, in a table of its own with the same column widths (the same `<colgroup>` and `table-layout: fixed` on both): the header then stays readable and in place while the rows load. Give the table inside the region a visually hidden header, so that screen readers still get the column names.
