@@ -124,6 +124,7 @@ export class TextLoader extends LoadingController<'text'> {
   protected override get optionNames(): readonly string[] {
     return [...super.optionNames, 'mask', 'speed', 'pointerResponse'];
   }
+  /** The shape the placeholder shows. Defaults to the text itself. */
   get mask(): string | undefined {
     return this.getAttribute('mask') ?? undefined;
   }
@@ -131,6 +132,10 @@ export class TextLoader extends LoadingController<'text'> {
     if (value === undefined) this.removeAttribute('mask');
     else this.setAttribute('mask', String(value));
   }
+  /**
+   * How fast the characters change, up to 4.
+   * @default 1
+   */
   get speed(): number {
     const n = Number(this.getAttribute('speed') ?? this.preset?.speed ?? 1);
     return Number.isFinite(n) && n > 0 ? Math.min(4, n) : 1;
@@ -139,6 +144,12 @@ export class TextLoader extends LoadingController<'text'> {
     if (value === undefined) this.removeAttribute('speed');
     else this.setAttribute('speed', String(value));
   }
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   get pointerResponse(): PointerResponse {
     return pointerResponseOf(this, this.preset?.pointerResponse);
   }

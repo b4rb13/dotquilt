@@ -50,6 +50,11 @@ import { textCss } from './styles.generated';
 export class TextLoader extends MarkLoader<NativeTextLoader> {
   /** The shape the placeholder shows, such as `$00,000`. */
   readonly mask = input<string>();
+  /**
+   * Whether the content is loading: `pending` shows the placeholder,
+   * `refreshing` keeps the content usable with a quiet cue, `ready` hands over.
+   * @default 'ready'
+   */
   readonly state = input<LoadingState>('ready');
   /** Names one load. A new name starts a new load, even when the state stays the same. */
   readonly cycle = input<string | number>();
@@ -59,11 +64,27 @@ export class TextLoader extends MarkLoader<NativeTextLoader> {
   readonly minDisplay = input<number>();
   /** `changes` shows that the value changed when a refresh lands. */
   readonly refreshEffect = input<RefreshEffect>();
+  /**
+   * The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing`
+   * changes the curve of chart and custom handoffs; the default one has its
+   * own.
+   */
   readonly timing = input<Timing>();
   /** How fast the characters change, up to 4. */
   readonly speed = input<number>();
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   readonly pointerResponse = input<PointerResponse>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Animations<'text'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<TextPreset>();
   // Host and content attributes are the first render's only: from then on
   // the element owns them.

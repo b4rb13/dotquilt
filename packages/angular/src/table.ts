@@ -104,8 +104,19 @@ export class TableLoader extends MarkLoader<NativeTableLoader> {
   readonly columns = input<readonly TableColumn[] | string | number>();
   /** How fast the glow moves, up to 4. */
   readonly speed = input<number>();
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   readonly pointerResponse = input<PointerResponse>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Animations<'table'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<TablePreset>();
   /** Where the real cells are, for the `rows` handoff. */
   readonly targetProvider = input<TableTargetProvider>();

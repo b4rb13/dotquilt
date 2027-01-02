@@ -79,24 +79,41 @@ export const loaderEmits = {
 export const markProp = String as PropType<MarkName>;
 
 /**
- * Attributes a loader passes on to its element. Only their types are here:
- * with `strictTemplates`, Vue refuses an attribute that isn't declared.
+ * Props every component takes. A named type, so their descriptions reach the
+ * published types: TypeScript drops them from an object it copies.
  */
-const passedOn = {} as {
+export type HostProps = {
+  // Passed on to the element. Only their types are here: with
+  // `strictTemplates`, Vue refuses an attribute that isn't declared.
   id: PropType<string>;
   role: PropType<string>;
   'aria-label': PropType<string>;
   'aria-labelledby': PropType<string>;
   'aria-describedby': PropType<string>;
   'aria-hidden': PropType<boolean | 'true' | 'false'>;
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
+  stylePolicy: PropType<StylePolicy>;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
+  motion: PropType<'system' | 'paused'>;
 };
-
-/** Props every component takes. */
 export const hostProps = {
-  ...passedOn,
-  stylePolicy: Object as PropType<StylePolicy>,
-  motion: String as PropType<'system' | 'paused'>,
-};
+  stylePolicy: Object as HostProps['stylePolicy'],
+  motion: String as HostProps['motion'],
+} as HostProps;
+
+/** A component's own props with the shared ones, which keep their own type. */
+export const withProps = <Shared extends object, Own extends object>(
+  shared: Shared,
+  own: Own,
+): Shared & Own => ({ ...shared, ...own });
 
 export type Host = HTMLElement & { update(patch: object): void };
 

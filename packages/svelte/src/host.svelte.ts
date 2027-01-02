@@ -44,7 +44,17 @@ export interface LoaderEvents {
 export interface HostProps<E extends HTMLElement = HTMLElement>
   extends LoaderEvents,
     Omit<HTMLAttributes<E>, 'children'> {
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
   stylePolicy?: StylePolicy | undefined;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
   motion?: Motion | undefined;
   /** The native element, once mounted (`bind:element`). */
   element?: E | undefined;

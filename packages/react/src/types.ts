@@ -28,7 +28,17 @@ export interface HostProps<E extends HTMLElement>
     >,
     LoaderEvents {
   style?: DotquiltStyle | undefined;
+  /**
+   * How the element adds its styles: inline `<style>` (with an optional CSP
+   * nonce) or an external stylesheet. Set it before the element connects; the
+   * `nonce` attribute sets it too.
+   */
   stylePolicy?: StylePolicy | undefined;
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
   motion?: Motion | undefined;
   /**
    * The shape the loader draws (design/SPEC.md): a built-in mark or the name

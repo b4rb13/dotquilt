@@ -129,6 +129,11 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     this.#updateStatic();
     this.refresh();
   }
+  /**
+   * How many rows to show, counting the header row if the real table has one.
+   * Up to 100, and up to 1,000 cells.
+   * @default 5
+   */
   get rows(): number {
     return tableRows(
       Number(this.getAttribute('rows') ?? 5),
@@ -139,6 +144,10 @@ export class TableLoader extends DenseLoader<'table', TableTargetProvider> {
     if (value === undefined) this.removeAttribute('rows');
     else this.setAttribute('rows', String(value));
   }
+  /**
+   * Row height in pixels.
+   * @default 32
+   */
   get rowHeight(): number {
     return tableHeight(Number(this.getAttribute('row-height') ?? 32));
   }

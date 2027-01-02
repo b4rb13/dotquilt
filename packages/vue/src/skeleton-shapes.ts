@@ -28,6 +28,7 @@ import {
   staticDrawing,
   useHost,
   useStaticMark,
+  withProps,
 } from './host.js';
 import { shape, shapeProps } from './shape.js';
 
@@ -52,13 +53,20 @@ export const SkeletonCircle = /* @__PURE__ */ shape<NativeSkeletonCircle>(
 export const SkeletonText = /* @__PURE__ */ defineComponent({
   name: 'SkeletonText',
   inheritAttrs: false,
-  props: {
-    ...shapeProps,
+  props: /* @__PURE__ */ withProps(shapeProps, {
+    /**
+     * How many lines, up to 50.
+     * @default 3
+     */
     lines: Number,
     /** `text`: each line is as tall as a line of the text around it. */
     fit: String as PropType<TextFit>,
+    /**
+     * Each line's length as a share of the width, from above 0 to 1. The last
+     * line is shorter by default.
+     */
     widths: Array as PropType<readonly number[]>,
-  },
+  }),
   emits: loaderEmits,
   setup(props, { attrs, emit, expose }) {
     const policy = wrapperPolicy(props.stylePolicy);

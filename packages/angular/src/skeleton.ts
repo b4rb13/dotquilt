@@ -33,7 +33,12 @@ abstract class Shape<E extends HTMLElement> extends MarkLoader<E> {
   readonly speed = input<number>();
   /** How the marks answer the pointer. */
   readonly pointerResponse = input<PointerResponse>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Animations<'skeleton'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<SkeletonPreset>();
   protected readonly initial = first(() => ({
     speed: this.speed() ?? this.preset()?.speed ?? 1,

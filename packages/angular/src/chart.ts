@@ -41,8 +41,19 @@ export class ChartLoader extends MarkLoader<NativeChartLoader> {
   readonly variant = input<ChartVariant>();
   /** How fast the ridge and glow move, up to 4. */
   readonly speed = input<number>();
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   readonly pointerResponse = input<PointerResponse>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Animations<'chart'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<ChartPreset>();
   /** A CSS selector for the line, bars or points in the region's content. */
   readonly target = input<string>();

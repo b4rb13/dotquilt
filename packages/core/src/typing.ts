@@ -38,6 +38,10 @@ export class TypingDots extends ManagedElement<'typing'> {
   #effects: Animation[] = [];
   #count = 0;
   #phase = 0;
+  /**
+   * How many dots, up to 8.
+   * @default 3
+   */
   get count(): number {
     const value = +(this.getAttribute('count') ?? this.preset?.count ?? 3);
     return Number.isInteger(value) && value > 0 ? Math.min(8, value) : 3;
@@ -46,6 +50,10 @@ export class TypingDots extends ManagedElement<'typing'> {
     if (value === undefined) this.removeAttribute('count');
     else this.setAttribute('count', String(value));
   }
+  /**
+   * How fast the wave moves, up to 4.
+   * @default 1
+   */
   get speed(): number {
     const value = +(this.getAttribute('speed') ?? this.preset?.speed ?? 1);
     return value > 0 && Number.isFinite(value) ? Math.min(4, value) : 1;

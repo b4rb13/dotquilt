@@ -28,6 +28,7 @@ import {
   registerFirst,
   sheet,
   useHost,
+  withProps,
 } from './host.js';
 
 /** The plain text of slot content, for the placeholder's first shape. */
@@ -53,37 +54,82 @@ function textOf(nodes: readonly unknown[] | undefined): string {
 export const TextLoader = /* @__PURE__ */ defineComponent({
   name: 'TextLoader',
   inheritAttrs: false,
-  props: {
-    ...hostProps,
+  props: /* @__PURE__ */ withProps(hostProps, {
+    /**
+     * The shape of each mark. Dashes suit text lines and table rows; squares
+     * stay crisp at small sizes. Or the name of a mark defined with
+     * `defineMark` from `dotquilt/marks`.
+     * @default 'dot'
+     */
     mark: markProp,
+    /** The shape the placeholder shows. Defaults to the text itself. */
     mask: String,
-    state: {
-      type: String as PropType<LoadingState>,
-      default: 'ready',
-    },
+    /**
+     * Whether the content is loading: `pending` shows the placeholder,
+     * `refreshing` keeps the content usable with a quiet cue, `ready` hands
+     * over.
+     * @default 'ready'
+     */
+    state: String as PropType<LoadingState>,
+    /**
+     * Names the current request, so your code can tell a late answer from the
+     * latest one. A new name also ends a handoff that is still playing.
+     */
     cycle: [String, Number],
+    /**
+     * Milliseconds to wait before showing the placeholder, so fast loads don't
+     * flicker. Up to 10000.
+     * @default 0
+     */
     delay: Number,
+    /**
+     * Once a placeholder shows, keep it at least this many milliseconds, so it
+     * never flashes. Up to 10000.
+     * @default 0
+     */
     minDisplay: Number,
     /** `changes` shows that the value changed when a refresh lands. */
     refreshEffect: String as PropType<RefreshEffect>,
+    /**
+     * The handoff's length. `{ duration: 0 }` swaps at once, for errors.
+     * `easing` changes the curve of chart and custom handoffs; the default one
+     * has its own.
+     */
     timing: Object as PropType<Timing>,
+    /**
+     * How fast the characters change, up to 4.
+     * @default 1
+     */
     speed: Number,
+    /**
+     * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+     * them, `part` moves them aside, `gather` draws them in, `ripple` sends
+     * rings out and `trail` lights the path.
+     * @default 'none'
+     */
     pointerResponse: String as PropType<PointerResponse>,
+    /**
+     * The idle and handoff animations, built-in or from `defineAnimation()`.
+     */
     animations: Object as PropType<Animations<'text'>>,
+    /**
+     * A named bundle of options from `definePreset()`. Explicit options win
+     * over it.
+     */
     preset: Object as PropType<TextPreset>,
-  },
+  }),
   emits: loaderEmits,
   setup(props, { attrs, emit, expose, slots }) {
     registerFirst(registerTextLoader);
     const policy = wrapperPolicy(props.stylePolicy);
-    const state = props.state;
+    const state = props.state ?? 'ready';
     const pending = state === 'pending';
     // Read on the first render, where slots belong.
     let mask: string | undefined;
     const host = useHost<NativeTextLoader>(
       registerTextLoader,
       () => ({
-        state: props.state,
+        state: props.state ?? 'ready',
         cycle: props.cycle,
         delay: props.delay,
         minDisplay: props.minDisplay,

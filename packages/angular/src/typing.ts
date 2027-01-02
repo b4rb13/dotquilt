@@ -43,6 +43,10 @@ export class TypingDots extends MarkLoader<NativeTypingDots> {
   readonly count = input<number>();
   /** How fast the wave moves, up to 4. */
   readonly speed = input<number>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<TypingPreset>();
   protected readonly initial = first(() => {
     const dots = this.count() ?? this.preset()?.count ?? 3;

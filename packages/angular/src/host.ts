@@ -57,6 +57,11 @@ function apply(node: Host, register: () => void, value: object) {
 export abstract class Loader<E extends HTMLElement = HTMLElement> {
   /** How the element adds its styles; defaults to the app's `CSP_NONCE`. */
   readonly stylePolicy = input<StylePolicy>();
+  /**
+   * `system` follows the visitor's reduced-motion setting; `paused` stills the
+   * marks.
+   * @default 'system'
+   */
   readonly motion = input<Motion>();
   /** The handoff from the placeholder to the content begins. */
   readonly handoffStart: OutputEmitterRef<CustomEvent<HandoffDetail>> =

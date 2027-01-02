@@ -24,7 +24,15 @@ import {
 interface Props extends HostProps<NativeTypingDots>, MarkProps {
   /** How many dots, up to 8. */
   count?: number | undefined;
+  /**
+   * How fast the wave moves, up to 4.
+   * @default 1
+   */
   speed?: number | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: TypingPreset | undefined;
 }
 let {

@@ -68,6 +68,11 @@ export class DotquiltRefreshIndicator {}
   },
 })
 export class LoadingRegion extends Loader<NativeLoadingRegion> {
+  /**
+   * Whether the content is loading: `pending` shows the placeholder,
+   * `refreshing` keeps the content usable with a quiet cue, `ready` hands over.
+   * @default 'ready'
+   */
   readonly state = input<LoadingState>('ready');
   /** Names one load. A new name starts a new load, even when the state stays the same. */
   readonly cycle = input<string | number>();
@@ -77,9 +82,23 @@ export class LoadingRegion extends Loader<NativeLoadingRegion> {
   readonly minDisplay = input<number>();
   /** `changes` shows which values changed when a refresh lands. */
   readonly refreshEffect = input<RefreshEffect>();
+  /**
+   * The handoff's length. `{ duration: 0 }` swaps at once, for errors. `easing`
+   * changes the curve of chart and custom handoffs; the default one has its
+   * own.
+   */
   readonly timing = input<Timing>();
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   readonly animations = input<Pick<Animations<'region'>, 'handoff'>>();
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   readonly preset = input<RegionPreset>();
+  /**
+   * Parts of the content that settle in turn under a custom handoff, or a
+   * TableLoader with a `targetProvider`.
+   */
   readonly revealTargets = input<readonly RevealTarget[]>();
   protected readonly placeholder = contentChild(DotquiltPlaceholder);
   protected readonly initial = first(() => ({ state: this.state() }));

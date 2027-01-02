@@ -24,27 +24,60 @@ import {
   markProp,
   sheet,
   useHost,
+  withProps,
 } from './host.js';
 
 /** Rows of marks shaped like your columns. */
 export const TableLoader = /* @__PURE__ */ defineComponent({
   name: 'TableLoader',
   inheritAttrs: false,
-  props: {
-    ...hostProps,
+  props: /* @__PURE__ */ withProps(hostProps, {
+    /**
+     * The shape of each mark. Dashes suit text lines and table rows; squares
+     * stay crisp at small sizes. Or the name of a mark defined with
+     * `defineMark` from `dotquilt/marks`.
+     * @default 'dot'
+     */
     mark: markProp,
+    /**
+     * How many rows to show, counting the header row if the real table has one.
+     * Up to 100, and up to 1,000 cells.
+     * @default 5
+     */
     rows: Number,
+    /**
+     * Row height in pixels.
+     * @default 32
+     */
     rowHeight: Number,
     /** A list, or its short form: `text:2 number date`. */
     columns: [Array, String, Number] as PropType<
       readonly TableColumn[] | string | number
     >,
+    /**
+     * How fast the glow moves, up to 4.
+     * @default 1
+     */
     speed: Number,
+    /**
+     * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+     * them, `part` moves them aside, `gather` draws them in, `ripple` sends
+     * rings out and `trail` lights the path.
+     * @default 'none'
+     */
     pointerResponse: String as PropType<PointerResponse>,
+    /**
+     * The idle and handoff animations, built-in or from `defineAnimation()`.
+     */
     animations: Object as PropType<Animations<'table'>>,
+    /**
+     * A named bundle of options from `definePreset()`. Explicit options win
+     * over it.
+     */
     preset: Object as PropType<TablePreset>,
+    /** Where the real cells are, for the `rows` handoff. */
     targetProvider: Function as PropType<TableTargetProvider>,
-  },
+  }),
   emits: loaderEmits,
   setup(props, { attrs, emit, expose }) {
     const policy = wrapperPolicy(props.stylePolicy);

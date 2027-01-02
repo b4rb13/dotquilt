@@ -19,8 +19,20 @@ import {
 import type { HostProps } from './types.js';
 
 export interface TypingDotsProps extends HostProps<NativeTypingDots> {
+  /**
+   * How many dots, up to 8.
+   * @default 3
+   */
   count?: number | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: TypingPreset | undefined;
+  /**
+   * How fast the wave moves, up to 4.
+   * @default 1
+   */
   speed?: number | undefined;
 }
 export const TypingDots = /* @__PURE__ */ forwardRef<

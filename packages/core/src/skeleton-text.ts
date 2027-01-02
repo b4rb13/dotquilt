@@ -14,6 +14,10 @@ export class SkeletonText extends SkeletonBlock {
   ];
   #widths: readonly number[] = [];
   #geometry = '';
+  /**
+   * How many lines, up to 50.
+   * @default 3
+   */
   get lines(): number {
     return boundedCount(this.getAttribute('lines') ?? 3, 3, 50);
   }
@@ -32,6 +36,10 @@ export class SkeletonText extends SkeletonBlock {
     if (value === undefined) this.removeAttribute('fit');
     else this.setAttribute('fit', String(value));
   }
+  /**
+   * Each line's length as a share of the width, from above 0 to 1. The last
+   * line is shorter by default.
+   */
   get widths(): readonly number[] {
     return this.#widths;
   }

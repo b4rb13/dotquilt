@@ -31,9 +31,24 @@ interface Props extends HostProps<NativeTableLoader>, MarkProps {
   rowHeight?: number | undefined;
   /** What each column holds and its share of the width: a list, or `text:2 number date`. */
   columns?: readonly TableColumn[] | string | number | undefined;
+  /**
+   * How fast the glow moves, up to 4.
+   * @default 1
+   */
   speed?: number | undefined;
+  /**
+   * How the marks answer a mouse or pen: `lift` lights them, `grow` swells
+   * them, `part` moves them aside, `gather` draws them in, `ripple` sends rings
+   * out and `trail` lights the path.
+   * @default 'none'
+   */
   pointerResponse?: PointerResponse | undefined;
+  /** The idle and handoff animations, built-in or from `defineAnimation()`. */
   animations?: Animations<'table'> | undefined;
+  /**
+   * A named bundle of options from `definePreset()`. Explicit options win over
+   * it.
+   */
   preset?: TablePreset | undefined;
   /** Where the real cells are, for the `rows` handoff. */
   targetProvider?: TableTargetProvider | undefined;

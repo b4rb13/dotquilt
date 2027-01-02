@@ -135,6 +135,10 @@ export class ChartLoader extends DenseLoader<'chart', TargetProvider> {
     this.removeAttribute(marker);
   }
 
+  /**
+   * The kind of chart it stands in for.
+   * @default 'line'
+   */
   get variant(): ChartVariant {
     const value = this.getAttribute('variant') ?? this.preset?.variant;
     return value === 'bar' || value === 'scatter' ? value : 'line';
