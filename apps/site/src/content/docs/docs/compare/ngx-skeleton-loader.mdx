@@ -54,7 +54,7 @@ Checked on 30 November 2026.
 
 ## Moving from ngx-skeleton-loader
 
-```html title="ngx-skeleton-loader"
+```angular-html title="ngx-skeleton-loader"
 @if (team(); as team) {
   <app-team-list [team]="team" />
 } @else {
@@ -62,7 +62,7 @@ Checked on 30 November 2026.
 }
 ```
 
-```html title="Dotquilt"
+```angular-html title="Dotquilt"
 <dotquilt-region [state]="team() ? 'ready' : 'pending'" aria-label="Team">
   <div dotquiltPlaceholder><dotquilt-skeleton-text [lines]="5" /></div>
   @if (team(); as team) {

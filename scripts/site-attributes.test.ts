@@ -123,3 +123,28 @@ test('every attribute on a component in the docs exists', () => {
   expect(read).toBe(opened);
   expect(read).toBeGreaterThan(80);
 });
+
+// As `vue` or `html`, such a template loses its colours after the first tag:
+// those languages expect a whole Vue file, or know no `@if`. In a component's
+// file, `ts` draws the whole template in the colour of a string.
+test('a bare Vue or Angular template is coloured as one', () => {
+  const plain: string[] = [];
+  for (const file of pages.filter((page) => page.endsWith('.mdx'))) {
+    for (const [tag] of readFileSync(file, 'utf8').matchAll(
+      /<Code\s[^<]*?Angular\b[^<]*?lang="ts"/g,
+    ))
+      plain.push(`${relative(root, file)}: ${tag}`);
+    for (const [, language, code = ''] of readFileSync(file, 'utf8').matchAll(
+      /^[ \t]*```(vue|html|ts)\b(?!-)[^\n]*\n([\s\S]*?)^[ \t]*```/gm,
+    ))
+      if (
+        language === 'vue'
+          ? !/^\s*<(script|template)[\s>]/.test(code)
+          : language === 'ts'
+            ? /template: *`/.test(code)
+            : /@(if|for|defer) ?[({]|\s\[[\w.]+\]="|\s\(\w+\)="/.test(code)
+      )
+        plain.push(`${relative(root, file)}: ${code.trim().split('\n')[0]}`);
+  }
+  expect(plain).toEqual([]);
+});

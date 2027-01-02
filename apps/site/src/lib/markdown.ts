@@ -13,7 +13,8 @@ import { upcoming } from './upcoming';
  * - `<Code code={file} …/>` becomes a fenced block holding that file, and a
  *   whole prompt a link to it;
  * - code tabs become a bold label before each block, and what they hold loses
- *   the tab's indent: four spaces would make a fence plain indented text.
+ *   the tab's indent: four spaces would make a fence plain indented text;
+ * - the site's own highlighters get the names everyone knows.
  */
 export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
   const source = entry.body ?? '';
@@ -41,7 +42,7 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
     const line = written.replace(indent, '');
     if (/^\s*(```|~~~)/.test(line) && !preview) {
       fenced = !fenced;
-      out.push(line);
+      out.push(line.replace(/(?<=`{3})[\w-]+/, common));
       continue;
     }
     if (fenced) {
@@ -86,7 +87,7 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
       continue;
     }
     const code = trimmed.match(
-      /^<Code\s+code=\{(\w+)(?:\.replaceAll\((["'])(.*?)\2,\s*(["'])(.*?)\4\))?\}\s+lang=["'](\w+)["'](?:\s+title=["']([^"']+)["'])?\s*\/>$/,
+      /^<Code\s+code=\{(\w+)(?:\.replaceAll\((["'])(.*?)\2,\s*(["'])(.*?)\4\))?\}\s+lang=["']([\w-]+)["'](?:\s+title=["']([^"']+)["'])?\s*\/>$/,
     );
     if (code) {
       const [, name = '', , from, , to, lang = '', title] = code;
@@ -94,7 +95,11 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
       if (text === undefined) continue;
       if (from !== undefined && to !== undefined)
         text = text.replaceAll(from, to);
-      out.push(`\`\`\`${lang}${title ? ` title="${title}"` : ''}`, text, '```');
+      out.push(
+        `\`\`\`${common(lang)}${title ? ` title="${title}"` : ''}`,
+        text,
+        '```',
+      );
       continue;
     }
     // Any other component tag on its own line (tabs, layout wrappers).
@@ -108,6 +113,9 @@ export function pageMarkdown(entry: CollectionEntry<'docs'>): string {
     .replace(/\n{3,}/g, '\n\n')
     .trim()}\n`;
 }
+
+/** `angular-ts` → `ts`, `angular-html` and `vue-html` → `html`. */
+const common = (lang: string) => lang.replace(/^(angular|vue)-/, '');
 
 /** The page's address, and its Markdown copy's: `docs/x` → `/docs/x/`, `/docs/x.md`. */
 export const pagePath = (id: string) => (id === 'index' ? '/' : `/${id}/`);
