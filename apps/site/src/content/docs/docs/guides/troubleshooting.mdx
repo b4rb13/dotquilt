@@ -46,6 +46,8 @@ curl -N --compressed https://your-site.example/slow-page
 
 If everything comes at the end, turn compression off for that page, or make the proxy send on each piece as it gets it. Test streaming in development or on the server you deploy to, not in `vite preview`.
 
+If only Safari waits, the page has too little text. Safari shows a page that is still loading once it has some 250 characters of visible text, and the marks of a placeholder don't count. Most pages have that in their menu, headings and footer. A nearly empty one needs a sentence or two outside the parts that wait.
+
 ### The first placeholder ignores `delay`
 
 In React, Vue, Svelte and Angular apps rendered only in the browser, Dotquilt 0.4 and 0.5.0 show the placeholder of the first region, and of the first `TextLoader`, at once, whatever its `delay`. To avoid it, call `registerLoadingRegion()` from `dotquilt/region` and `registerTextLoader()` from `dotquilt/text` once, before your app renders. Don't do that on pages with server-rendered loaders: there the elements must wait for the framework.

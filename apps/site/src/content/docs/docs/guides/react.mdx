@@ -12,6 +12,7 @@ import invoicesPageTsx from '../../../../../../../examples/next/app/invoices/pag
 import invoicesTsx from '../../../../../../../examples/next/app/invoices/invoices.tsx?raw';
 import chartTsx from '../../../../../../../examples/site/react/revenue-chart.tsx?raw';
 import pageTsx from '../../../../../../../examples/site/react/next-page.tsx?raw';
+import teamPanelTsx from '../../../../../../../examples/next/app/suspense/team-panel.tsx?raw';
 import summaryTsx from '../../../../../../../examples/next/app/summary/summary.tsx?raw';
 
 To show a skeleton loader in React, wrap the part of the page that loads in Dotquilt's `<LoadingRegion>`, give it a `placeholder` such as `<SkeletonText lines={3} />`, and set its `state` from your data: `pending`, `refreshing` or `ready`.
@@ -91,7 +92,28 @@ const [isPending, startTransition] = useTransition();
 </SuspenseRegion>
 ```
 
-Put an error boundary inside the region, around the content, so an error message takes the placeholder's place, at once if it is a `role="alert"`. The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
+- **Another page of the same route:** when a link goes from one project to the next, a transition keeps the old one on screen. To show the placeholder instead, give the region a `key`, such as `key={projectId}`.
+
+For a figure, put a `TextLoader` with a `mask` in the placeholder. Its waiting characters are as wide as the real ones, and your content is a plain element:
+
+```tsx
+<SuspenseRegion
+  aria-label="Revenue"
+  placeholder={<TextLoader className="figure" state="pending" mask="$00,000" />}
+>
+  <Revenue />
+</SuspenseRegion>
+```
+
+#### Errors, and trying again
+
+Put an error boundary inside the region, around the content, so an error message takes the placeholder's place, at once if it is a `role="alert"`. For a Server Component, `catchError` from `next/error` (Next.js 16.3 or later) makes the boundary, and its `retry` asks the server again:
+
+<Code code={teamPanelTsx} lang="tsx" title="components/team-panel.tsx" />
+
+The message stays until the answer is there. With `refreshing`, the region then takes the focus that the button had, so someone using a keyboard carries on from the same place.
+
+The [example](https://github.com/b4rb13/dotquilt/tree/main/examples/next/app/suspense) has a tested page with a streamed part and a refresh.
 
 #### A placeholder as the fallback
 

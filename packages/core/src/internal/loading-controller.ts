@@ -299,15 +299,24 @@ export abstract class LoadingController<
       this.#batching = false;
     }
     if (
-      this.state !== priorState ||
+      (this.state !== priorState && !this.#alreadyReady()) ||
       this.getAttribute('cycle') !== priorCycle
-    ) {
-      this.#revision++;
-      this.#finish('cancel', 'superseded');
-      ManagedElement.newCycle(this);
-    }
+    )
+      this.#supersede();
     this.#settleTargets();
     this.requestRender();
+  }
+  /**
+   * Whether `ready` is no news: the content arrived before the state said so,
+   * and its handoff is playing.
+   */
+  #alreadyReady(): boolean {
+    return !!this.#work && this.state === 'ready';
+  }
+  #supersede(): void {
+    this.#revision++;
+    this.#finish('cancel', 'superseded');
+    ManagedElement.newCycle(this);
   }
   protected override get optionNames(): readonly string[] {
     return [
@@ -346,12 +355,9 @@ export abstract class LoadingController<
     if (
       !this.#batching &&
       old !== value &&
-      (name === 'state' || name === 'cycle')
-    ) {
-      this.#revision++;
-      this.#finish('cancel', 'superseded');
-      ManagedElement.newCycle(this);
-    }
+      ((name === 'state' && !this.#alreadyReady()) || name === 'cycle')
+    )
+      this.#supersede();
     super.attributeChangedCallback(name, old, value);
   }
   override connectedCallback(): void {
@@ -496,17 +502,13 @@ export abstract class LoadingController<
     if (event.type === 'focusin' && this.#work && activeWithin(this))
       this.#finish('end', 'focus');
   };
-  /**
-   * Whether focus would be lost with the content: it is inside, or its control
-   * was removed as the load began, as a Retry button often is.
-   */
-  #losesFocus(content: HTMLElement): boolean {
+  /** Whether focus was lost with its control, as with a Retry button. */
+  #lostFocus(): boolean {
     const { activeElement, body } = this.ownerDocument;
     return (
-      activeWithin(content) ||
-      (!!this.#focused &&
-        !this.#focused.isConnected &&
-        (!activeElement || activeElement === body))
+      !!this.#focused &&
+      !this.#focused.isConnected &&
+      (!activeElement || activeElement === body)
     );
   }
   #releaseTabIndex(): void {
@@ -526,9 +528,7 @@ export abstract class LoadingController<
     const revision = this.#revision;
     const attribute = this.getAttribute('state');
     const invalid = attribute !== null && attribute !== this.state;
-    // Once the placeholder has shown, the state alone says when it goes.
-    const requested =
-      this.#previous !== 'pending' && this.arrived?.() ? 'ready' : this.state;
+    const requested = this.arrived?.() ? 'ready' : this.state;
     const waiting = this.hasAttribute('data-dotquilt-waiting');
     const first = !this.#rendered;
     this.#rendered = true;
@@ -572,9 +572,14 @@ export abstract class LoadingController<
       return;
     }
     if (
-      state === 'pending' &&
-      this.#previous !== 'pending' &&
-      this.#losesFocus(content)
+      state === 'pending'
+        ? // Whatever has focus in the content is about to be hidden.
+          this.#previous !== 'pending' &&
+          (activeWithin(content) || this.#lostFocus())
+        : // The new content may not have the control that started the refresh.
+          state === 'ready' &&
+          this.#previous === 'refreshing' &&
+          this.#lostFocus()
     ) {
       // A permanent negative tabindex also excludes slotted controls from Tab.
       if (!this.hasAttribute('tabindex')) {

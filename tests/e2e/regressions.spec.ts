@@ -677,3 +677,70 @@ test('a load long after a control was removed leaves the focus alone', async ({
     await page.evaluate(() => document.activeElement === document.body),
   ).toBe(true);
 });
+
+test('content that arrives before its state starts one handoff, from the placeholder’s height', async ({
+  page,
+}) => {
+  // A framework streams content in and says `ready` some frames later. The
+  // region used to show both heights at once until then, and to jump.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, 'component=region');
+  const { heights, events } = await page.evaluate(async () => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<dotquilt-region state="pending" aria-label="Plan"><dotquilt-skeleton-line slot="placeholder" style="height:20px"></dotquilt-skeleton-line></dotquilt-region>';
+    const region = stage.firstElementChild as HTMLElement;
+    const events: string[] = [];
+    for (const type of ['start', 'end', 'cancel'])
+      region.addEventListener(`dotquilt-handoff-${type}`, (event) =>
+        events.push(
+          `${type} ${(event as CustomEvent).detail.reason ?? ''}`.trim(),
+        ),
+      );
+    const heights: number[] = [];
+    const frames = async (count: number) => {
+      for (let i = 0; i < count; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        heights.push(region.offsetHeight);
+      }
+    };
+    await frames(5);
+    region.insertAdjacentHTML(
+      'beforeend',
+      '<div style="height:200px">The plan</div><template data-dotquilt-shown></template>',
+    );
+    await frames(4);
+    region.setAttribute('state', 'ready');
+    while (!events.some((event) => !event.startsWith('start'))) await frames(1);
+    await frames(3);
+    return { heights, events };
+  });
+  expect(events).toEqual(['start', 'end complete']);
+  expect(heights[0]).toBe(20);
+  expect(heights.at(-1)).toBe(200);
+  // The four frames before `ready` were the jump.
+  expect(Math.max(...heights.slice(0, 9))).toBeLessThan(110);
+});
+
+test('the region takes the focus when a refresh removes the control that had it', async ({
+  page,
+}) => {
+  await open(page, 'component=region');
+  await page.evaluate(() => {
+    const stage = document.getElementById('stage') as HTMLElement;
+    stage.innerHTML =
+      '<dotquilt-region state="ready" aria-label="Team"><dotquilt-skeleton-text slot="placeholder"></dotquilt-skeleton-text><p role="alert">It failed. <button>Try again</button></p></dotquilt-region>';
+    const region = stage.firstElementChild as HTMLElement;
+    region.querySelector('button')?.addEventListener('click', async () => {
+      region.setAttribute('state', 'refreshing');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      region.querySelector('[role=alert]')?.remove();
+      region.insertAdjacentHTML('beforeend', '<p>Mira Holt</p>');
+      region.setAttribute('state', 'ready');
+    });
+  });
+  const region = page.getByRole('group', { name: 'Team' });
+  await page.getByRole('button', { name: 'Try again' }).press('Enter');
+  await expect(region.getByText('Mira Holt')).toBeVisible();
+  await expect(region).toBeFocused();
+});

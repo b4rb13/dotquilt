@@ -57,6 +57,59 @@ test('marks hand over to content the server streams', async ({
   expect(errors).toEqual([]);
 });
 
+test('a region grows smoothly to taller content the server streams', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const heights: number[] = [];
+    const ends: string[] = [];
+    Object.assign(window, { heights, ends });
+    for (const type of ['end', 'cancel'])
+      document.addEventListener(`dotquilt-handoff-${type}`, (event) => {
+        if ((event.target as Element).id === 'taller')
+          ends.push((event as CustomEvent).detail.reason);
+      });
+    const look = () => {
+      const region = document.getElementById('taller');
+      if (region) heights.push(region.offsetHeight);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/suspense?ms=2500', { waitUntil: 'commit' });
+  await ready(page, 'Plan');
+  const { heights, ends } = await page.evaluate(() => {
+    const { heights, ends } = window as unknown as {
+      heights: number[];
+      ends: string[];
+    };
+    return { heights, ends };
+  });
+  // Over HTTP/1.1 WebKit can run the scripts after the content: no handoff.
+  test.skip(ends.length === 0, 'The content came before the scripts');
+  expect(ends).toEqual(['complete']);
+  const [first = 0] = heights;
+  const last = heights.at(-1) ?? 0;
+  expect(last).toBeGreaterThan(first * 3);
+  const step = Math.max(...heights.map((h, i) => h - (heights[i - 1] ?? h)));
+  expect(step).toBeLessThan((last - first) / 2);
+});
+
+test('a Server Component that failed loads again, and the focus stays in its region', async ({
+  page,
+}) => {
+  await page.goto(`/suspense?ms=300&team=${crypto.randomUUID()}`);
+  const region = page.getByRole('group', { name: 'Your team' });
+  const again = region.getByRole('button', { name: 'Try again' });
+  const team = region.getByText('Mira Holt leads support');
+  await again.press('Enter');
+  await expect(region).toHaveAttribute('state', 'refreshing');
+  await expect(team).toBeVisible();
+  await expect(region).toHaveAttribute('state', 'ready');
+  await expect(region).toBeFocused();
+});
+
 test('content that arrives before the scripts shows at once, and stays', async ({
   page,
 }) => {
